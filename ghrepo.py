@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement ghrepo.py, a Termux CLI (prog ghrepo) that creates GitHub repositories and pushes the current directory to them, using the gh CLI when authenticated and falling back to the GitHub REST API with a token.
+"""PROMPT: Implement ghrepo.py, a CLI (prog ghrepo) that creates GitHub repositories and pushes the current directory to them, using the gh CLI when authenticated and falling back to the GitHub REST API with a token.
 
 ## Goal
 Four subcommands: create (create a GitHub repo), push (init, commit and push the current directory), status (local repo state table), config (diagnostics table). gh-first with REST fallback. All user-facing output goes through rich; persistent logging goes to a loguru file sink.

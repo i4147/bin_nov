@@ -15,7 +15,7 @@ Clean wordlist text files. "similar" mode isolates words that differ from anothe
 - repeats preserves each kept line byte-for-byte, including its original line ending.
 
 ## Constraints
- (no future import). Stdlib only: argparse, collections, contextlib, mmap, os, pathlib, re, sys, tempfile, typing.
+ . Stdlib only: argparse, collections, contextlib, mmap, os, pathlib, re, sys, tempfile, typing.
 """
 
 import argparse

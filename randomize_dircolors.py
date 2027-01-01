@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux script that regenerates the user's LS_COLORS file, assigning a random truecolor RGB color to each of several hundred known file extensions.
+"""PROMPT: Implement a linux script that regenerates the user's LS_COLORS file, assigning a random truecolor RGB color to each of several hundred known file extensions.
 
 ## Goal
-Running the module writes ~/.ls_colors at the absolute Termux path /data/data/com.termux/files/home/.ls_colors containing an exportable LS_COLORS assignment: the fixed prefix entries rs=0, di=01;34 and ln=01;36 followed by one truecolor entry per known extension, each of the form *EXTENSION=38;2;R;G;B with R,G,B drawn randomly from a fixed palette. The file has exactly two lines: the double-quoted LS_COLORS assignment (entries joined by colons) and a line exporting it. Intended use: run it, then source the file to recolor ls output.
+Running the module writes ~/.ls_colors at the absolute linux path /data/data/com.termux/files/home/.ls_colors containing an exportable LS_COLORS assignment: the fixed prefix entries rs=0, di=01;34 and ln=01;36 followed by one truecolor entry per known extension, each of the form *EXTENSION=38;2;R;G;B with R,G,B drawn randomly from a fixed palette. The file has exactly two lines: the double-quoted LS_COLORS assignment (entries joined by colons) and a line exporting it. Intended use: run it, then source the file to recolor ls output.
 
 ## Interface
 - Module-level data tables are part of the contract and their exact contents matter:
@@ -21,7 +21,7 @@ Running the module writes ~/.ls_colors at the absolute Termux path /data/data/co
 ## Constraints
 - Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`.
 - Stdlib only: pathlib (Path) and random (choice imported as random_choice). No argparse, no third-party dependencies.
-- Keep the two flat literal lists at module top and the one-function color() helper; keep the write target hardcoded to the Termux home path.
+- Keep the two flat literal lists at module top and the one-function color() helper; keep the write target hardcoded to the linux home path.
 - The module must not print anything on success.
 
 ## Spec Gaps

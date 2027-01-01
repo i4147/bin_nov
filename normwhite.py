@@ -2,7 +2,7 @@
 """PROMPT: Replace exotic Unicode whitespace in a file with plain spaces.
 
 ## Goal
-In-place text cleaner for Termux: read a text file, normalize invisible and exotic whitespace characters to ordinary spaces or delete them, and rewrite the same file as UTF-8.
+In-place text cleaner for linux: read a text file, normalize invisible and exotic whitespace characters to ordinary spaces or delete them, and rewrite the same file as UTF-8.
 
 ## Interface
 - normalize_white_space(input_path: str) -> None — reads input_path, cleans it, and writes the cleaned text back to the same path.

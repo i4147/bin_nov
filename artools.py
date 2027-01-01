@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement artools.py, a unified archive and compression conversion CLI (prog "merged_archive_tools") for Termux with six subcommands: tar-codec, archive-convert, br2zst, gz2xz, xz2gz, and whl-txz.
+"""PROMPT: Implement artools.py, a unified archive and compression conversion CLI (prog "merged_archive_tools") for linux with six subcommands: tar-codec, archive-convert, br2zst, gz2xz, xz2gz, and whl-txz.
 
 ## Goal
 

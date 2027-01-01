@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement urlkit.py, a self-contained Termux CLI toolkit that extracts URLs from text files and archives, splits them into bucket files, prunes redundant entries, moves GitHub links aside, saves web pages, and downloads css/font/pdf assets, driven by eight subcommands.
+"""PROMPT: Implement urlkit.py, a self-contained CLI toolkit that extracts URLs from text files and archives, splits them into bucket files, prunes redundant entries, moves GitHub links aside, saves web pages, and downloads css/font/pdf assets, driven by eight subcommands.
 
 ## Goal
-Runs on Android/Termux; typical working files urls.txt and gitlinks.txt live in the current directory. Inputs are plain-text URL lists, arbitrary files, and zip/tar/7z archives; outputs are one-entry-per-line UTF-8 text files plus stderr log/progress lines. Exit code 0 on success, 1 when a named input file is missing or save-page fails, 2 on argparse usage errors.
+Runs on Android/linux; typical working files urls.txt and gitlinks.txt live in the current directory. Inputs are plain-text URL lists, arbitrary files, and zip/tar/7z archives; outputs are one-entry-per-line UTF-8 text files plus stderr log/progress lines. Exit code 0 on success, 1 when a named input file is missing or save-page fails, 2 on argparse usage errors.
 
 ## Interface
 Module-level API:

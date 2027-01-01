@@ -17,7 +17,7 @@ Constants: DIRECTORY = Path.cwd(); non_english_pattern matches any character out
 - Nothing is ever overwritten: every rename targets a verified non-existing path. Translation failures leave the name untouched.
 
 ## Constraints
-Third-party: fastwalk.walk_files(root) (recursive path generator), deep_translator.GoogleTranslator (translate(text) -> str). Stdlib: __future__ annotations, os, pathlib, re. Needs network access. Termux shebang.
+Third-party: fastwalk.walk_files(root) (recursive path generator), deep_translator.GoogleTranslator (translate(text) -> str). Stdlib: __future__ annotations, os, pathlib, re. Needs network access. linux shebang.
 """
 
 from __future__ import annotations

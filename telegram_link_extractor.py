@@ -24,7 +24,7 @@ CLI: positional channel (username, t.me link, or ID); -s/--search (str, default 
 - The run ends with "Done. Extracted <N> link(s)."; client.disconnect() runs in an outer finally. dotenv and telethon are imported lazily inside functions.
 
 ## Constraints
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib: argparse, asyncio, os, pathlib, re, sys, typing (Iterator). Third-party: telethon (TelegramClient with start, get_entity, iter_messages, disconnect) and python-dotenv (load_dotenv).
 """
 

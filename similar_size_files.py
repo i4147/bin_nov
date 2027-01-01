@@ -14,7 +14,7 @@ rglob contract: built on os.scandir; matches entry names against pattern with fn
 main: collect rglob(cwd, "*") entries that are existing regular files and not symlinks and contain no .git part; group each file's gsz size under its file name in a dict; iterate sizes in sorted ascending order and for every size with more than one name print the size in cyan followed by one indented bullet line per name (four spaces, dash, name). No matches: print nothing.
 
 ## Constraints
-Shebang: Termux env python; from __future__ import annotations first. Stdlib only: fnmatch (fnmatchcase), os, pathlib. External: dh.cprint (colored print) and dh.gsz (byte size of a file or directory tree). Keep the rglob/main split and the exact constant name.
+Shebang: linux env python; from __future__ import annotations first. Stdlib only: fnmatch (fnmatchcase), os, pathlib. External: dh.cprint (colored print) and dh.gsz (byte size of a file or directory tree). Keep the rglob/main split and the exact constant name.
 
 ## Known Issues
 The original entry wrapped the exit value in a second SystemExit, forcing exit status 1; exit with main's return value directly.

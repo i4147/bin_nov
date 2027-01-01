@@ -3,7 +3,7 @@
 """PROMPT: Implement a parallel extractor of unique Persian words from text files under a directory.
 
 ## Goal
-Walk a directory tree (Termux-oriented), skip binary and hidden files, tokenize text with a Persian NLP tokenizer, collect unique Persian-script words, and write them sorted one per line to an output file, with a rich progress bar. Requires the spasy, binaryornot and rich packages.
+Walk a directory tree (linux-oriented), skip binary and hidden files, tokenize text with a Persian NLP tokenizer, collect unique Persian-script words, and write them sorted one per line to an output file, with a rich progress bar. Requires the spasy, binaryornot and rich packages.
 
 ## Interface
 Module constant OUTPUT_DEFAULT: str = "fa.txt".
@@ -22,7 +22,7 @@ Module constant OUTPUT_DEFAULT: str = "fa.txt".
 - Output: sorted unique words, one per line, written (utf-8) even when empty; final line "done: %d files scanned, %d unique Persian words -> %s". Returns 0.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, os, sys, typing, concurrent.futures (imported lazily in main). Third-party as used: spasy (spasy.blank("fa") tokenizer; spasy.util.is_persian_char), binaryornot (check.is_binary(path) -> bool), rich (Progress plus the columns listed above).
+ Stdlib: argparse, os, sys, typing, concurrent.futures (imported lazily in main). Third-party as used: spasy (spasy.blank("fa") tokenizer; spasy.util.is_persian_char), binaryornot (check.is_binary(path) -> bool), rich (Progress plus the columns listed above).
 """
 
 from __future__ import annotations

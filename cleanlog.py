@@ -4,7 +4,7 @@
 
 ## Goal
 
-Convert captured terminal output files (typical .txt/.log recordings of interactive sessions) into the text a human actually saw: overlay effects from carriage returns, character erasure from backspaces, ANSI escape sequences, and stray control characters are all resolved or removed. Files are rewritten in place. Without arguments every .txt/.log file below the current directory is processed; explicit path arguments are processed as given. Runs as a Termux CLI script and as an importable module.
+Convert captured terminal output files (typical .txt/.log recordings of interactive sessions) into the text a human actually saw: overlay effects from carriage returns, character erasure from backspaces, ANSI escape sequences, and stray control characters are all resolved or removed. Files are rewritten in place. Without arguments every .txt/.log file below the current directory is processed; explicit path arguments are processed as given. Runs as a CLI script and as an importable module.
 
 ## Interface
 
@@ -27,7 +27,7 @@ Convert captured terminal output files (typical .txt/.log recordings of interact
 
 ## Constraints
 
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib: fnmatch (fnmatchcase), os, pathlib, re, sys, typing. Third-party: dh (atomic_write(path, text, encoding=...) for atomic in-place replacement).
 - No argparse: manual sys.argv handling as specified.
 

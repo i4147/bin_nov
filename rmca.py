@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI that strips comments and docstrings from Python files using a selectable backend (LibCST by default, an AST fallback, or an experimental tree-sitter alias), validates the transformed code still parses, rewrites files atomically and processes large batches in a multiprocessing pool.
+"""PROMPT: Implement a CLI that strips comments and docstrings from Python files using a selectable backend (LibCST by default, an AST fallback, or an experimental tree-sitter alias), validates the transformed code still parses, rewrites files atomically and processes large batches in a multiprocessing pool.
 
 ## Goal
 Clean Python sources on-device: given files or directories (default: the current directory, searched recursively), produce comment- and docstring-free versions while preserving shebang lines, type-annotation pragmas and formatter pragmas unless asked otherwise. Every rewritten file must remain valid Python, verified by re-parsing before the write.

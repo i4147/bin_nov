@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement rmall.py, a LibCST-based Termux script that removes every __all__ assignment statement from Python files under the current directory tree.
+"""PROMPT: Implement rmall.py, a LibCST-based linux script that removes every __all__ assignment statement from Python files under the current directory tree.
 
 ## Goal
 For each .py file below the current directory, parse it with LibCST, delete any statement whose assignment target is (or includes) the name __all__, and rewrite the file only when the code actually changed, printing "Updated {path}" for each rewritten file. The driver runs at import time: there is no main guard, main() function, or CLI arguments. Parse or read failures propagate as exceptions.

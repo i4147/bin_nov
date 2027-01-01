@@ -14,7 +14,7 @@ The module recursively finds *.json files, extracts MIME-type/extension pairs fr
 Output is json.dump(mapping, indent=2, ensure_ascii=False) written utf-8. Individual bad files never abort the run.
 
 ## Constraints
- with the annotations future import; stdlib only: collections, fnmatch, json, os, pathlib.
+  stdlib only: collections, fnmatch, json, os, pathlib.
 """
 
 from __future__ import annotations

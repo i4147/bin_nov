@@ -14,7 +14,7 @@ Working on the current directory: abort when that directory is a git repository 
 Repository → "Abort: '{dir}' is a Git repository. No files were deleted." and stop. Otherwise "Cleaning non-git directory: {dir}", then per rglob "*" entry: .github directories shutil.rmtree'd → "Removed directory: {relative path}" or "Failed to remove directory {path}: {e}"; .gitignore files unlinked → "Removed file:      {relative}" or "Failed to remove file {path}: {e}". Outer handling prints "Permission error scanning directory: {e}" for PermissionError and "An unexpected error occurred during cleanup: {e}" for anything else. All messages go to stdout.
 
 ## Constraints
- with the annotations future import; stdlib only: fnmatch, os, pathlib, shutil, typing.
+  stdlib only: fnmatch, os, pathlib, shutil, typing.
 """
 
 from __future__ import annotations

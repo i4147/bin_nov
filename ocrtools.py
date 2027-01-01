@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement ocr_toolkit.py, a Termux CLI that unifies six OCR workflows (enhance, prepare, grid-variants, grid-search, ocr, translate) behind one argparse front end.
+"""PROMPT: Implement ocr_toolkit.py, a CLI that unifies six OCR workflows (enhance, prepare, grid-variants, grid-search, ocr, translate) behind one argparse front end.
 
 ## Goal
 
-A single-file command-line toolkit for Android/Termux that finds images (or text files, for translation), runs Tesseract OCR or image pre-processing on them, and writes results next to the inputs or into an output directory. Typical use: OCR-ing scans/photos on-device, binarising them for better recognition, and sweeping oem/psm/dpi parameter grids to find the best Tesseract config. All heavy lifting happens through third-party libraries; the module only orchestrates.
+A single-file command-line toolkit for Android/linux that finds images (or text files, for translation), runs Tesseract OCR or image pre-processing on them, and writes results next to the inputs or into an output directory. Typical use: OCR-ing scans/photos on-device, binarising them for better recognition, and sweeping oem/psm/dpi parameter grids to find the best Tesseract config. All heavy lifting happens through third-party libraries; the module only orchestrates.
 
 ## Interface
 

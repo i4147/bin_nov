@@ -17,7 +17,7 @@ Entry: the __main__ block creates cwd/output_jpgs (exist_ok), runs process_direc
 - Summary block: "--- Conversion Summary ---", "Successfully converted and removed: {n} PDF files.", "Failed to convert: {n} PDF files.", and a closing dashes line.
 
 ## Constraints
- Stdlib: fnmatch.fnmatchcase, os, pathlib, shutil. Third-party: pdf2image.convert_from_path only (keyword contract as listed); poppler-utils binaries are required on Termux (pkg install poppler). No dh.
+ Stdlib: fnmatch.fnmatchcase, os, pathlib, shutil. Third-party: pdf2image.convert_from_path only (keyword contract as listed); poppler-utils binaries are required on linux (pkg install poppler). No dh.
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement urlkit, a Termux CLI that extracts URLs from text files and archives, cleans and splits URL lists, prunes redundant URLs, moves github links aside, saves webpages, and downloads css/font/pdf files.
+"""PROMPT: Implement urlkit, a CLI that extracts URLs from text files and archives, cleans and splits URL lists, prunes redundant URLs, moves github links aside, saves webpages, and downloads css/font/pdf files.
 
 ## Goal
 prog urlkit; eight required subcommands (dest command): clean, scan, split, filter-jscss, prune, move-gitlinks, save-page, fetch-files. URL lists are one-per-line text files. Scanning reads plain files plus zip/whl, tar-family (including .tar.zst and .tar.7z) and 7z archives, handles encodings gracefully, and separates git-host URLs. Exit codes: 0 success, 1 missing input or refusal, 2 argparse errors.

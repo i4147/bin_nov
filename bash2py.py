@@ -10,7 +10,7 @@
 argv[1] is the bash script. No argument: "Usage: python bash2py.py <bash_script_path>" on stderr, exit 1. Not a file: "Error: file not found: <path>" on stderr, exit 1. No heredocs found: "No python heredocs found in the given script." on stderr, exit 1. One block is written as <stem>.py in the cwd; several blocks are written as <stem>_1.py, <stem>_2.py and so on in order. All output files are utf-8 and each written path is printed as "Wrote: <path>".
 
 ## Constraints
- (no future import in this module); stdlib only: pathlib, re, sys.
+ ; stdlib only: pathlib, re, sys.
 """
 
 from pathlib import Path

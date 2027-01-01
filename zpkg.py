@@ -15,7 +15,7 @@
 - main: a missing site-packages directory prints "User site-packages directory not found at: <path>" and returns; otherwise it os.chdir's into site-packages; with one CLI argument only that package name is processed ("Targeting single package via CLI: <name>"), otherwise every direct child entry is tried; it ends with "Finished! Successfully converted <N> package(s) to zip format."
 
 ## Constraints
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib: compileall, csv, os, pathlib, shutil, site, sys; zipfile imported lazily inside process_package. No argparse; no third-party dependencies.
 
 ## Known Issues

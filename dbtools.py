@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a unified Termux CLI toolkit (prog "merged.py") that converts between SQLite databases, JSON, Access databases, SQL INSERT dumps, and ruff-style Markdown catalogs through six argparse subcommands sharing common file-walking, serialization, and multiprocessing helpers.
+"""PROMPT: Implement a unified CLI toolkit (prog "merged.py") that converts between SQLite databases, JSON, Access databases, SQL INSERT dumps, and ruff-style Markdown catalogs through six argparse subcommands sharing common file-walking, serialization, and multiprocessing helpers.
 
 ## Goal
 
-A single offline CLI for Android/Termux that: ingests every file in the current directory into a SQLite table (text or 7z-compressed); dumps SQLite databases to JSON (one file or per-table); parses a ruff-style Markdown rule document into a searchable SQLite table and looks rules up by code; converts Access .mdb/.accdb files to JSON via ODBC in parallel; and converts SQL INSERT dumps into newline-delimited JSON (JSONL) in parallel. Runs on-device with default paths like /sdcard/pkgs.db and /sdcard/data/ruff.db. Entry point: under a __main__ guard call multiprocessing.freeze_support() then exit with SystemExit(main()); main(argv=None) parses args, configures logging, and returns the subcommand handler's int (invoked as raise SystemExit(main())).
+A single offline CLI for Android/linux that: ingests every file in the current directory into a SQLite table (text or 7z-compressed); dumps SQLite databases to JSON (one file or per-table); parses a ruff-style Markdown rule document into a searchable SQLite table and looks rules up by code; converts Access .mdb/.accdb files to JSON via ODBC in parallel; and converts SQL INSERT dumps into newline-delimited JSON (JSONL) in parallel. Runs on-device with default paths like /sdcard/pkgs.db and /sdcard/data/ruff.db. Entry point: under a __main__ guard call multiprocessing.freeze_support() then exit with SystemExit(main()); main(argv=None) parses args, configures logging, and returns the subcommand handler's int (invoked as raise SystemExit(main())).
 
 ## Interface
 

@@ -17,7 +17,7 @@ Script entry: run main() and exit with its return.
 - When the temp file exists and is non-empty, print After with its size; when strictly smaller than the original, replace the original with it and print a Saved line with the sign-prefixed freed amount; otherwise print original file is smaller and delete the temp file (missing_ok tolerated).
 
 ## Constraints
-Shebang: Termux env python; from __future__ import annotations first. Stdlib: pathlib, sys. External dh names exactly: fsz, get_files, gsz, mpf, runcmd. Keep the constant and two-function structure.
+Shebang: linux env python; from __future__ import annotations first. Stdlib: pathlib, sys. External dh names exactly: fsz, get_files, gsz, mpf, runcmd. Keep the constant and two-function structure.
 
 ## Known Issues
 MAX_WORKERS is declared but never consulted (dh.mpf uses its own worker count); keep it defined for compatibility. The original entry also wrapped the exit value in a second SystemExit, forcing status 1; exit with main's return directly.

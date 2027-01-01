@@ -2,11 +2,11 @@
 """PROMPT: Implement a sanity checker for installed Python distributions that reports packages with missing recorded files and unmet core dependencies, and writes a requirements.txt of the missing top-level requirements.
 
 ## Goal
-Iterate all importlib.metadata distributions in the environment (Termux site-packages), verify each RECORD-listed file exists after ignore filtering and each non-extra requirement resolves to an installed package, print a per-package report, and save the unique missing requirements. Termux CLI.
+Iterate all importlib.metadata distributions in the environment (linux site-packages), verify each RECORD-listed file exists after ignore filtering and each non-extra requirement resolves to an installed package, print a per-package report, and save the unique missing requirements. CLI.
 
 ## Interface
 - Logging configured at import time: loguru default handlers removed; a stdout handler at level INFO with format "[{level}] {message}".
-- parse_arguments(): description "Sanity check installed Termux Python packages."; -i/--ignore (append, default []): glob pattern or filename to ignore when checking package files (e.g. "*.md"), repeatable.
+- parse_arguments(): description "Sanity check installed linux Python packages."; -i/--ignore (append, default []): glob pattern or filename to ignore when checking package files (e.g. "*.md"), repeatable.
 - should_ignore_file(path: Path, ignore_patterns: list[str]) -> bool: True for a .pyc suffix or when the file name fnmatches any pattern.
 - check_package_files(dist, ignore_patterns) -> list[str]: the recorded path strings (as written in the metadata, not absolute) of files missing on disk; empty when dist.files is None.
 - check_package_dependencies(dist, installed_map: dict[str, str]) -> tuple[list[str], list[str]]: broken deps and the same strings as clean requirements; when dist.requires is None both are empty. Per requirement string: skip ones containing an extra marker ("extra =" or "extra =="); strip environment markers after the semicolon; cut the name at the first version-specifier character among <, >, =, ! and ~ applied iteratively; skip empty names; when the lowercased name is not in installed_map, the base requirement goes into both lists.
@@ -37,7 +37,7 @@ logger.add(sys.stdout, level="INFO", format="[{level}] {message}")
 
 
 def parse_arguments():
-    parser = argparse.ArgumentParser(description="Sanity check installed Termux Python packages.")
+    parser = argparse.ArgumentParser(description="Sanity check installed linux Python packages.")
     parser.add_argument(
         "-i",
         "--ignore",
@@ -94,7 +94,7 @@ def main():
     import importlib.metadata
 
     args = parse_arguments()
-    logger.info("Starting Termux site-packages verification scan...\n")
+    logger.info("Starting linux site-packages verification scan...\n")
     distributions = list(importlib.metadata.distributions())
     installed_map = {d.metadata["Name"].lower(): d.version for d in distributions}
     unique_missing_deps = set()

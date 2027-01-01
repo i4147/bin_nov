@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement ufa.py, a Termux script that decodes lines of text as Unicode escape bodies and prints raw and decoded forms.
+"""PROMPT: Implement ufa.py, a linux script that decodes lines of text as Unicode escape bodies and prints raw and decoded forms.
 
 ## Goal
 For each line of each selected text file, interpret the line as the payload of a unicode escape sequence, as if it were prefixed with the backslash-u marker, and print both the constructed escape string and its decoded text.

@@ -1,10 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux file-organization CLI with six subcommands that collect files by extension, move subdirectories, flatten a tree, relocate tests out of site-packages (with an undo log), gather binary files, and send files to a destination with dedup and rename-on-clash options.
+"""PROMPT: Implement a linux file-organization CLI with six subcommands that collect files by extension, move subdirectories, flatten a tree, relocate tests out of site-packages (with an undo log), gather binary files, and send files to a destination with dedup and rename-on-clash options.
 
 ## Goal
 
-A Swiss-army mover for Android/Termux: every transfer goes through one helper that respects a dry-run mode, creates destination parents, resolves name clashes by generating <name>_N alternatives, and prints exactly what it did.
+A Swiss-army mover for Android/linux: every transfer goes through one helper that respects a dry-run mode, creates destination parents, resolves name clashes by generating <name>_N alternatives, and prints exactly what it did.
 
 ## Interface
 

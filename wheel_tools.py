@@ -1,10 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI toolkit that inspects, validates, and cleans Python wheel files through one argparse CLI with seven subcommands (check, entry-points, pypi, prune, strip, validate, size).
+"""PROMPT: Implement a CLI toolkit that inspects, validates, and cleans Python wheel files through one argparse CLI with seven subcommands (check, entry-points, pypi, prune, strip, validate, size).
 
 ## Goal
 
-A unified replacement for seven small one-off scripts, runnable on Termux/Android. Input is a directory tree (or explicit file list) of wheel archives and loose .so files; output is console reports (plain text or JSON) plus optional filesystem actions (moving bad wheels, deleting redundant ones, stripping binaries). Typical invocation: `python wheel_tools.py check ./wheels --dry-run`.
+A unified replacement for seven small one-off scripts, runnable on linux/Android. Input is a directory tree (or explicit file list) of wheel archives and loose .so files; output is console reports (plain text or JSON) plus optional filesystem actions (moving bad wheels, deleting redundant ones, stripping binaries). Typical invocation: `python wheel_tools.py check ./wheels --dry-run`.
 
 ## Interface
 

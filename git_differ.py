@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement git_differ.py, a Termux CLI tool that writes a JSON report comparing the two most recent commits of the repository in the current directory.
+"""PROMPT: Implement git_differ.py, a CLI tool that writes a JSON report comparing the two most recent commits of the repository in the current directory.
 
 ## Goal
 Running it in a git repository produces diff_report.json in that directory describing the diff between HEAD and HEAD~1: metadata for both commits, per-file change stats, and the full patch text. On any git failure it prints "Error: {message}" to stderr and exits with code 1; on success it prints a confirmation line and exits 0.
@@ -18,7 +18,7 @@ All functions take repo as a pathlib.Path used as the subprocess cwd.
 get_file_stats combines git diff --name-status and --numstat for the same pair. numstat rows have three tab-separated fields; a "-" add or delete count (binary files) becomes None, otherwise int. name-status rows: for statuses starting with R or C (renames, copies) with three fields, fields are status, old_path, path; otherwise fields are status, path with old_path None. Each file dict has keys status, path, old_path, insertions, deletions; files missing from numstat get None counts. JSON is written indented with encoding utf-8.
 
 ## Constraints
-; from __future__ import annotations. Stdlib only: json, pathlib, subprocess, sys.
+ Stdlib only: json, pathlib, subprocess, sys.
 """
 
 from __future__ import annotations

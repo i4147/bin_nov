@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement pdf2png.py, a Termux CLI tool that renders a PDF to PNG pages using poppler's pdftoppm and normalizes the output filenames.
+"""PROMPT: Implement pdf2png.py, a CLI tool that renders a PDF to PNG pages using poppler's pdftoppm and normalizes the output filenames.
 
 ## Interface
 Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`, docstring describing usage `pdf2png FILE.pdf [OUTPUT_DIR] [DPI]` and default dpi 200; stdlib os/pathlib/shutil/subprocess/sys/typing only.

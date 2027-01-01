@@ -1,12 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement shebang_tool, a Termux CLI that inspects, normalizes, adds, removes, and renames interpreter shebang lines across source trees, with nine subcommands that process files in a process pool.
+"""PROMPT: Implement shebang_tool, a CLI that inspects, normalizes, adds, removes, and renames interpreter shebang lines across source trees, with nine subcommands that process files in a process pool.
 
 ## Goal
-Keep Termux Python/shell scripts runnable: report files with more than one shebang, rewrite .sh shebangs to the Termux bash interpreter, add or fix Termux Python shebangs (with a cv2-aware variant), rename files so their extension matches their shebang, strip shebangs from .py files, and convert Termux-style python shebangs to portable "#!/usr/bin/env python(3)".
+Keep linux Python/shell scripts runnable: report files with more than one shebang, rewrite .sh shebangs to the linux bash interpreter, add or fix linux Python shebangs (with a cv2-aware variant), rename files so their extension matches their shebang, strip shebangs from .py files, and convert linux-style python shebangs to portable "#!/usr/bin/env python(3)".
 
 ## Interface
-Constants: TERMUX_PREFIX = "/data/data/com.termux/files/usr"; DEFAULT_SHEBANG_FIX = "#!/data/data/com.termux/usr"; DEFAULT_SHEBANG_ADD = "#!" + TERMUX_PREFIX + "/bin/env python"; DEFAULT_SHEBANG_SH = "#!" + TERMUX_PREFIX + "/bin/bash". _TERMUX_PY_SHEBANGS: exact-match set of Termux python first lines (bin/python, bin/python3, bin/python3.13, bin/python3.14, env python, env python3). _SHEBANG_TO_EXT: substring map interpreter name to extension (python, python3, python2 -> .py; bash, sh, zsh, ksh, dash -> .sh). _RENAME_PATTERNS: ordered (anchored first-line pattern, extension) pairs covering Termux-prefixed and generic shebangs for python (.py), sh/bash-style shells (.sh), node (.js), ruby (.rb), perl (.pl), lua (.lua), php (.php), Rscript (.r), fish (.fish), awk (.awk), sed (.sed); matched with re.match in list order, first hit wins. _PY_SKIP_EXT: compiled IGNORECASE patterns excluding docs, config, web, image, media, office, archive, binary/library, and compiled-python suffixes from Python detection. _PY_SPECIAL_STEMS: {"setup", "manage", "app", "wsgi", "asgi", "test", "conftest", "requirements", "main", "cli", "run"} — names probed for Python content. _PY_INDICATOR: compiled MULTILINE content heuristics — top-level import/from lines, def with name and open paren, class with colon or paren, a __name__ == "__main__" guard, or a python shebang line.
+Constants: TERMUX_PREFIX = "/data/data/com.termux/files/usr"; DEFAULT_SHEBANG_FIX = "#!/data/data/com.termux/usr"; DEFAULT_SHEBANG_ADD = "#!" + TERMUX_PREFIX + "/bin/env python"; DEFAULT_SHEBANG_SH = "#!" + TERMUX_PREFIX + "/bin/bash". _TERMUX_PY_SHEBANGS: exact-match set of linux python first lines (bin/python, bin/python3, bin/python3.13, bin/python3.14, env python, env python3). _SHEBANG_TO_EXT: substring map interpreter name to extension (python, python3, python2 -> .py; bash, sh, zsh, ksh, dash -> .sh). _RENAME_PATTERNS: ordered (anchored first-line pattern, extension) pairs covering linux-prefixed and generic shebangs for python (.py), sh/bash-style shells (.sh), node (.js), ruby (.rb), perl (.pl), lua (.lua), php (.php), Rscript (.r), fish (.fish), awk (.awk), sed (.sed); matched with re.match in list order, first hit wins. _PY_SKIP_EXT: compiled IGNORECASE patterns excluding docs, config, web, image, media, office, archive, binary/library, and compiled-python suffixes from Python detection. _PY_SPECIAL_STEMS: {"setup", "manage", "app", "wsgi", "asgi", "test", "conftest", "requirements", "main", "cli", "run"} — names probed for Python content. _PY_INDICATOR: compiled MULTILINE content heuristics — top-level import/from lines, def with name and open paren, class with colon or paren, a __name__ == "__main__" guard, or a python shebang line.
 
 Functions: rglob(root, pattern="*", skip_dirs=None) — os.scandir-based recursive fnmatch walk that never follows symlinks, prunes _RGLIB_SKIP_DIRS (default), returns list[Path]; patterns containing a slash delegate to pathlib rglob. _gather(paths, exts=None) -> list[Path] — keep files directly, recurse into directories applying a normalized extension set (lowercased, leading dot ensured), print "Not found: X" to stderr for nonexistent paths, return a sorted deduplicated list. _count_shebang_lines(path) -> int (utf-8 ignore-errors read; 0 on OSError). _read_first_line(path) -> Optional[str]. _looks_like_python(path) -> bool — 512-byte head; True when the shebang first line mentions python, else when any _PY_INDICATOR matches. _iter_python_files(root) -> Iterator[Path] — yield .py files plus special-stem and extensionless files that look like Python; skip _PY_SKIP_EXT matches and symlinks. _unique_target(src, new_ext) -> Optional[Path] — stem+ext candidate deduped with _1, _2 suffixes; None when it equals the source. _do_rename(src, new_ext, verbose) -> Optional[Path] — os.rename with error print on OSError. _detect_ext_simple(path) -> Optional[str] — first line must be a shebang; interpreter token taken after "/env " or as the path basename, matched by substring against _SHEBANG_TO_EXT. _match_shebang_broad(line) -> Optional[str].
 
@@ -17,7 +17,7 @@ CLI: prog "shebang_tool", subparsers dest "cmd" required. Every subcommand takes
 ## Behavior and Invariants
 dh usage: MAX_WORKERS is the process-pool size; atomic_write(path, data, encoding="utf-8") writes bytes or str via temp-file-plus-replace. fix-sh, fix, rm, add, to-cloud run their workers in a ProcessPoolExecutor(max_workers=MAX_WORKERS) and print each non-empty returned message in submission order.
 
-check-double and check are read-only: gather .py files (check-double skips symlinks) and report files whose count of "#!" lines exceeds 1; check prints "path has 2 shebang" per hit and ends with "Done. Updated N files." (wording is historical; nothing is modified). fix-sh gathers .sh files ("No .sh files found." when empty), then per file rewrites in place via open-read-modify-truncate (not atomic): replace the first line when it is a shebang, else insert the shebang plus a blank line at the top; keep a blank line after the shebang when the next line is non-empty; chmod 0o755 when "bin" is a path component (errors suppressed). fix-ext gathers all files, detects the shebang-derived extension, skips unrecognized shebangs and already-correct extensions (counted skipped), prints "WOULD RENAME:old->new" under --dry-run else renames, and prints a Renamed/Would-rename plus Skipped summary. fix resolves the first path as root (must be a directory), collects Python files via _iter_python_files, and per file: symlinks skipped; files importing cv2 (import or from at line start) get the cv2 shebang, others the plain shebang; no shebang -> prepended via atomic_write ("added"); non-Python shebang -> skipped; identical first line -> "unchanged"; else line 0 replaced via atomic_write ("updated"); results tally into updated/added/symlink/non-python/unchanged/errors buckets, printed as lists plus a summary, exit 1 on errors. rename walks only direct non-hidden child files of its root, matches first lines against _RENAME_PATTERNS, prints unrecognized shebangs (truncated to 50 chars) as unknown, skips files whose suffix already matches, and renames (or dry-run reports) the rest with a summary. rm gathers .py files and per file drops the first line only when it starts with "#!/" (atomic rewrite; failures silent). add walks all non-symlink files under root: _should_add_python rejects empty files, __init__.py, and symlinks; .py files always qualify; others qualify when their first line is a python shebang or the first non-comment non-blank line starts with import/from/class/def; qualifying files without a shebang get the shebang plus blank line inserted only when the file contains code; files already having a shebang get line 0 replaced; writes are in-place with truncate, chmod 0o755 under a bin component; non-qualifying files yield no output. to-cloud validates its root, gathers "*.py" via rglob, and per file: files whose exact first line is in _TERMUX_PY_SHEBANGS are rewritten via atomic_write to "#!/usr/bin/env python3" when the old line contains python3 else "#!/usr/bin/env python"; others are skipped with reason "No shebang found" or "Not a Termux shebang"; prints per-file results and a success/skip/failure/total summary.
+check-double and check are read-only: gather .py files (check-double skips symlinks) and report files whose count of "#!" lines exceeds 1; check prints "path has 2 shebang" per hit and ends with "Done. Updated N files." (wording is historical; nothing is modified). fix-sh gathers .sh files ("No .sh files found." when empty), then per file rewrites in place via open-read-modify-truncate (not atomic): replace the first line when it is a shebang, else insert the shebang plus a blank line at the top; keep a blank line after the shebang when the next line is non-empty; chmod 0o755 when "bin" is a path component (errors suppressed). fix-ext gathers all files, detects the shebang-derived extension, skips unrecognized shebangs and already-correct extensions (counted skipped), prints "WOULD RENAME:old->new" under --dry-run else renames, and prints a Renamed/Would-rename plus Skipped summary. fix resolves the first path as root (must be a directory), collects Python files via _iter_python_files, and per file: symlinks skipped; files importing cv2 (import or from at line start) get the cv2 shebang, others the plain shebang; no shebang -> prepended via atomic_write ("added"); non-Python shebang -> skipped; identical first line -> "unchanged"; else line 0 replaced via atomic_write ("updated"); results tally into updated/added/symlink/non-python/unchanged/errors buckets, printed as lists plus a summary, exit 1 on errors. rename walks only direct non-hidden child files of its root, matches first lines against _RENAME_PATTERNS, prints unrecognized shebangs (truncated to 50 chars) as unknown, skips files whose suffix already matches, and renames (or dry-run reports) the rest with a summary. rm gathers .py files and per file drops the first line only when it starts with "#!/" (atomic rewrite; failures silent). add walks all non-symlink files under root: _should_add_python rejects empty files, __init__.py, and symlinks; .py files always qualify; others qualify when their first line is a python shebang or the first non-comment non-blank line starts with import/from/class/def; qualifying files without a shebang get the shebang plus blank line inserted only when the file contains code; files already having a shebang get line 0 replaced; writes are in-place with truncate, chmod 0o755 under a bin component; non-qualifying files yield no output. to-cloud validates its root, gathers "*.py" via rglob, and per file: files whose exact first line is in _TERMUX_PY_SHEBANGS are rewritten via atomic_write to "#!/usr/bin/env python3" when the old line contains python3 else "#!/usr/bin/env python"; others are skipped with reason "No shebang found" or "Not a linux shebang"; prints per-file results and a success/skip/failure/total summary.
 
 ## Constraints
 Shebang "#!/data/data/com.termux/files/usr/bin/env python"; "from __future__ import annotations". Stdlib: argparse, contextlib (suppress), fnmatch.fnmatchcase, os, pathlib, re, sys, typing; concurrent.futures.ProcessPoolExecutor imported inside the commands that need it. External: dh providing MAX_WORKERS (int) and atomic_write(path, data, encoding="utf-8") as an atomic temp-plus-replace write. No other third-party modules.
@@ -468,7 +468,7 @@ def _convert_to_cloud(path_str: str) -> tuple[str, bool, Optional[str]]:
     lines = text.split("\n")
     first = lines[0]
     if first not in _TERMUX_PY_SHEBANGS:
-        return (path_str, False, "Not a Termux shebang")
+        return (path_str, False, "Not a linux shebang")
     new_line = "#!/usr/bin/env python3" if "python3" in first else "#!/usr/bin/env python"
     lines[0] = new_line
     atomic_write(path, "\n".join(lines), encoding="utf-8")
@@ -698,7 +698,7 @@ def _cmd_to_cloud(args: argparse.Namespace) -> int:
         print("No Python files found.")
         return 0
     print(f"Found {len(files)} Python files")
-    print("Converting Termux shebangs...")
+    print("Converting linux shebangs...")
     print("-" * 40)
     successes = 0
     skipped = 0
@@ -708,7 +708,7 @@ def _cmd_to_cloud(args: argparse.Namespace) -> int:
             if ok:
                 successes += 1
                 print(f"  {path_str}")
-            elif reason in ("No shebang found", "Not a Termux shebang"):
+            elif reason in ("No shebang found", "Not a linux shebang"):
                 skipped += 1
                 print(f"  {path_str} - {reason}")
             else:
@@ -742,7 +742,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sp.add_argument("-d", "--dry-run", action="store_true")
     sp.add_argument("-v", "--verbose", action="store_true")
     sp.set_defaults(func=_cmd_fix_ext)
-    sp = sub.add_parser("fix", help="add/update Termux python shebangs")
+    sp = sub.add_parser("fix", help="add/update linux python shebangs")
     sp.add_argument("paths", nargs="*")
     sp.add_argument("-S", "--shebang", default=DEFAULT_SHEBANG_FIX)
     sp.add_argument("-c", "--cv2-shebang", default=DEFAULT_SHEBANG_FIX)
@@ -754,11 +754,11 @@ def _build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("rm", help="remove shebang from .py files")
     sp.add_argument("paths", nargs="*")
     sp.set_defaults(func=_cmd_rm)
-    sp = sub.add_parser("add", help="add Termux python shebang")
+    sp = sub.add_parser("add", help="add linux python shebang")
     sp.add_argument("paths", nargs="*")
     sp.add_argument("--shebang", default=DEFAULT_SHEBANG_ADD)
     sp.set_defaults(func=_cmd_add)
-    sp = sub.add_parser("to-cloud", help="convert Termux shebang -> env")
+    sp = sub.add_parser("to-cloud", help="convert linux shebang -> env")
     sp.add_argument("paths", nargs="*")
     sp.set_defaults(func=_cmd_to_cloud)
     return p

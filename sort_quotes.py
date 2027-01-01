@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement sort_quotes.py, a Termux script that de-duplicates and author-sorts a quotes JSON file in place.
+"""PROMPT: Implement sort_quotes.py, a linux script that de-duplicates and author-sorts a quotes JSON file in place.
 
 ## Goal
 Given a JSON file holding a list of quote objects (each with a "quote" value and an optional "author"), remove duplicate quotes case-insensitively, sort by author, and rewrite the file pretty-printed.

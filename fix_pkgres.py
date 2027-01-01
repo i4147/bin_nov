@@ -2,7 +2,7 @@
 """PROMPT: Implement a working-directory scanner that detects deprecated pkg_resources usage in Python files and can auto-rewrite the two mechanical call patterns to importlib.metadata and packaging equivalents.
 
 ## Goal
-Termux developer utility: recursively scan the current working directory for .py files referencing pkg_resources, print a per-file report, and with the autofix flag rewrite files in place: pkg_resources.get_distribution(ARGS).version becomes importlib.metadata.version(ARGS), and the call prefix pkg_resources.parse_version( becomes packaging.version.parse(. Files are mutated in place; the run always ends with exit code 0.
+linux developer utility: recursively scan the current working directory for .py files referencing pkg_resources, print a per-file report, and with the autofix flag rewrite files in place: pkg_resources.get_distribution(ARGS).version becomes importlib.metadata.version(ARGS), and the call prefix pkg_resources.parse_version( becomes packaging.version.parse(. Files are mutated in place; the run always ends with exit code 0.
 
 ## Interface
 - CLI: prog is the script name, description "Detect and fix pkg_resources usage.", single flag -a/--autofix (store_true, help "Attempt to automatically replace simple patterns."), no positionals. All output on stdout.

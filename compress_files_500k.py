@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement compress_files_500k, a Termux CLI that recursively compresses every file above 500 KB under the current directory into a single-file archive (replacing the original), decompresses those archives back with -d, and can list candidates with optional test-compression size-reduction percentages.
+"""PROMPT: Implement compress_files_500k, a CLI that recursively compresses every file above 500 KB under the current directory into a single-file archive (replacing the original), decompresses those archives back with -d, and can list candidates with optional test-compression size-reduction percentages.
 
 ## Goal
 Free disk space under the current folder: each large file (> 500 KB, not already an archive) is streamed through the chosen algorithm in 1 MiB chunks, written atomically as <name>.<ext>, and the original is removed only after a successful write. The reverse mode (-d) restores archives to their original names, except 7z which is never decompressed. List mode never modifies files.

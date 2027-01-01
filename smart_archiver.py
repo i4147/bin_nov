@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement smart_archiver.py, a Termux CLI compression tool that picks the best compression algorithm per file from its extension and content, compresses single files or directories into archives, and decompresses its own outputs.
+"""PROMPT: Implement smart_archiver.py, a CLI compression tool that picks the best compression algorithm per file from its extension and content, compresses single files or directories into archives, and decompresses its own outputs.
 
 ## Goal
 
-A command-line utility for Android/Termux that compresses files with an automatically chosen algorithm (zstd, brotli, lzma, gzip, bz2, lz4), creates compressed tar archives of directory trees, and reverses both operations. Input: file paths (compress/decompress) or a directory (archive/benchmark). Output: compressed sibling files, tar archives, and a machine-readable result dict per file. All work is in-memory (files are read whole with open(path, "rb").read()); the tool targets files that fit in RAM.
+A command-line utility for Android/linux that compresses files with an automatically chosen algorithm (zstd, brotli, lzma, gzip, bz2, lz4), creates compressed tar archives of directory trees, and reverses both operations. Input: file paths (compress/decompress) or a directory (archive/benchmark). Output: compressed sibling files, tar archives, and a machine-readable result dict per file. All work is in-memory (files are read whole with open(path, "rb").read()); the tool targets files that fit in RAM.
 
 ## Interface
 
@@ -37,7 +37,7 @@ Exit codes: 1 for missing subcommand or no matching compress patterns; argparse 
 - Time measurement uses time.time() around each operation; ratio is always compressed divided by original times 100 (percent, one decimal when printed).
 - Empty files: choose_algorithm sees empty data as text (empty sample passes the no-NUL test but the printable ratio over an empty sample must be guarded to avoid division by zero; an empty file should fall through to small_text/large_text by size).
 - Files already compressed by magic detection get lz4 level 1 so recompression does not waste CPU.
-- The tar archive step reads the whole tar into memory before compressing; archives larger than available RAM will fail - acceptable for the Termux use case.
+- The tar archive step reads the whole tar into memory before compressing; archives larger than available RAM will fail - acceptable for the linux use case.
 - decompress output naming: for input document.txt.zstd the output file is document.txt (or directory/document.txt with -o); for archive.tar.zstd the payload tar is extracted into a directory and removed, so only the extracted tree remains.
 
 ## Constraints

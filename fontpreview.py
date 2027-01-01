@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI that scans directories for font files and generates either a minimal per-font HTML preview or a rich interactive dark-mode preview page with editable textareas, using a scandir-based recursive walk and atomic output writing.
+"""PROMPT: Implement a CLI that scans directories for font files and generates either a minimal per-font HTML preview or a rich interactive dark-mode preview page with editable textareas, using a scandir-based recursive walk and atomic output writing.
 
 ## Goal
 Generate HTML previews for font files (extensions ttf, otf, woff, woff2, eot, svg). Two subcommands: simple renders one block per font with configurable sample text and pixel sizes; rich renders a self-contained interactive page (one section per font with a type-to-test textarea, path, size and format metadata) that follows the system light or dark color scheme automatically.

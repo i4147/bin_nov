@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement sorted_pkgs.py, a Termux CLI tool that lists installed dpkg packages by installed size in a terminal-width-adaptive table and caches the data as JSON.
+"""PROMPT: Implement sorted_pkgs.py, a CLI tool that lists installed dpkg packages by installed size in a terminal-width-adaptive table and caches the data as JSON.
 
 ## Goal
 Query dpkg-query for installed packages and their sizes, sort largest first, write the result as a JSON file (installed.json by default), and print a name-plus-human-size table fitted to the terminal width.
@@ -17,7 +17,7 @@ Query dpkg-query for installed packages and their sizes, sort largest first, wri
 With no argument the JSON goes to installed.json; with one argument argv[1] is used as the JSON output path. The JSON payload is a list of objects with keys package, installed_kib, and installed_human, dumped with indent 2 and written via dh.atomic_write (which accepts an encoding keyword). The rendered table is printed to stdout. The function always returns 0.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: json, pathlib, shutil, subprocess, sys. External dh: atomic_write(path, text, encoding=...).
+ Stdlib: json, pathlib, shutil, subprocess, sys. External dh: atomic_write(path, text, encoding=...).
 
 ## Spec Gaps
 The module docstring advertises a "-r refresh" flag and an N-filter for the biggest packages, but neither is implemented; the only accepted argument is the JSON output path. Implement the behavior above, not the stale docstring.

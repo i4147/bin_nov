@@ -3,7 +3,7 @@
 
 ## Goal
 
-Termux/Android CLI. Inputs: zero or more directories (default: current working directory). For every MP3 (name patterns *.mp3, *.MP3, *.Mp3, matched recursively) the original bitrate and size are probed with ffprobe, the new bitrate is the old one halved (integer division, kbps), files whose new bitrate would drop below 8 kbps are skipped, and the rest are re-encoded with libmp3lame. ffmpeg and ffprobe must be present at startup or the tool exits 1.
+linux/Android CLI. Inputs: zero or more directories (default: current working directory). For every MP3 (name patterns *.mp3, *.MP3, *.Mp3, matched recursively) the original bitrate and size are probed with ffprobe, the new bitrate is the old one halved (integer division, kbps), files whose new bitrate would drop below 8 kbps are skipped, and the rest are re-encoded with libmp3lame. ffmpeg and ffprobe must be present at startup or the tool exits 1.
 
 ## Interface
 

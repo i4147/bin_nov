@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI that extracts every page of each PDF into its own text file, with five swappable PDF-library backends, parallel chunk processing, per-page naming templates and pdfminer layout tuning.
+"""PROMPT: Implement a CLI that extracts every page of each PDF into its own text file, with five swappable PDF-library backends, parallel chunk processing, per-page naming templates and pdfminer layout tuning.
 
 ## Goal
 
-For each input PDF (files and/or directories, default: current directory), write one text file per page into an output directory named after the PDF stem (default location: beside the PDF; a base output directory may be given, and each PDF then gets a subdirectory named by its stem). Five extraction backends: pdfminer (default), plumber (pdfplumber), fitz (PyMuPDF), pypdf and pypdf2 (PyPDF2). Third-party libraries are lazy-imported inside worker functions so that only the backend actually selected must be installed. Built for Termux/Android batch use.
+For each input PDF (files and/or directories, default: current directory), write one text file per page into an output directory named after the PDF stem (default location: beside the PDF; a base output directory may be given, and each PDF then gets a subdirectory named by its stem). Five extraction backends: pdfminer (default), plumber (pdfplumber), fitz (PyMuPDF), pypdf and pypdf2 (PyPDF2). Third-party libraries are lazy-imported inside worker functions so that only the backend actually selected must be installed. Built for linux/Android batch use.
 
 ## Interface
 

@@ -24,7 +24,7 @@ CLI (description "Normalize print separators in Python files.", RawDescriptionHe
 - Exit code: 1 when any result has status "error", else 0.
 
 ## Constraints
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib only: argparse, fnmatch (fnmatchcase), os, pathlib, re, sys, typing (NamedTuple); multiprocessing.Pool imported inside main.
 """
 

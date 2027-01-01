@@ -2,7 +2,7 @@
 """PROMPT: Implement a parallel CLI that finds Python files containing invalid-escape-sequence SyntaxWarnings, reports each offending line with context, and optionally rewrites the offending string literals as raw strings in place.
 
 ## Goal
-Scan a directory (default ".") recursively for *.py files, or accept a single file argument; detect string literals that trigger "invalid escape sequence" warnings; print a per-file report; with -w convert each offending literal to its raw-string form and rewrite the file. Termux/Android CLI.
+Scan a directory (default ".") recursively for *.py files, or accept a single file argument; detect string literals that trigger "invalid escape sequence" warnings; print a per-file report; with -w convert each offending literal to its raw-string form and rewrite the file. linux/Android CLI.
 
 ## Interface
 - argparse, description "Recursively find and fix 'invalid escape sequence' SyntaxWarnings in Python code.": -w / --write, action store_true ("Update inplace in -a mode to fix issues (convert to raw regex)"); positional path, nargs="?", default "." ("Directory to scan (default: current directory)"). Exit 0 normally; prints "No Python files found." and exits 0 when nothing matches.

@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement imports5, a Termux requirements.txt generator with two subcommands: offline (build the file from a local PyPI package list and pip freeze, no network) and online (resolve versions through the PyPI JSON API or local site-packages metadata), including import scanning, local-module detection, diff, and cleanup modes.
+"""PROMPT: Implement imports5, a linux requirements.txt generator with two subcommands: offline (build the file from a local PyPI package list and pip freeze, no network) and online (resolve versions through the PyPI JSON API or local site-packages metadata), including import scanning, local-module detection, diff, and cleanup modes.
 
 ## Goal
 Scan a project directory for Python imports (scripts, .pyw files, and optionally Jupyter notebooks), normalize them to PyPI distribution names, filter out stdlib, local, and already-installed modules, and emit a pinned or unpinned requirements.txt. Offline mode relies on a local package list (default /sdcard/data/pip.txt) plus pip freeze; online mode queries a PyPI JSON API (default the official server, proxy supported) and can also match against locally installed distributions. Both mirror four legacy tools behind one CLI (prog name merged.py).

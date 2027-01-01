@@ -3,7 +3,7 @@
 
 ## Goal
 
-Read words.txt (Persian text), split it into chunks of at most CHUNK_SIZE characters along line boundaries, translate each chunk Persian to English in a fixed multiprocessing pool, and write all successful translations to fa_en.json as JSON sorted by the chunk's starting line. Logging via loguru. Termux/Android offline-ish batch tool; runs as a script.
+Read words.txt (Persian text), split it into chunks of at most CHUNK_SIZE characters along line boundaries, translate each chunk Persian to English in a fixed multiprocessing pool, and write all successful translations to fa_en.json as JSON sorted by the chunk's starting line. Logging via loguru. linux/Android offline-ish batch tool; runs as a script.
 
 ## Interface
 
@@ -24,7 +24,7 @@ Type aliases: TranslationResult, a TypedDict with keys chunk_id (str), start_lin
 
 ## Constraints
 
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python. This module does NOT use `from __future__ import annotations`.
+
 - Stdlib: json, pathlib, time, typing (Final, TypedDict), multiprocessing (Pool; AsyncResult from multiprocessing.pool), all imported lazily where multiprocessing safety requires.
 - Third-party, imported inside functions: loguru (logger.error, logger.warning), deep_translator (GoogleTranslator with source/target constructor strings and .translate(text) returning str or None).
 """

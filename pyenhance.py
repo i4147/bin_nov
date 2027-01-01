@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement pyenhance.py, a Termux code-fixing CLI (prog pyenhance) that rewrites regex and other literals to raw form, doubles invalid escape sequences, escapes non-ASCII bytes literals, and rewrites is/is not comparisons against literals, with dry-run, check, diff, and backup modes.
+"""PROMPT: Implement pyenhance.py, a linux code-fixing CLI (prog pyenhance) that rewrites regex and other literals to raw form, doubles invalid escape sequences, escapes non-ASCII bytes literals, and rewrites is/is not comparisons against literals, with dry-run, check, diff, and backup modes.
 
 ## Goal
 Batch-fix common Python 3.12 SyntaxWarning sources across a file tree using byte-precise edits (byte spans spliced into the source), verifying each result still compiles and that the AST is unchanged beyond the intended fixes.

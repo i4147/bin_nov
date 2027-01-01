@@ -3,7 +3,7 @@
 
 ## Goal
 
-Scan a text file line by line for misspelled English words, report each misspelling with suggestions, and with the autofix flag rewrite the file in place with corrections applied while preserving capitalization and surrounding apostrophes. Termux/Android CLI; parallel across lines.
+Scan a text file line by line for misspelled English words, report each misspelling with suggestions, and with the autofix flag rewrite the file in place with corrections applied while preserving capitalization and surrounding apostrophes. linux/Android CLI; parallel across lines.
 
 ## Interface
 
@@ -20,7 +20,7 @@ CLI (argparse, default prog, description "Detect and optionally autofix misspell
 
 ## Constraints
 
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib: argparse, re, multiprocessing (Pool, cpu_count). Third-party: pyspellchecker (imported as spellchecker: SpellChecker with membership test via `in` for dictionary lookup, .correction(word) returning the best correction or None, .candidates(word) returning a set of suggestions or None).
 - SpellChecker must be instantiated inside the worker function, not at module import, to stay multiprocessing-safe.
 

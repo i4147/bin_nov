@@ -18,7 +18,7 @@ No arguments; the main guard runs build_cargo() then create_wheel().
 build_cargo uses subprocess.run(check=True), so a failed build raises CalledProcessError before the friendly "[-] Cargo compilation failed." message can print. Fixed behavior: run with check=False (or catch the exception), print the message to stderr, and exit 1 cleanly.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: base64, hashlib, os, pathlib, shutil, subprocess, sys, sysconfig, tomllib, zipfile (imported inside create_wheel). Third-party: dh (atomic_write(path, text)).
+ Stdlib: base64, hashlib, os, pathlib, shutil, subprocess, sys, sysconfig, tomllib, zipfile (imported inside create_wheel). Third-party: dh (atomic_write(path, text)).
 """
 
 from __future__ import annotations

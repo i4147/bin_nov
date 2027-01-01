@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux terminal pager that finds PDF files, extracts their text page by page with a selectable backend (optionally parallel), and displays it in screen-sized parts with keyboard navigation.
+"""PROMPT: Implement a linux terminal pager that finds PDF files, extracts their text page by page with a selectable backend (optionally parallel), and displays it in screen-sized parts with keyboard navigation.
 
 ## Goal
 Given PDF files or directories, the tool locates PDFs (case-insensitive .pdf suffix), extracts text per page using pdfminer.six, pypdf, PyMuPDF, or a Ghostscript-plus-Tesseract OCR system fallback, splits the text into terminal-sized screens, and shows them in an interactive cbreak-mode pager (or dumps plain text when not attached to a TTY). Multiple inputs are paged sequentially. Exit codes: 0 on success, 130 on Ctrl-C, 1 on any fatal error.
@@ -45,7 +45,7 @@ process_file: resolves the backend, extracts, and on any extraction failure retr
 main: parses arguments, configures logging, validates that workers is at least 1 (ValueError otherwise), discovers files (FileNotFoundError when none), and pages each file in order, returning 0. The module entry guard converts KeyboardInterrupt to exit 130 with an "Interrupted." log and any other exception to exit 1 with a full traceback log.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, dataclasses, fnmatch, io.StringIO, os, pathlib, shutil, subprocess, sys, tempfile, termios, textwrap, tty, typing, concurrent.futures.ProcessPoolExecutor. Third-party: loguru (module-level logger); pdfminer.six, pypdf and PyMuPDF (fitz) are imported lazily inside the functions that use them so that backends stay optional. System mode additionally requires the external binaries gs, tesseract and pdfinfo (page counting only).
+ Stdlib: argparse, dataclasses, fnmatch, io.StringIO, os, pathlib, shutil, subprocess, sys, tempfile, termios, textwrap, tty, typing, concurrent.futures.ProcessPoolExecutor. Third-party: loguru (module-level logger); pdfminer.six, pypdf and PyMuPDF (fitz) are imported lazily inside the functions that use them so that backends stay optional. System mode additionally requires the external binaries gs, tesseract and pdfinfo (page counting only).
 
 ## Known Issues
 - The InputFile dataclass is declared but never used; keep it as part of the declared contract or drop it, but it must not affect behavior.

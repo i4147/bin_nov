@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement merge_json.py, a Termux CLI that merges JSON files from given paths or directories into one array-valued output file.
+"""PROMPT: Implement merge_json.py, a CLI that merges JSON files from given paths or directories into one array-valued output file.
 
 ## Goal
 Collect .json files (explicitly or by walking directories), parse them in parallel, concatenate their contents into a single list, and dump it to merged.json (or a unique variant when that name exists).
@@ -17,7 +17,7 @@ argparse (Russian help text; description "Объединение JSON-файло
 - main() defaults input_paths to ["."] when none were given. With merged data, the output path is written with json.dump(merged, ensure_ascii=False, indent=4); when it already exists, dh.unique_path(out_path) supplies a fresh non-colliding name; write failures print "error". With no data, print "There is no data to write to the output file."
 
 ## Constraints
-Termux shebang; from __future__ import annotations; stdlib (argparse, fnmatch, json, os, pathlib, multiprocessing imported inside merge_json_files) plus dh.unique_path (returns a non-existent variant of a taken path, e.g. name_1.ext).
+ from __future__ import annotations; stdlib (argparse, fnmatch, json, os, pathlib, multiprocessing imported inside merge_json_files) plus dh.unique_path (returns a non-existent variant of a taken path, e.g. name_1.ext).
 """
 
 from __future__ import annotations

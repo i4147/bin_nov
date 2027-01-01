@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI batch-renaming tool that removes or replaces a substring in file and directory names, or renames files by a numbered template, with dry-run and recursive modes.
+"""PROMPT: Implement a CLI batch-renaming tool that removes or replaces a substring in file and directory names, or renames files by a numbered template, with dry-run and recursive modes.
 
 ## Goal
-A renaming utility for Termux/Android operating on the current working directory by default. Three mutually exclusive operations selected by flag: remove a substring from names, replace one substring with another, or rename files using a template plus zero-padded sequence numbers. Supports --dry-run (print planned renames without touching anything) and --recursive (descend into subdirectories). Each rename prints "{old path} -> {new name}"; a final count line reports how many items were processed.
+A renaming utility for linux/Android operating on the current working directory by default. Three mutually exclusive operations selected by flag: remove a substring from names, replace one substring with another, or rename files using a template plus zero-padded sequence numbers. Supports --dry-run (print planned renames without touching anything) and --recursive (descend into subdirectories). Each rename prints "{old path} -> {new name}"; a final count line reports how many items were processed.
 
 ## Interface
 CLI (prog defaults to the script name):

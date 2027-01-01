@@ -17,7 +17,7 @@ argparse: input positional ("obfuscated bash file") and -o/--output ("output pat
 The input must be an existing file else stderr "error: {inp}: not a file", return 1. Source read utf-8 with errors replaced. No eval expression → stderr error message reading: error: no eval "…" expression found, return 1. The output is the resolved text right-stripped plus one trailing newline, written utf-8, followed by "[+] wrote {out}  ({n} lines)".
 
 ## Constraints
- with the annotations future import; stdlib only: argparse, pathlib, re, sys.
+  stdlib only: argparse, pathlib, re, sys.
 """
 
 from __future__ import annotations

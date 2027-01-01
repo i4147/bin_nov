@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement filefixer.py as a Termux argparse CLI with three subcommands (fix, validate, extract-python) that detect and optionally repair file-extension mismatches, validate binary/text extension sets against actual content, and extract Python-like lines from a text file.
+"""PROMPT: Implement filefixer.py as a linux argparse CLI with three subcommands (fix, validate, extract-python) that detect and optionally repair file-extension mismatches, validate binary/text extension sets against actual content, and extract Python-like lines from a text file.
 
 ## Goal
-Files copied around Android/Termux (from /sdcard, downloads, shares) often carry wrong or missing extensions. This tool scans files under given roots (typical: the current directory, /data/data/com.termux, /sdcard), determines each file's true type through a configurable chain of detection engines, and reports or performs renames to correct extensions. fix reports planned and applied renames with a summary; validate audits an extension set (binary or text) against real file content and prints a mismatch report; extract-python copies lines that look like Python code from an input file to an output file. Human output on stdout; warnings and errors on stderr.
+Files copied around Android/linux (from /sdcard, downloads, shares) often carry wrong or missing extensions. This tool scans files under given roots (typical: the current directory, /data/data/com.termux, /sdcard), determines each file's true type through a configurable chain of detection engines, and reports or performs renames to correct extensions. fix reports planned and applied renames with a summary; validate audits an extension set (binary or text) against real file content and prints a mismatch report; extract-python copies lines that look like Python code from an input file to an output file. Human output on stdout; warnings and errors on stderr.
 
 ## Interface
 Dataclasses:

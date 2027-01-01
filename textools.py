@@ -3,7 +3,7 @@
 """PROMPT: Implement a text-analysis CLI ("textkit") with three subcommands — parallel word-frequency counting across text files, single-file character counting, and unique-character collection over a directory tree — writing JSON through atomic writes and degrading gracefully when nltk is absent.
 
 ## Goal
-A Termux text kit. words computes word frequencies over many text files using a process pool; chars counts characters of one file (optionally with byte size); collect-chars gathers every unique character found in a directory tree into a sorted output file plus a statistics block. Word counts can also be dumped to JSON with optional metadata.
+A linux text kit. words computes word frequencies over many text files using a process pool; chars counts characters of one file (optionally with byte size); collect-chars gathers every unique character found in a directory tree into a sorted output file plus a statistics block. Word counts can also be dumped to JSON with optional metadata.
 
 ## Interface
 CLI: prog "textkit", description "Unified text-analysis toolkit: word frequency, character counting, and unique-character collection.", RawDescriptionHelpFormatter, epilog examples; required subparsers (dest "command") with set_defaults(func=...) dispatching words -> cmd_words, chars -> cmd_chars, collect-chars -> cmd_collect_chars. main(argv: Sequence[str] | None = None) -> int wraps the handler: 0 on success, 130 on KeyboardInterrupt (prints "Interrupted."), 1 on RuntimeError (prints "Error: {exc}" on stderr).

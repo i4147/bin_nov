@@ -1,10 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux multi-subcommand file utility that reports and relocates files by age, size and extension, with a multiprocessing scan-ctime scanner, newest/oldest listings and a statx-based birth-time query.
+"""PROMPT: Implement a linux multi-subcommand file utility that reports and relocates files by age, size and extension, with a multiprocessing scan-ctime scanner, newest/oldest listings and a statx-based birth-time query.
 
 ## Goal
 
-One CLI (prog filetools) with nine subcommands for querying and moving files by timestamps and attributes on Android/Termux, where st_ctime serves as the practical creation-time proxy. Commands operate on the current directory unless a directory option is given, print ANSI-colored or plain tabular output, and never raise on individual unreadable files.
+One CLI (prog filetools) with nine subcommands for querying and moving files by timestamps and attributes on Android/linux, where st_ctime serves as the practical creation-time proxy. Commands operate on the current directory unless a directory option is given, print ANSI-colored or plain tabular output, and never raise on individual unreadable files.
 
 ## Interface
 

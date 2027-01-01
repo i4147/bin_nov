@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement pll.py, a Termux CLI tool that lists the current directory's entries in colorized columns with recursive sizes, largest or smallest first.
+"""PROMPT: Implement pll.py, a CLI tool that lists the current directory's entries in colorized columns with recursive sizes, largest or smallest first.
 
 ## Goal
 Print every entry of the current working directory: first all non-directories ordered by their stat size (ascending by default, descending when -r is passed anywhere in argv), then all directories ordered by name. Each row shows a 25-character-wide name column, a right-aligned recursive size, and the change time as HH:MM. Pure display tool; no exit codes.
@@ -15,7 +15,7 @@ Print every entry of the current working directory: first all non-directories or
 Sorting uses each entry's stat size; entries that vanish before display are skipped. Rows are printed with ANSI SGR escapes: directories get a blinking bright-blue name, regular files a blue name built from the first 20 characters of the stem plus the full suffix, symlinks a blinking bright-magenta name with no size column of their own. The size field is printed in blinking bright-cyan, padded with leading spaces so it occupies 9 characters (lengths 3 through 8 get 6 down to 1 leading spaces); directory sizes get 2 or 1 leading spaces for lengths 7 and 8. The time column is printed in blinking bright-yellow. Change time comes from st_ctime via datetime.fromtimestamp.
 
 ## Constraints
-; from __future__ import annotations. Stdlib only: datetime, os, pathlib, stat, sys.
+ Stdlib only: datetime, os, pathlib, stat, sys.
 
 ## Known Issues
 The original reused one size variable across rows, so a symlink row could print the previous row's size; the correct behavior is an empty size field for symlink rows.

@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement webassets.py, a self-contained Termux CLI that minifies web assets (HTML, CSS, JS, JSON, SVG), truncates files at their last closing tag, dispatches mixed asset types by extension, and validates Meson JSON documentation files, all through one argparse subcommand dispatcher with parallel per-file workers.
+"""PROMPT: Implement webassets.py, a self-contained CLI that minifies web assets (HTML, CSS, JS, JSON, SVG), truncates files at their last closing tag, dispatches mixed asset types by extension, and validates Meson JSON documentation files, all through one argparse subcommand dispatcher with parallel per-file workers.
 
 ## Goal
 
-Android/Termux command-line utility that operates on user-supplied paths (files or directories; empty positional list defaults to the current directory). It exposes eight subcommands: html, css, js, json, svg, truncate, mixed, validate-meson-json. External tools are used when available: html-minifier-terser and csso (npm), svgcleaner (Rust binary); pure-Python fallback backends rcssmin and rjsmin are used when installed. Every mutating subcommand prints one line per file, then a summary block, and exits 0 only if every processed file succeeded.
+Android/linux command-line utility that operates on user-supplied paths (files or directories; empty positional list defaults to the current directory). It exposes eight subcommands: html, css, js, json, svg, truncate, mixed, validate-meson-json. External tools are used when available: html-minifier-terser and csso (npm), svgcleaner (Rust binary); pure-Python fallback backends rcssmin and rjsmin are used when installed. Every mutating subcommand prints one line per file, then a summary block, and exits 0 only if every processed file succeeded.
 
 ## Interface
 

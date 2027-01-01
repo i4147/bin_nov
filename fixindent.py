@@ -15,7 +15,7 @@ Script entry (main guard, no main function): input file from argv[1]; the output
 - All messages are in Persian exactly as specified behaviorally above.
 
 ## Constraints
-Shebang: Termux env python; from __future__ import annotations first. Stdlib only: pathlib, sys. No argparse, no external dependencies, single function plus main guard.
+Shebang: linux env python; from __future__ import annotations first. Stdlib only: pathlib, sys. No argparse, no external dependencies, single function plus main guard.
 
 ## Known Issues
 The source contained a dead no-op startswith expression after the colon rule; it has no effect and must not be reproduced.

@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement mdv.py, a Termux terminal pager that views a Markdown file page by page.
+"""PROMPT: Implement mdv.py, a linux terminal pager that views a Markdown file page by page.
 
 ## Goal
 Render a Markdown file with rich and display it one screen at a time, navigating with keys (next, previous, quit). Default file is README.md in the current directory. Exit 0 on normal quit or empty file, 1 on any read error.
@@ -14,7 +14,7 @@ Render a Markdown file with rich and display it one screen at a time, navigating
 Errors are printed to a rich stderr console with a red "Error:" prefix and return 1: FileNotFoundError shows the exception text; PermissionError shows "Permission denied: {file}"; UnicodeDecodeError shows "{file} is not a valid UTF-8 text file."; other OSError shows the exception text. Render the Markdown once into a string using a console capture, split it into lines; empty content prints a dim "(empty file)" and returns 0. Page height is the console height minus 2, minimum 1; page count is the line count divided by height rounded up, minimum 1. Each iteration clears the console, writes the current page's lines to stdout raw and flushes, then (when readchar is available) blocks for a key: page down, space, right arrow, or down arrow advance (at the last page print a dim "(already at last page)"); page up, left arrow, or up arrow go back (at the first page print a dim "(already at first page)"); q or Q exits returning 0; any other key re-renders. EOFError or KeyboardInterrupt while reading keys exits the loop and returns 0.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, pathlib, sys. Third-party: rich (Console, Markdown; imported inside main) and readchar (optional import wrapped in try/except).
+ Stdlib: argparse, pathlib, sys. Third-party: rich (Console, Markdown; imported inside main) and readchar (optional import wrapped in try/except).
 
 ## Spec Gaps
 When readchar is unavailable the key block never runs, so the loop cannot advance or quit; reproduce this behavior as specified (the import guard exists to degrade gracefully, but interactive paging requires readchar).

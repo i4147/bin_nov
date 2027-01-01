@@ -3,7 +3,7 @@
 """PROMPT: Implement a syntax triage CLI that checks Python or Lua files in parallel and sorts failures aside into error directories (and optionally ok files into ok directories), with copy/move actions, two layouts, and a dry-run mode.
 
 ## Goal
-Sweep given paths (default: current directory) for .py or .lua files, syntax-check each with the selected checker (Python AST parse, black --check formatting probe, or tree-sitter Lua parse), and relocate files: in per-dir layout only bad files go to <parent>/error/, in split layout all files go to ./ok or ./error in the current directory. Report per-file lines and a final summary; exit 1 when any bad file exists. Termux CLI with process-pool parallelism.
+Sweep given paths (default: current directory) for .py or .lua files, syntax-check each with the selected checker (Python AST parse, black --check formatting probe, or tree-sitter Lua parse), and relocate files: in per-dir layout only bad files go to <parent>/error/, in split layout all files go to ./ok or ./error in the current directory. Report per-file lines and a final summary; exit 1 when any bad file exists. CLI with process-pool parallelism.
 
 ## Interface
 Constants:

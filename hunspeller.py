@@ -2,7 +2,7 @@
 """PROMPT: Implement a Hunspell spell checker CLI that scans a text file line by line across a process pool, reports misspellings with suggestions, and can autofix them in place.
 
 ## Goal
-Termux/desktop CLI that detects and optionally corrects English misspellings in a text file via the hunspell bindings, with dictionary discovery across common locations including the Termux prefix.
+linux/desktop CLI that detects and optionally corrects English misspellings in a text file via the hunspell bindings, with dictionary discovery across common locations including the linux prefix.
 
 ## Interface
 - process_line(line: str, autofix: bool = False) -> tuple: returns (updated_line, misspelled_count, fixed_count, suggestions dict). Words are runs of ASCII letters and apostrophes; surrounding apostrophes are stripped before the isalpha check; only alphabetic words are checked with HunSpell.spell. A misspelled word increments the counter and asks HunSpell.suggest; with autofix and at least one suggestion the first suggestion is applied, preserving Title case, UPPER case and any surrounding quotes, and the fixed counter increments; otherwise the word maps to its suggestion list, or ["No suggestions"] when the list is empty, and the word is left unchanged.
@@ -16,7 +16,7 @@ Termux/desktop CLI that detects and optionally corrects English misspellings in 
 The original process_line constructed its HunSpell object with hardcoded /usr/share/hunspell/en_US paths, so -d/--dictionary and --affix influenced only the existence check, never actual spellchecking; the fixed behavior must pass the resolved dictionary and affix paths down to the per-line worker so the selected dictionaries are really used.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, glob, os, re, sys, multiprocessing. Third-party: hunspell (HunSpell(dic_path, aff_path); spell(word) -> bool; suggest(word) -> list[str]).
+ Stdlib: argparse, glob, os, re, sys, multiprocessing. Third-party: hunspell (HunSpell(dic_path, aff_path); spell(word) -> bool; suggest(word) -> list[str]).
 """
 
 from __future__ import annotations

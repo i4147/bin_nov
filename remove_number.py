@@ -13,7 +13,7 @@ Below a root directory (default "."), every regular non-symlink file whose name 
 Constant: NUM_GROUP, the compiled pattern above. Entry sys.exit(main()).
 
 ## Constraints
- required; NO annotations future import; stdlib only: argparse, re, sys, pathlib.
+ required;  stdlib only: argparse, re, sys, pathlib.
 """
 
 import argparse

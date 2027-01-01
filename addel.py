@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement addel.py, a Termux CLI that reports the files added or removed in every commit of a git repository, exploding renames into a removal plus an addition, optionally cross-checking history against the working tree, and rendering a colorized text ledger plus optional JSON, CSV, and Markdown reports.
+"""PROMPT: Implement addel.py, a CLI that reports the files added or removed in every commit of a git repository, exploding renames into a removal plus an addition, optionally cross-checking history against the working tree, and rendering a colorized text ledger plus optional JSON, CSV, and Markdown reports.
 
 ## Goal
 

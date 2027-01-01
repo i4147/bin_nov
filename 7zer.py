@@ -22,7 +22,7 @@ No arguments. Entry guard: capture dh.gsz(cwd) (total bytes of a directory tree)
 The entry calls raise SystemExit(main()) before computing the after-size, so the trailing "no change" / "space freed : {fsz(diff)}" report is unreachable dead code. Fixed behavior: capture the size after main() returns and print "no change" when the difference is zero, otherwise "space freed : {human-readable size}".
 
 ## Constraints
-; from __future__ import annotations. Stdlib: multiprocessing, pathlib, shutil, sys, typing (TYPE_CHECKING-only import of collections.abc.Iterable), tarfile (lazy). Third-party exactly: dh (fsz, gsz), loguru (lazy imports), py7zr (SevenZipFile, FILTER_LZMA2; lazy import).
+ Stdlib: multiprocessing, pathlib, shutil, sys, typing (TYPE_CHECKING-only import of collections.abc.Iterable), tarfile (lazy). Third-party exactly: dh (fsz, gsz), loguru (lazy imports), py7zr (SevenZipFile, FILTER_LZMA2; lazy import).
 """
 
 from __future__ import annotations

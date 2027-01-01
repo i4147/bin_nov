@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement langtool.py, a unified Termux language-detection toolkit whose subcommands move files containing Chinese characters into a folder, filter non-English lines out of one file, and report non-English files or lines under a directory tree.
+"""PROMPT: Implement langtool.py, a unified linux language-detection toolkit whose subcommands move files containing Chinese characters into a folder, filter non-English lines out of one file, and report non-English files or lines under a directory tree.
 
 ## Goal
-A read-mostly Termux CLI classifying text via pycld2 (file-level) and gcld3 (line-level), with NLTK vocabulary for strict line filtering. Four subcommands: move-chinese (relocate CJK-containing files), filter-lines (per-line English filter of one file), find-files (recursive non-English file report, simple or detailed style), find-lines (harvest non-English lines from many files into a TSV).
+A read-mostly CLI classifying text via pycld2 (file-level) and gcld3 (line-level), with NLTK vocabulary for strict line filtering. Four subcommands: move-chinese (relocate CJK-containing files), filter-lines (per-line English filter of one file), find-files (recursive non-English file report, simple or detailed style), find-lines (harvest non-English lines from many files into a TSV).
 
 ## Interface
 Constants: CHINESE_RANGES (tuple of inclusive (lo, hi) codepoint pairs covering the CJK ideograph blocks from U+3400 through U+2EBEF); ENCODINGS = ("utf-8", "utf-8-sig", "gb18030", "gbk", "cp1252"); TXT_EXT (set of text/source suffixes: txt, md, rst, log, csv, tsv, json, xml, yml, yaml, ini, cfg, toml, py, pyi, js, ts, jsx, tsx, html, htm, css, scss, sh, bash, bat, ps1, c, h, cpp, hpp, cc, java, go, rs, rb, php, pl, lua, sql); DEFAULT_MOVE_TARGET = "chinese_files"; DEFAULT_NONENG_FILE = "noneng.txt"; PROGRESS = True (unused).
@@ -209,7 +209,7 @@ def _require_pycld2():
         print(
             "Error: pycld2 is not installed. Install with:\n"
             "  pip install pycld2\n"
-            "On Termux you might need:  pkg install clang && pip install pycld2",
+            "On linux you might need:  pkg install clang && pip install pycld2",
             file=sys.stderr,
         )
         sys.exit(1)

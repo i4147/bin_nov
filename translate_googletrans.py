@@ -2,7 +2,7 @@
 """PROMPT: Implement a cached, concurrent file translator that reads one phrase per line, translates via googletrans, and continuously saves a JSON translation map so interrupted runs resume cleanly.
 
 ## Goal
-A Termux CLI that translates the non-blank lines of an input file (source language default ru, target default en) using the googletrans package, backed by a persistent SQLite cache. Output is a JSON object mapping every original line to its translation (untranslated lines map to themselves), written next to the input as <stem>_<target>.json and rewritten periodically so a killed run can simply be rerun.
+A CLI that translates the non-blank lines of an input file (source language default ru, target default en) using the googletrans package, backed by a persistent SQLite cache. Output is a JSON object mapping every original line to its translation (untranslated lines map to themselves), written next to the input as <stem>_<target>.json and rewritten periodically so a killed run can simply be rerun.
 
 ## Interface
 Constants: MAX_WORKERS = 4; RETRY_ATTEMPTS = 4; RETRY_DELAY = 0.6 (seconds); MAX_CHUNK_SIZE = 2000 (characters); SAVE_INTERVAL = 10 (seconds); module-level stop_event = threading.Event(). TARGET_SCRIPTS is a compiled regex covering Cyrillic, CJK, kana, Hangul, and Arabic blocks; contains_asian(text: str) -> bool reports whether any such character occurs.

@@ -4,7 +4,7 @@
 
 ## Goal
 
-Termux CLI. Inputs: SQL files or directories (default: current directory, recursively, files with a .sql suffix case-insensitively). Output: one .jsonl file per input, written either beside each source or into --output-dir; each INSERT INTO statement becomes one JSON object per row tuple.
+CLI. Inputs: SQL files or directories (default: current directory, recursively, files with a .sql suffix case-insensitively). Output: one .jsonl file per input, written either beside each source or into --output-dir; each INSERT INTO statement becomes one JSON object per row tuple.
 
 ## Interface
 

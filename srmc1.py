@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement srmc1.py, a Termux CLI named pystrip that strips selected Python comments, docstrings, and annotations from files in place via lossless libcst transforms, with AST validation before every write, backups, dry-run and check modes, and a machine-readable report mode.
+"""PROMPT: Implement srmc1.py, a CLI named pystrip that strips selected Python comments, docstrings, and annotations from files in place via lossless libcst transforms, with AST validation before every write, backups, dry-run and check modes, and a machine-readable report mode.
 
 ## Goal
 Given files or directories (default: current directory), the tool rewrites Python sources in place, preserving all formatting and only removing the categories of metadata the user selected. It must never write a file whose transformed text fails AST validation, must preserve file permissions and original encoding/BOM, and must report per-file statuses plus a summary. Exit codes: 0 success; 1 when --check is set and any file would be modified; 2 when any file failed.

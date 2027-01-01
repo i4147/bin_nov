@@ -19,7 +19,7 @@ Script entry: under the main guard, require exactly one argument; with fewer, pr
 - Sizes are computed with os.path.getsize; percentage shown is the saved fraction of the original.
 
 ## Constraints
-Shebang: Termux env python; from __future__ import annotations first. Stdlib only: os, shutil, subprocess, sys. Keep the single public function; no argparse.
+Shebang: linux env python; from __future__ import annotations first. Stdlib only: os, shutil, subprocess, sys. Keep the single public function; no argparse.
 
 ## Known Issues
 The source printed the saved percentage multiplied by 40 instead of 100, understating savings; the correct behavior reports the true percent saved.

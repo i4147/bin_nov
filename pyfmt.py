@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement fmt, a unified Termux CLI that lists oversized HTML files and beautifies HTML/CSS/JS/JSON files through four backends (tree-sitter tag spacing, jsbeautifier, prettier subprocess, BeautifulSoup/cssbeautifier/yapf mix), with parallel execution, atomic writes, and an optional error-quarantine directory.
+"""PROMPT: Implement fmt, a unified CLI that lists oversized HTML files and beautifies HTML/CSS/JS/JSON files through four backends (tree-sitter tag spacing, jsbeautifier, prettier subprocess, BeautifulSoup/cssbeautifier/yapf mix), with parallel execution, atomic writes, and an optional error-quarantine directory.
 
 ## Goal
 One CLI merges 8 legacy scripts. list-large prints HTML files over a size threshold under given paths (default home); format discovers candidates by extension, applies the chosen backend (possibly in parallel), rewrites changed files atomically, optionally quarantines failures, prints a summary. Backends: treesitter inserts newlines around block-level HTML tags; jsbeautifier formats JS/CSS/HTML/JSON in-process; prettier shells out to prettier or npx prettier; prettify uses BeautifulSoup for HTML, cssbeautifier for CSS, yapf for JS.

@@ -2,7 +2,7 @@
 """PROMPT: Implement a subtitle downloader that searches OpenSubtitles and YIFY for English SRT subtitles matching a movie or series query and saves the first hit locally.
 
 ## Goal
-getsub "query words" joins all command-line arguments into one query, queries two public APIs over HTTPS, takes the first English subtitle content found, derives a file name from the query, and writes the subtitle as a .srt file. Network access is required; built as a Termux CLI script.
+getsub "query words" joins all command-line arguments into one query, queries two public APIs over HTTPS, takes the first English subtitle content found, derives a file name from the query, and writes the subtitle as a .srt file. Network access is required; built as a CLI script.
 
 ## Interface
 - class SubtitleDownloader with methods: __init__(self); search_opensubtitles(self, query); download_from_opensubtitles(self, sub_info); search_yify_subtitles(self, query); download_srt_from_url(self, url); download_subtitles(self, query); save_subtitle(self, content, filename).

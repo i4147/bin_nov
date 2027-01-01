@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement tnn.py, a Termux script that replaces tab characters with four spaces across text files.
+"""PROMPT: Implement tnn.py, a linux script that replaces tab characters with four spaces across text files.
 
 ## Goal
 Convert tabs to four spaces in every file given as an argument (files or directories) or, with no arguments, every non-binary text file under the current directory, reporting each file's outcome in parallel.

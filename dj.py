@@ -2,7 +2,7 @@
 """PROMPT: Implement a repository-hygiene cleaner that recursively deletes known metadata, license and junk file names under the current directory while skipping .git and var, supporting -e (empty files) and -r (remove) modes.
 
 ## Goal
-Termux cleanup tool: walk the current directory, remove (or, with -e, truncate) files whose lowercase names exactly match a blocklist of packaging metadata, license, changelog, readme-adjacent and editor-junk names, plus dist-info licenses directories; print each removal and a final count.
+linux cleanup tool: walk the current directory, remove (or, with -e, truncate) files whose lowercase names exactly match a blocklist of packaging metadata, license, changelog, readme-adjacent and editor-junk names, plus dist-info licenses directories; print each removal and a final count.
 
 ## Interface
 Constants: _RGLIB_SKIP_DIRS (skip-name set); EMPTY_MODE and REMOVE_MODE booleans computed as membership of "-e" and "-r" in raw sys.argv (no argparse); SKIP_DIRS = {".git", "var"}; REMOVABLE_EXTENSIONS = {".txt", ".md"}; JUNK_EXTENSIONS = {".tmp", ".bak", ".log", ".pyc"}.
@@ -25,7 +25,7 @@ The original computed EMPTY_MODE and REMOVE_MODE and defined empty_it, REMOVABLE
 The full blocklist contains roughly 170 names; the categories and representative members above capture its shape, but exact membership of the remaining spelling variants was not fully enumerated in this spec.
 
 ## Constraints
-; from __future__ import annotations. Stdlib only: fnmatch, os, pathlib, shutil, sys.
+ Stdlib only: fnmatch, os, pathlib, shutil, sys.
 """
 
 from __future__ import annotations

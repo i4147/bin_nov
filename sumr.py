@@ -2,7 +2,7 @@
 """PROMPT: Implement a unified text summarization CLI with two subcommands (summarize and scores) and three backends: an NLTK frequency summarizer, a simpler NLTK variant, and the sumy library.
 
 ## Goal
-Summarize a plain-text file into its most relevant sentences, optionally saving the result next to the input; the scores subcommand dumps per-sentence relevance scores sorted descending. Termux CLI; needs the pip packages nltk and sumy plus nltk data (punkt tokenizers, stopwords corpora).
+Summarize a plain-text file into its most relevant sentences, optionally saving the result next to the input; the scores subcommand dumps per-sentence relevance scores sorted descending. CLI; needs the pip packages nltk and sumy plus nltk data (punkt tokenizers, stopwords corpora).
 
 ## Interface
 Helpers:

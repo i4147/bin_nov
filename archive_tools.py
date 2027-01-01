@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a unified Termux archive extractor / fixer / checker CLI (prog archive_tool.py) with four subcommands (extract, fix, whl, check) that handles tar-family, zip/whl, 7z, and single-stream compressed files via a pure-Python engine with an external-CLI fallback.
+"""PROMPT: Implement a unified linux archive extractor / fixer / checker CLI (prog archive_tool.py) with four subcommands (extract, fix, whl, check) that handles tar-family, zip/whl, 7z, and single-stream compressed files via a pure-Python engine with an external-CLI fallback.
 
 ## Goal
 
-Merge eleven one-off extraction scripts into one tool. Input: files or directory trees containing archives; output: extracted directories, per-archive result lines (success / failed / skipped icons), and a summary block. Runs on Android/Termux where CLI tools (tar, unzip, 7z) may or may not exist, so both a python backend and an external backend are provided.
+Merge eleven one-off extraction scripts into one tool. Input: files or directory trees containing archives; output: extracted directories, per-archive result lines (success / failed / skipped icons), and a summary block. Runs on Android/linux where CLI tools (tar, unzip, 7z) may or may not exist, so both a python backend and an external backend are provided.
 
 ## Interface
 

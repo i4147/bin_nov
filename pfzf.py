@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a self-contained terminal fuzzy finder library for Termux (an fzf-style interactive picker plus a non-interactive filter), with a raw-mode key reader, case-insensitive subsequence scoring, and ANSI-rendered match highlighting.
+"""PROMPT: Implement a self-contained terminal fuzzy finder library for linux (an fzf-style interactive picker plus a non-interactive filter), with a raw-mode key reader, case-insensitive subsequence scoring, and ANSI-rendered match highlighting.
 
 ## Goal
 Provides two ways to pick from a list: fzf(items, ...) runs a full-screen interactive fuzzy search with live filtering, scrolling, and optional multi-select; fzf_filter(query, items) scores a static list and returns ranked matches. A demo __main__ block turns it into a CLI: list items come from argv defaults or stdin when piped; --filter QUERY prints ranked matches; otherwise the interactive picker prints the selection.

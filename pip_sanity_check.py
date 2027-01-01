@@ -12,7 +12,7 @@ sanity_check_packages() -> None, the sole public function, run directly under th
 Banner: "Python Version: {first whitespace token of sys.version}" and a start message. Per distribution: top_level.txt via dist.read_text; non-empty stripped lines print as "{name}: {module list}"; missing or unreadable → fallback module name = distribution name with dashes replaced by underscores, lowercased. When the distribution name is a pkg_mapping key with a non-None module, a successful import marks the package healthy and skips the rest. Otherwise each top-level module is imported (the import is attempted twice in sequence); the first failure records "{ExceptionType}: {e}" and flags the package. Healthy entries append "{name}=={version}". requirements.txt starts with the comment "# Verified healthy packages" then one pin per line. problematic_packages.log has the header "Package,Version,Error" then "name,version,error" rows, written only when failures exist; each save prints its own confirmation line.
 
 ## Constraints
- with the annotations future import; stdlib: importlib, importlib.metadata, sys; external dh (PKG_MAPPING).
+  stdlib: importlib, importlib.metadata, sys; external dh (PKG_MAPPING).
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ RESET: str = "\033[0m"
 def sanity_check_packages() -> None:
 
     print(f"Python Version: {sys.version.split()[0]}")
-    print("Starting system site-packages sanity check in Termux...\n")
+    print("Starting system site-packages sanity check in linux...\n")
     installed_dists = sorted(importlib.metadata.distributions(), key=lambda d: d.name.lower())
     healthy_packages = []
     problematic_packages = []

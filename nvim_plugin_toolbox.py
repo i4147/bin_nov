@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement nvim_plugin_toolbox.py, a stdlib-only Termux command-line tool that unifies three Neovim plugin helpers (folderize, lock, split) behind one argparse CLI with required subcommands.
+"""PROMPT: Implement nvim_plugin_toolbox.py, a stdlib-only linux command-line tool that unifies three Neovim plugin helpers (folderize, lock, split) behind one argparse CLI with required subcommands.
 
 ## Goal
 
-The module manages Neovim plugin configurations on Termux/Android:
+The module manages Neovim plugin configurations on linux/Android:
 
 - folderize scans the current directory tree for .lua files, detects which known plugins each file references (by regex over the content and the file name), prints a detection report and an organization plan, and after an interactive confirmation moves each file into a folder named after a detected plugin, or into an unclassified folder.
 - lock generates a lazy.nvim lock file: it inspects each installed plugin checkout (a git repository) under the lazy data directory and records its HEAD commit and branch in a JSON file keyed by plugin name.
@@ -13,7 +13,7 @@ Human-facing status goes to stdout; warnings and errors go to stderr. Every subc
 
 ## Interface
 
-Use the Termux env shebang and the future-annotations import. Stdlib only: argparse, collections (defaultdict), fnmatch (fnmatchcase), json, os, pathlib (Path), re, shutil, subprocess, sys, typing (Optional, Sequence).
+Use the linux env shebang and the future-annotations import. Stdlib only: argparse, collections (defaultdict), fnmatch (fnmatchcase), json, os, pathlib (Path), re, shutil, subprocess, sys, typing (Optional, Sequence).
 
 Contract constants:
 

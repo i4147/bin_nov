@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI script that removes duplicate lines from the bash history file in place.
+"""PROMPT: Implement a CLI script that removes duplicate lines from the bash history file in place.
 
 ## Goal
 Deduplicate ~/.bash_history while preserving the first occurrence and original order of every line, reporting how many lines were dropped.

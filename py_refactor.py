@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement pyrefactor, a Termux CLI that consolidates a small Python package's source files by merging every top-level function, class, and uppercase constant into generated category modules (or one merged module) with deduplicated imports, an __all__ export list, optional .bak backups, optional ruff formatting, and an undo path.
+"""PROMPT: Implement pyrefactor, a CLI that consolidates a small Python package's source files by merging every top-level function, class, and uppercase constant into generated category modules (or one merged module) with deduplicated imports, an __all__ export list, optional .bak backups, optional ruff formatting, and an undo path.
 
 ## Goal
 

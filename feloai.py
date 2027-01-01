@@ -16,7 +16,7 @@ Constants: LOG_DIR = Path.home() / "tmp" / "apps"; REAL_FELO = "/data/data/com.t
 Missing binary → stderr "Error: Could not find the real felo binary" and "Please install felo first: npm install -g felo-ai", exit 1. Child: Popen([real_felo, "superagent", plus argv[1:]], stdout piped, stderr merged into stdout, text mode, line buffered); each line is flushed to stdout and appended to the log; exit code = child returncode. KeyboardInterrupt → exit 130 after stderr "Interrupted by user"; other exceptions → exit 1 with "Error running command: {e}" to stderr and the log. The footer is always written, then stderr "Log saved to: {log_file}".
 
 ## Constraints
- with the annotations future import; stdlib only: datetime, os, pathlib, subprocess, sys, time.
+  stdlib only: datetime, os, pathlib, subprocess, sys, time.
 """
 
 from __future__ import annotations

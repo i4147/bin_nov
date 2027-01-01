@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement organize_wheels.py, a stdlib-only Termux script that cleans up the current directory after wheels were extracted in place, moving each wheel's payload into its own numbered subdirectory.
+"""PROMPT: Implement organize_wheels.py, a stdlib-only linux script that cleans up the current directory after wheels were extracted in place, moving each wheel's payload into its own numbered subdirectory.
 
 ## Goal
 For each top-level *.dist-info directory that contains a RECORD file, read RECORD and move every listed entry (modules, package dirs, data files, plus the dist-info dir itself) into a new subdirectory wheel_001, wheel_002, and so on. Entries no longer on disk (compiled bytecode etc.) are ignored. No CLI arguments; acts on the current working directory captured at module load (constant HERE = absolute cwd).

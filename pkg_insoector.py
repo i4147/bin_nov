@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement pkg_insoector.py (the filename keeps this historical typo; the argparse prog is the correctly spelled "pkg_inspector.py"), a stdlib-only Termux CLI that audits installed Python distributions across system and user site-packages and provides dpkg and node_modules housekeeping helpers through twelve subcommands.
+"""PROMPT: Implement pkg_insoector.py (the filename keeps this historical typo; the argparse prog is the correctly spelled "pkg_inspector.py"), a stdlib-only CLI that audits installed Python distributions across system and user site-packages and provides dpkg and node_modules housekeeping helpers through twelve subcommands.
 
 ## Goal
 
-Single-file toolkit merging a dozen one-off audit scripts (the original-to-merged mapping is documented in the module docstring, which doubles as the CLI epilog). It inspects dist-info and egg-info directories and importlib.metadata, prints human-readable reports to stdout, writes text and JSON exports, and sends errors to stderr. Targets Linux/Termux: site discovery uses the site module, and the bin search is Termux-first. Every subcommand returns an int exit code: 0 on success, 1 on the specific failures listed below, and 130 on Ctrl-C (main prints "Interrupted." to stderr).
+Single-file toolkit merging a dozen one-off audit scripts (the original-to-merged mapping is documented in the module docstring, which doubles as the CLI epilog). It inspects dist-info and egg-info directories and importlib.metadata, prints human-readable reports to stdout, writes text and JSON exports, and sends errors to stderr. Targets Linux/linux: site discovery uses the site module, and the bin search is linux-first. Every subcommand returns an int exit code: 0 on success, 1 on the specific failures listed below, and 130 on Ctrl-C (main prints "Interrupted." to stderr).
 
 ## Interface
 
@@ -64,7 +64,7 @@ General invariants: per-item failures never abort a scan loop; exports are plain
 
 ## Constraints
 
-- Stdlib only: argparse, collections, configparser, contextlib, csv, datetime, fnmatch, json, os, pathlib, re, site, subprocess, sys, typing; importlib.metadata is imported lazily inside the commands that need it (startup cost matters on Termux). ; from __future__ import annotations; __main__ guard raises SystemExit(main()).
+- Stdlib only: argparse, collections, configparser, contextlib, csv, datetime, fnmatch, json, os, pathlib, re, site, subprocess, sys, typing; importlib.metadata is imported lazily inside the commands that need it (startup cost matters on linux). ; from __future__ import annotations; __main__ guard raises SystemExit(main()).
 - External tools via subprocess.run with capture_output and text: pip through sys.executable -m pip, dpkg through dpkg-query; no other third-party dependencies.
 - Keep importlib.metadata private _path-based filtering to scope distributions to the selected site dirs, and keep the manual entry_points fallback parser since configparser rejects some real-world files.
 - The printed report shapes and export file formats above are contractual because other corpus scripts consume them.

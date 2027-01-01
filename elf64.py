@@ -2,7 +2,7 @@
 """PROMPT: Implement a recursive 64-bit ELF binary finder that scans a directory tree with pyelftools in parallel, prints a detail block per hit, and can delete the found binaries.
 
 ## Goal
-find_elf64 DIRECTORY [-r] [-L]: walk the tree, pre-filter with a binary test, parse each binary with ELFFile, and report every 64-bit ELF with its size, type, machine, endianness and entry point. Optional removal runs in the main process. Designed for Termux storage sweeps.
+find_elf64 DIRECTORY [-r] [-L]: walk the tree, pre-filter with a binary test, parse each binary with ELFFile, and report every 64-bit ELF with its size, type, machine, endianness and entry point. Optional removal runs in the main process. Designed for linux storage sweeps.
 
 ## Interface
 - Constants: _RGLIB_SKIP_DIRS, the heavy-directory prune set (VCS dirs, __pycache__, caches, venvs, node_modules, dist, build, target, IDE dirs, __pypackages__, .gradle); WORKERS = 8; ELF_TYPES mapping e_type codes to labels (ET_NONE no file type, ET_REL relocatable object, ET_EXEC executable, ET_DYN shared object / PIE, ET_CORE core dump); ELF_MACHINES mapping e_machine codes to labels (EM_386 x86, EM_X86_64 x86-64, EM_ARM ARM, EM_AARCH64 AArch64, EM_RISCV RISC-V, EM_MIPS MIPS, EM_PPC PowerPC, EM_PPC64 PowerPC64, EM_S390 S/390, EM_IA_64 IA-64); unknown codes fall back to the raw header value.

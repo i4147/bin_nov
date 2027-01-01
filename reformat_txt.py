@@ -1,10 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement reformat_txt.py, a Termux CLI that reformats .txt and .md files in place with sentence-aware line wrapping, Markdown structure detection, optional .txt-to-.md conversion, dry-run/diff/backup/check modes, and parallel processing.
+"""PROMPT: Implement reformat_txt.py, a CLI that reformats .txt and .md files in place with sentence-aware line wrapping, Markdown structure detection, optional .txt-to-.md conversion, dry-run/diff/backup/check modes, and parallel processing.
 
 ## Goal
 
-A text-reflow tool for Android/Termux. Given files or directories (default: current directory, recursive), it rewraps prose to a maximum line width while preserving code fences, blockquotes, lists, and headings; it can normalize heading styles into Markdown, convert .txt files to .md, and report per-file and aggregate size changes. Non-UTF-8 files are skipped, line-ending style and UTF-8 BOM are preserved, and nothing is written without an explicit write mode (dry-run is available and is implied by check mode).
+A text-reflow tool for Android/linux. Given files or directories (default: current directory, recursive), it rewraps prose to a maximum line width while preserving code fences, blockquotes, lists, and headings; it can normalize heading styles into Markdown, convert .txt files to .md, and report per-file and aggregate size changes. Non-UTF-8 files are skipped, line-ending style and UTF-8 BOM are preserved, and nothing is written without an explicit write mode (dry-run is available and is implied by check mode).
 
 ## Interface
 

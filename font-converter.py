@@ -15,7 +15,7 @@ Constants: CWD = Path.cwd(); SOURCE_EXTS = [".otf", ".ttf", ".woff", ".woff2"]; 
 description "Convert .otf/.ttf/.woff/.woff2 files in the current directory."; -t/--target required with choices TARGETS, help "output format: woff, woff2, or ttf"; -k/--keep store_true. Files come from dh.get_files(CWD, ext=SOURCE_EXTS) filtered to a suffix different from the target; none → cprint("no font files found to convert") and return 1; a single file converts inline, otherwise mpf(worker, files) runs convert with bound target and keep in parallel. Return 0.
 
 ## Constraints
- with the annotations future import; stdlib: argparse, functools, pathlib. External dh: cprint(msg, optional color kwarg) prints a styled message; get_files(path, ext) lists matching files; mpf maps a worker over items in parallel; unique_path(path) returns a non-existent numbered variant. Third-party: fontTools.ttLib (TTFont, newTable).
+  stdlib: argparse, functools, pathlib. External dh: cprint(msg, optional color kwarg) prints a styled message; get_files(path, ext) lists matching files; mpf maps a worker over items in parallel; unique_path(path) returns a non-existent numbered variant. Third-party: fontTools.ttLib (TTFont, newTable).
 """
 
 from __future__ import annotations

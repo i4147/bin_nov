@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement rmcomdocs.py (prog rmcomdocs), a Termux CLI that strips comments and optionally docstrings from Python source trees using three selectable engines (tree-sitter query, tree-sitter cursor walk, line-based fallback) with parallel processing and dry-run support.
+"""PROMPT: Implement rmcomdocs.py (prog rmcomdocs), a CLI that strips comments and optionally docstrings from Python source trees using three selectable engines (tree-sitter query, tree-sitter cursor walk, line-based fallback) with parallel processing and dry-run support.
 
 ## Goal
 Remove comments (and optionally docstrings) from Python files while keeping the code parseable, with configurable preservation rules (keep prefixes, module docstring, TODO comments), line-preserving mode, and a performance comparison mode between the tree-sitter and line-based engines.

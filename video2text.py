@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement video2text.py, a Termux script that OCRs every frame of a video with tesseract and appends recognized text to a file.
+"""PROMPT: Implement video2text.py, a linux script that OCRs every frame of a video with tesseract and appends recognized text to a file.
 
 ## Goal
 Take the video path from sys.argv[1]; write OCR output to the same path with its suffix replaced by ".txt". Every decoded frame is processed; frames yielding meaningful text have that text appended.

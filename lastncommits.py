@@ -13,7 +13,7 @@ Query git for files with Added status in the most recent N commits and print eac
 - Files found: print each Path one per line to stdout. None found: print "No files created in the last {N} commit(s)" to stderr but still exit 0.
 
 ## Constraints
-Stdlib only: __future__ annotations, pathlib, subprocess, sys. Requires the git binary on PATH and cwd inside a git work tree. Termux shebang.
+Stdlib only: __future__ annotations, pathlib, subprocess, sys. Requires the git binary on PATH and cwd inside a git work tree. linux shebang.
 """
 
 from __future__ import annotations

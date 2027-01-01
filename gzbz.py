@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement compress_tool, a Termux CLI that compresses and decompresses files and directory trees with bzip2 or gzip, plus a recursive gzip-files mode with a summary table.
+"""PROMPT: Implement compress_tool, a CLI that compresses and decompresses files and directory trees with bzip2 or gzip, plus a recursive gzip-files mode with a summary table.
 
 ## Goal
 
-A storage-saving CLI for Android/Termux. It tars and compresses directories (removing the originals only when the archive is actually smaller), compresses individual files in place (same rule), decompresses both plain and tar-wrapped archives, and offers a gzip-files mode that recursively gzips every file below given directories with a progress table. Only originals that shrink are deleted; outputs that would grow are discarded.
+A storage-saving CLI for Android/linux. It tars and compresses directories (removing the originals only when the archive is actually smaller), compresses individual files in place (same rule), decompresses both plain and tar-wrapped archives, and offers a gzip-files mode that recursively gzips every file below given directories with a progress table. Only originals that shrink are deleted; outputs that would grow are discarded.
 
 ## Interface
 

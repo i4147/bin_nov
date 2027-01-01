@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement astevaal.py, a Termux script that moves .py files with syntax errors into an "error" directory beside them.
+"""PROMPT: Implement astevaal.py, a linux script that moves .py files with syntax errors into an "error" directory beside them.
 
 ## Goal
 Parse every Python file under a root with ast; files that fail to parse are moved to <parent>/error/ with collision-safe names; a summary lists every move.
@@ -18,7 +18,7 @@ Parse every Python file under a root with ast; files that fail to parse are move
 - Afterwards print "Moved <n> file(s) with syntax errors:" followed by "  <src>  ->  <dst>" lines; when nothing moved print "No syntax errors found." with a celebration emoji.
 
 ## Constraints
-Termux shebang; no __future__ import; stdlib only (ast, fnmatch, os, pathlib, shutil; multiprocessing.Pool and cpu_count imported inside main).
+ stdlib only (ast, fnmatch, os, pathlib, shutil; multiprocessing.Pool and cpu_count imported inside main).
 """
 
 import ast

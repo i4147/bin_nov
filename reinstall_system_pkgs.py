@@ -1,12 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement reinstall_system_pkgs.py, a Termux script that reinstalls every package named in a text file via apt and logs failures.
+"""PROMPT: Implement reinstall_system_pkgs.py, a linux script that reinstalls every package named in a text file via apt and logs failures.
 
 ## Goal
 Read a newline-separated package list, run "apt install --reinstall -y <pkg>" for each package in order with apt output visible in the terminal, and record any failures in a file in the home directory.
 
 ## Interface
 - main(): the only function, driven by sys.argv. Entry: raise SystemExit(main()).
-- ; no future import; stdlib pathlib, subprocess, sys, time only.
+- ;  stdlib pathlib, subprocess, sys, time only.
 
 ## Behavior
 - Fewer than two argv items: print "Usage: {sys.argv[0]} <pkg_list_file>" and exit 1.

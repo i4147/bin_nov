@@ -1,13 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement prg.py, a single-file ripgrep-style recursive search CLI for Termux (prog pyrg) with regex and fixed-string matching, type/extension/glob filtering, gitignore awareness, context groups, replace previews, JSON/count/quiet modes, and a worker-count-configurable process pool.
+"""PROMPT: Implement prg.py, a single-file ripgrep-style recursive search CLI for linux (prog pyrg) with regex and fixed-string matching, type/extension/glob filtering, gitignore awareness, context groups, replace previews, JSON/count/quiet modes, and a worker-count-configurable process pool.
 
 ## Goal
 
-Recursively search text files under given paths for a regex or a literal string and present matches as colored grouped lines with optional context, or as file lists, per-file counts, or per-match JSON. Replacement is an output preview and never modifies files. Termux/Android oriented: defaults to the current directory, skips binary files, streams results as workers finish. Diagnostics stay off the console: remove the loguru default stderr sink and add a file sink at the absolute path /data/data/com.termux/files/home/tmp/apps/pyrg.log (loguru creates the file).
+Recursively search text files under given paths for a regex or a literal string and present matches as colored grouped lines with optional context, or as file lists, per-file counts, or per-match JSON. Replacement is an output preview and never modifies files. linux/Android oriented: defaults to the current directory, skips binary files, streams results as workers finish. Diagnostics stay off the console: remove the loguru default stderr sink and add a file sink at the absolute path /data/data/com.termux/files/home/tmp/apps/pyrg.log (loguru creates the file).
 
 ## Interface
 
-Termux env shebang and future-annotations import. Third-party imports exactly: dh (is_binary: truthy for binary files), fastwalk (walk_files imported at module level and kept only for API compatibility; the search uses the module's own walker), and loguru. Everything else is stdlib.
+linux env shebang and future-annotations import. Third-party imports exactly: dh (is_binary: truthy for binary files), fastwalk (walk_files imported at module level and kept only for API compatibility; the search uses the module's own walker), and loguru. Everything else is stdlib.
 
 Constants:
 

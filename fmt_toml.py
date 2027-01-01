@@ -4,7 +4,7 @@
 
 ## Goal
 
-Termux CLI. Inputs: zero or more paths; a path that is a file must have the .toml suffix, a directory contributes every .toml file below it; with no paths the current directory is used. Output: rewritten files (atomic replace), one status line per file, and a summary; exit 0 when everything formatted, 1 when any file failed.
+CLI. Inputs: zero or more paths; a path that is a file must have the .toml suffix, a directory contributes every .toml file below it; with no paths the current directory is used. Output: rewritten files (atomic replace), one status line per file, and a summary; exit 0 when everything formatted, 1 when any file failed.
 
 ## Interface
 

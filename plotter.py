@@ -8,14 +8,14 @@ A script (no main guard: its body runs on execution or import). Takes one argume
 - f(x): evaluates the expression with eval under empty __builtins__ and a fixed namespace: x plus np, sin, cos, tan, arctan, arcsin, arccos, sqrt, exp, log, pi, e (all numpy-backed). The expression is the text after the first "=" of sys.argv[1], stripped.
 
 ## Behavior & Invariants
-- matplotlib.use("Agg") before any pyplot use (headless Termux; no display).
+- matplotlib.use("Agg") before any pyplot use (headless linux; no display).
 - Fewer than 2 argv items: print usage with examples and exit 1. Argument without "=": print "Error: Input must be in format 'f(x)=expression'" and exit 1. Print "Plotting: {input}" first.
 - Evaluation failure (any exception): print "Error evaluating function: {e}" and exit 1.
 - Only finite y values are plotted (isfinite mask). y-limits come from the 1st and 99th percentiles of the finite values; if none are finite, use -10 to 10. If y_max equals y_min the range defaults to 10; each limit is then padded by 10 percent of the range outward.
 - Figure: blue line (linewidth 2) labeled with the expression, black zero lines on both axes, xlabel x, ylabel f(x), title "f(x) = {expr}", grid alpha 0.3, legend, xlim -10 to 10. Prints "✅ Plot saved as 'plot.png'" on success.
 
 ## Constraints
-Third-party exactly: matplotlib (Agg backend), numpy. Stdlib: __future__ annotations, sys. Termux shebang.
+Third-party exactly: matplotlib (Agg backend), numpy. Stdlib: __future__ annotations, sys. linux shebang.
 """
 
 from __future__ import annotations

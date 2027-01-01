@@ -13,7 +13,7 @@
 - All occurrences in a file are removed, and the file is written only if at least one block was found.
 
 ## Constraints
-Stdlib: __future__ annotations, pathlib, re, sys. Third-party: dh (get_nobinary only). Termux shebang.
+Stdlib: __future__ annotations, pathlib, re, sys. Third-party: dh (get_nobinary only). linux shebang.
 
 ## Known Issues
 Entry line double-wrapped main in SystemExit so the exit code was always 1; fixed entry exits 0.

@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement remove_req.py, a maintenance script that strips a given dependency from the METADATA files of installed packages in the Termux site-packages tree.
+"""PROMPT: Implement remove_req.py, a maintenance script that strips a given dependency from the METADATA files of installed packages in the linux site-packages tree.
 
 ## Interface
 Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`; stdlib fnmatch (fnmatchcase), os, pathlib, sys.

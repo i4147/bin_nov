@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI script that batch-prettifies web and text files with the prettier formatter.
+"""PROMPT: Implement a CLI script that batch-prettifies web and text files with the prettier formatter.
 
 ## Goal
 Format files in place by shelling out to prettier. With no arguments it targets the current directory's web and markdown sources; with arguments only the named files.

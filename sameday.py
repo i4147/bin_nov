@@ -15,7 +15,7 @@ A script (no main guard: top-level code runs on execution or import) that querie
 - The struct layout must match the kernel ABI exactly (c_int64 seconds, c_uint32 nanoseconds) or the extracted time is garbage.
 
 ## Constraints
-Stdlib only: __future__ annotations, ctypes, ctypes.util, datetime (UTC, datetime). Linux-only (statx syscall via libc). Termux shebang.
+Stdlib only: __future__ annotations, ctypes, ctypes.util, datetime (UTC, datetime). Linux-only (statx syscall via libc). linux shebang.
 
 ## Spec Gaps
 The target path "filename.txt" is hard-coded at top level; whether it should come from argv is unspecified.

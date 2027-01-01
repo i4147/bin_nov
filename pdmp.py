@@ -21,7 +21,7 @@ CLI: positional path (nargs "?", type Path, default Path.cwd(); the scan root); 
 - In the original, dry-run never updates the removed counter or list (they change only after a real rmdir), so a dry run that reports would-be removals still ends with the "No empty dir." summary. The corrected behavior: dry-run must count and record would-be-removed directories so the "Would have removed <N> empty directories:" summary and its list are actually printed.
 
 ## Constraints
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib: argparse, fnmatch, os, pathlib, sys. rglob follows the corpus-standard scandir contract (no symlink following, heavy-directory skip list, per-subtree OSError tolerance). No third-party dependencies.
 """
 

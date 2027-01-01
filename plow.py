@@ -4,7 +4,7 @@
 
 ## Goal
 
-plow reads Markdown or plain text (a file path, an http or https URL, or stdin when the source is "-", empty or omitted), renders it in the terminal using rich, and can pipe long output through a pager or save it to a file. Termux/Android CLI; typical use is reading README-style Markdown with highlighted code fences.
+plow reads Markdown or plain text (a file path, an http or https URL, or stdin when the source is "-", empty or omitted), renders it in the terminal using rich, and can pipe long output through a pager or save it to a file. linux/Android CLI; typical use is reading README-style Markdown with highlighted code fences.
 
 ## Interface
 

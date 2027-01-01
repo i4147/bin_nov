@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI script that prints one random quote from a local JSON collection, framed for the terminal.
+"""PROMPT: Implement a CLI script that prints one random quote from a local JSON collection, framed for the terminal.
 
 ## Goal
 Show a randomly chosen quote and author from /sdcard/data/quotes/quotes.json inside horizontal rules sized to the terminal, with colored blinking text.

@@ -2,7 +2,7 @@
 """PROMPT: Implement a LibCST-based CLI that adds type annotations to a Python source file by applying a .pyi stub, generating the stub with stubgen when absent, validating syntax, and updating the file in place.
 
 ## Goal
-Given a .py file, produce a type-annotated version of it: take type information from a .pyi stub (an explicit one, or <file>.pyi beside the target; if the default stub is missing, generate it by running mypy's stubgen), apply the stub to the source with LibCST's ApplyTypeAnnotationsVisitor codemod, verify the result still parses, and rewrite the file atomically. Intended for Termux single-file workflows; requires the third-party packages libcst and mypy (stubgen).
+Given a .py file, produce a type-annotated version of it: take type information from a .pyi stub (an explicit one, or <file>.pyi beside the target; if the default stub is missing, generate it by running mypy's stubgen), apply the stub to the source with LibCST's ApplyTypeAnnotationsVisitor codemod, verify the result still parses, and rewrite the file atomically. Intended for linux single-file workflows; requires the third-party packages libcst and mypy (stubgen).
 
 ## Interface
 - class TypeshedSanitizer(cst.CSTTransformer): stub normalizer. In an ImportFrom whose module is _typeshed, replace the whole statement with an ImportFrom of typing importing only Any. In a plain Import, rewrite any _typeshed alias to typing. An Attribute _typeshed.Incomplete becomes typing.Any, and any bare Name "Incomplete" becomes "Any". All other nodes pass through unchanged.

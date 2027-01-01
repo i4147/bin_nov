@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement bw.py, a Termux script that classifies an image as mostly dark, mostly bright, or mixed.
+"""PROMPT: Implement bw.py, a linux script that classifies an image as mostly dark, mostly bright, or mixed.
 
 ## Goal
 Analyze the image named on the command line by counting pixels whose perceived brightness is below a threshold, then print a label and the dark-pixel fraction.

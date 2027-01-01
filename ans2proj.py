@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement ans2proj.py, a Termux CLI tool that rebuilds a project tree from a Markdown answer file.
+"""PROMPT: Implement ans2proj.py, a CLI tool that rebuilds a project tree from a Markdown answer file.
 
 ## Goal
 Input: a Markdown file in which each "## `relative/path`" heading starts a section containing a fenced code block that is the file content. Output: those files recreated under an output directory (default: current working directory). Usage: python ans2proj.py SOURCE.md [OUTPUT_DIR]. Exit codes: 0 success, 1 read failure or zero sections or partial write failure, 2 wrong usage.
@@ -17,7 +17,7 @@ write_file: mkdir parents of root/rel recursively, write content atomically via 
 main: fewer than 2 argv items logs usage and returns 2. Unreadable source returns 1. Zero sections found logs a warning and returns 1. After writing, log "created {ok}/{total} files under {root}".
 
 ## Constraints
-; from __future__ import annotations. Stdlib: pathlib, re, sys. Third-party: dh.atomic_write(target, text) writes a file atomically; loguru logger (info/warning/error methods, imported lazily inside functions). Importing logger inside the functions is fine as long as behavior is identical.
+ Stdlib: pathlib, re, sys. Third-party: dh.atomic_write(target, text) writes a file atomically; loguru logger (info/warning/error methods, imported lazily inside functions). Importing logger inside the functions is fine as long as behavior is identical.
 """
 
 from __future__ import annotations

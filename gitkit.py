@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement git_kit.py, a unified Termux git-maintenance CLI with nine subcommands and pluggable backends (subprocess plus optional GitPython/pygit2/dulwich/PyGithub drivers) that safely rewrites, inspects, and repairs repository history.
+"""PROMPT: Implement git_kit.py, a unified linux git-maintenance CLI with nine subcommands and pluggable backends (subprocess plus optional GitPython/pygit2/dulwich/PyGithub drivers) that safely rewrites, inspects, and repairs repository history.
 
 ## Goal
-Housekeeping for small Android/Termux repos: check out the parent of matching HEAD commits across a directory of repos, drop commits older than N days (locally or remotely), list recently added files, restore every file ever deleted in history, stage or amend pending deletions repeating history, and run an age-based git clean/smudge filter. Rewrites are destructive: mutating commands print a plan, ask for confirmation unless suppressed, and where applicable leave a backup branch.
+Housekeeping for small Android/linux repos: check out the parent of matching HEAD commits across a directory of repos, drop commits older than N days (locally or remotely), list recently added files, restore every file ever deleted in history, stage or amend pending deletions repeating history, and run an age-based git clean/smudge filter. Rewrites are destructive: mutating commands print a plan, ask for confirmation unless suppressed, and where applicable leave a backup branch.
 
 ## Interface
 info(msg) prints "[INFO] ..." to stdout; warn/err print "[WARN] "/"[ERR] " to stderr. _cutoff(days: int) -> datetime (now UTC minus days); _parse_commit_ts(ts: int) -> datetime (UTC).
@@ -20,11 +20,11 @@ del-remote-commits: branch resolved with master-to-main fallback when origin/mai
 list-added: prints paths added in the last n commits, repo-relative (absolute fallback); message when empty.
 restore-deleted: builds the historical deletion map; nothing deleted rc 0; missing = absent from the worktree; per file restore from the deleting commit's parent (fallback: the commit itself), stage, count; then commit with --message (failure rc 1). Individual failures reported and skipped.
 stage-deleted / squash-deletions: pending deletions = porcelain entries whose two-char code contains D and whose path appears in the historical deletion map; none: message rc 0; stage each; stage-deleted commits with --message, squash-deletions amends the last commit; commit/amend failure rc 1.
-age-filter: age binary from --age-bin, else the Termux prefix bin (home's parent's usr/bin/age) when it exists, else PATH. clean: public key file must exist and be non-empty (else rc 1); reads stdin bytes, runs age -r <recipient> -a, writes stdout; failure rc 1. smudge: input not starting (after leading whitespace) with the age armored-file header passes through unchanged rc 0; missing private key warns and passes ciphertext through; else decrypt with age -d -i <key>; failure rc 1. Both directions byte-exact stream filters.
+age-filter: age binary from --age-bin, else the linux prefix bin (home's parent's usr/bin/age) when it exists, else PATH. clean: public key file must exist and be non-empty (else rc 1); reads stdin bytes, runs age -r <recipient> -a, writes stdout; failure rc 1. smudge: input not starting (after leading whitespace) with the age armored-file header passes through unchanged rc 0; missing private key warns and passes ciphertext through; else decrypt with age -d -i <key>; failure rc 1. Both directions byte-exact stream filters.
 main dispatches and returns the function's code; the __main__ guard turns Ctrl-C into an interruption note and exit 130.
 
 ## Constraints
-Stdlib only: argparse, dataclasses, datetime, os, pathlib, subprocess, sys, typing. Third-party GitPython, pygit2, dulwich, PyGithub are OPTIONAL: lazy imports inside backend constructors, degrading to subprocess semantics on failure, never imported for the default backend. ; from __future__ import annotations. Log parsing uses a NUL-separated format so subjects with spaces survive; deletion-map parsing identifies sha lines by a 40-char no-space heuristic.
+Stdlib only: argparse, dataclasses, datetime, os, pathlib, subprocess, sys, typing. Third-party GitPython, pygit2, dulwich, PyGithub are OPTIONAL: lazy imports inside backend constructors, degrading to subprocess semantics on failure, never imported for the default backend.  Log parsing uses a NUL-separated format so subjects with spaces survive; deletion-map parsing identifies sha lines by a 40-char no-space heuristic.
 
 ## Known Issues
 rm-commits and del-remote-commits reset to the NEWEST kept commit (log is newest-first), leaving old commits in place instead of dropping them; the specified behavior resets to the OLDEST kept commit (last element of the keep list), removing everything older than the cutoff while the backup branch or force-push still protects the user.

@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement mp3play.py, a Termux script that plays an audio file or stream URL to completion via GStreamer.
+"""PROMPT: Implement mp3play.py, a linux script that plays an audio file or stream URL to completion via GStreamer.
 
 ## Goal
 Play the file given on the command line, blocking until playback ends, using the GStreamer 1.0 playbin element.

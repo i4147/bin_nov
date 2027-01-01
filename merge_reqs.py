@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement merge_reqs.py, a Termux requirements.txt generator that scans a directory tree (Python files, notebooks, extensionless scripts, and zip/whl/tar archives) for imports, filters them against stdlib/local/installed/pip-list knowledge, and writes requirements.txt, plus a metadata subcommand that harvests Requires-Dist lines from METADATA files.
+"""PROMPT: Implement merge_reqs.py, a linux requirements.txt generator that scans a directory tree (Python files, notebooks, extensionless scripts, and zip/whl/tar archives) for imports, filters them against stdlib/local/installed/pip-list knowledge, and writes requirements.txt, plus a metadata subcommand that harvests Requires-Dist lines from METADATA files.
 
 ## Goal
 
-`scan` walks a root (default .), extracts import names via an AST or regex extractor, classifies them (imports, star-modules, dynamic __import__/importlib.import_module calls, relative imports), and writes either a filtered pip-package list ("requirements" format) or every non-relative import ("flat" format). `metadata` collects dependencies from distribution METADATA files and appends them (default) to an output file. Designed for offline Termux use with an optional pip package list on the sdcard.
+`scan` walks a root (default .), extracts import names via an AST or regex extractor, classifies them (imports, star-modules, dynamic __import__/importlib.import_module calls, relative imports), and writes either a filtered pip-package list ("requirements" format) or every non-relative import ("flat" format). `metadata` collects dependencies from distribution METADATA files and appends them (default) to an output file. Designed for offline linux use with an optional pip package list on the sdcard.
 
 ## Interface
 

@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI that turns the current folder into a GitHub repository: it loads the token from the environment or the home .env file, validates the folder, creates the repo through the GitHub REST API when needed, wires the git remote, commits everything and pushes the main branch.
+"""PROMPT: Implement a CLI that turns the current folder into a GitHub repository: it loads the token from the environment or the home .env file, validates the folder, creates the repo through the GitHub REST API when needed, wires the git remote, commits everything and pushes the main branch.
 
 ## Goal
 From any project directory run nr to publish it under your GitHub account: token discovery, repo-name validation, repo creation (public by default, private with -p), ~/.gitignore seeding, git initialization with branch main, initial commit and push. Existing repos are reused; an existing remote pointing at another account triggers a confirmation.

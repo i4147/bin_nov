@@ -16,7 +16,7 @@ Constants: LOG_DIR = Path.home() / "tmp" / "log" / "apps"; REAL_GH = "/data/data
 Missing binary → stderr "Error: Could not find the real gh binary" and "Please install gh first: pkg install gh", exit 1. Child: Popen([real_gh, plus argv[1:]], stdout piped, stderr merged into stdout, text mode, line buffered); each line is flushed to stdout and the log; exit code = returncode. KeyboardInterrupt → 130 with stderr "Interrupted by user"; other exceptions → 1 with "Error running command: {e}" to stderr and the log. The footer is always written, then stderr "Log saved to: {log_file}".
 
 ## Constraints
- with the annotations future import; stdlib only: datetime, os, pathlib, subprocess, sys, time.
+  stdlib only: datetime, os, pathlib, subprocess, sys, time.
 """
 
 from __future__ import annotations

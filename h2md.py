@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI script that converts HTML files to Markdown siblings in parallel.
+"""PROMPT: Implement a CLI script that converts HTML files to Markdown siblings in parallel.
 
 ## Goal
 For every HTML file in scope, write a .md file next to it containing the markdownify conversion of its content.

@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement compare_dirz.py, a stdlib-only Termux CLI tool that compares two directory trees by SHA-256 content hashes and writes the result as three report files in the current directory.
+"""PROMPT: Implement compare_dirz.py, a stdlib-only CLI tool that compares two directory trees by SHA-256 content hashes and writes the result as three report files in the current directory.
 
 ## Goal
 Given two directory paths, hash every regular file in each tree (relative paths as keys), classify each file of the first tree as unchanged, changed, or missing in the second tree, and write dir1.txt (changed), common.txt (unchanged), and only_in_dir1.txt (absent from the second tree). Files that exist only in the second tree are not reported.
@@ -15,7 +15,7 @@ Given two directory paths, hash every regular file in each tree (relative paths 
 Only entries that are regular files are hashed. Comparison walks the first map: a relative path absent from the second map goes to only_in_dir1, an equal hash to common, a differing hash to changed. Each report file contains the matching relative paths joined by newlines (possibly empty), written as utf-8 into the current working directory regardless of where the compared dirs live.
 
 ## Constraints
-; from __future__ import annotations. Stdlib only: fnmatch (fnmatchcase), hashlib, os, pathlib, sys.
+ Stdlib only: fnmatch (fnmatchcase), hashlib, os, pathlib, sys.
 """
 
 from __future__ import annotations

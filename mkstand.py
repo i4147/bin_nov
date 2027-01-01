@@ -2,7 +2,7 @@
 """PROMPT: Implement a standalone HTML/CSS bundler that inlines local and remote CSS, JavaScript and images into HTML files as base64 data URIs, processing files in parallel with a fixed 8-process pool.
 
 ## Goal
-Given HTML/HTM/CSS files or directories, rewrite each file in place so it no longer depends on external assets: local and remote stylesheets and scripts become inline tags, local images and CSS url() references become data URIs. Logging via loguru to stderr at WARNING and above. Termux CLI tool.
+Given HTML/HTM/CSS files or directories, rewrite each file in place so it no longer depends on external assets: local and remote stylesheets and scripts become inline tags, local images and CSS url() references become data URIs. Logging via loguru to stderr at WARNING and above. CLI tool.
 
 ## Interface
 Public functions (this module has NO from __future__ import):

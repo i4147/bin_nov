@@ -2,7 +2,7 @@
 """PROMPT: Sort the working directory's files into folders named by file extension.
 
 ## Goal
-File organizer for Termux: every regular file directly in the current directory is moved into a subdirectory named after its lowercase, dotless extension, e.g. report.PDF goes into pdf/.
+File organizer for linux: every regular file directly in the current directory is moved into a subdirectory named after its lowercase, dotless extension, e.g. report.PDF goes into pdf/.
 
 ## Interface
 - main() -> None.

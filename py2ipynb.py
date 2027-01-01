@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Python-script to Jupyter-notebook converter CLI for Termux, producing nbformat v4 notebooks serialized as JSON.
+"""PROMPT: Implement a Python-script to Jupyter-notebook converter CLI for linux, producing nbformat v4 notebooks serialized as JSON.
 
 ## Interface
 - py_to_ipynb(input_file, output_file=None) -> bool: returns False with "Error: File '<input>' not found." when the input is missing; otherwise builds the notebook and returns True. Default output is the input stem plus .ipynb. nbformat is imported locally as nbf.

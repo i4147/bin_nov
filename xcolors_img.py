@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement xcolors_img.py, a Termux CLI tool that counts the colors of an image and prints them as RGB and hex.
+"""PROMPT: Implement xcolors_img.py, a CLI tool that counts the colors of an image and prints them as RGB and hex.
 
 ## Goal
 Load an image, convert it to RGB, tally pixel color frequencies, and print either the top 5 colors (default) or every unique color. Optionally save all unique hex colors to a text file. Missing image files print an error and return without a nonzero exit.
@@ -14,7 +14,7 @@ Load an image, convert it to RGB, tally pixel color frequencies, and print eithe
 If the image path is not an existing regular file, print "Error: File '{image}' not found." and return (exit code stays 0). Full mode: header "Full Color Report ({unique} unique colors across {total} pixels)", a 55-dash rule, then one line per color: RGB tuple left-padded to width 16, hex, count left-padded to width 8, and a two-decimal percentage of total pixels. Brief mode (default when no flag, or with -b): header "Top 5 Most Frequent Colors:", a 45-dash rule, and the same line format for the first five colors without the count field. Save mode: when -s is present (value or bare const), write one hex color per line for every unique color in frequency order to the given file and print a blank line followed by "Saved {n} unique hex colors to '{path}'.". A zero-pixel image would divide by zero in percentage math; normal images always have pixels.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, collections (Counter), collections.abc, os, typing. Third-party PIL, imported lazily inside get_colors.
+ Stdlib: argparse, collections (Counter), collections.abc, os, typing. Third-party PIL, imported lazily inside get_colors.
 """
 
 from __future__ import annotations

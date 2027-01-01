@@ -27,7 +27,7 @@ CLI (description from the module docstring): positional package_list (path to a 
 - main: a missing input file logs "Package list not found: <path>" (error level) and returns 1; an empty package list logs the warning "No packages to check." and returns 0. Results are bucketed into sets, each output file receives its sorted names, and the summary logs "Done!", "Pure Python: <n>", "Native-required: <n>", "Not found: <n>"; returns 0.
 
 ## Constraints
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib: argparse, collections.abc (Sequence), pathlib, typing (Any, Final, TypeAlias); multiprocessing.pool imported lazily. Third-party, imported lazily inside functions: requests (get with timeout; response attributes status_code and json()) and loguru (logger.debug, logger.error, logger.warning, logger.info).
 """
 

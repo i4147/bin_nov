@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement find_dup_folders.py, a Termux script that finds duplicate folders under the current directory by content hash and reports them as JSON.
+"""PROMPT: Implement find_dup_folders.py, a linux script that finds duplicate folders under the current directory by content hash and reports them as JSON.
 
 ## Goal
 Hash every directory under the working directory (relative file names plus file contents), group folders with identical hashes, print duplicate groups, and write a JSON report of non-nested duplicates to /sdcard/dupdirs.json.
@@ -18,7 +18,7 @@ No main() function: the main guard holds the reporting logic.
 - With no duplicates: print "No duplicate folders found."
 
 ## Constraints
-Termux shebang; from __future__ import annotations; stdlib (collections.defaultdict, fnmatch, json, os, pathlib) plus dh.get_dirs (returns the directories under a root, recursive) and xxhash.xxh64 (64-bit xxHash with update/hexdigest, chunked updates supported).
+ from __future__ import annotations; stdlib (collections.defaultdict, fnmatch, json, os, pathlib) plus dh.get_dirs (returns the directories under a root, recursive) and xxhash.xxh64 (64-bit xxHash with update/hexdigest, chunked updates supported).
 """
 
 from __future__ import annotations

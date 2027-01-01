@@ -15,7 +15,7 @@ Given a URL (argument or interactive prompt), fetch the page with a browser-like
 description "Extract and save all URLs from a webpage"; positional url nargs="?" ("Target URL"); when absent, prompts with input("Enter URL: ") and strips. The URL must start with http:// or https:// else a stderr error and exit 1. HTTPError status 403 → stderr "Access forbidden (403). The site may be blocking automated access."; any other fetch or parse failure → stderr "Failed to fetch or parse URL: {e}"; both exit 1.
 
 ## Constraints
-Shebang and annotations future import. Third-party: requests (Session, exceptions.HTTPError), bs4 (BeautifulSoup, html.parser only). Stdlib: argparse, pathlib, sys, urllib.parse.
+. Third-party: requests (Session, exceptions.HTTPError), bs4 (BeautifulSoup, html.parser only). Stdlib: argparse, pathlib, sys, urllib.parse.
 """
 
 from __future__ import annotations

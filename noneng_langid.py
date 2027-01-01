@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement noneng_langid.py, a Termux CLI tool that reports every sufficiently long line of text that is not English, using py3langid.
+"""PROMPT: Implement noneng_langid.py, a CLI tool that reports every sufficiently long line of text that is not English, using py3langid.
 
 ## Goal
 Walk the current directory (ROOT = Path.cwd()), decode each candidate text file, classify every line of minimum length, and print non-English lines as "{relative_path}:{lineno} [{lang} {confidence:.2f}] {line}" with the path in yellow and the bracketed tag in magenta, flushing stdout after each hit.
@@ -17,7 +17,7 @@ Constants: SKIP_EXTS - set of binary/media suffixes (.pyc, .pyo, .so, .dll, .dyl
 main prints a bold "Scanning: {ROOT}" header. Files that fail decoding are silently skipped. Only lines where a language was detected, the language is not "en", and confidence >= MIN_CONF are printed. Detection runs per line, not per file.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: math, pathlib, sys, typing (Iterator, TYPE_CHECKING). External dh: SKIP_DIRS (set of directory names to ignore). Third-party: py3langid - rank(text) returns a list of (language, score) pairs ordered best first; imported lazily inside detect.
+ Stdlib: math, pathlib, sys, typing (Iterator, TYPE_CHECKING). External dh: SKIP_DIRS (set of directory names to ignore). Third-party: py3langid - rank(text) returns a list of (language, score) pairs ordered best first; imported lazily inside detect.
 """
 
 from __future__ import annotations

@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux command-line tool that generates and inserts module-level docstrings into Python files by querying the felo superagent CLI (a Node script) and cleaning its answers into safe Python docstrings.
+"""PROMPT: Implement a linux command-line tool that generates and inserts module-level docstrings into Python files by querying the felo superagent CLI (a Node script) and cleaning its answers into safe Python docstrings.
 
 ## Goal
-The module batch-writes module docstrings for Python source files under Termux/Android. For every candidate Python file it builds a simplified AST view of the source, sends it to the felo CLI as a requirements-writing prompt, cleans the raw reply into a Google-style paragraph, and prepends it as a module docstring (optionally overwriting an existing one). It supports a dry-run mode, a concurrency gate with an inter-task delay, an ignored-filename table, size and empty-file guards, loguru logging to stderr plus a rotating debug log file, and a final summary. Exit code: 0 on success or when nothing matched, 1 if any file errored, 2 on missing prerequisites.
+The module batch-writes module docstrings for Python source files under linux/Android. For every candidate Python file it builds a simplified AST view of the source, sends it to the felo CLI as a requirements-writing prompt, cleans the raw reply into a Google-style paragraph, and prepends it as a module docstring (optionally overwriting an existing one). It supports a dry-run mode, a concurrency gate with an inter-task delay, an ignored-filename table, size and empty-file guards, loguru logging to stderr plus a rotating debug log file, and a final summary. Exit code: 0 on success or when nothing matched, 1 if any file errored, 2 on missing prerequisites.
 
 ## Interface
 Module constants (part of the contract):

@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI git squash utility that interactively rebases the last N commits into one, stamps the resulting commit with the current UTC date, and force-pushes with lease using a GITHUB_TOKEN read from the environment or a home .env file.
+"""PROMPT: Implement a CLI git squash utility that interactively rebases the last N commits into one, stamps the resulting commit with the current UTC date, and force-pushes with lease using a GITHUB_TOKEN read from the environment or a home .env file.
 
 ## Goal
-One-shot history cleanup on Android/Termux: squash the last N (default 3) commits of the current branch into a single commit and push it with --force-with-lease. A GitHub token may live in ~/.env (KEY=value lines, optional export prefix, quotes stripped); it is injected into the push URL via a git -c url rewrite, never written to disk or ~/.gitconfig, and is redacted from any reported git stderr. Multiple pluggable backends perform the git reads; all fall back safely. Exit code 0 on success ("pushed, done."), 1 on any failure.
+One-shot history cleanup on Android/linux: squash the last N (default 3) commits of the current branch into a single commit and push it with --force-with-lease. A GitHub token may live in ~/.env (KEY=value lines, optional export prefix, quotes stripped); it is injected into the push URL via a git -c url rewrite, never written to disk or ~/.gitconfig, and is redacted from any reported git stderr. Multiple pluggable backends perform the git reads; all fall back safely. Exit code 0 on success ("pushed, done."), 1 on any failure.
 
 ## Interface
 - _load_env_file(path: Path | None = None) -> None - parse KEY=value lines from path or ~/.env into os.environ with setdefault (never overriding existing variables); blank lines, comments, and lines without an equals sign are skipped; an optional leading export keyword is stripped; values have surrounding single or double quotes stripped.

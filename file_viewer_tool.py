@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux terminal file viewer with three subcommands: a bat-like viewer with line numbers, headers, ranges, and optional Pygments highlighting; a head-like first-lines/bytes printer; and a directory browser that either pages every file or runs a curses navigator.
+"""PROMPT: Implement a linux terminal file viewer with three subcommands: a bat-like viewer with line numbers, headers, ranges, and optional Pygments highlighting; a head-like first-lines/bytes printer; and a directory browser that either pages every file or runs a curses navigator.
 
 ## Goal
 Consolidates several one-off viewers. view prints one or more files (default stdin) decorated with a header line, right-aligned line numbers, tab expansion, a line range, and highlighted-line backgrounds, with syntax highlighting when Pygments is available. head prints the first N lines or bytes of one file. browse lists and displays all files of a directory tree, either through the pager (one block per file) or an interactive curses browser with j/k navigation and q/Escape quit.

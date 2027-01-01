@@ -15,7 +15,7 @@ The module collects .srt files in the current directory (one level, or recursive
 Prints a bold cyan "Preview:" header. Per file: no tag → "SKIP:" in yellow plus the name; otherwise "OLD:" in red, the name, "-> NEW:" in green, the new name (tag plus original suffix). With -w an existing target prints "  EXISTS, skipped" in yellow, otherwise the file is renamed. Without -w the run ends with a yellow "Dry-run only. Use -w to apply." dh.colored(text, color=..., attrs=[...]) returns an ANSI-styled string for print().
 
 ## Constraints
-Shebang and annotations future import; stdlib: argparse, fnmatch, os, pathlib, re. External: dh (colored).
+; stdlib: argparse, fnmatch, os, pathlib, re. External: dh (colored).
 
 ## Known Issues
 The TRASH release-tags regex is defined but never used; implementers may omit it.

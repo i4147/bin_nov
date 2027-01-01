@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement simreporter.py, a stdlib-only Termux CLI that statically analyzes every file under a directory tree and writes similarity_report.json grouping scripts that do nearly the same job, with pair scores, clusters, functional families, and exact-duplicate detection.
+"""PROMPT: Implement simreporter.py, a stdlib-only CLI that statically analyzes every file under a directory tree and writes similarity_report.json grouping scripts that do nearly the same job, with pair scores, clusters, functional families, and exact-duplicate detection.
 
 ## Goal
 Walk a root directory (default: current directory), extract textual, lexical, and (for .py) AST features from every file up to 5 MB, score candidate pairs for similarity, cluster high-scoring files, and emit a single JSON report describing near-duplicate and same-purpose scripts. Static analysis only: no file is ever executed. Stdout prints a short "wrote ..." confirmation with summary counts. Exit code 0 normally; exit code 2 when the root is not a directory (error printed to stderr).

@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI that finds probable non-English comments and string literals in Python source files, translates them to English through a selectable HTTP backend under a global rate limit with retries, and rewrites the files atomically after re-validating that they still compile.
+"""PROMPT: Implement a CLI that finds probable non-English comments and string literals in Python source files, translates them to English through a selectable HTTP backend under a global rate limit with retries, and rewrites the files atomically after re-validating that they still compile.
 
 ## Goal
 
-The tool translates Python codebases: it recursively discovers .py files (default: recurse from the current directory), tokenizes each file, extracts comment text and ordinary string literal payloads that look non-English, translates chunks of up to about 2500 characters through Google Translate or a LibreTranslate server using eight worker processes, splices translations back at exact source offsets, verifies the result still parses, and replaces the file in place. A dry-run mode validates and reports without writing. Designed for Termux/Android with network access.
+The tool translates Python codebases: it recursively discovers .py files (default: recurse from the current directory), tokenizes each file, extracts comment text and ordinary string literal payloads that look non-English, translates chunks of up to about 2500 characters through Google Translate or a LibreTranslate server using eight worker processes, splices translations back at exact source offsets, verifies the result still parses, and replaces the file in place. A dry-run mode validates and reports without writing. Designed for linux/Android with network access.
 
 ## Interface
 

@@ -3,7 +3,7 @@
 """PROMPT: Implement a CLI that appends one input file's contents to every file with a given extension in a directory (non-recursive), with separator control, dry-run mode, and byte-count reporting.
 
 ## Goal
-Take an input file and append its payload to each matching target file, inserting a configurable separator between existing content and payload. Termux CLI; targets are immediate children of the scanned directory only.
+Take an input file and append its payload to each matching target file, inserting a configurable separator between existing content and payload. CLI; targets are immediate children of the scanned directory only.
 
 ## Interface
 - DEFAULT_SEPARATOR: a single newline character.

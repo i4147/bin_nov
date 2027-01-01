@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement pkgtool.py, a Termux CLI that copies, moves, and repacks installed Python packages using their dist-info RECORD files, site-packages trees, and entry-point metadata.
+"""PROMPT: Implement pkgtool.py, a CLI that copies, moves, and repacks installed Python packages using their dist-info RECORD files, site-packages trees, and entry-point metadata.
 
 ## Goal
 
-A package-extraction utility for Android/Termux. It harvests installed distributions out of the current directory (loose dist-info), the interpreter's site-packages, venvs discovered on disk, or the user site, into plain destination trees or wheel-like directory structures, so packages can be bundled or moved between environments. Subcommands: record (RECORD-driven copy/move from cwd dist-infos), site-copy (copy whole package directories), repack (rebuild wheel-style trees), entry-points (extract packages that declare entry points).
+A package-extraction utility for Android/linux. It harvests installed distributions out of the current directory (loose dist-info), the interpreter's site-packages, venvs discovered on disk, or the user site, into plain destination trees or wheel-like directory structures, so packages can be bundled or moved between environments. Subcommands: record (RECORD-driven copy/move from cwd dist-infos), site-copy (copy whole package directories), repack (rebuild wheel-style trees), entry-points (extract packages that declare entry points).
 
 ## Interface
 

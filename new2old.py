@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement new2old, a script-less Termux utility that reads pyproject.toml in the current directory, detects the build backend, and renders an equivalent self-contained legacy setup.py (PEP 621 metadata plus backend-specific dynamic version/package extraction) written atomically to setup.py.
+"""PROMPT: Implement new2old, a script-less linux utility that reads pyproject.toml in the current directory, detects the build backend, and renders an equivalent self-contained legacy setup.py (PEP 621 metadata plus backend-specific dynamic version/package extraction) written atomically to setup.py.
 
 ## Goal
 

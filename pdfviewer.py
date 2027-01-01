@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement tpv, a Termux terminal PDF viewer that rasterizes pages with PyMuPDF and paints them with 24-bit-color half-block characters, with keyboard scrolling, paging, and zooming in raw terminal mode.
+"""PROMPT: Implement tpv, a linux terminal PDF viewer that rasterizes pages with PyMuPDF and paints them with 24-bit-color half-block characters, with keyboard scrolling, paging, and zooming in raw terminal mode.
 
 ## Goal
 Open a PDF in the terminal, render the current page to the terminal width scaled by a zoom factor, and let the user scroll line-wise and screen-wise, jump between pages, and zoom, all inside the alternate screen buffer with a reverse-video status bar. Two vertical device pixels are packed into each character cell using the upper-half-block character U+2580, colored with truecolor SGR sequences (foreground from the top pixel, background from the pixel below).

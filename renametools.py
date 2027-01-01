@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement renametools.py, a Termux file and directory renaming toolkit (prog renamekit) with six subcommands: lowercase, images, clean-names, jscss, suggest-names, and pnr, all preview-first with explicit apply flags and collision-safe renames.
+"""PROMPT: Implement renametools.py, a linux file and directory renaming toolkit (prog renamekit) with six subcommands: lowercase, images, clean-names, jscss, suggest-names, and pnr, all preview-first with explicit apply flags and collision-safe renames.
 
 ## Goal
 Normalize filenames and, in narrow cases, file contents under user-supplied paths (default: current directory): lowercasing names or extensions, appending image dimensions to image filenames, stripping junk tags and common affixes from media filenames, removing query strings from js/css names and references, suggesting better names for Python scripts from their docstrings, and generic remove/replace/numbered-template renaming. Every destructive action is guarded by a dry-run flag or an apply flag, and no rename may overwrite an existing file. Exit codes: 0 success (including dry runs and "nothing found" in most subcommands), 1 when a subcommand failed partially (images with failures) or found no candidates (clean-names, suggest-names), 130 on interrupt, 1 for unexpected exceptions.
@@ -29,11 +29,6 @@ prog "renamekit"; top-level -v/--verbose enables debug logging. Subparsers dest 
 ## Constraints
 Stdlib: argparse, ast, dataclasses, fnmatch, os, pathlib, re, shutil, sys, typing; concurrent.futures imported lazily inside images and suggest-names. Third parties as used: loguru required (logging in main); opencv-python (cv2) required for the images subcommand, imported lazily inside the dimension reader. Style musts: shebang exactly #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations; module docstring documents the subcommands and the original-script mapping; main guard raising SystemExit with main's value. Unicode symbols in output (check mark, cross mark, skip circle, warning, page, cross emoji) are part of the output contract. Safety invariant: renames never overwrite; every subcommand has an explicit preview/apply gate.
 
-## Known Issues
-- The cv2 availability guard is dead code: the import precedes the try/except, so a missing opencv-python raises ImportError instead of the intended RuntimeError message "opencv-python (cv2) is required for the 'images' subcommand."; the corrected behavior must test the import and raise or report that message cleanly.
-- clean-names' --pattern help claims it overrides the defaults, but because it is an append argument with a non-empty default, user patterns are added to the defaults; keep that additive behavior or change the default to empty so the documented override holds.
-- The images subcommand accepts the shared positional paths argument but ignores it, scanning only --root; keep the documented --root behavior and note the positional is accepted for interface uniformity.
-- The module docstring mentions tqdm progress bars for images, but no tqdm usage exists in the code; progress output is the plain per-file lines described above and tqdm need not be implemented.
 """
 
 from __future__ import annotations

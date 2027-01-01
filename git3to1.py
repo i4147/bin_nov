@@ -2,7 +2,7 @@
 """PROMPT: Implement a git utility that squash-rebases the last N commits into one commit and then amends its author date, defaulting to today.
 
 ## Goal
-Inside a git repository, combine the newest N commits (default 3) into a single commit through an automated interactive rebase, set the commit date, and print a force-push hint. CLI over the git binary only; Termux-friendly.
+Inside a git repository, combine the newest N commits (default 3) into a single commit through an automated interactive rebase, set the commit date, and print a force-push hint. CLI over the git binary only; linux-friendly.
 
 ## Interface
 - run_git(args: list[str], check: bool = True) -> subprocess.CompletedProcess: runs ["git", *args] capturing text output; CalledProcessError propagates when check is true.

@@ -3,7 +3,7 @@
 """PROMPT: Implement a fire-driven SQL export tool that loads a JSON config naming database connections and named queries, substitutes date placeholders and bind parameters, executes statements through SQLAlchemy (optionally in a read-only transaction), and writes results as JSON or CSV to templated output filenames.
 
 ## Goal
-Runs on Termux or any Python 3.10+ host, normally invoked in the directory holding the config. Inputs: a JSON config file (connections plus queries) or a .sql file given as the name argument; outputs: a JSON document or CSV file, or stdout. The module is equally usable as an import library: every stage is a public function.
+Runs on linux or any Python 3.10+ host, normally invoked in the directory holding the config. Inputs: a JSON config file (connections plus queries) or a .sql file given as the name argument; outputs: a JSON document or CSV file, or stdout. The module is equally usable as an import library: every stage is a public function.
 
 ## Interface
 CLI via python-fire: main() calls fire.Fire(handle_run_query2json), so that function's keyword names become the CLI options. If "--version" or "-v" appears in argv, print "sql2json {__version__}" (version "0.0.0") and exit 0.

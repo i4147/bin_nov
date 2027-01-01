@@ -2,7 +2,7 @@
 """PROMPT: Implement a CLI that translates predominantly-Chinese lines to English in place across text and code files, preserving each line's indentation and trailing whitespace.
 
 ## Goal
-Given files or directories, find lines whose non-whitespace characters are at least 30 percent CJK ideographs, translate each such line to English with an online translator, and rewrite the file keeping its line structure. Per-file failures are logged, never fatal. Termux/Android CLI.
+Given files or directories, find lines whose non-whitespace characters are at least 30 percent CJK ideographs, translate each such line to English with an online translator, and rewrite the file keeping its line structure. Per-file failures are logged, never fatal. linux/Android CLI.
 
 ## Interface
 - rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursively matches pattern (fnmatch, case-sensitive) against every entry name below root, returning Paths for files and directories; never follows or returns symlinks; prunes directories named in skip_dirs (default the module set _RGLIB_SKIP_DIRS of VCS, cache, venv, node_modules, site-packages, build/dist/target and IDE directories); unreadable directories yield nothing; patterns containing a slash delegate to pathlib.Path.rglob.

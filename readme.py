@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI script that finds a README in the working directory and pages it.
+"""PROMPT: Implement a CLI script that finds a README in the working directory and pages it.
 
 ## Goal
 Locate the project's README file (any casing) and display it through pydoc's pager, with a clear error when none exists.

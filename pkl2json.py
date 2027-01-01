@@ -16,7 +16,7 @@ Scan the current directory (non-recursive, sorted glob "*.pkl"), load each pickl
 - JSON conversion uses merged_df.to_json(orient="records", date_format="iso"), written with json.dump(..., ensure_ascii=False, indent=2, sort_keys=True); final line reports the record count and output filename.
 
 ## Constraints
-Third-party: pandas (DataFrame, concat, to_json), imported inside functions. Stdlib: glob, json, os, pathlib, pickle. This module has NO from __future__ import annotations. Termux shebang required.
+Third-party: pandas (DataFrame, concat, to_json), imported inside functions. Stdlib: glob, json, os, pathlib, pickle. This module has NO from __future__ import annotations. linux shebang required.
 
 ## Known Issues
 Entry line double-wrapped main in SystemExit so the exit code was always 1; fixed entry exits 0 on the normal paths above.

@@ -3,7 +3,7 @@
 """PROMPT: Implement a QR tool whose read subcommand decodes QR codes and barcodes from images or directories (pyzbar with an OpenCV fallback) and whose make subcommand renders a QR code image from text.
 
 ## Goal
-Termux CLI: read prints decoded payloads (optionally JSON or payloads-only, optionally QR-only, optionally with symbol positions) for image files or every image inside directories; make writes a QR PNG from a data string.
+CLI: read prints decoded payloads (optionally JSON or payloads-only, optionally QR-only, optionally with symbol positions) for image files or every image inside directories; make writes a QR PNG from a data string.
 
 ## Interface
 - @dataclass(slots=True) DecodedCode: data: str, kind: str, position: str = "".
@@ -22,7 +22,7 @@ read: no images found prints "No images found." on stderr and exits 1. A per-ima
 The original guarded the optional imports with try/except blocks whose bodies were only pass (the imports sat outside the try), so missing pyzbar, Pillow or qrcode crashed with a traceback instead of engaging the documented OpenCV fallback or the friendly install messages; the fixed behavior performs each optional import inside its guarded block so the fallback chain and error messages actually work.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, collections.abc, contextlib, dataclasses, fnmatch, json, os, pathlib, sys, typing. Third-party (all optional, imported lazily): PIL (Image.open), pyzbar.pyzbar (decode(image) -> symbols with type, data, rect), cv2 (imread, QRCodeDetector), qrcode (make(str) -> PIL image).
+ Stdlib: argparse, collections.abc, contextlib, dataclasses, fnmatch, json, os, pathlib, sys, typing. Third-party (all optional, imported lazily): PIL (Image.open), pyzbar.pyzbar (decode(image) -> symbols with type, data, rect), cv2 (imread, QRCodeDetector), qrcode (make(str) -> PIL image).
 """
 
 from __future__ import annotations

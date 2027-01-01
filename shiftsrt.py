@@ -2,7 +2,7 @@
 """PROMPT: Implement an SRT subtitle timestamp shifter that rewrites cue start/end lines in place across many files, with two arithmetic modes, encoding autodetection, atomic per-file writes, and optional parallel workers.
 
 ## Goal
-Shift the timestamps of SRT subtitle files by a configurable number of seconds (default -1.0, negative moves cues earlier). Accepts individual .srt files and directories (recursive optional, default: current directory), edits files in place, and reports per-file OK/FAIL status. Termux CLI, safe against crashes via temp-file rename.
+Shift the timestamps of SRT subtitle files by a configurable number of seconds (default -1.0, negative moves cues earlier). Accepts individual .srt files and directories (recursive optional, default: current directory), edits files in place, and reports per-file OK/FAIL status. CLI, safe against crashes via temp-file rename.
 
 ## Interface
 Constants:

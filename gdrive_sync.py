@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI that downloads or syncs Google Drive folders through a single DriveClient class with two subcommands, OAuth caching (browser or manual out-of-band flow), recursive folder walking and mtime-based skip logic.
+"""PROMPT: Implement a CLI that downloads or syncs Google Drive folders through a single DriveClient class with two subcommands, OAuth caching (browser or manual out-of-band flow), recursive folder walking and mtime-based skip logic.
 
 ## Goal
 Replace five near-identical Drive scripts with one tool. `download` copies one named folder from Drive root into a destination; `sync` mirrors the whole Drive or one named folder into a backup directory, skipping files that are already up to date. Read-only scope (drive.readonly). Typical on-device destinations are ./google_drive_backup or /sdcard/GoogleDriveBackup.

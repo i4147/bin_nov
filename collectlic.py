@@ -12,7 +12,7 @@
 build_all_txt collects the file list, prints "Found N files", creates /sdcard with parents and exist_ok, then writes each readable file's content, separating consecutive contents with three newline characters (two blank lines) but not after the last file; unreadable files print "Skipping unreadable file: PATH" and are omitted. Every included file prints "Added: PATH". Finish with an empty line then "Finished: /sdcard/all2.txt created.". Entry point: build_all_txt(".") under the main guard, no SystemExit wrapper.
 
 ## Constraints
-Shebang "#!/data/data/com.termux/files/usr/bin/env python"; from __future__ import annotations; stdlib pathlib only; no third-party modules. The default target is the Android shared-storage path, so Termux storage permission is assumed.
+Shebang "#!/data/data/com.termux/files/usr/bin/env python"; from __future__ import annotations; stdlib pathlib only; no third-party modules. The default target is the Android shared-storage path, so linux storage permission is assumed.
 """
 
 from __future__ import annotations

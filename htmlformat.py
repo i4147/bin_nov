@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI formatter that rewrites HTML files so every non-inline tag starts and ends on its own line, discovering files recursively and converting them in parallel with atomic writes.
+"""PROMPT: Implement a CLI formatter that rewrites HTML files so every non-inline tag starts and ends on its own line, discovering files recursively and converting them in parallel with atomic writes.
 
 ## Goal
-A command-line tool for Termux/Android that recursively finds .html/.htm/.xhtml files under given paths, uses a Tree-sitter HTML parser to locate element boundaries, and inserts newlines so that each element starts at the beginning of a line and the next content starts on the following line. It is safe against corruption (atomic temp-file writes), tolerant of encoding and size problems, and reports per-file and summary statistics. Typical invocation: run in a project directory to normalize all HTML there.
+A command-line tool for linux/Android that recursively finds .html/.htm/.xhtml files under given paths, uses a Tree-sitter HTML parser to locate element boundaries, and inserts newlines so that each element starts at the beginning of a line and the next content starts on the following line. It is safe against corruption (atomic temp-file writes), tolerant of encoding and size problems, and reports per-file and summary statistics. Typical invocation: run in a project directory to normalize all HTML there.
 
 ## Interface
 Module-level contract constants:

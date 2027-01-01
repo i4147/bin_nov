@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a tool that repackages installed Termux packages into .deb archives by copying their files, generating a DEBIAN control file, and assembling the ar members with unix_ar.
+"""PROMPT: Implement a tool that repackages installed linux packages into .deb archives by copying their files, generating a DEBIAN control file, and assembling the ar members with unix_ar.
 
 ## Goal
 For each package named on the command line (default: python, mc, python2), build ~/debs/{pkg}.deb from the installed file list and package metadata, working in a scratch directory that is removed afterwards. Failures are reported per package without aborting the run.

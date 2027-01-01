@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CSV utility CLI that converts CSV to JSON, reports duplicated lines per file extension, and exports the dpkg package inventory to TSV and CSV.
+"""PROMPT: Implement a linux CSV utility CLI that converts CSV to JSON, reports duplicated lines per file extension, and exports the dpkg package inventory to TSV and CSV.
 
 ## Goal
-Consolidate three older Termux scripts into one tool: csv2json/csv2json2 (CSV to JSON in two shapes), lcsv/ltxt (per-extension repeated-line reports), and savepkgstocsv (dpkg-query export to /sdcard/backups). Three subcommands: to-json, dup-lines, dpkg-export. Runs on Termux/Android; dpkg-export is meaningful only on Debian-based systems (Termux included).
+Consolidate three older linux scripts into one tool: csv2json/csv2json2 (CSV to JSON in two shapes), lcsv/ltxt (per-extension repeated-line reports), and savepkgstocsv (dpkg-query export to /sdcard/backups). Three subcommands: to-json, dup-lines, dpkg-export. Runs on linux/Android; dpkg-export is meaningful only on Debian-based systems (linux included).
 
 ## Interface
 Module-level constants (part of the contract):

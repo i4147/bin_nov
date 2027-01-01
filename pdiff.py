@@ -4,7 +4,7 @@
 
 ## Goal
 
-Given two Python source files, compare them semantically: files whose syntax trees are identical compare equal regardless of comments and layout. A non-empty unified diff of their internal representations is printed to stdout; syntax errors in either file produce a caret-pointing error report on stderr. Termux/Android CLI; fully importable with injectable streams.
+Given two Python source files, compare them semantically: files whose syntax trees are identical compare equal regardless of comments and layout. A non-empty unified diff of their internal representations is printed to stdout; syntax errors in either file produce a caret-pointing error report on stderr. linux/Android CLI; fully importable with injectable streams.
 
 ## Interface
 
@@ -28,7 +28,7 @@ CLI contract: prog "pdiff"; usage "pdiff FILE1.py FILE2.py [--mode ast|dis|bytec
 
 ## Constraints
 
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib: argparse, ast, contextlib, difflib, io, opcode, pprint, sys, tokenize, types, typing.
 
 ## Known Issues

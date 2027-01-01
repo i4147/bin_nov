@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement pnr2, an advanced Termux file and directory renamer that batch-renames targets by string or regex replace, templates with numbering, case and unicode transforms, with include/exclude filters, collision strategies (overwrite, backup, interactive, unique alternatives), sort orders, dry-run mode, a JSON rename log, and log-based undo.
+"""PROMPT: Implement pnr2, an advanced linux file and directory renamer that batch-renames targets by string or regex replace, templates with numbering, case and unicode transforms, with include/exclude filters, collision strategies (overwrite, backup, interactive, unique alternatives), sort orders, dry-run mode, a JSON rename log, and log-based undo.
 
 ## Goal
-Runs on Termux/Android. Input: zero or more target paths (default the current directory) plus a set of rename transforms and filters. Every matching file (and, in directories-only or template mode, directory) under each root has its name transformed in place via os rename; nothing outside the target names changes. A JSON log of performed renames can be written with -l and replayed in reverse with -u to restore original names. Exit 0 on success (including "no files matched"); exit 1 for missing or corrupt undo log, user cancellation (KeyboardInterrupt), or any unexpected error.
+Runs on linux/Android. Input: zero or more target paths (default the current directory) plus a set of rename transforms and filters. Every matching file (and, in directories-only or template mode, directory) under each root has its name transformed in place via os rename; nothing outside the target names changes. A JSON log of performed renames can be written with -l and replayed in reverse with -u to restore original names. Exit 0 on success (including "no files matched"); exit 1 for missing or corrupt undo log, user cancellation (KeyboardInterrupt), or any unexpected error.
 
 ## Interface
 Class PathRenamer, constructor __init__(self, args: argparse.Namespace) -> None; instance state: args, paths (list[Path] built from args.paths, or [Path.cwd()] when empty or absent), log_entries (list of dicts, reserved for rename records). Methods:

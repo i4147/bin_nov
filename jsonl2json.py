@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement jsonl2json, a stdlib-only Termux CLI that converts JSON Lines (.jsonl/.ndjson) files into JSON array documents, streaming record by record with atomic output replacement, parallel conversion in a fixed pool of 8 workers, and optional pretty-printing and lenient malformed-line handling.
+"""PROMPT: Implement jsonl2json, a stdlib-only CLI that converts JSON Lines (.jsonl/.ndjson) files into JSON array documents, streaming record by record with atomic output replacement, parallel conversion in a fixed pool of 8 workers, and optional pretty-printing and lenient malformed-line handling.
 
 ## Goal
 Convert each input file into a .json file containing an array of the parsed records. Inputs may be files or directories (default: the current directory, scanned recursively); directory inputs preserve their relative structure under an optional output directory. Per-file conversion streams both input and output so memory stays constant, and the destination is replaced atomically so no partial file survives a crash.

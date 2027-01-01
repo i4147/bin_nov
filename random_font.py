@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux script that installs a randomly chosen large non-italic woff2 font as the terminal font.
+"""PROMPT: Implement a linux script that installs a randomly chosen large non-italic woff2 font as the terminal font.
 
 ## Goal
 Pick a random eligible font from /sdcard/font and move its converted TTF into ~/.termux/font.ttf, replacing the current terminal font.

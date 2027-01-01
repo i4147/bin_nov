@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement find_scripts.py, a Termux script that lists Python scripts which lack a file extension.
+"""PROMPT: Implement find_scripts.py, a linux script that lists Python scripts which lack a file extension.
 
 ## Goal
 Starting from the current directory, report every extension-less, non-binary file that starts with a shebang and is recognized as Python, printing paths relative to the current directory.

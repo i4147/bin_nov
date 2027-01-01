@@ -6,7 +6,7 @@
 Two modes driven by command-line arguments (no argparse, plain sys.argv):
 1. With a username argument: page through the GitHub REST API for the user's repositories, keep those whose primary language is Python, and save them to "{username}_python_repos.json".
 2. Without arguments: query the GitHub user search API for accounts created in the last 7 days that use Python, sorted by followers (top 10), fetch each user's full profile plus their Python repositories, and save everything to "trending_github_python_users.json" with a timestamp, printing a short per-user summary.
-Termux/Android CLI script; unauthenticated GitHub API access (subject to rate limits).
+linux/Android CLI script; unauthenticated GitHub API access (subject to rate limits).
 
 ## Interface
 
@@ -23,7 +23,7 @@ Termux/Android CLI script; unauthenticated GitHub API access (subject to rate li
 
 ## Constraints
 
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib: datetime (datetime, timedelta), json, sys. Third-party: requests, imported lazily inside the functions that use it (requests.get(url, params=dict) returning an object with raise_for_status() and .json(); requests.exceptions.RequestException as the catch-all error class).
 - No authentication headers, no retries: exactly the calls described.
 """

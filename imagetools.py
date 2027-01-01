@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement imgtool, a Termux CLI that converts images between formats with Pillow or OpenCV, extracts GIF frames to JPEGs, inverts image colors in place, and renders HTML to PNG via WeasyPrint, with parallel workers and per-file logging.
+"""PROMPT: Implement imgtool, a CLI that converts images between formats with Pillow or OpenCV, extracts GIF frames to JPEGs, inverts image colors in place, and renders HTML to PNG via WeasyPrint, with parallel workers and per-file logging.
 
 ## Goal
-prog imgtool; subcommands to-jpg (alias jpg), to-png (png), gif-to-jpg (gif), invert, html-to-png (html). Inputs are files, directories, or (html-to-png only) inline HTML strings; default input is the current directory. Outputs are JPEG/PNG files written next to each source or into an output directory. Designed for Android/Termux with feature-detected optional dependencies. Exit codes: 0 success or nothing to do, 1 when any file failed, 2 when no subcommand was given, 130 on Ctrl-C.
+prog imgtool; subcommands to-jpg (alias jpg), to-png (png), gif-to-jpg (gif), invert, html-to-png (html). Inputs are files, directories, or (html-to-png only) inline HTML strings; default input is the current directory. Outputs are JPEG/PNG files written next to each source or into an output directory. Designed for Android/linux with feature-detected optional dependencies. Exit codes: 0 success or nothing to do, 1 when any file failed, 2 when no subcommand was given, 130 on Ctrl-C.
 
 ## Interface
 Feature flags (set by guarded imports): _HAS_PIL, _HAS_NUMPY, _HAS_CV2, _HAS_CAIROSVG, _HAS_WEASYPRINT, _HAS_PDF2IMAGE, _HAS_HEIF; when pillow_heif imports, register its HEIF opener so Pillow can read .heic/.avif.

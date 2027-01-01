@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux script that exposes every script in two home directories under an extension-less name via symlinks.
+"""PROMPT: Implement a linux script that exposes every script in two home directories under an extension-less name via symlinks.
 
 ## Goal
 In ~/bashbin (shell scripts) and ~/bin (Python scripts), give each .sh or .py file a symlink named after its stem so the script can be invoked without typing the extension.

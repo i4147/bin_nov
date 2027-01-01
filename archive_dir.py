@@ -3,7 +3,7 @@
 """PROMPT: Implement a folder archiving CLI with tar and tgz subcommands that writes an archive next to the source folder and optionally deletes the archived data.
 
 ## Goal
-A Termux CLI. The tar subcommand packs a folder uncompressed; the tgz subcommand packs it gzip-compressed. Each subcommand takes a folder and writes the archive beside it (or to a given output path); --keep preserves the source, and for tgz a --cleanup-scope option controls whether the folder itself or only its contents are removed afterwards.
+A CLI. The tar subcommand packs a folder uncompressed; the tgz subcommand packs it gzip-compressed. Each subcommand takes a folder and writes the archive beside it (or to a given output path); --keep preserves the source, and for tgz a --cleanup-scope option controls whether the folder itself or only its contents are removed afterwards.
 
 ## Interface
 argparse with prog "folder_archiver.py"; subparsers dest "command", required:
@@ -29,7 +29,7 @@ Helpers:
 - main catches any exception from the handler, prints "Error:<e>" to stderr and returns 1.
 
 ## Constraints
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib: argparse, pathlib, shutil, sys, typing (Sequence); tarfile and multiprocessing are imported inside the functions that use them. External: dh.MAX_WORKERS (an int worker count) used as the tgz contents-cleanup pool size.
 """
 

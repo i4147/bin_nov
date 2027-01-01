@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement dcode, a stdlib-only Termux CLI that recursively peels encodings off an input string through a bounded best-first search of decoder transformations and ranks the resulting candidates by English-text plausibility, printing or saving the chains.
+"""PROMPT: Implement dcode, a stdlib-only CLI that recursively peels encodings off an input string through a bounded best-first search of decoder transformations and ranks the resulting candidates by English-text plausibility, printing or saving the chains.
 
 ## Goal
-Take a string (argument, file via -i, or stdin), apply every registered decoder to it and to each decoded output up to a configurable depth, score every candidate for English-likeness, and emit the full tree of results either as an indented JSON document or as ranked one-line summaries. Fully offline; runs on Android/Termux with no third-party dependencies.
+Take a string (argument, file via -i, or stdin), apply every registered decoder to it and to each decoded output up to a configurable depth, score every candidate for English-likeness, and emit the full tree of results either as an indented JSON document or as ranked one-line summaries. Fully offline; runs on Android/linux with no third-party dependencies.
 
 ## Interface
 CLI (argparse):

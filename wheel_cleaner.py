@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement wheel_cleaner.py, a stdlib-only Termux CLI that finds "empty" Python wheels (archives containing only dist-info metadata and no importable code) and broken installed packages whose dist-info directory references nothing outside itself.
+"""PROMPT: Implement wheel_cleaner.py, a stdlib-only CLI that finds "empty" Python wheels (archives containing only dist-info metadata and no importable code) and broken installed packages whose dist-info directory references nothing outside itself.
 
 ## Goal
 

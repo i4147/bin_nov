@@ -24,7 +24,7 @@ Generated files:
 - Entry point defaults to safe_identifier(project_name) when -e is omitted. Validation and existence errors print "Error: {msg}" to stderr and exit 1. Success prints a next-steps block: cd {dir}, create a venv, activate it (with the Windows variant), pip install -e ., then {entry_point} --help. Exit 0.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, pathlib, re, sys, textwrap (dedent), typing. External: dh.atomic_write(path, content, encoding=...) performing an atomic text write via a temporary file and rename.
+ Stdlib: argparse, pathlib, re, sys, textwrap (dedent), typing. External: dh.atomic_write(path, content, encoding=...) performing an atomic text write via a temporary file and rename.
 """
 
 from __future__ import annotations

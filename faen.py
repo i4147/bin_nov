@@ -2,7 +2,7 @@
 """PROMPT: Implement an interactive bidirectional Persian-English dictionary REPL backed by a JSON file, with search, suggestions, add and delete, paginated listing, stats, CSV export, and a random word.
 
 ## Goal
-Load a Persian-to-English JSON mapping (an object of persian word -> english word), keep a reverse english (lowercased) -> persian index in memory, persist every mutation back to the JSON file, and offer a command-driven REPL for searching and editing. The class default data file is /sdcard/dic/dic.json (Android); the shipped entry point uses dic.json in the current directory. Termux CLI.
+Load a Persian-to-English JSON mapping (an object of persian word -> english word), keep a reverse english (lowercased) -> persian index in memory, persist every mutation back to the JSON file, and offer a command-driven REPL for searching and editing. The class default data file is /sdcard/dic/dic.json (Android); the shipped entry point uses dic.json in the current directory. CLI.
 
 ## Interface
 Class Bidirectionaldictionary:

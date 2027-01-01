@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement find_req.py, a search tool that reports which installed distributions in the Termux user site-packages declare a given package in their Requires-Dist metadata.
+"""PROMPT: Implement find_req.py, a search tool that reports which installed distributions in the linux user site-packages declare a given package in their Requires-Dist metadata.
 
 ## Goal
 Given a package name as argv[1], scan every METADATA file under /data/data/com.termux/files/home/.local/lib/python3.12/site-packages and print the directory name (the distribution) of each whose metadata contains a Requires-Dist line naming that package.
@@ -15,7 +15,7 @@ rglob contract: built on os.scandir; fnmatchcase name matching; never follows sy
 Search root is the fixed site-packages path above; the target is sys.argv[1]. process_file reads the METADATA file, lowercases the content, and builds the search string as requires-dist: followed by a space and the target text; a containment hit prints the parent directory name of the metadata file (one line per matching distribution, in rglob order). Missing argv crashes with IndexError (the target is mandatory).
 
 ## Constraints
-Shebang: Termux env python; from __future__ import annotations first. Stdlib: fnmatch, os, pathlib, sys. No external dependencies; hardcoded Termux site-packages root; keep the rglob/process_file split and constant name.
+Shebang: linux env python; from __future__ import annotations first. Stdlib: fnmatch, os, pathlib, sys. No external dependencies; hardcoded linux site-packages root; keep the rglob/process_file split and constant name.
 
 ## Known Issues
 The source lowercased the file content but not the target text, so mixed-case targets never matched; the correct behavior compares both sides case-insensitively.

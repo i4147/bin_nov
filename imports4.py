@@ -1,10 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI that scans a project tree for the third-party modules its Python files and notebooks import, resolves each one to a distribution and version from the local PyPI index plus a cached online lookup, and writes or prints a requirements.txt.
+"""PROMPT: Implement a CLI that scans a project tree for the third-party modules its Python files and notebooks import, resolves each one to a distribution and version from the local PyPI index plus a cached online lookup, and writes or prints a requirements.txt.
 
 ## Goal
 
-The tool runs on Android/Termux against a target directory (default: current directory). Input: .py sources and .ipynb notebooks found by walking the tree. Output: one requirement line per needed distribution, pinned when a version could be resolved, either written to requirements.txt inside the target directory or printed to stdout.
+The tool runs on Android/linux against a target directory (default: current directory). Input: .py sources and .ipynb notebooks found by walking the tree. Output: one requirement line per needed distribution, pinned when a version could be resolved, either written to requirements.txt inside the target directory or printed to stdout.
 
 ## Interface
 

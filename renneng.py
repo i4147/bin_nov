@@ -17,7 +17,7 @@ Constants: DIRECTORY = "." (the tree processed); non_english_pattern matches any
 - Only the stem is translated; the extension (including multi-dot suffixes handled by splitext) survives untouched.
 
 ## Constraints
-Third-party: fastwalk.walk_files(root) (recursive path generator), deep_translator.GoogleTranslator (translate(text) -> str, imported inside translate_if_needed). Stdlib: __future__ annotations, os, pathlib, re. Termux shebang. Needs network access for translation.
+Third-party: fastwalk.walk_files(root) (recursive path generator), deep_translator.GoogleTranslator (translate(text) -> str, imported inside translate_if_needed). Stdlib: __future__ annotations, os, pathlib, re. linux shebang. Needs network access for translation.
 """
 
 from __future__ import annotations

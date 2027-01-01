@@ -19,7 +19,7 @@ Script entry: exactly one argv element required; otherwise print a usage line (U
 - The temp WAV is removed in a finally block whenever it exists.
 
 ## Constraints
-Shebang: Termux env python; from __future__ import annotations first. Stdlib: os, sys, tempfile. Third-party pinned deps: pydub (AudioSegment.from_file and export to wav) and speech_recognition (Recognizer, AudioFile, recognize_google) as used above.
+Shebang: linux env python; from __future__ import annotations first. Stdlib: os, sys, tempfile. Third-party pinned deps: pydub (AudioSegment.from_file and export to wav) and speech_recognition (Recognizer, AudioFile, recognize_google) as used above.
 
 ## Spec Gaps
 None.

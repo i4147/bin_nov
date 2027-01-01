@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement snippetforgr.py (argparse prog name snippetforge.py), a unified Termux code-snippet extractor with five subcommands — head, md-blocks, snips, pytext, html — that harvest code snippets from source trees, Markdown and package-metadata files, doctest transcripts, and HTML pages or URLs, writing every snippet to its own file named after its origin and location.
+"""PROMPT: Implement snippetforgr.py (argparse prog name snippetforge.py), a unified linux code-snippet extractor with five subcommands — head, md-blocks, snips, pytext, html — that harvest code snippets from source trees, Markdown and package-metadata files, doctest transcripts, and HTML pages or URLs, writing every snippet to its own file named after its origin and location.
 
 ## Goal
 
-Android/Termux CLI merging seven legacy scripts. Subcommands head, md-blocks, snips, and pytext must run on the standard library alone; the html subcommand additionally needs requests, beautifulsoup4, loguru, and urllib3, imported lazily so the module imports cleanly without them. html extracts Python-looking code blocks and saves them under per-source subdirectories.
+Android/CLI merging seven legacy scripts. Subcommands head, md-blocks, snips, and pytext must run on the standard library alone; the html subcommand additionally needs requests, beautifulsoup4, loguru, and urllib3, imported lazily so the module imports cleanly without them. html extracts Python-looking code blocks and saves them under per-source subdirectories.
 
 ## Interface
 

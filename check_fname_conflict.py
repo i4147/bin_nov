@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement check_fname_conflict.py, a Termux script that flags .py file names shadowing standard-library or installed third-party modules.
+"""PROMPT: Implement check_fname_conflict.py, a linux script that flags .py file names shadowing standard-library or installed third-party modules.
 
 ## Goal
 Compare the lowercased stem of every Python file under the current directory against sys.stdlib_module_names and against distribution names from a pip freeze listing at /sdcard/data/pip.txt; exit 1 when any conflict exists.
@@ -18,7 +18,7 @@ Constants: PIP_LIST = Path("/sdcard/data/pip.txt"); TARGET_DIR = Path.cwd().
 - Zero conflicts print "✅ No conflicts found."; otherwise a count line prints and main returns 1; success returns 0.
 
 ## Constraints
-Termux shebang; from __future__ import annotations; stdlib only (fnmatch, os, pathlib, sys). Output lines use emoji status markers as shown (warning, folder, package, cross, checkmark); keep them in the corresponding messages.
+ from __future__ import annotations; stdlib only (fnmatch, os, pathlib, sys). Output lines use emoji status markers as shown (warning, folder, package, cross, checkmark); keep them in the corresponding messages.
 """
 
 from __future__ import annotations

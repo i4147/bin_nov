@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement pdfnumpages.py, a Termux script that renames PDF files so their names embed the page count.
+"""PROMPT: Implement pdfnumpages.py, a linux script that renames PDF files so their names embed the page count.
 
 ## Goal
 Walk the current directory recursively, find .pdf files, and rename each to stem + page count + ".pdf" using pdfplumber's page count, in parallel across 8 worker processes.

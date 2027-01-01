@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux-style directory lister in the spirit of eza/ls, showing files and directories with icons, ANSI colors, a long format with permissions and human-readable sizes, git status marks, JSON output, column mode, recursion, and a tree view.
+"""PROMPT: Implement a linux-style directory lister in the spirit of eza/ls, showing files and directories with icons, ANSI colors, a long format with permissions and human-readable sizes, git status marks, JSON output, column mode, recursion, and a tree view.
 
 ## Goal
-A drop-in `ls` replacement for the Termux CLI: given one or more paths, list their entries with rich formatting. Default output is a two-column layout; -l switches to a long listing; -R recurses into subdirectories; --tree draws a tree; --json emits machine-readable records; --icons prefixes emoji icons; --git decorates entries with git status; --no-color disables ANSI colors; -a shows hidden entries.
+A drop-in `ls` replacement for the CLI: given one or more paths, list their entries with rich formatting. Default output is a two-column layout; -l switches to a long listing; -R recurses into subdirectories; --tree draws a tree; --json emits machine-readable records; --icons prefixes emoji icons; --git decorates entries with git status; --no-color disables ANSI colors; -a shows hidden entries.
 
 ## Interface
 - colorize(text: str, mode: int, link_target: str | None = None) -> str: wrap text in ANSI codes by file mode: directories bold blue, symlinks cyan, user-executable files green, otherwise unstyled. (link_target is accepted but unused.)
@@ -29,7 +29,7 @@ CLI (argparse, prog default): positional paths, nargs "*", default ["."], "Files
 
 ## Constraints
 - ; from __future__ import annotations; typed signatures.
-- Stdlib: argparse, datetime, grp, json, os (getenv), pathlib, pwd, re, shutil, stat, subprocess. Third-party: dh (only fsz, a human-readable byte-size formatter used for the size column). pwd and grp are Unix-only stdlib and expected to work on Termux.
+- Stdlib: argparse, datetime, grp, json, os (getenv), pathlib, pwd, re, shutil, stat, subprocess. Third-party: dh (only fsz, a human-readable byte-size formatter used for the size column). pwd and grp are Unix-only stdlib and expected to work on linux.
 - Keep the design: single Entry record flowing through three renderers (long, columns, json), lstat everywhere, per-directory single git invocation, plain iterative printing (no buffering).
 - Entrypoint: under if __name__ == "__main__", raise SystemExit(main()).
 

@@ -2,7 +2,7 @@
 """PROMPT: Implement a bat-style file viewer CLI named pybat that renders text files or stdin with Pygments syntax highlighting, line numbers, a rounded header box, grid rules and git-diff change markers, with optional paging.
 
 ## Goal
-Display one or more files (default stdin) like the Rust bat crate: pick a lexer by explicit language, filename or content guess; render with a 256-color or truecolor formatter using the chosen theme; optionally restrict to a line range, highlight specific lines, strip decoration, choose decoration subsets, and page long output through the pager. Termux-friendly.
+Display one or more files (default stdin) like the Rust bat crate: pick a lexer by explicit language, filename or content guess; render with a 256-color or truecolor formatter using the chosen theme; optionally restrict to a line range, highlight specific lines, strip decoration, choose decoration subsets, and page long output through the pager. linux-friendly.
 
 ## Interface
 - Constants: RESET is the SGR reset sequence (ESC[0m); GRID_COLOR, HEADER_COLOR, LINE_NUM_COLOR, ADDED_COLOR, MODIFIED_COLOR, REMOVED_COLOR are 256-color foreground sequences using codes 238, 81, 244, 150, 222, 203; HIGHLIGHT_BG is a 256-color background sequence using code 236; BOX_H and BOX_V are the horizontal and vertical rule glyphs; BOX_TL, BOX_TR, BOX_BL, BOX_BR are the rounded corner glyphs; ANSI_RE matches any SGR escape sequence.

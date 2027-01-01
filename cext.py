@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement cext.py, a Termux code-extraction tool that walks a directory tree, parses Python sources (plain files, sniffed extension-less files, and .py members inside zip, wheel, tar, and zstd-compressed tar archives) with ast plus a tree-sitter fallback, and writes every extracted function, class, and module-level constant into per-type output folders as standalone files with their needed imports.
+"""PROMPT: Implement cext.py, a linux code-extraction tool that walks a directory tree, parses Python sources (plain files, sniffed extension-less files, and .py members inside zip, wheel, tar, and zstd-compressed tar archives) with ast plus a tree-sitter fallback, and writes every extracted function, class, and module-level constant into per-type output folders as standalone files with their needed imports.
 
 ## Goal
 

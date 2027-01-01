@@ -12,7 +12,7 @@
 - Fields come straight from the GitHub API JSON objects.
 
 ## Constraints
-Third-party: requests (requests.get, response.raise_for_status, response.json, requests.exceptions.RequestException). Stdlib: __future__ annotations, json (JSONDecodeError), pathlib. Requires network access. Termux shebang.
+Third-party: requests (requests.get, response.raise_for_status, response.json, requests.exceptions.RequestException). Stdlib: __future__ annotations, json (JSONDecodeError), pathlib. Requires network access. linux shebang.
 
 ## Known Issues
 Source built the URL only when output_file was None (NameError otherwise) and then called Path(None), so every run failed into the generic error handler; fixed behavior always constructs the URL and resolves output_file to the default filename above before writing.

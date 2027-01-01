@@ -13,7 +13,7 @@ Given a repository URL or an "owner/repo" shorthand (bare values get the https:/
 No argument → "[ERROR] Usage: script.py <repository_url>" and return (exit 0). "[INFO] Checking repository size for: {repo}"; above 10 MB prompts "[WARNING] Repository size is {x:.2f} MB. Continue? (y/n)" — anything but "y" prints "[INFO] Aborted by user." and returns. A clone failure whose message contains "not found" retries branch master after "[WARNING] 'main' branch not found, trying 'master'..."; other failures print "[ERROR] {e}" and return. When .gitmodules exists: prompt "[INFO] Submodules found. Initialize and update? (y/n)"; "y" runs git submodule update --init --recursive with check=True and captured output, then "[INFO] Submodules updated.".
 
 ## Constraints
- required; NO annotations future import. Stdlib: os, subprocess, sys. Third-party: requests, regex, tqdm (tqdm.write only).
+ required; . Stdlib: os, subprocess, sys. Third-party: requests, regex, tqdm (tqdm.write only).
 
 ## Known Issues
 A failure of the master-branch retry propagates uncaught as a traceback.

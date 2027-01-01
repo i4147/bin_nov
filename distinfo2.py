@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement distinfo2.py, a Termux CLI tool that tidies the current directory after one or more wheels were extracted in place.
+"""PROMPT: Implement distinfo2.py, a CLI tool that tidies the current directory after one or more wheels were extracted in place.
 
 ## Goal
 Running the script in a directory containing extracted *.dist-info folders removes junk files that pip-created wheels carry (license copies, INSTALLER, REQUESTED, etc.), deletes each dist-info "licenses" subdirectory, and flags dist-info dirs left nearly empty. Output is human-readable prints to stdout.
@@ -15,7 +15,7 @@ process_lic: if path/licenses exists and the parent dir name contains "dist-info
 main: from the current working directory, walk with rglob(cwd, "*"); for each result that is a directory whose name contains "dist-info": run process_lic on it; afterwards, if fewer than 2 entries remain inside it, print "{path.name} empty pkg" via dh.cprint with color "cyan".
 
 ## Constraints
-; from __future__ import annotations. Stdlib only: fnmatch (fnmatchcase), os, pathlib, shutil, sys. External dh: cprint(text, color=...) prints colored text.
+ Stdlib only: fnmatch (fnmatchcase), os, pathlib, shutil, sys. External dh: cprint(text, color=...) prints colored text.
 """
 
 from __future__ import annotations

@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement pypidl.py, a unified Termux PyPI package downloader CLI (prog name pypi_dl) with five subcommands — basic, download, wheels, mirror, scrape — that fetch package metadata from PyPI JSON APIs or simple-index mirrors, select the best distribution file per subcommand-specific preference rules, download with per-backend transports (requests, pycurl, aria2c, urllib), verify hashes, and print progress plus a final summary.
+"""PROMPT: Implement pypidl.py, a unified linux PyPI package downloader CLI (prog name pypi_dl) with five subcommands — basic, download, wheels, mirror, scrape — that fetch package metadata from PyPI JSON APIs or simple-index mirrors, select the best distribution file per subcommand-specific preference rules, download with per-backend transports (requests, pycurl, aria2c, urllib), verify hashes, and print progress plus a final summary.
 
 ## Goal
 
-Android/Termux command-line tool. Standard library is imported unconditionally; third-party packages (requests, pycurl, rich, beautifulsoup4) are optional and imported with try/except ImportError into module-level names that are None when missing; only the subcommands that need a package check it and exit with a friendly one-line install hint. Each subcommand reproduces the behavior of one merged original script (pd.py, pdown.py, pdown2.py, pip_get.py, pipget.py).
+Android/linux command-line tool. Standard library is imported unconditionally; third-party packages (requests, pycurl, rich, beautifulsoup4) are optional and imported with try/except ImportError into module-level names that are None when missing; only the subcommands that need a package check it and exit with a friendly one-line install hint. Each subcommand reproduces the behavior of one merged original script (pd.py, pdown.py, pdown2.py, pip_get.py, pipget.py).
 
 ## Interface
 

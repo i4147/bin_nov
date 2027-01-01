@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement xemoji.py, a Termux CLI that collects the emoji used by files of the current directory into emojis.json.
+"""PROMPT: Implement xemoji.py, a CLI that collects the emoji used by files of the current directory into emojis.json.
 
 ## Goal
 Scan every file under the current directory (UTF-8 text only, 20 MB size limit), find emoji sequences with one regex, and write a sorted JSON mapping of codepoint keys to glyphs.
@@ -18,7 +18,7 @@ Scan every file under the current directory (UTF-8 text only, 20 MB size limit),
 - Output: atomic_write(out_path, json.dumps(found, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8"), then print "Found <N> unique emojis. Wrote to <path>".
 
 ## Constraints
-Termux shebang; from __future__ import annotations; stdlib (fnmatch, json, os, pathlib, re, typing, multiprocessing imported in main); third-party: dh.atomic_write(path, text, encoding=...) which writes the file atomically via a temp file and rename.
+ from __future__ import annotations; stdlib (fnmatch, json, os, pathlib, re, typing, multiprocessing imported in main); third-party: dh.atomic_write(path, text, encoding=...) which writes the file atomically via a temp file and rename.
 """
 
 from __future__ import annotations

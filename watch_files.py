@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a stdlib-only Termux CLI tool that polls files/directories for changes, reporting created/modified/deleted events with optional copying, tailing, stop-patterns, and command hooks, plus a log-follow "tail" mode.
+"""PROMPT: Implement a stdlib-only CLI tool that polls files/directories for changes, reporting created/modified/deleted events with optional copying, tailing, stop-patterns, and command hooks, plus a log-follow "tail" mode.
 
 ## Goal
-A zero-dependency (pure stdlib) polling watcher for Termux/Android. It replaces several older scripts: a watchfiles one-liner, mtime-polling tailers, a watchdog-based copy tool, and a Tor-log follower that exits when the bootstrap completes. Two subcommands: "watch" (file or directory) and "tail" (log file until a pattern appears). Deliberately uses polling (mtime snapshots) instead of inotify/watchdog so no third-party packages are needed.
+A zero-dependency (pure stdlib) polling watcher for linux/Android. It replaces several older scripts: a watchfiles one-liner, mtime-polling tailers, a watchdog-based copy tool, and a Tor-log follower that exits when the bootstrap completes. Two subcommands: "watch" (file or directory) and "tail" (log file until a pattern appears). Deliberately uses polling (mtime snapshots) instead of inotify/watchdog so no third-party packages are needed.
 
 ## Interface
 Module-level constants (part of the contract):

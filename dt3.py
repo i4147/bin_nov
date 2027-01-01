@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement dt3.py, a resumable chunked file translator for Termux that fans text chunks out to a thread pool across pluggable translation backends, saving progress atomically every N chunks and recording permanently failed chunk indexes.
+"""PROMPT: Implement dt3.py, a resumable chunked file translator for linux that fans text chunks out to a thread pool across pluggable translation backends, saving progress atomically every N chunks and recording permanently failed chunk indexes.
 
 ## Goal
 Translate a UTF-8 text file in independently resumable chunks: input text is split into roughly chunk-size pieces, each piece is translated by one of several backend libraries or HTTP APIs, results land in a JSON object keyed by chunk index, failures are appended to a failure file, and interrupted runs resume by skipping already-translated chunks.

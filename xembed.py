@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI tool that scans HTML/CSS/JS/JSON/SVG sources for embedded base64 data-URIs, extracts each payload into a hash-named file under an assets folder, optionally rewrites the sources to relative links, and iterates until newly written text assets are clean.
+"""PROMPT: Implement a CLI tool that scans HTML/CSS/JS/JSON/SVG sources for embedded base64 data-URIs, extracts each payload into a hash-named file under an assets folder, optionally rewrites the sources to relative links, and iterates until newly written text assets are clean.
 
 ## Goal
 Given files and/or directories, find every data-URI of the form "data:[mime][params];base64,payload", decode the payload, store it as a 16-hex-character SHA-256 prefix plus a resolved extension inside the assets directory, and (with -x) replace each URI in the source with a relative URL-quoted link to the asset. Newly created text assets (css, svg, js, json, html, htm, txt, xml) are themselves scanned in later passes until no new assets appear or a pass limit is reached. Finish with a per-file report and a summary via rich.

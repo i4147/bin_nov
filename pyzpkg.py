@@ -21,7 +21,7 @@ For packages installed in the user site-packages, zip each package directory in 
 The docstring advertises PACKAGE [PACKAGE ...] but only the first CLI argument is processed; keep single-package behavior and document single-package usage.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: compileall, csv, os, pathlib, shutil, site, sys, typing (TYPE_CHECKING only), with zipfile imported lazily inside process_package. No third-party dependencies.
+ Stdlib: compileall, csv, os, pathlib, shutil, site, sys, typing (TYPE_CHECKING only), with zipfile imported lazily inside process_package. No third-party dependencies.
 """
 
 from __future__ import annotations

@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement minhtml.py, a Termux CLI named minhtml-all that recursively minifies HTML files in place by invoking the min-html binary with safe temp-file replacement, optional filename slugification, per-file progress with savings, dry-run/check modes, and JSON reporting.
+"""PROMPT: Implement minhtml.py, a CLI named minhtml-all that recursively minifies HTML files in place by invoking the min-html binary with safe temp-file replacement, optional filename slugification, per-file progress with savings, dry-run/check modes, and JSON reporting.
 
 ## Goal
-Walk user-supplied files, directories, and glob patterns (default: current directory recursively), pick HTML files, run min-html on each with CSS/JS minification, and replace files only when the result is smaller, reporting per-file byte savings, a summary (human or JSON), and an optional top-savers list. Runs on Android/Termux via python with a process-pool executor. Exit codes: 0 success or nothing matched; 1 when any file errored, or when --check is set and any file would change or be renamed; 2 for usage/environment failures (missing binary, bad duration).
+Walk user-supplied files, directories, and glob patterns (default: current directory recursively), pick HTML files, run min-html on each with CSS/JS minification, and replace files only when the result is smaller, reporting per-file byte savings, a summary (human or JSON), and an optional top-savers list. Runs on Android/linux via python with a process-pool executor. Exit codes: 0 success or nothing matched; 1 when any file errored, or when --check is set and any file would change or be renamed; 2 for usage/environment failures (missing binary, bad duration).
 
 ## Interface
 - Dataclasses (frozen, slots): Job(path: str, dry_run: bool, minhtml_bin: str, minhtml_args: tuple[str, ...], timeout: float, strict: bool, backup_suffix: Optional[str], fsync: bool, preserve_mtime: bool); Result(path: str, original: int, new: int, error: Optional[str], skip_reason: Optional[str], duration_ms: float); Rename(src: str, dst: str, status: str). Type aliases JobTuple and ResultTuple are the tuple forms used for process-pool pickling, with converters _job_to_tuple, _tuple_to_job, _result_to_tuple, _tuple_to_result, and pool entry _worker_entry(job_tuple) -> ResultTuple.

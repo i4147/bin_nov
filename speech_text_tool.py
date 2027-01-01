@@ -3,7 +3,7 @@
 """PROMPT: Implement a speech and text utility CLI with three subcommands: transcribe audio to text (Google Web Speech or Whisper), speak a text file aloud in bounded chunks via a speaker command, and play audio through GStreamer.
 
 ## Goal
-Termux-oriented media helper: transcribe converts an audio file into a text file; speak reads a UTF-8 text file aloud in chunks using an external speaker program (termux-tts-speak by default); play streams a local file or http(s) URL with a GStreamer playbin until end of stream.
+linux-oriented media helper: transcribe converts an audio file into a text file; speak reads a UTF-8 text file aloud in chunks using an external speaker program (termux-tts-speak by default); play streams a local file or http(s) URL with a GStreamer playbin until end of stream.
 
 ## Interface
 Constants: DEFAULT_OUTPUT "out.txt", DEFAULT_CHUNK_SECONDS 30, DEFAULT_MAX_CHARS 3000, DEFAULT_WHISPER_MODEL "base".

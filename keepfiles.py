@@ -2,7 +2,7 @@
 """PROMPT: Implement a list-filter CLI that reads a file of paths, keeps only the lines pointing to existing files (optionally filtered by extension), and rewrites the list in place with atomic writes and stderr reporting.
 
 ## Goal
-Input: a paths_file with one path per line. Blank lines are dropped; lines whose path is not an existing file, or fails the extension filter, are removed. Default: rewrite paths_file in place; -o writes elsewhere. Termux pipeline tool.
+Input: a paths_file with one path per line. Blank lines are dropped; lines whose path is not an existing file, or fails the extension filter, are removed. Default: rewrite paths_file in place; -o writes elsewhere. linux pipeline tool.
 
 ## Interface
 - atomic_write(path: Path, content: str) -> None: when the parent directory does not exist, sys.exit("Error: directory does not exist: {parent}") (stderr message, exit 1); otherwise write a sibling temp file named {name}.tmp and replace it onto path.

@@ -1,9 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Flatten a JSON document and extract its keys or values to a text file.
+"""
+PROMPT: Flatten a JSON document and extract its keys or values to a text file.
 
 ## Goal
-Load a JSON file, flatten it to dotted key paths, and write one key (or one JSON-encoded leaf value) per line to keys.txt or values.txt, or to the -o path; -s sorts the lines. Success prints "Extracted {n} {keys|values} from {input} to {out}" and returns 0; unreadable/invalid input or unwritable output prints "Error: {e}" to stderr and returns 1. Duplicate lines are kept.
+Load a JSON file, flatten it to dotted key paths, and write one key (or one JSON-encoded leaf value) per line to keys.txt or values.txt, or to the -o path; -s sorts the lines. Success prints "Extracted {n} {keys|values} from {input} to {out}" and returns 0; unreadable/invalid input or unwritable output prints "Error: {e}" to stderr and returns 1. dedup and report(log) duplicate lines.
 
 ## Interface
 - load_json(path: Path) -> Any: open utf-8, json.load.
@@ -17,10 +18,8 @@ Load a JSON file, flatten it to dotted key paths, and write one key (or one JSON
 Values mode lines come from format_value over leaf values; keys mode writes the dotted paths. Sorting uses sorted(). Default outputs are keys.txt and values.txt in the cwd.
 
 ## Constraints
-Shebang and annotations future import; stdlib only: argparse, json, pathlib, sys, typing.
+; stdlib only: argparse, json, pathlib, sys, typing.
 
-## Known Issues
-The module docstring claims the result is deduplicated; the actual output is not — do not dedupe.
 """
 
 from __future__ import annotations

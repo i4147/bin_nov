@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI that finds files whose extension does not match their real content type — detected with the libmagic-backed file command, falling back to shebang inspection — and renames the mismatches in parallel with collision-safe target names.
+"""PROMPT: Implement a CLI that finds files whose extension does not match their real content type — detected with the libmagic-backed file command, falling back to shebang inspection — and renames the mismatches in parallel with collision-safe target names.
 
 ## Goal
-A Termux/Android command-line program that scans a directory tree (default: current directory), determines each file's true MIME type via `file --brief --mime-type`, maps that MIME type to the expected suffix (falling back to shebang analysis for scripts), and renames files whose current suffix disagrees. Results are printed with ANSI colors (extension in cyan, proposed name in green) and a per-file rename status, ending with a "Summary: N file(s) renamed" line. The tool never modifies file contents, only names.
+A linux/Android command-line program that scans a directory tree (default: current directory), determines each file's true MIME type via `file --brief --mime-type`, maps that MIME type to the expected suffix (falling back to shebang analysis for scripts), and renames files whose current suffix disagrees. Results are printed with ANSI colors (extension in cyan, proposed name in green) and a per-file rename status, ending with a "Summary: N file(s) renamed" line. The tool never modifies file contents, only names.
 
 ## Interface
 `from __future__ import annotations` required. Public API:

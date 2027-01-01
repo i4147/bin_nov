@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI that strips embedded image and badge references from reStructuredText and Markdown files in parallel, rewriting affected files in place and printing an emoji-decorated removal report.
+"""PROMPT: Implement a CLI that strips embedded image and badge references from reStructuredText and Markdown files in parallel, rewriting affected files in place and printing an emoji-decorated removal report.
 
 ## Goal
 Scans given directories (or the current working directory) for .rst and .md files, removes remote and local image directives (rst image/figure/substitution-replace directives, markdown image tags, HTML img tags, badge-style linked images, and reference-style definitions pointing at image URLs), then rewrites only the files that changed. Processing uses a fixed pool of 8 worker processes with apply_async; output and errors go through loguru to stderr, the report to stdout.

@@ -21,7 +21,7 @@ Script entry: run main() and exit with its return.
 - main: empty pip check output prints No output from `pip check`. Are you in a virtual environment? and returns without writing. Otherwise parse, report, and save sorted missing keys (possibly empty, still written).
 
 ## Constraints
-Shebang: Termux env python; from __future__ import annotations first. Stdlib: collections, pathlib, re, subprocess, sys. No external dependencies. Keep the exact constant names and the five-function split.
+Shebang: linux env python; from __future__ import annotations first. Stdlib: collections, pathlib, re, subprocess, sys. No external dependencies. Keep the exact constant names and the five-function split.
 
 ## Spec Gaps
 None.

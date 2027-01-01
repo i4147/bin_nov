@@ -2,7 +2,7 @@
 """PROMPT: Implement a terminal image viewer that renders image files in the terminal using ANSI half-block characters.
 
 ## Goal
-A Termux/Android CLI tool that displays images directly in the terminal as 24-bit color art. Inputs are image file paths and/or directories on the command line (default: the current directory, searched recursively). For every image it prints a separator line followed by the rendered art. Warnings go to stderr, everything else to stdout. Typical use: viewing screenshots on a phone from the shell.
+A linux/Android CLI tool that displays images directly in the terminal as 24-bit color art. Inputs are image file paths and/or directories on the command line (default: the current directory, searched recursively). For every image it prints a separator line followed by the rendered art. Warnings go to stderr, everything else to stdout. Typical use: viewing screenshots on a phone from the shell.
 
 ## Interface
 Constants:

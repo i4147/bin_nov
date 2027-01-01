@@ -3,7 +3,7 @@
 """PROMPT: Implement an HTML skeleton generator that fetches a URL or reads a local page, strips scripts, styles, media, and SVG, and emits a cleaned structural template with placeholder strings, preserved class/id/role attributes, and kept head CSS.
 
 ## Goal
-Turn a live web page or a local HTML file into a reusable structural template: a fresh HTML document (doctype, generated-from comment with UTC timestamp, head with charset, viewport, title placeholder, base and stylesheet links and inline styles copied over, body skeleton). Text content becomes Jinja-style placeholders like {{ body_content }}, {{ image_url }}, {{ button_text }}. Output goes to stdout (-p) or to a uniquely named file under the output directory (default templates/). Termux-friendly CLI.
+Turn a live web page or a local HTML file into a reusable structural template: a fresh HTML document (doctype, generated-from comment with UTC timestamp, head with charset, viewport, title placeholder, base and stylesheet links and inline styles copied over, body skeleton). Text content becomes Jinja-style placeholders like {{ body_content }}, {{ image_url }}, {{ button_text }}. Output goes to stdout (-p) or to a uniquely named file under the output directory (default templates/). linux-friendly CLI.
 
 ## Interface
 Constants:

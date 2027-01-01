@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI plus library that converts UUIDs and hash digests into memorable hyphenated word phrases and back, supporting generation (v3/v4/v5), verification, entropy reporting and file or text hashing with JSON or plain output.
+"""PROMPT: Implement a CLI plus library that converts UUIDs and hash digests into memorable hyphenated word phrases and back, supporting generation (v3/v4/v5), verification, entropy reporting and file or text hashing with JSON or plain output.
 
 ## Goal
-A human-friendly hash tool for Android/Termux shells: any hex digest (UUID, sha256, etc.) becomes a short phrase of English words so a human can compare digests by ear, and a phrase maps back to its hex. Runs as `python hhash.py` with the flags below; the HumanHasher class is also importable for programmatic use.
+A human-friendly hash tool for Android/linux shells: any hex digest (UUID, sha256, etc.) becomes a short phrase of English words so a human can compare digests by ear, and a phrase maps back to its hex. Runs as `python hhash.py` with the flags below; the HumanHasher class is also importable for programmatic use.
 
 ## Interface
 Constants: DEFAULT_WORDLIST is a tuple of exactly 256 unique lowercase English words (the classic humanhash list); DEFAULT_HASHER is a HumanHasher built on it, created at import time. Module-level convenience functions bound to DEFAULT_HASHER: uuid, uuid_obj, humanize, humanize_bytes, humanize_uuid, verify, entropy_bits, dehumanize, uuid5, uuid3, hash (this last deliberately shadows the builtin; internal code must import the stdlib uuid module under the alias uuidlib so the exported `uuid` name does not clobber it).

@@ -4,7 +4,7 @@
 
 ## Goal
 
-Termux utilities for small Python-source fixes: verify bracket balance using real tokenizer data, rewrite "is not" comparisons to "!=" on request, and normalize print/cprint separator calls. All commands report first; only explicit flags write files.
+linux utilities for small Python-source fixes: verify bracket balance using real tokenizer data, rewrite "is not" comparisons to "!=" on request, and normalize print/cprint separator calls. All commands report first; only explicit flags write files.
 
 ## Interface
 
@@ -49,7 +49,7 @@ print-sep: read each file as UTF-8 errors="ignore", run the separator substituti
 
 ## Constraints
 
-; from __future__ import annotations. Stdlib: argparse, collections.abc, dataclasses, fnmatch, os, pathlib, re, tokenize, typing; dh as above. Keep the tokenize-first strategy (strings and comments respected) with the naive counter preserved behind a flag.
+ Stdlib: argparse, collections.abc, dataclasses, fnmatch, os, pathlib, re, tokenize, typing; dh as above. Keep the tokenize-first strategy (strings and comments respected) with the naive counter preserved behind a flag.
 
 ## Known Issues
 

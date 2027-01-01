@@ -16,7 +16,7 @@ description "run a program until it fails"; positional command (str, one shell c
 parallel <= 1: an unbounded while loop; the first disallowed code becomes the process exit status. parallel > 1: submit exactly `parallel` initial jobs to ProcessPoolExecutor(max_workers=parallel); as each completes, a failing run cancels all pending futures and returns its code, while a passing run triggers a resubmission that keeps the pool saturated. KeyboardInterrupt → return 0.
 
 ## Constraints
- with the annotations future import; stdlib only: argparse, subprocess, time, typing, concurrent.futures.
+  stdlib only: argparse, subprocess, time, typing, concurrent.futures.
 """
 
 from __future__ import annotations

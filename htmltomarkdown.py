@@ -3,7 +3,7 @@
 """PROMPT: Implement a stdlib-only HTML to Markdown converter that parses a document into a small typed tag tree via html.parser and renders supported tags (headings, lists, links, images, emphasis, tables, blockquotes and code blocks with language detection) as Markdown, usable as an importable convert() function and as a stdin to stdout filter.
 
 ## Goal
-Turn arbitrary HTML ( Termux pipe-friendly: cat page.html | python htmltomarkdown.py ) into Markdown text. The converter never touches files: the public convert(html: str) -> str accepts a full HTML string and returns the rendered Markdown; the CLI reads stdin fully and writes the result to stdout. Supported vocabulary: a, b, br, blockquote, body, caption, code, del, em, h1 through h6, hr, html, img, ul, ol, li, p, span, strong, table, thead, tbody, tr, th, td, pre.
+Turn arbitrary HTML ( linux pipe-friendly: cat page.html | python htmltomarkdown.py ) into Markdown text. The converter never touches files: the public convert(html: str) -> str accepts a full HTML string and returns the rendered Markdown; the CLI reads stdin fully and writes the result to stdout. Supported vocabulary: a, b, br, blockquote, body, caption, code, del, em, h1 through h6, hr, html, img, ul, ol, li, p, span, strong, table, thead, tbody, tr, th, td, pre.
 
 ## Interface
 Constants: SELF_CLOSING_TAGS, a list of the sixteen void elements (area, base, br, col, embed, hr, img, input, keygen, link, meta, param, source, track, wbr); HIGHLIGHT_LANGUAGES, a list of about one hundred eighty highlight.js language names used for code fence annotation; Attr is a dict from attribute name to Optional[str]; Element is the union of Content and Tag; TAG_CLS maps each supported tag name to its class (headings are constructed specially).

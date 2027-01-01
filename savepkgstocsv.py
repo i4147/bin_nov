@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement savepkgstocsv.py, a Termux script that snapshots all installed dpkg packages into TSV and CSV backups on the shared storage.
+"""PROMPT: Implement savepkgstocsv.py, a linux script that snapshots all installed dpkg packages into TSV and CSV backups on the shared storage.
 
 ## Goal
 Query dpkg for fifteen metadata fields of every installed package, sort by installed size descending, and write both an installed.tsv and an installed.csv file under /sdcard/backups with a header row.
@@ -19,7 +19,7 @@ Script entry: run main() and exit with its return.
 - main prints Saved <N> packages and both destination paths.
 
 ## Constraints
-Shebang: Termux env python; from __future__ import annotations first. Stdlib: csv, pathlib, subprocess, sys. No external dependencies. Keep the five constants and three functions.
+Shebang: linux env python; from __future__ import annotations first. Stdlib: csv, pathlib, subprocess, sys. No external dependencies. Keep the five constants and three functions.
 
 ## Known Issues
 The original entry wrapped the exit value in a second SystemExit, forcing exit status 1; exit with main's return directly.

@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement batch_annotate, a Termux CLI tool that batch-adds type annotations to Python files from sibling .pyi stubs using LibCST, or strips all annotations and `# type:` comments using tree-sitter, with dry-run, diff, backup, atomic writes, and multiprocess execution.
+"""PROMPT: Implement batch_annotate, a CLI tool that batch-adds type annotations to Python files from sibling .pyi stubs using LibCST, or strips all annotations and `# type:` comments using tree-sitter, with dry-run, diff, backup, atomic writes, and multiprocess execution.
 
 ## Goal
 
-A command-line utility for Android/Termux that operates on .py files in two modes:
+A command-line utility for Android/linux that operates on .py files in two modes:
 - annotate (default): add type annotations to each target file using a .pyi stub (sibling file with .pyi suffix, or one custom stub via --stub-file for a single input). Implemented on top of LibCST's ApplyTypeAnnotationsVisitor so formatting is preserved.
 - remove (--remove/--strip): delete every type annotation (parameters, return types including the preceding arrow or colon, variable annotations) and every trailing `# type:` comment, byte-exactly, without needing stubs. Implemented with a tree-sitter Python parse.
 

@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/env python
 # -*- coding: utf-8 -*-
 
-"""PROMPT: Implement a Termux CLI that reports the byte size of videos behind direct media links, HTML pages and HLS playlists, resolving HEAD or Range probes, walking page links to a configurable depth, probing HLS segments in parallel and writing JSON reports per source and per quality.
+"""PROMPT: Implement a CLI that reports the byte size of videos behind direct media links, HTML pages and HLS playlists, resolving HEAD or Range probes, walking page links to a configurable depth, probing HLS segments in parallel and writing JSON reports per source and per quality.
 
 ## Goal
 Given one or more URLs (direct video file, web page, or m3u8 playlist), produce a human and machine-readable size report: per-video entries with quality guesses, HLS segment counts and durations, estimates when segments are skipped, totals, and JSON files under an output directory. Built for spotty mobile networks: per-request failures degrade to unknown sizes instead of aborting the run.

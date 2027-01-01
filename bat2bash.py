@@ -2,7 +2,7 @@
 """PROMPT: Implement a Windows batch-file to bash converter that rewrites every .bat file under a directory into an executable sibling .sh script and deletes the original .bat.
 
 ## Goal
-A Termux utility for converting DOS batch scripts to bash. Given a directory (default: the current working directory), it finds all *.bat files recursively, converts each line by line, writes <name>.sh next to the source, marks it executable (mode 0o755), and removes the original .bat file. Progress and a final summary are printed to stdout with emoji-marked messages.
+A linux utility for converting DOS batch scripts to bash. Given a directory (default: the current working directory), it finds all *.bat files recursively, converts each line by line, writes <name>.sh next to the source, marks it executable (mode 0o755), and removes the original .bat file. Progress and a final summary are printed to stdout with emoji-marked messages.
 
 ## Interface
 class BatToShConverter with:
@@ -20,7 +20,7 @@ convert_file reads UTF-8 with errors ignored; on any read error it prints a cros
 process_directory: a missing directory prints an error and returns; no .bat files prints an info message; per file it announces the conversion, writes the .sh, chmods 0o755, increments converted_count, and unlinks the .bat; write errors increment error_count. print_summary prints a banner with the success and error counts.
 
 ## Constraints
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib only: fnmatch, os, pathlib, re, sys. No argparse; no third-party dependencies.
 """
 

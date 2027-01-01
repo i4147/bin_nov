@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux script that removes leftover dist-info directories from the running interpreter's site-packages.
+"""PROMPT: Implement a linux script that removes leftover dist-info directories from the running interpreter's site-packages.
 
 ## Goal
 Find site-packages directories that hold a single entry which looks like a dist-info metadata directory still carrying marker files, and delete them.

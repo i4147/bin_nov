@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement poi.py, a Termux CLI tool that installs wheel files in a single pip invocation and then deletes the archives unless asked to keep them.
+"""PROMPT: Implement poi.py, a CLI tool that installs wheel files in a single pip invocation and then deletes the archives unless asked to keep them.
 
 ## Interface
 Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`, stdlib argparse/pathlib/subprocess/sys/typing only.

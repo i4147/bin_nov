@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI script that rewrites a text file keeping only lines of a minimum length.
+"""PROMPT: Implement a CLI script that rewrites a text file keeping only lines of a minimum length.
 
 ## Goal
 In-place filter: drop every line shorter than N characters (default 10) from the named file, keeping the survivors in order.

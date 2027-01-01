@@ -44,7 +44,7 @@ main: reconfigure loguru — remove the default sink, add a stderr sink at INFO 
 
 ## Constraints
 
-; from __future__ import annotations. Third parties: beautifulsoup4 (graceful absence handled), loguru for logging (imported lazily inside functions). Stdlib: argparse, fnmatch, os, pathlib, re, sys, typing. Keep the meta and all modes regex/line-based and stdlib-only.
+ Third parties: beautifulsoup4 (graceful absence handled), loguru for logging (imported lazily inside functions). Stdlib: argparse, fnmatch, os, pathlib, re, sys, typing. Keep the meta and all modes regex/line-based and stdlib-only.
 """
 
 from __future__ import annotations

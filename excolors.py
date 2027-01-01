@@ -17,7 +17,7 @@ Script entry: run main() and exit with its return.
 - main: accumulate all results for files where dh.is_binary is false into one set; normalize each three-digit color by concatenating it with itself; drop the three-digit entries; write the final sorted unique six-digit colors joined by newlines (no trailing newline) to cwd / colors; print <count> colors found in green, where the count is the number of raw unique colors before normalization.
 
 ## Constraints
-Shebang: Termux env python; from __future__ import annotations first. Stdlib: os (walk), pathlib, re. External dh names exactly: cprint, is_binary, should_skip (should_skip rejects common junk and vendor directories). Keep the constant name and three-function split.
+Shebang: linux env python; from __future__ import annotations first. Stdlib: os (walk), pathlib, re. External dh names exactly: cprint, is_binary, should_skip (should_skip rejects common junk and vendor directories). Keep the constant name and three-function split.
 
 ## Known Issues
 The original entry wrapped the exit value in a second SystemExit, forcing exit status 1; exit with main's return directly.

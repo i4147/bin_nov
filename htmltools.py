@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement htmltools.py, a Termux CLI that produces self-contained HTML/CSS by extracting, downloading, and inlining referenced assets as data URIs or bundled files, across six subcommands.
+"""PROMPT: Implement htmltools.py, a CLI that produces self-contained HTML/CSS by extracting, downloading, and inlining referenced assets as data URIs or bundled files, across six subcommands.
 
 ## Goal
 
-htmltool.py is a multi-purpose HTML/CSS standalone bundler for Termux/Android. Inputs are HTML files, CSS files, or MHTML archives found by scanning given paths (typical: scraped pages under /sdcard). Outputs are rewritten files with assets embedded as base64 data URIs, or for bundle a sha256-named assets directory merged into one page. Subcommands: bundle (extract assets, build single_page_local.html), inline (rewrite HTML/CSS in place), isolate (one page to a <stem>_standalone.html), standalone (multi-process builder with a remote-download cache), mhtml (MHTML to HTML plus resource directory), css (flatten @import chains and embed fonts).
+htmltool.py is a multi-purpose HTML/CSS standalone bundler for linux/Android. Inputs are HTML files, CSS files, or MHTML archives found by scanning given paths (typical: scraped pages under /sdcard). Outputs are rewritten files with assets embedded as base64 data URIs, or for bundle a sha256-named assets directory merged into one page. Subcommands: bundle (extract assets, build single_page_local.html), inline (rewrite HTML/CSS in place), isolate (one page to a <stem>_standalone.html), standalone (multi-process builder with a remote-download cache), mhtml (MHTML to HTML plus resource directory), css (flatten @import chains and embed fonts).
 
 ## Interface
 

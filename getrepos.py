@@ -13,7 +13,7 @@ Given a username argument, load GITHUB_TOKEN from ~/.env via python-dotenv, fetc
 Fewer than two argv entries → "Usage: script.py <username>", exit 1. Token present prints "Using authenticated access (rate limit: 5000 requests/hour)" else "No token found in .env, using unauthenticated access (rate limit: 60 requests/hour)". Per repo: "- {name}" then "  ⭐ {stars} | 🔤 {language or N/A} | {first 80 description chars or No description}".
 
 ## Constraints
- with the annotations future import; stdlib: json, os (getenv), pathlib, sys, threading, time. Third-party: PyGithub (the github package), python-dotenv (load_dotenv).
+  stdlib: json, os (getenv), pathlib, sys, threading, time. Third-party: PyGithub (the github package), python-dotenv (load_dotenv).
 """
 
 from __future__ import annotations

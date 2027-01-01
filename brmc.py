@@ -3,7 +3,7 @@
 
 ## Goal
 
-Given files or directories (default: current directory, recursive), rewrite every Python file so that all bare string-expression statements (function, class, and nested docstrings, plus any standalone string literal statement) are deleted from the source text, while the module docstring at the top of the file is preserved. Only files whose cleaned source still parses are written. Termux/Android CLI; parallel processing.
+Given files or directories (default: current directory, recursive), rewrite every Python file so that all bare string-expression statements (function, class, and nested docstrings, plus any standalone string literal statement) are deleted from the source text, while the module docstring at the top of the file is preserved. Only files whose cleaned source still parses are written. linux/Android CLI; parallel processing.
 
 ## Interface
 
@@ -23,7 +23,7 @@ Given files or directories (default: current directory, recursive), rewrite ever
 
 ## Constraints
 
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib: argparse, ast, pathlib, multiprocessing (imported in main). Third-party: dh (get_pyfiles(directory) returning the Python files below a directory).
 """
 

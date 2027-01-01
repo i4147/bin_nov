@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement sanity-check.py, a Termux health check that audits every installed dpkg package and reports pending apt upgrades.
+"""PROMPT: Implement sanity-check.py, a linux health check that audits every installed dpkg package and reports pending apt upgrades.
 
 ## Goal
 List all installed packages via dpkg-query, verify each one's dpkg status, then simulate an apt-get upgrade and summarize problems and available updates.
@@ -20,7 +20,7 @@ All shell work goes through dh.runcmd(cmd, show_output=True), which returns (rc,
 - Final summary prints Issues found: N plus a closing verdict line (All packages are properly installed. when zero).
 
 ## Constraints
-Shebang: Termux env python; from __future__ import annotations first. Stdlib: sys. External: dh.runcmd only. Keep the four-function split.
+Shebang: linux env python; from __future__ import annotations first. Stdlib: sys. External: dh.runcmd only. Keep the four-function split.
 
 ## Known Issues
 The original entry wrapped the exit value in a second SystemExit, forcing exit status 1; exit with main's return value directly.

@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement ftak.py, a Termux CLI that lists functions and classes whose body is nothing but a docstring.
+"""PROMPT: Implement ftak.py, a CLI that lists functions and classes whose body is nothing but a docstring.
 
 ## Goal
 Parse every .py file under the current directory with ast and print one line per definition whose body is a single string literal, i.e. an unimplemented placeholder, in "file:line: kind name" form.
@@ -19,7 +19,7 @@ Parse every .py file under the current directory with ast and print one line per
 - The tool never raises on bad input files: unreadable, non-UTF-8, and syntactically invalid files are all skipped without messages.
 
 ## Constraints
-Termux shebang; from __future__ import annotations; stdlib only (ast, fnmatch, os, pathlib, typing).
+ from __future__ import annotations; stdlib only (ast, fnmatch, os, pathlib, typing).
 """
 
 from __future__ import annotations

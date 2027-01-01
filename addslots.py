@@ -26,7 +26,7 @@ sys.argv[1] is the target directory, defaulting to "." when absent. No argparse.
 Because only keyword arguments are inspected, a decorator passing slots positionally would incorrectly gain a duplicate keyword argument. The corrected behavior treats any slots argument, positional or keyword, as already present and skips the modification.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: pathlib, sys. Third-party exactly: dh (atomic_write(path, text, encoding=...), cprint(message), get_pyfiles(root), mpf(function, files) running the function over the file list), libcst (parse_module, CSTTransformer, matchers, and the Call, Arg, Name, AssignEqual, SimpleWhitespace, Comma node constructors).
+ Stdlib: pathlib, sys. Third-party exactly: dh (atomic_write(path, text, encoding=...), cprint(message), get_pyfiles(root), mpf(function, files) running the function over the file list), libcst (parse_module, CSTTransformer, matchers, and the Call, Arg, Name, AssignEqual, SimpleWhitespace, Comma node constructors).
 """
 
 from __future__ import annotations

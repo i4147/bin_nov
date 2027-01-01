@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI tool that scans a directory tree for Python files missing an if-name-equals-main guard, reports them, and optionally injects a stub main() function plus guard into each file, using an 8-worker multiprocessing pool.
+"""PROMPT: Implement a CLI tool that scans a directory tree for Python files missing an if-name-equals-main guard, reports them, and optionally injects a stub main() function plus guard into each file, using an 8-worker multiprocessing pool.
 
 ## Goal
 Audit a Python project on device: find *.py files that never execute a main guard, list them, and (with -a) append a runnable entry point so every script is directly executable. Supports a preview mode (--dry-run) and extra exclude patterns. Logging goes through loguru; progress and summaries print to stdout with emoji-prefixed lines. Exit code 0 in all normal flows (including "no files found").

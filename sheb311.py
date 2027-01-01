@@ -21,7 +21,7 @@ Script entry: run main() and exit with its return.
 - End with a blank line and Done. <N> file(s) updated.
 
 ## Constraints
-Shebang: Termux env python. No __future__ import. Stdlib only: ast, os, sys, sysconfig. Keep the five-function split and constant name; no argparse, cwd only.
+Shebang: linux env python. No __future__ import. Stdlib only: ast, os, sys, sysconfig. Keep the five-function split and constant name; no argparse, cwd only.
 """
 
 import ast

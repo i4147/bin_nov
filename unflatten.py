@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI that converts a flattened one-statement-per-line Python script back into indented Python, re-embeds it into a restored shell script with heredocs, optionally black-formats the result, and can extract embedded script bodies to files.
+"""PROMPT: Implement a CLI that converts a flattened one-statement-per-line Python script back into indented Python, re-embeds it into a restored shell script with heredocs, optionally black-formats the result, and can extract embedded script bodies to files.
 
 ## Goal
-Input is a flattened shell script: a bash script whose Python heredoc bodies were flattened to one statement per line with no indentation. The tool tokenizes the flattened Python, re-splits it into statements, reconstructs block indentation, and regenerates the shell script with heredoc bodies restored, writing it to stdout or a file; embedded Python bodies may also be written to disk. Typical use: recovering readable sources of flattened Termux scripts.
+Input is a flattened shell script: a bash script whose Python heredoc bodies were flattened to one statement per line with no indentation. The tool tokenizes the flattened Python, re-splits it into statements, reconstructs block indentation, and regenerates the shell script with heredoc bodies restored, writing it to stdout or a file; embedded Python bodies may also be written to disk. Typical use: recovering readable sources of flattened linux scripts.
 
 ## Interface
 CLI (help text from the module docstring with RawDescriptionHelpFormatter):

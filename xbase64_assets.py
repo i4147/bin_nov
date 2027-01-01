@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement xbase64_assets.py, a Termux utility that scans HTML, CSS, and JavaScript-family source files for embedded base64 data URIs, decodes each payload, identifies its file type from content signatures, saves the decoded bytes into categorized asset folders under content-hashed names, and rewrites the source files to reference the extracted assets with relative paths.
+"""PROMPT: Implement xbase64_assets.py, a linux utility that scans HTML, CSS, and JavaScript-family source files for embedded base64 data URIs, decodes each payload, identifies its file type from content signatures, saves the decoded bytes into categorized asset folders under content-hashed names, and rewrites the source files to reference the extracted assets with relative paths.
 
 ## Goal
 

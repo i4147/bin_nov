@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement module_usage.py, a Termux CLI (prog module_usage.py) that scans a directory of Python scripts, counts import and call usage, classifies modules into standard library, third-party, and a custom package, and emits a text report plus optional matplotlib charts.
+"""PROMPT: Implement module_usage.py, a CLI (prog module_usage.py) that scans a directory of Python scripts, counts import and call usage, classifies modules into standard library, third-party, and a custom package, and emits a text report plus optional matplotlib charts.
 
 ## Goal
 Two subcommands: report (write and echo a text report) and charts (the same report plus PNG charts). Defaults are tuned for the user's ~/bin scripts and the dh helper package.

@@ -1,13 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement strip_comments, a Termux CLI that safely strips comments, docstrings, type annotations, and repeated blank lines from Python files in place using LibCST, with opt-in sidecar backups and a restore mode.
+"""PROMPT: Implement strip_comments, a CLI that safely strips comments, docstrings, type annotations, and repeated blank lines from Python files in place using LibCST, with opt-in sidecar backups and a restore mode.
 
 ## Goal
 
-A loss-reduction tool for Python sources on Android/Termux. It rewrites .py/.pyi files in place, removing selected comment/docstring/annotation content while never breaking syntax: every transformed file is re-parsed with ast before writing. Because the edit is destructive, backups are opt-in via a sidecar file, and only backed-up files can be restored by the reverse mode.
+A loss-reduction tool for Python sources on Android/linux. It rewrites .py/.pyi files in place, removing selected comment/docstring/annotation content while never breaking syntax: every transformed file is re-parsed with ast before writing. Because the edit is destructive, backups are opt-in via a sidecar file, and only backed-up files can be restored by the reverse mode.
 
 ## Interface
 
-File name: rmc_c.py exposing prog `strip_comments`. Shebang `#!/data/data/com.termux/files/usr/bin/env python` (no future import). Third party: libcst only. Stdlib: argparse, ast, functools, io, multiprocessing, os, pathlib, re, sys, tempfile, tokenize.
+File name: rmc_c.py exposing prog `strip_comments`. Shebang `#!/data/data/com.termux/files/usr/bin/env python` . Third party: libcst only. Stdlib: argparse, ast, functools, io, multiprocessing, os, pathlib, re, sys, tempfile, tokenize.
 
 Flags: `-a/--all` store_true (strip everything: all comments including protected, all docstrings including the module docstring, repeated blank lines; does NOT override commented-out-code protection); `-c/--remove-all-comments` store_true (standalone comments too, protected comments still kept); `-d/--remove-docstrings` store_true (function/class docstrings; module docstring preserved); `-t/--type` store_true dest remove_type_annotations (parameter/return/variable annotations and type comments); `--backup` store_true; `--reverse` store_true; positionals `paths` nargs * type Path metavar PATH, default cwd.
 

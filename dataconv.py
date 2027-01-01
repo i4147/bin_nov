@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement dataconv.py, a universal tabular data converter for Termux that reads any of 32 container formats into one in-memory table model and writes any of 28 writable formats, converting many input files in parallel.
+"""PROMPT: Implement dataconv.py, a universal tabular data converter for linux that reads any of 32 container formats into one in-memory table model and writes any of 28 writable formats, converting many input files in parallel.
 
 ## Goal
 

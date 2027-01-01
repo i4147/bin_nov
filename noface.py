@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux face-detection image organizer that scans the current directory for images, detects faces with OpenCV Haar cascades, and moves face-less images into a noface folder while preserving their relative paths.
+"""PROMPT: Implement a linux face-detection image organizer that scans the current directory for images, detects faces with OpenCV Haar cascades, and moves face-less images into a noface folder while preserving their relative paths.
 
 ## Goal
 
-Running from any directory on Android/Termux, find all image files below the working directory (excluding the destination folder itself), run Haar-cascade face detection on each, keep images that contain a face where they are, and move images without faces to /sdcard/DCIM/noface under their relative subpath. Console shows progress (tqdm) and a summary block; a loguru log captures per-image warnings and errors to a home-directory log file and stderr. The process exits 0 only when a full scan completed.
+Running from any directory on Android/linux, find all image files below the working directory (excluding the destination folder itself), run Haar-cascade face detection on each, keep images that contain a face where they are, and move images without faces to /sdcard/DCIM/noface under their relative subpath. Console shows progress (tqdm) and a summary block; a loguru log captures per-image warnings and errors to a home-directory log file and stderr. The process exits 0 only when a full scan completed.
 
 ## Interface
 

@@ -18,7 +18,7 @@ From the current working directory: compute ssdeep fuzzy hashes of all files (vi
 argparse: -g/--group-similar (store_true): move similar files into group001, group002, ... subdirs based on simz.json. Flow: the score threshold constant is 0, so every successfully compared pair is recorded; when get_files(cwd) is empty print "No files found matching the criteria in the specified directory.", otherwise compute Z over it and save to simz.json, or print a newline then "No files found with similarity >= 0%." when no pairs were found. With -g, run group_similar("simz.json").
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, collections (defaultdict), json, operator, pathlib, typing (Any, Iterable, Optional, TextIO, TYPE_CHECKING). Third-party exactly: dh (get_files(root) returning the collection of file paths to hash), ssdeep (hash(bytes) -> str, compare(a, b) -> int 0 to 100, ssdeep.error exception; imported inside the functions that use them).
+ Stdlib: argparse, collections (defaultdict), json, operator, pathlib, typing (Any, Iterable, Optional, TextIO, TYPE_CHECKING). Third-party exactly: dh (get_files(root) returning the collection of file paths to hash), ssdeep (hash(bytes) -> str, compare(a, b) -> int 0 to 100, ssdeep.error exception; imported inside the functions that use them).
 """
 
 from __future__ import annotations

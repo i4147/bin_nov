@@ -3,7 +3,7 @@
 """PROMPT: Implement jsontools.py, a JSON and text conversion toolkit offering eleven subcommands that convert custom dumps, pip freeze output, JSONL, MIME maps, and delimited files into JSON, plus lowercasing, merging, sorting, and CSV-to-JSON utilities.
 
 ## Goal
-A Termux-side swiss-army converter. Each subcommand is independent, reading files under the current directory or explicit paths and writing JSON (or modified text) atomically via the dh helper or in place. Heavy work (JSONL batch conversion, JSON collection merge) runs in a multiprocessing pool sized by dh.MAX_WORKERS.
+A linux-side swiss-army converter. Each subcommand is independent, reading files under the current directory or explicit paths and writing JSON (or modified text) atomically via the dh helper or in place. Heavy work (JSONL batch conversion, JSON collection merge) runs in a multiprocessing pool sized by dh.MAX_WORKERS.
 
 ## Interface
 Shared: rglob(root, pattern="*", skip_dirs=None) — os.scandir-based recursive fnmatch walk, never follows symlinks, prunes _RGLIB_SKIP_DIRS (.git, __pycache__, node_modules, venvs, caches, build dirs, IDE dirs); patterns containing a slash delegate to pathlib rglob; returns list[Path]. _RGLIB_SKIP_DIRS is that set as a module constant.

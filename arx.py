@@ -3,7 +3,7 @@
 """PROMPT: Implement a multi-format archive extractor that verifies integrity, unwraps tar/zip/7z containers and raw zstd/brotli/lz4 streams, deletes archives after success, and recursively extracts nested archives found in the output.
 
 ## Goal
-Termux CLI (python arx.py [archives...]): with arguments, extract exactly those files; without, recursively scan the CWD. One run unwraps several nesting layers because archives discovered among the extracted files are extracted too. Parallel across a worker pool; per-archive failures never abort the run.
+CLI (python arx.py [archives...]): with arguments, extract exactly those files; without, recursively scan the CWD. One run unwraps several nesting layers because archives discovered among the extracted files are extracted too. Parallel across a worker pool; per-archive failures never abort the run.
 
 ## Interface
 No argparse; sys.argv entries are archive paths (only existing files kept, resolved, deduplicated, sorted); no arguments means find_archives(".") over the CWD. Nothing to do prints three lines (nothing found, the supported formats list, and the usage hint "python extractor.py [archive1.tar archive2.zip ...]") and exits 1. Otherwise a multiprocessing Pool with dh.MAX_WORKERS processes maps extract_archive and prints "Summary: {s} successful, {f} failed/skipped".
@@ -19,7 +19,7 @@ BrotliStreamReader(io.RawIOBase): wraps a binary source with brotli.Decompressor
 - Pool workers must be the module-level extract_archive; per-archive prints interleave freely.
 
 ## Constraints
-Stdlib: contextlib, fnmatch, gzip, io, lzma, os, pathlib, shutil, sys, tarfile, typing, zipfile, multiprocessing. Third-party contracts as used: py7zr (SevenZipFile read mode, test, extractall, getnames, exceptions module), zstandard (ZstdDecompressor.stream_reader, ZstdError), lz4.frame.open and lz4.block.LZ4BlockError, brotli or brotlicffi (Decompressor with process and is_finished, module-level error), dh.MAX_WORKERS. Shebang and the annotations future import required.
+Stdlib: contextlib, fnmatch, gzip, io, lzma, os, pathlib, shutil, sys, tarfile, typing, zipfile, multiprocessing. Third-party contracts as used: py7zr (SevenZipFile read mode, test, extractall, getnames, exceptions module), zstandard (ZstdDecompressor.stream_reader, ZstdError), lz4.frame.open and lz4.block.LZ4BlockError, brotli or brotlicffi (Decompressor with process and is_finished, module-level error), dh.MAX_WORKERS. Shebang and .
 """
 
 from __future__ import annotations

@@ -15,7 +15,7 @@ With exactly one argument (the URL), fetch the HTML, harvest all http/https URLs
 argv length not exactly 2 → "Usage: python script.py <URL>", exit 1. urlparse validation: scheme must be http or https with a non-empty netloc, else "Invalid URL: {url}", exit 1. Progress prints "Fetching: {url}", "Downloaded {n} characters of HTML.", "Found {n} unique URLs.", "Saved to urls.txt". urllib.error.HTTPError → "HTTP error {code}: {reason}"; URLError → "URL error: {reason}"; other exceptions → "Error: {e}"; all exit 1.
 
 ## Constraints
- with the annotations future import; stdlib only: re, sys, typing, urllib.error, urllib.parse, urllib.request.
+  stdlib only: re, sys, typing, urllib.error, urllib.parse, urllib.request.
 """
 
 from __future__ import annotations

@@ -1,11 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI utility that scans the current directory and renames script files whose extension is missing or wrong to the extension implied by their shebang line.
+"""PROMPT: Implement a CLI utility that scans the current directory and renames script files whose extension is missing or wrong to the extension implied by their shebang line.
 
 ## Goal
-On Android/Termux, scripts are often created without extensions. The tool reads each regular file's first line in the current working directory, maps a recognized shebang to a canonical extension (.py, .sh, .js, .rb, .pl, .lua, .php, .r, .fish, .awk, .sed), and renames the file in place to stem plus extension. It prints per-file progress and a summary, and supports a preview mode.
+On Android/linux, scripts are often created without extensions. The tool reads each regular file's first line in the current working directory, maps a recognized shebang to a canonical extension (.py, .sh, .js, .rb, .pl, .lua, .php, .r, .fish, .awk, .sed), and renames the file in place to stem plus extension. It prints per-file progress and a summary, and supports a preview mode.
 
 ## Interface
-- SHEBANG_MAPPING: dict mapping shebang patterns (regex strings) to extensions. It must cover, for each language above, the Termux interpreter paths under /data/data/com.termux/files/usr/bin (direct and via env), plus the generic /usr/bin/env, /usr/bin and /bin forms. Patterns are applied with re.match against the stripped first line, first matching entry wins; a trailing question mark makes the preceding character optional (so python3? matches both python and python3).
+- SHEBANG_MAPPING: dict mapping shebang patterns (regex strings) to extensions. It must cover, for each language above, the linux interpreter paths under /data/data/com.termux/files/usr/bin (direct and via env), plus the generic /usr/bin/env, /usr/bin and /bin forms. Patterns are applied with re.match against the stripped first line, first matching entry wins; a trailing question mark makes the preceding character optional (so python3? matches both python and python3).
 - get_shebang(path: Path) -> str | None: first line read UTF-8 and stripped; returned only when it starts with the two characters #!; any OSError/UnicodeDecodeError or non-shebang file yields None.
 - get_extension_from_shebang(shebang: str) -> str | None: first mapping pattern that matches, else None.
 - rename_file(old_path: Path, new_path: Path) -> bool: False when the paths are equal; on collision appends _1, _2, ... before the suffix until the target is free; prints a progress line; moves the file with shutil.move; returns True.
@@ -113,7 +113,7 @@ def check_termux() -> bool:
     termux_prefix = "/data/data/com.termux/files/usr"
     is_termux = os.path.exists(termux_prefix)
     if is_termux:
-        print("📱 Termux environment detected")
+        print("📱 linux environment detected")
         print(f"   Prefix: {termux_prefix}")
         print(f"   Python: {os.path.realpath('/data/data/com.termux/files/usr/bin/python3')}")
     else:

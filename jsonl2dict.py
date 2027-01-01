@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement jsonl2dict.py, a Termux script that converts JSON Lines files into a single JSON document.
+"""PROMPT: Implement jsonl2dict.py, a linux script that converts JSON Lines files into a single JSON document.
 
 ## Goal
 Read a .jsonl file (one JSON value per line), collect every successfully parsed record, print the list, and write it as pretty-printed JSON to the input name with ".jsonl" replaced by ".json".

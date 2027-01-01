@@ -4,7 +4,7 @@
 
 ## Goal
 
-Termux CLI. The lines subcommand translates the Persian lines of a text file, writes an original-to-translation JSON dictionary, and rewrites the input file in place with translations substituted. The words subcommand translates each line of a word list individually into a JSON dictionary. Third-party dependencies: deep-translator and loguru.
+CLI. The lines subcommand translates the Persian lines of a text file, writes an original-to-translation JSON dictionary, and rewrites the input file in place with translations substituted. The words subcommand translates each line of a word list individually into a JSON dictionary. Third-party dependencies: deep-translator and loguru.
 
 ## Interface
 

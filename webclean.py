@@ -1,10 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement webclean.py, a Termux comment stripper for HTML, CSS, JS, and TS files offering tree-sitter and regex engines, an all-languages mode, a pure-regex mode, and an HTML inliner that embeds external CSS/JS with comments stripped.
+"""PROMPT: Implement webclean.py, a linux comment stripper for HTML, CSS, JS, and TS files offering tree-sitter and regex engines, an all-languages mode, a pure-regex mode, and an HTML inliner that embeds external CSS/JS with comments stripped.
 
 ## Goal
 
-Remove comments from web files on Android/Termux: subcommands css/js/ts/html/all strip comments in place (atomic write) with per-file and summary reporting; regex forces the pure-stdlib engine across extensions; inline rewrites one HTML file with stylesheet links and external scripts inlined and all comments removed. Discovery walks directories (skipping VCS/cache/venv dirs), matching by extension; processing uses a spawn-context multiprocessing pool (8 workers default).
+Remove comments from web files on Android/linux: subcommands css/js/ts/html/all strip comments in place (atomic write) with per-file and summary reporting; regex forces the pure-stdlib engine across extensions; inline rewrites one HTML file with stylesheet links and external scripts inlined and all comments removed. Discovery walks directories (skipping VCS/cache/venv dirs), matching by extension; processing uses a spawn-context multiprocessing pool (8 workers default).
 
 ## Interface
 

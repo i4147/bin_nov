@@ -13,7 +13,7 @@
 Entry point: curses.wrapper(main) inside the main guard, so the terminal is restored on exit. Input handling is entirely through curses keys; there is no argparse.
 
 ## Constraints
-; from __future__ import annotations; stdlib only: curses, pathlib (curses requires a terminal, available in the Termux Python build).
+; from __future__ import annotations; stdlib only: curses, pathlib (curses requires a terminal, available in the linux Python build).
 """
 
 from __future__ import annotations

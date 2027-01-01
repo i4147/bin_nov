@@ -15,7 +15,7 @@ Constants: SHEBANG_MAP with the interpreter-to-extension pairs above (lookup ord
 Dry-run prints a "*** DRY RUN MODE - No files will be renamed ***" banner. Per file: no recognized shebang → verbose-only "  SKIP: {item} (no recognized shebang)"; already correct → "  SKIP: {item} (already has correct extension)" counted as skipped; dry-run prints "  WOULD RENAME: {item} -> {new}" (collision suffixes not applied); otherwise renames and prints "  RENAMED: {item} -> {new basename}", failures counted as skipped. Summary: "Summary:", "  {Would rename|Renamed}: {n} files", "  Skipped: {n} files".
 
 ## Constraints
- with the annotations future import; stdlib only: os, sys.
+  stdlib only: os, sys.
 
 ## Known Issues
 TARGET_EXTENSIONS is defined but never used.

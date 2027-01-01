@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI script that prints the machine's public IP address, country, and city via the ipinfo service.
+"""PROMPT: Implement a CLI script that prints the machine's public IP address, country, and city via the ipinfo service.
 
 ## Goal
 Load an IPINFO_TOKEN from ~/.env, query ipinfo, and print three colored lines: ip, country, city.

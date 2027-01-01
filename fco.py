@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux command-line font converter that batch-converts font files between ttf, otf, woff and woff2 using fontTools, discovering inputs recursively and converting them in parallel with safe defaults.
+"""PROMPT: Implement a linux command-line font converter that batch-converts font files between ttf, otf, woff and woff2 using fontTools, discovering inputs recursively and converting them in parallel with safe defaults.
 
 ## Goal
 
-A single CLI (prog fontconverter.py) for Android/Termux that converts font files or whole directory trees to a target container format. Inputs are font files or directories (default: current directory, recursive). The default target format is woff2. Outputs are written beside each input by default, or into one shared output directory. The tool only rewrites container metadata (sfnt version and flavor); glyph outlines are never converted, so TTF-to-OTF and OTF-to-TTF conversions that would produce non-standard fonts are skipped unless explicitly allowed. Per-file and aggregate statistics are printed; originals may optionally be deleted after successful conversion.
+A single CLI (prog fontconverter.py) for Android/linux that converts font files or whole directory trees to a target container format. Inputs are font files or directories (default: current directory, recursive). The default target format is woff2. Outputs are written beside each input by default, or into one shared output directory. The tool only rewrites container metadata (sfnt version and flavor); glyph outlines are never converted, so TTF-to-OTF and OTF-to-TTF conversions that would produce non-standard fonts are skipped unless explicitly allowed. Per-file and aggregate statistics are printed; originals may optionally be deleted after successful conversion.
 
 ## Interface
 

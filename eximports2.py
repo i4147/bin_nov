@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement eximports2.py, a Termux script that extracts top-level import statements from Python files into per-folder imports.py files under output/.
+"""PROMPT: Implement eximports2.py, a linux script that extracts top-level import statements from Python files into per-folder imports.py files under output/.
 
 ## Goal
 Parse every .py file in the current tree with tree-sitter, collect its top-level import and import-from statements verbatim, and write one imports.py per source folder gathering those statements under per-file comment headers.
@@ -18,7 +18,7 @@ Language setup: try tspack.get_language("python"); on ImportError or LookupError
 - Finish by printing the processed file and folder counts and the sorted folder names.
 
 ## Constraints
-Termux shebang; from __future__ import annotations; stdlib (collections, fnmatch, os, pathlib) plus tree_sitter (Language, Parser, Tree) with tspack preferred and tree_sitter_python as fallback.
+ from __future__ import annotations; stdlib (collections, fnmatch, os, pathlib) plus tree_sitter (Language, Parser, Tree) with tspack preferred and tree_sitter_python as fallback.
 """
 
 from __future__ import annotations

@@ -3,7 +3,7 @@
 """PROMPT: Implement a duplicate-folder finder whose find subcommand groups folders under a root by content or structure signature, with parallel workers, nested-group pruning and optional JSON export.
 
 ## Goal
-Termux tree-analysis tool: every non-junk directory under a root (the root included) gets a signature built from relative file names plus per-file content hashes in content mode, or file names only in structure mode; folders sharing a signature are reported as groups.
+linux tree-analysis tool: every non-junk directory under a root (the root included) gets a signature built from relative file names plus per-file content hashes in content mode, or file names only in structure mode; folders sharing a signature are reported as groups.
 
 ## Interface
 Constants: _RGLIB_SKIP_DIRS (skip-name set); CHUNK_SIZE 1048576 (1 MiB).
@@ -25,7 +25,7 @@ The root is resolved; not a directory prints "Error: not a directory: <p>" on st
 The original imported xxhash outside its try block, so the documented stdlib blake2b fallback never engaged when xxhash was absent and the tool crashed with ImportError; the fixed behavior performs the xxhash import inside the guarded block and falls back to hashlib.blake2b(digest_size=8).
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, collections, collections.abc, fnmatch, hashlib, json, os, pathlib, sys, typing, concurrent.futures (ProcessPoolExecutor). Third-party: dh (MAX_WORKERS int default 8; SKIP_DIRS set of directory names; atomic_write(path, text, encoding=...) temp-then-replace writer); xxhash (optional; xxh64 streaming hasher).
+ Stdlib: argparse, collections, collections.abc, fnmatch, hashlib, json, os, pathlib, sys, typing, concurrent.futures (ProcessPoolExecutor). Third-party: dh (MAX_WORKERS int default 8; SKIP_DIRS set of directory names; atomic_write(path, text, encoding=...) temp-then-replace writer); xxhash (optional; xxh64 streaming hasher).
 """
 
 from __future__ import annotations

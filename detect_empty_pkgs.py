@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI tool that recursively scans .tar.gz, .whl and .zip Python package archives under the current directory, flags useless/empty ones by a battery of heuristics, and prints a dry-run report or (with -w) moves them into ./empty/.
+"""PROMPT: Implement a CLI tool that recursively scans .tar.gz, .whl and .zip Python package archives under the current directory, flags useless/empty ones by a battery of heuristics, and prints a dry-run report or (with -w) moves them into ./empty/.
 
 ## Goal
-Find broken or content-free package archives sitting in a downloads/workspace directory on Android/Termux. Default mode is a DRY RUN: it reports what would move. With -w/--write it actually moves flagged archives into ./empty/ (creating it), using collision-free destination names. Analysis happens in a process pool; archives are never extracted to disk (member content is read in memory only).
+Find broken or content-free package archives sitting in a downloads/workspace directory on Android/linux. Default mode is a DRY RUN: it reports what would move. With -w/--write it actually moves flagged archives into ./empty/ (creating it), using collision-free destination names. Analysis happens in a process pool; archives are never extracted to disk (member content is read in memory only).
 
 ## Interface
 Constants (part of the contract): WORKERS = 4 (pool size); MIN_ARCHIVE_BYTES = 300 (total uncompressed size threshold); TARGET_GLOBS = ("*.tar.gz", "*.whl", "*.zip"); METADATA_NAMES (set of metadata filenames such as PKG-INFO, METADATA, setup.cfg, pyproject.toml, setup.py, MANIFEST.in, requirements.txt, LICENSE variants, README variants, CHANGELOG/CHANGES variants, AUTHORS, NOTICE, TODO, RECORD, WHEEL, .gitignore, .gitattributes); NON_CODE_PREFIXES (tuple: docs/, doc/, examples/, example/, tests/, test/, testing/, benchmarks/, benchmark/).

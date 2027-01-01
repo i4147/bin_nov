@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement import_collector.py, a Termux tool that inventories third-party imports under the current directory and generates a pip install script for anything missing.
+"""PROMPT: Implement import_collector.py, a linux tool that inventories third-party imports under the current directory and generates a pip install script for anything missing.
 
 ## Goal
 Walk the current directory for Python files, collect top-level imported module names, separate genuinely third-party ones from stdlib and local code, check which are installed, write the full third-party list to importz.txt, and produce an executable install_deps.sh that pip-installs the missing ones under their real PyPI names.

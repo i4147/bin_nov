@@ -15,7 +15,7 @@ Read all frames of the video given as the first command-line argument, run OCR o
 - Empty or unreadable videos simply produce zero frames and an empty output file.
 
 ## Constraints
-Third-party: dh (cprint colored print), cv2 (OpenCV), PIL (Image), pytesseract (needs the tesseract binary with eng data). Stdlib: __future__ annotations, multiprocessing (Process, Queue, cpu_count), pathlib, sys. Termux shebang.
+Third-party: dh (cprint colored print), cv2 (OpenCV), PIL (Image), pytesseract (needs the tesseract binary with eng data). Stdlib: __future__ annotations, multiprocessing (Process, Queue, cpu_count), pathlib, sys. linux shebang.
 
 ## Known Issues
 Entry line double-wrapped main in SystemExit so the exit code was always 1; fixed entry exits 0.

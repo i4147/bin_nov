@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement dostounix.py, a parallel in-place converter that rewrites DOS/Windows CRLF line endings as Unix LF in Termux.
+"""PROMPT: Implement dostounix.py, a parallel in-place converter that rewrites DOS/Windows CRLF line endings as Unix LF in linux.
 
 ## Goal
 Convert every eligible text file named as an argument, or — with no arguments — every eligible file under the current directory recursively, replacing CRLF byte sequences with LF in place.

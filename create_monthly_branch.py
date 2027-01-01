@@ -19,7 +19,7 @@ Script entry: abort with exit 1 printing Error: <REPO_PATH> is not a Git reposit
 - Start by printing Creating branch for <name>...; success ends with a check-mark Created and pushed branch: <name>.
 
 ## Constraints
-Shebang: Termux env python; from __future__ import annotations first. Stdlib only: datetime, pathlib, subprocess, sys. Keep the three-function split and both constants.
+Shebang: linux env python; from __future__ import annotations first. Stdlib only: datetime, pathlib, subprocess, sys. Keep the three-function split and both constants.
 
 ## Spec Gaps
 None.

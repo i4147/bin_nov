@@ -3,7 +3,7 @@
 """PROMPT: Implement a three-command file finder that lists or deletes files by name criteria, reports per-extension counts and sizes, and sniffs out extension-less Python scripts.
 
 ## Goal
-Provide find (list, or delete, entries matching a name substring, prefix, or glob), ext-stats (count and total size per extension, or for one extension), and scripts (locate Python scripts that lack the .py extension). Runs on Termux against a root directory that defaults to the current one; sizes are rendered through the dh helper fsz.
+Provide find (list, or delete, entries matching a name substring, prefix, or glob), ext-stats (count and total size per extension, or for one extension), and scripts (locate Python scripts that lack the .py extension). Runs on linux against a root directory that defaults to the current one; sizes are rendered through the dh helper fsz.
 
 ## Interface
 - from dh import fsz: fsz(byte_count: int) -> str, human-readable size string. The module also declares UNITS = ("B", "KB", "MB", "GB", "TB", "PB") but does not use it.

@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement tts_from_file.py, a Termux tool that reads a text file and speaks it through the termux-tts-speak command in chunks.
+"""PROMPT: Implement tts_from_file.py, a linux tool that reads a text file and speaks it through the termux-tts-speak command in chunks.
 
 ## Interface
 - def speak_text(text: str) -> None: run termux-tts-speak with the text as its single argument via subprocess.run(check=True); a nonzero exit raises CalledProcessError, not caught here.
@@ -11,7 +11,7 @@ chunk_text walks the text line by line, accumulating lines into a current chunk 
 CLI: at least one argument; otherwise print "Usage: python tts_from_file.py /path/to/file.txt" and exit 1. Missing path: print "File not found: PATH" and exit 1. Read as UTF-8 with errors ignored, chunk, print "Loaded PATH. Total chunks: N", then per chunk print "Speaking chunk i/N (chars=LEN)..." and speak it. A failing speak aborts with a traceback.
 
 ## Constraints
-Shebang "#!/data/data/com.termux/files/usr/bin/env python"; from __future__ import annotations; stdlib pathlib, subprocess, sys; termux-tts-speak is an external Termux binary, not a Python package.
+Shebang "#!/data/data/com.termux/files/usr/bin/env python"; from __future__ import annotations; stdlib pathlib, subprocess, sys; termux-tts-speak is an external linux binary, not a Python package.
 """
 
 from __future__ import annotations

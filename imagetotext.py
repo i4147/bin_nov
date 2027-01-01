@@ -19,7 +19,7 @@ Constants: TESSDATA = str(Path.home() / ".local" / "share" / "tessdata"); LANGS 
 - pytesseract and PIL are imported lazily inside the worker functions.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: fnmatch, os, pathlib, re, typing, with multiprocessing imported lazily in main. Third-party as used: dh (IMAGE_EXT, a set of image filename suffixes; atomic_write(path, text, encoding="utf-8")), pytesseract (image_to_string), Pillow (Image.open, convert, load).
+ Stdlib: fnmatch, os, pathlib, re, typing, with multiprocessing imported lazily in main. Third-party as used: dh (IMAGE_EXT, a set of image filename suffixes; atomic_write(path, text, encoding="utf-8")), pytesseract (image_to_string), Pillow (Image.open, convert, load).
 """
 
 from __future__ import annotations

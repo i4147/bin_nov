@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement word_freq_counter.py, a Termux script that counts lowercase word frequencies across text files in parallel and saves sorted results to counter.json.
+"""PROMPT: Implement word_freq_counter.py, a linux script that counts lowercase word frequencies across text files in parallel and saves sorted results to counter.json.
 
 ## Goal
 Scan the current directory's non-binary files, count words matching lowercase letter runs, merge counts from worker processes, and write a JSON report with metadata, word counts, a console summary, and a top-10 table.
@@ -19,7 +19,7 @@ Constants: MAX_WORKERS = 8; WORD_PATTERN matches runs of lowercase ASCII letters
 - On success print "Analysis complete!", total and unique word counts, and a top-10 "most common" table between separator lines; the last line shows the absolute output path. Always returns 0.
 
 ## Constraints
-Termux shebang; no __future__ import; stdlib (collections.Counter, datetime, json, pathlib, re, typing; multiprocessing.Pool and loguru imported where used) plus dh.get_nobinary (returns the non-binary, i.e. text, files under a directory) and loguru.
+ stdlib (collections.Counter, datetime, json, pathlib, re, typing; multiprocessing.Pool and loguru imported where used) plus dh.get_nobinary (returns the non-binary, i.e. text, files under a directory) and loguru.
 """
 
 from collections import Counter

@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement pycommon.py, a Termux script that prints and returns the lines two text files have in common.
+"""PROMPT: Implement pycommon.py, a linux script that prints and returns the lines two text files have in common.
 
 ## Goal
 Read two files and report every line of the second file that also appears in the first, in the order those lines appear in the second file, each printed once.

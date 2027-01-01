@@ -12,7 +12,7 @@ Scan a directory tree (default "."), delete files and directories matching Darwi
 - main(): argparse description "Remove Darwin and Windows related files recursively"; positional directory nargs="?" default "."; runs find_and_remove_files without printing the result. Constants DARWIN_PATTERNS, WINDOWS_PATTERNS, ALL_PATTERNS (their union).
 
 ## Constraints
-Shebang and annotations future import; stdlib: argparse, pathlib, shutil, sys; external dh (fsz: byte count to human-readable string).
+; stdlib: argparse, pathlib, shutil, sys; external dh (fsz: byte count to human-readable string).
 
 ## Known Issues
 Matched directories are deleted before their also-matching children are visited, so such children report size 0 and do not count as removed.

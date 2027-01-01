@@ -3,7 +3,7 @@
 
 ## Goal
 
-Scan a directory recursively for .srt files, classify each file's language from its subtitle text (timing lines and numbering removed) using the CLD2 compact language detector, then move every classified file into a folder named "{language_name}_{language_code}" (lowercased) inside the scanned directory. Termux/Android CLI script; importable.
+Scan a directory recursively for .srt files, classify each file's language from its subtitle text (timing lines and numbering removed) using the CLD2 compact language detector, then move every classified file into a folder named "{language_name}_{language_code}" (lowercased) inside the scanned directory. linux/Android CLI script; importable.
 
 ## Interface
 
@@ -22,7 +22,7 @@ Scan a directory recursively for .srt files, classify each file's language from 
 
 ## Constraints
 
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python. This module does NOT use `from __future__ import annotations`.
+
 - Stdlib: fnmatch, os, pathlib. Third-party: pycld2 (imported lazily as cld2; cld2.detect(text) returning the triple described above).
 - Console output uses decorative emoji/markdown-style prefixes (magnifier, chart, folder, arrow, check, warning markers) and 70-character "=" rules as described.
 

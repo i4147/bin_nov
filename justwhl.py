@@ -19,7 +19,7 @@ For every non-hidden sub-directory of the cwd: locate its .whl file (in the sub-
 - Output prefixes align with two spaces after the bracket tag; the destructive deletes are unconditional once a wheel exists, so the tool is review-before-run by design.
 
 ## Constraints
-Stdlib only: __future__ annotations, pathlib, shutil, typing.TYPE_CHECKING. Termux shebang required.
+Stdlib only: __future__ annotations, pathlib, shutil, typing.TYPE_CHECKING. linux shebang required.
 """
 
 from __future__ import annotations

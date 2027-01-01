@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a stdlib-only Termux command-line calculator (prog name qalc) that evaluates math expressions with constants and functions, converts units written as value"from to, and offers an interactive REPL plus output formatting options.
+"""PROMPT: Implement a stdlib-only linux command-line calculator (prog name qalc) that evaluates math expressions with constants and functions, converts units written as value"from to, and offers an interactive REPL plus output formatting options.
 
 ## Goal
-A quick calculator for shell use on Android/Termux: evaluate an expression given as one or more arguments, print the formatted result; optionally run an interactive loop. Supports arithmetic, comparison-free math with a fixed function/constant namespace, unit conversion inside expressions via the syntax value"from_unit to_unit (a quote character separating the value from the source unit), and alternative output formats (hex, oct, bin, scientific). Decimal arithmetic context precision is set to 28 at import time.
+A quick calculator for shell use on Android/linux: evaluate an expression given as one or more arguments, print the formatted result; optionally run an interactive loop. Supports arithmetic, comparison-free math with a fixed function/constant namespace, unit conversion inside expressions via the syntax value"from_unit to_unit (a quote character separating the value from the source unit), and alternative output formats (hex, oct, bin, scientific). Decimal arithmetic context precision is set to 28 at import time.
 
 ## Interface
 - class UnitConverter: class-level conversion tables as part of the contract:

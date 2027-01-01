@@ -15,7 +15,7 @@ dh helpers used: gsz(path) byte size of a file or directory; fsz(n) human-readab
 - No file ever raises; failures just leave the file untouched.
 
 ## Constraints
-Stdlib: __future__ annotations, collections.deque, pathlib, sys, multiprocessing (get_context spawn, Pool). Third-party: bs4 (BeautifulSoup, html.parser), dh (as above; bs4 and dh imported inside the functions using them). Termux shebang.
+Stdlib: __future__ annotations, collections.deque, pathlib, sys, multiprocessing (get_context spawn, Pool). Third-party: bs4 (BeautifulSoup, html.parser), dh (as above; bs4 and dh imported inside the functions using them). linux shebang.
 """
 
 from __future__ import annotations

@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI font converter that converts font files between the TTF/OTF/WOFF/WOFF2/EOT containers with fontTools, processing them through a four-worker pool selected by a --pool-method strategy flag.
+"""PROMPT: Implement a CLI font converter that converts font files between the TTF/OTF/WOFF/WOFF2/EOT containers with fontTools, processing them through a four-worker pool selected by a --pool-method strategy flag.
 
 ## Goal
-Take one or more font files (or, with none given, discover all supported fonts under the current directory recursively) and convert each to the requested target format, writing results next to the source or into an output directory, optionally deleting the originals, and reporting sizes and the byte delta per file. Typical Termux use: shrinking web fonts to WOFF2 on device. Exit codes: 0 on success and on "no fonts found"; 1 when fontTools is missing, the interpreter strategy is unavailable, or the batch raises.
+Take one or more font files (or, with none given, discover all supported fonts under the current directory recursively) and convert each to the requested target format, writing results next to the source or into an output directory, optionally deleting the originals, and reporting sizes and the byte delta per file. Typical linux use: shrinking web fonts to WOFF2 on device. Exit codes: 0 on success and on "no fonts found"; 1 when fontTools is missing, the interpreter strategy is unavailable, or the batch raises.
 
 ## Interface
 - rglob(root, pattern="*", skip_dirs=None) -> list[Path] - os.scandir-based recursive matcher replacing Path.rglob.

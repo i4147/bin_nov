@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement termux_strip_installed.py, a Termux CLI utility that prunes already-installed dpkg packages from a package list file in place.
+"""PROMPT: Implement termux_strip_installed.py, a CLI utility that prunes already-installed dpkg packages from a package list file in place.
 
 ## Goal
-Given a text file of one package name per line, remove every line naming a package that dpkg reports as installed, rewrite the file with the remainder, and report counts. Run on Termux/Android where dpkg-query and dpkg live in the Termux prefix.
+Given a text file of one package name per line, remove every line naming a package that dpkg reports as installed, rewrite the file with the remainder, and report counts. Run on linux/Android where dpkg-query and dpkg live in the linux prefix.
 
 ## Interface
 - get_installed_packages() -> set[str]: returns the set of package names whose dpkg status equals install ok installed.
@@ -20,7 +20,7 @@ Script entry: run main(sys.argv) and exit with its integer return.
 - Print a summary: removed N installed package(s), kept M / total line(s); if any removed, also print them comma-separated on a removed: line. Return 0.
 
 ## Constraints
-Shebang must be the Termux env python line; from __future__ import annotations first. Stdlib: pathlib, subprocess, sys. External: dh.atomic_write as described.
+Shebang must be the linux env python line; from __future__ import annotations first. Stdlib: pathlib, subprocess, sys. External: dh.atomic_write as described.
 
 ## Known Issues
 The original entry wrapped the exit value in a second SystemExit, forcing exit status 1 always; exit with main's return code directly.
@@ -42,7 +42,7 @@ def get_installed_packages() -> set[str]:
             ["dpkg-query", "-W", "-f=${Package}\t${Status}\n"], capture_output=True, text=True, check=False
         )
     except FileNotFoundError:
-        print("error: dpkg-query not found (is this a Termux/dpkg system?)", file=sys.stderr)
+        print("error: dpkg-query not found (is this a linux/dpkg system?)", file=sys.stderr)
         raise SystemExit(2)
 
     if proc.returncode != 0:

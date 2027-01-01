@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement fix_bash_shebang.py, a Termux CLI script that rewrites the first line of every shell script under the current directory to a fixed Termux bash shebang.
+"""PROMPT: Implement fix_bash_shebang.py, a CLI script that rewrites the first line of every shell script under the current directory to a fixed linux bash shebang.
 
 ## Interface
 Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`, stdlib fnmatch/os/pathlib only.

@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement cppu.py, a Termux script that runs clang-format in place over source files and reports the total size change.
+"""PROMPT: Implement cppu.py, a linux script that runs clang-format in place over source files and reports the total size change.
 
 ## Goal
 Format every file given as an argument (or every file under the current directory with one of the supported code extensions) using clang-format with LLVM style, then print the overall byte-size delta of the working directory.

@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement pysearch.py, a unified Termux file-search CLI (prog merged_search.py) with seven subcommands: names, fast, find, grep, info, regex, and strings, combining filename, content, archive, and binary-string searching over Android storage trees.
+"""PROMPT: Implement pysearch.py, a unified linux file-search CLI (prog merged_search.py) with seven subcommands: names, fast, find, grep, info, regex, and strings, combining filename, content, archive, and binary-string searching over Android storage trees.
 
 ## Goal
 Search files and filenames under one or more roots (default: current directory), including inside common archives, with parallel workers and graceful degradation when optional libraries are missing. Inputs are patterns, name lists, directories, and globs; outputs are stdout matches and, for strings, an appended report file. Exit codes: 0 success or matches found; 1 when a required file or tool is missing, a search found nothing, or loading failed; 2 for usage errors such as a missing pattern or invalid regex; 130 on interrupt during grep.

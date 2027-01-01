@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement gitpuller.py, a Termux CLI tool that finds every git repository under the current directory and pulls the first remote of each.
+"""PROMPT: Implement gitpuller.py, a CLI tool that finds every git repository under the current directory and pulls the first remote of each.
 
 ## Goal
 Scan the working directory tree for git repositories, run a pull on each one's first-configured remote, print per-repository progress with emoji-marked status lines, and finish with a summary of pulled and failed repositories. Never raises to the console: the entry point catches KeyboardInterrupt (prints an operation-cancelled line) and any other Exception (prints an unexpected-error line). No arguments, no exit codes.
@@ -12,7 +12,7 @@ Scan the working directory tree for git repositories, run a pull on each one's f
 Announce the scan with the cwd. If no repositories are found, print "No git repositories found" and stop; otherwise print the count found. For each repository (path shown relative to cwd): open it with Repo, print the active branch name. With no remotes: record failure "No remote configured" and print a failure line. Otherwise pull from the first remote (remotes[0]); for each pull result item: an item with an ERROR flag records the failure with its note text and prints it; any other item counts the pull as successful and prints the pulled commit if available, else an already-up-to-date line. GitCommandError and unexpected exceptions record the repository with the error string and print a failure line; processing continues with the next repository. Final summary after a 40-character separator: list successfully pulled repositories, then failed ones with their error text, both as cwd-relative paths.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: pathlib. Third-party: GitPython (git) - Repo(path) opens a repository, .active_branch.name, .remotes collection and .remotes[0].pull() returning items with .flags, .ERROR, .note, .commit attributes; GitCommandError is the pull failure exception.
+ Stdlib: pathlib. Third-party: GitPython (git) - Repo(path) opens a repository, .active_branch.name, .remotes collection and .remotes[0].pull() returning items with .flags, .ERROR, .note, .commit attributes; GitCommandError is the pull failure exception.
 """
 
 from __future__ import annotations

@@ -2,7 +2,7 @@
 """PROMPT: Implement a Python source re-wrapper that reflows docstrings and comments to a narrow width, guarding every write with a backup file and an AST parse check.
 
 ## Goal
-A conservative formatter for a single Python file on Termux. It backs the file up as <name>.bak, rewraps triple-quoted docstring blocks and trailing comments to a 35-column width, drops type-comment and shebang lines, validates the result with ast.parse, and only then overwrites the original.
+A conservative formatter for a single Python file on linux. It backs the file up as <name>.bak, rewraps triple-quoted docstring blocks and trailing comments to a 35-column width, drops type-comment and shebang lines, validates the result with ast.parse, and only then overwrites the original.
 
 ## Interface
 - format_python_file(path: Path) -> None.
@@ -22,7 +22,7 @@ A conservative formatter for a single Python file on Termux. It backs the file u
 - Validation: the joined result must parse with ast.parse. On success the input file is overwritten and "Successfully formatted <path>. Backup created at <backup>" is printed. On SyntaxError the candidate is written to "temporary.py" in the current directory, the abort reason and the AST error go to stderr, the original is restored by moving the backup over the file, and the restore is announced. temporary.py deliberately remains as a diagnostic artifact.
 
 ## Constraints
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib: ast, pathlib, sys, textwrap. External: dh.DOC_TH1 and dh.DOC_TH2 as described. No argparse; no other third-party modules.
 """
 

@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI that converts images of many formats to quality-95 JPG files in place (optionally post-optimized by jpegoptim), parallelized, FUSE/shared-storage-safe, with rich progress lines and loguru logging.
+"""PROMPT: Implement a CLI that converts images of many formats to quality-95 JPG files in place (optionally post-optimized by jpegoptim), parallelized, FUSE/shared-storage-safe, with rich progress lines and loguru logging.
 
 ## Goal
 
@@ -238,7 +238,7 @@ def save_jpg(img, path: Path):
 
 
 # ---------------------------------------------------------------------------
-# File writing (Termux / sdcard aware)
+# File writing (linux / sdcard aware)
 # ---------------------------------------------------------------------------
 def _is_shared_storage(path: Path) -> bool:
     try:

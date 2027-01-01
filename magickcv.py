@@ -3,7 +3,7 @@
 
 ## Goal
 
-Single-shot converter on Termux/Android: read image files (including multi-frame GIF/WebP/TIFF), apply a sequence of ImageMagick-compatible operations in a fixed order, and save one output file. Also supports an identify mode, multi-input append/montage modes, and compositing an overlay image onto the result.
+Single-shot converter on linux/Android: read image files (including multi-frame GIF/WebP/TIFF), apply a sequence of ImageMagick-compatible operations in a fixed order, and save one output file. Also supports an identify mode, multi-input append/montage modes, and compositing an overlay image onto the result.
 
 ## Interface
 

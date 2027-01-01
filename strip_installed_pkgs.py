@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement strip_installed_pkgs.py, a Termux script that removes already-installed and stdlib entries from a requirements file.
+"""PROMPT: Implement strip_installed_pkgs.py, a linux script that removes already-installed and stdlib entries from a requirements file.
 
 ## Goal
 Given a requirements file (default requirements.txt), delete lines naming packages that are installed in the environment or belong to the Python stdlib, de-duplicate and sort the rest, and rewrite the file.

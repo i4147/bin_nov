@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Copy a chosen line of a text file to the Android (Termux) clipboard.
+"""PROMPT: Copy a chosen line of a text file to the Android (linux) clipboard.
 
 ## Goal
 CLI: python l2c.py FILE LINE_INDEX. Reads FILE, takes the line at 0-based LINE_INDEX, strips it, and hands it to the termux-clipboard-set helper through its stdin so it lands on the device clipboard.

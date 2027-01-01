@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement finglish.py, a Termux CLI that transliterates Persian characters in file names to Latin (Finglish) letters.
+"""PROMPT: Implement finglish.py, a CLI that transliterates Persian characters in file names to Latin (Finglish) letters.
 
 ## Goal
 Walk the given directory tree and rename every file whose stem contains Persian characters, converting the stem so it is ASCII/Latin friendly while keeping the extension. Print "Renamed: <old> -> <new>" per change and "Error renaming <path>: <reason>" on failure.
@@ -18,7 +18,7 @@ Walk the given directory tree and rename every file whose stem contains Persian 
 - The directory defaults to "."; scanning covers all entries via pattern "*".
 
 ## Constraints
-Termux shebang; from __future__ import annotations; stdlib only (fnmatch, os, pathlib, unicodedata).
+ from __future__ import annotations; stdlib only (fnmatch, os, pathlib, unicodedata).
 """
 
 from __future__ import annotations

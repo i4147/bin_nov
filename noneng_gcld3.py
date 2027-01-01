@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement noneng_gcld3.py, a Termux CLI tool that detects the language of every text file below a directory with gcld3 (py3langid fallback) and reports files that are not English.
+"""PROMPT: Implement noneng_gcld3.py, a CLI tool that detects the language of every text file below a directory with gcld3 (py3langid fallback) and reports files that are not English.
 
 ## Goal
 Walk a directory tree, read each non-hidden file as utf-8 (errors ignored), classify its content, and print a table row for every file whose detected language is not "en", showing the path, language, confidence percentage, detector used, and a snippet.
@@ -17,7 +17,7 @@ Constants: MIN_PROBABILITY: float = 0.5; _detector: a module-level gcld3.NNetLan
 scan_and_detect prints "Scanning directory: {absolute path}", a blank line, a fixed-width header (File Path 40, Language 12, Prob right-aligned 6, Source 10, then Snippet), and a 110-dash rule. os.walk skips directories and files whose names start with a dot. Empty content (after strip) is skipped. Per-file exceptions are swallowed. For non-English detections the row is: path padded to 40, language padded to 12, probability formatted as a whole percent of probability times 100 in a 5-wide field followed by a percent sign, source padded to 10, then the first 40 characters of the content with newlines replaced by spaces and an ellipsis appended when content is longer. The py3langid score is treated as a probability for display purposes.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: dataclasses, os, pathlib, typing (TYPE_CHECKING, Optional). Third-party: gcld3 (NNetLanguageIdentifier with FindLanguage returning an object with is_reliable, probability, language), py3langid imported lazily (classify).
+ Stdlib: dataclasses, os, pathlib, typing (TYPE_CHECKING, Optional). Third-party: gcld3 (NNetLanguageIdentifier with FindLanguage returning an object with is_reliable, probability, language), py3langid imported lazily (classify).
 """
 
 from __future__ import annotations

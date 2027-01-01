@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement csshtmlpret, a Termux CLI that prettifies CSS/SCSS and HTML/HTM files in place, reordering CSS declarations inside every rule block into a canonical property order, with recursive folder collection, a 4-process pool, an optional watch mode, and optional before/after shell commands.
+"""PROMPT: Implement csshtmlpret, a CLI that prettifies CSS/SCSS and HTML/HTM files in place, reordering CSS declarations inside every rule block into a canonical property order, with recursive folder collection, a 4-process pool, an optional watch mode, and optional before/after shell commands.
 
 ## Goal
-Runs on Termux/Android as a local development utility. Input is one positional fullpath: either a single file (.css/.scss use the CSS pipeline, .htm/.html use the HTML pipeline) or a folder, in which case all .css, .scss, .html, .htm files under it (recursively, excluding dotfiles and names ending in ".min.css") are processed by worker processes. Output: each processed file is rewritten with prettified text at a path derived from the input (same directory, stem possibly prefixed, extension lowercased). Exit 0 on success; exit 1 with the message "File or folder not found,or cant be read,or I/O Error." when fullpath is neither a directory nor a file with a recognized extension.
+Runs on linux/Android as a local development utility. Input is one positional fullpath: either a single file (.css/.scss use the CSS pipeline, .htm/.html use the HTML pipeline) or a folder, in which case all .css, .scss, .html, .htm files under it (recursively, excluding dotfiles and names ending in ".min.css") are processed by worker processes. Output: each processed file is rewritten with prettified text at a path derived from the input (same directory, stem possibly prefixed, extension lowercased). Exit 0 on success; exit 1 with the message "File or folder not found,or cant be read,or I/O Error." when fullpath is neither a directory nor a file with a recognized extension.
 
 ## Interface
 Module-level API (string in, string out unless noted):

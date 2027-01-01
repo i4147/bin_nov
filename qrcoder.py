@@ -10,7 +10,7 @@ Entry: raise SystemExit(main()).
 With results: an empty line, "Found {n} QR code(s):", a rule of 40 dashes, "QR #{i}: {data}" per result (1-based), another rule of 40 dashes. Without results: "No QR codes found in the image.". Both end with exit status 0.
 
 ## Constraints
-; from __future__ import annotations; stdlib os, sys; third-party PIL (Pillow, Image.open) and pyzbar (decode; needs the zbar native library, installed as a Termux package). Both imports happen inside extract_qr_data_zbar so the module imports cleanly without them.
+; from __future__ import annotations; stdlib os, sys; third-party PIL (Pillow, Image.open) and pyzbar (decode; needs the zbar native library, installed as a linux package). Both imports happen inside extract_qr_data_zbar so the module imports cleanly without them.
 """
 
 from __future__ import annotations

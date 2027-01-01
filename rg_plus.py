@@ -3,7 +3,7 @@
 """PROMPT: Implement a ripgrep-like recursive search tool that also searches inside compressed archives and content deleted from Git history.
 
 ## Goal
-Termux CLI (python rg_plus.py) taking a regex pattern and files/directories; prints matches as "source:line-number:line-text" as they arrive from a worker pool; archives (zip, tar family, single-stream gz and zstd) are searched entry by entry in memory, and files deleted in Git commits are recovered through the git binary. Exit codes: 0 at least one match, 1 no matches, 2 environment or usage errors.
+CLI (python rg_plus.py) taking a regex pattern and files/directories; prints matches as "source:line-number:line-text" as they arrive from a worker pool; archives (zip, tar family, single-stream gz and zstd) are searched entry by entry in memory, and files deleted in Git commits are recovered through the git binary. Exit codes: 0 at least one match, 1 no matches, 2 environment or usage errors.
 
 ## Interface
 argparse, default prog name. Positionals: pattern (regex by default); paths nargs "*" default ["."] (default: current directory). Flags: -i/--ignore-case, -s/--case-sensitive, -S/--smart-case (case-sensitive when the pattern contains any uppercase), -F/--fixed-strings (literal), -n/--no-archives, -N/--no-git-deleted, all store_true; -m/--max-commits int default None (limit Git commits per repo); -M/--max-filesize int default 26214400 (max file/entry size in bytes, 25 MiB); -j/--jobs int default os.cpu_count() or 4 (worker processes).
@@ -20,7 +20,7 @@ Suffix tables (lowercased name checks): TAR_SUFFIXES covers .tar.gz .tgz .tar.bz
 - Concurrency: ProcessPoolExecutor with max(1, jobs) workers submitting one task per file and per repo; results print in completion order as "{source}:{line_no}:{line}"; the config must stay picklable, hence module-level workers and a compiled pattern inside it.
 
 ## Constraints
-Stdlib only and 3.14 minimum: argparse, dataclasses, gzip, os, pathlib, re, subprocess, sys, tarfile, zipfile, compression.zstd, concurrent.futures. Shebang and the annotations future import required. Keep the read bounded (at most max_filesize+1 bytes per entry) so oversized members are detected without full loads.
+Stdlib only and 3.14 minimum: argparse, dataclasses, gzip, os, pathlib, re, subprocess, sys, tarfile, zipfile, compression.zstd, concurrent.futures. Shebang and . Keep the read bounded (at most max_filesize+1 bytes per entry) so oversized members are detected without full loads.
 """
 
 from __future__ import annotations

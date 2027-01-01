@@ -20,7 +20,7 @@ Constants: _RGLIB_SKIP_DIRS (shared prune set); _WORKERS: Final[int] = 8; _NAME_
 - Footer: a separator, "Total: {n} file(s) processed in {total_ms} ms" (2 decimals), "Size reduction: {fsz(before)} -> {fsz(after)} ({pct}% of original)" (1 decimal). Exit 0.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: fnmatch, os, pathlib, sys, time, typing, with multiprocessing imported lazily in main. Third-party as used: tree_sitter (Language, Parser), tree_sitter_toml (language()), tspack (get_language("toml") as the preferred language source), dh.fsz (human-readable size string).
+ Stdlib: fnmatch, os, pathlib, sys, time, typing, with multiprocessing imported lazily in main. Third-party as used: tree_sitter (Language, Parser), tree_sitter_toml (language()), tspack (get_language("toml") as the preferred language source), dh.fsz (human-readable size string).
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement facal.py, a Persian (Jalali) calendar printer for Termux that prints today's full date in Persian with an optional month grid.
+"""PROMPT: Implement facal.py, a Persian (Jalali) calendar printer for linux that prints today's full date in Persian with an optional month grid.
 
 ## Goal
 Convert today's Gregorian date to Jalali with self-contained arithmetic, print the full Persian date line, and unless -d is given, print the month grid with Persian month names, Persian digits, and Saturday-first columns through faprint (right-to-left aware terminal printing).

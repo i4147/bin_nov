@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement pyclean, a LibCST-based Termux CLI that strips comments, docstrings, and type hints from Python files in parallel, with ignore-file filtering, backups, diffs, dry-run mode, and per-file statistics.
+"""PROMPT: Implement pyclean, a LibCST-based CLI that strips comments, docstrings, and type hints from Python files in parallel, with ignore-file filtering, backups, diffs, dry-run mode, and per-file statistics.
 
 ## Goal
 Minify Python sources without changing behavior: remove inline comments (and optionally whole comment blocks), docstrings, and parameter/return/variable annotations plus the typing imports they orphan. Safety rules: protected comments (shebang-style, "# type:", "# fmt:") and blocks that look like commented-out code survive unless --all is given; every output is re-parsed before writing; writes are atomic; originals can be backed up; nothing is written in dry-run. Scans files or trees (default cwd) on Python 3.12+.

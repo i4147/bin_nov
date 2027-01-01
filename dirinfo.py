@@ -2,7 +2,7 @@
 """PROMPT: Implement a directory statistics tool that reports sizes by file extension and can chart them with Matplotlib.
 
 ## Goal
-Scan a directory tree (Termux; output lands under /sdcard), produce a summary of total size, file and folder counts, distinct extensions and size per extension, and optionally render a bar chart PNG of that data.
+Scan a directory tree (linux; output lands under /sdcard), produce a summary of total size, file and folder counts, distinct extensions and size per extension, and optionally render a bar chart PNG of that data.
 
 ## Interface
 - _RGLIB_SKIP_DIRS and rglob(root, pattern="*", skip_dirs=None): shared contract; recursive fnmatchcase name match via os.scandir, symlinks never followed or yielded, skip_dirs traversal pruning with default set (VCS, caches, virtualenvs, node_modules, build dirs), OSError swallowed, slash patterns delegate to Path.rglob.
@@ -21,7 +21,7 @@ The positional path argument and chart_type are currently ignored: the summary a
 The exact Persian label strings are unspecified; choose sensible Persian translations for the chart title and axis labels.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, collections, fnmatch, operator, os, pathlib, sys. External: dh.fsz (human-readable size string); matplotlib imported lazily inside create_bar_chart and used for the figure/savefig calls above.
+ Stdlib: argparse, collections, fnmatch, operator, os, pathlib, sys. External: dh.fsz (human-readable size string); matplotlib imported lazily inside create_bar_chart and used for the figure/savefig calls above.
 """
 
 from __future__ import annotations

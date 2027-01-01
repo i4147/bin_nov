@@ -3,7 +3,7 @@
 
 ## Goal
 
-A Termux CLI that takes one file of unknown format and answers: what is this, and can it be unpacked? It prints a staged analysis (magic sniff, container probes, raw-stream decoder attempts) and, when at least one probe recognizes the input, extracts everything into the CWD. Input: a single filename passed as argv[1]. Output: human-readable progress and result lines on stdout plus extracted files/directories in the CWD. Exit code 0 when the format was recognized, 2 when nothing was recognized, 1 for usage errors.
+A CLI that takes one file of unknown format and answers: what is this, and can it be unpacked? It prints a staged analysis (magic sniff, container probes, raw-stream decoder attempts) and, when at least one probe recognizes the input, extracts everything into the CWD. Input: a single filename passed as argv[1]. Output: human-readable progress and result lines on stdout plus extracted files/directories in the CWD. Exit code 0 when the format was recognized, 2 when nothing was recognized, 1 for usage errors.
 
 ## Interface
 

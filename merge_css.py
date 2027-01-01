@@ -23,7 +23,7 @@ Functions:
 - cmd_minify runs: cleancss -O<level> removeDuplicateRules:on <input> -o <output> with check=True; FileNotFoundError prints "Error: 'cleancss' command not found. Please install it via npm." and exits 1; CalledProcessError prints "Error executing cleancss: <e>" and exits 1; success prints "Successfully minified '<input>' -> <output>".
 
 ## Constraints
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib: argparse, pathlib, re, subprocess, sys, typing (TYPE_CHECKING, Optional). External: dh.atomic_write, an atomic text-file writer used in cmd_join with encoding utf-8.
 """
 

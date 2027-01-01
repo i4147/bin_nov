@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement merged_translate.py, a Termux CLI with subcommands (chunked, line, walk, whole) translating Chinese text to English via deep_translator's GoogleTranslator, rewriting files in place or producing new files, using multiprocessing pools.
+"""PROMPT: Implement merged_translate.py, a CLI with subcommands (chunked, line, walk, whole) translating Chinese text to English via deep_translator's GoogleTranslator, rewriting files in place or producing new files, using multiprocessing pools.
 
 ## Goal
 One CLI replaces four overlapping scripts. chunked batches a file's Chinese lines into character-bounded chunks, one API call per chunk, rewriting in place; line translates one line per API call, rewriting in place; walk finds files by extension recursively, translating only lines whose CJK ratio meets a threshold; whole translates an entire file (optionally docstring and comment aware for Python sources) into a new <stem>_eng<suffix> file. Failures degrade to original text, never aborting a batch.

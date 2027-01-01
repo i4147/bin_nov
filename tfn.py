@@ -19,7 +19,7 @@ argparse (RawDescriptionHelpFormatter with an examples epilog): -w/--write (stor
 The dry-run banner, footer, and epilog reference -a/--apply, flags that do not exist; the real flag is -w/--write. Fixed behavior: all user-facing hints reference -w/--write.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, pathlib. Third-party exactly: dh (FONTEXT, a membership-testable collection of font extensions; unique_path(path) returning a non-existing sibling path), fontTools.ttLib (TTFont(font_path), font.get("name"), the name table's .names records with .nameID and bytes .string, font.close(); imported inside get_font_name_and_style).
+ Stdlib: argparse, pathlib. Third-party exactly: dh (FONTEXT, a membership-testable collection of font extensions; unique_path(path) returning a non-existing sibling path), fontTools.ttLib (TTFont(font_path), font.get("name"), the name table's .names records with .nameID and bytes .string, font.close(); imported inside get_font_name_and_style).
 """
 
 from __future__ import annotations

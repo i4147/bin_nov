@@ -1,10 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement grmc, a Termux CLI that strips comments, docstrings, and/or type annotations from Python source files using a selectable LibCST, tree-sitter, or ast backend, validating every transformed file before atomically rewriting it with a multiprocessing pool.
+"""PROMPT: Implement grmc, a CLI that strips comments, docstrings, and/or type annotations from Python source files using a selectable LibCST, tree-sitter, or ast backend, validating every transformed file before atomically rewriting it with a multiprocessing pool.
 
 ## Goal
 
-Given files and/or directories (default: the current directory), discover Python source files, remove from each of them what the flags request, and rewrite them in place. On Termux/Android it must run against device-side helper services; the tool is used like `grmc -c -t src/`. Nothing is removed unless a flag says so, except inline (trailing) comments, which are always removed unless they are protected comments (see Behavior). Every rewritten file must still parse as valid Python. The command never crashes on a single bad file; per-file problems become logged FAILURE entries, and the process exits 0 regardless.
+Given files and/or directories (default: the current directory), discover Python source files, remove from each of them what the flags request, and rewrite them in place. On linux/Android it must run against device-side helper services; the tool is used like `grmc -c -t src/`. Nothing is removed unless a flag says so, except inline (trailing) comments, which are always removed unless they are protected comments (see Behavior). Every rewritten file must still parse as valid Python. The command never crashes on a single bad file; per-file problems become logged FAILURE entries, and the process exits 0 regardless.
 
 ## Interface
 

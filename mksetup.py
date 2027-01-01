@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement mksetup.py, a Termux script that regenerates a setup.py from an unpacked wheel's .dist-info directory.
+"""PROMPT: Implement mksetup.py, a linux script that regenerates a setup.py from an unpacked wheel's .dist-info directory.
 
 ## Goal
 Read the METADATA file (RFC 822 headers) and entry_points.txt from the single *.dist-info directory in the target folder and emit a runnable setuptools setup.py capturing name, version, description, dependencies, extras, entry points, and classifiers.
@@ -19,7 +19,7 @@ No other public functions; the main guard calls generate_setup(".").
 - Output goes to base_dir/setup.py; print "Successfully generated <path> for <name> (<version>)".
 
 ## Constraints
-Termux shebang; from __future__ import annotations; stdlib only (configparser, email.parser.HeaderParser, glob, os, pprint).
+ from __future__ import annotations; stdlib only (configparser, email.parser.HeaderParser, glob, os, pprint).
 """
 
 from __future__ import annotations

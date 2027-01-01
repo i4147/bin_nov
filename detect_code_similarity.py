@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux Python CLI that recursively scans a directory for .py files, normalizes them with LibCST, and writes a JSON report grouping identical files and similar pairs above a configurable similarity threshold.
+"""PROMPT: Implement a linux Python CLI that recursively scans a directory for .py files, normalizes them with LibCST, and writes a JSON report grouping identical files and similar pairs above a configurable similarity threshold.
 
 ## Goal
-A code-similarity analyzer for Termux/Android: given a root directory it collects Python files (default size window 0 bytes to 10 MiB), builds per-file metrics (SHA-256 of normalized source, token set, optional ssdeep and tlsh fuzzy hashes), compares every pair, and writes similarity_report.json containing identical-file groups and similar pairs sorted by descending similarity. Progress and a top-15 table are printed to the console unless quiet mode is requested.
+A code-similarity analyzer for linux/Android: given a root directory it collects Python files (default size window 0 bytes to 10 MiB), builds per-file metrics (SHA-256 of normalized source, token set, optional ssdeep and tlsh fuzzy hashes), compares every pair, and writes similarity_report.json containing identical-file groups and similar pairs sorted by descending similarity. Progress and a top-15 table are printed to the console unless quiet mode is requested.
 
 ## Interface
 - Frozen dataclass FileMetrics: path (str, resolved absolute), size (int), exact_hash (str), normalized_code (str), tokens (set of str), ssdeep_hash (str or None), tlsh_hash (str or None).

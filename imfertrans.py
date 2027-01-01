@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement imfertrans.py, a Termux CLI that applies line-by-line translations from a sidecar JSON file to a Python file in place.
+"""PROMPT: Implement imfertrans.py, a CLI that applies line-by-line translations from a sidecar JSON file to a Python file in place.
 
 ## Goal
 Given a .py path, read the sibling JSON (same stem, .json extension) containing a "translations" object keyed by original source lines, replace matching lines, and rewrite the file. Key matching includes the line's indentation; the original indentation is preserved on output even when the translation value carries different or no indentation.
@@ -19,7 +19,7 @@ Given a .py path, read the sibling JSON (same stem, .json extension) containing 
 - main(): exactly one argument required (usage message to stderr, exit 1); the path must be a file; the sidecar JSON must exist (message to stderr, exit 1); JSON decode errors, ValueErrors, and OSErrors print "Error: <message>" and exit 1; success exits 0.
 
 ## Constraints
-Termux shebang; from __future__ import annotations; stdlib only (json, pathlib, sys, typing).
+ from __future__ import annotations; stdlib only (json, pathlib, sys, typing).
 """
 
 from __future__ import annotations

@@ -3,7 +3,7 @@
 
 ## Goal
 
-Find all .log files recursively below the current directory, remove embedded terminal escape junk (ANSI color/style codes, escape key codes, carriage-return artifacts, charset designators, shift-in/shift-out bytes) and collapse runs of multiple spaces, rewriting each file in place. Small files are handled with line reads; files above 1 MiB are handled via mmap. Processing runs in a worker pool with a per-file success/error report. Termux/Android CLI; importable.
+Find all .log files recursively below the current directory, remove embedded terminal escape junk (ANSI color/style codes, escape key codes, carriage-return artifacts, charset designators, shift-in/shift-out bytes) and collapse runs of multiple spaces, rewriting each file in place. Small files are handled with line reads; files above 1 MiB are handled via mmap. Processing runs in a worker pool with a per-file success/error report. linux/Android CLI; importable.
 
 ## Interface
 
@@ -24,7 +24,7 @@ Constants: LOG_EXT = ".log"; MMAP_THRESHOLD = 1 MiB (1024 * 1024); NUM_WORKERS =
 
 ## Constraints
 
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib: fnmatch, mmap, os, pathlib, re. Third-party: dh (mpf(func, items) running func over items in a multiprocessing pool and returning the collected results).
 - No argparse; scanning and reporting use print/sys only.
 

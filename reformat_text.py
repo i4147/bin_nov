@@ -17,7 +17,7 @@ Constants: MAX_LEN = 120; BREAK_PUNCTS = [",", ";", ":", "?"].
 - Backup is always written before rewriting, even if the new text equals the old.
 
 ## Constraints
-Stdlib only: __future__ annotations, pathlib, re, sys. Termux shebang required.
+Stdlib only: __future__ annotations, pathlib, re, sys. linux shebang required.
 """
 
 from __future__ import annotations

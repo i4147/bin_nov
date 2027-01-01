@@ -4,7 +4,7 @@
 
 ## Goal
 
-The tool answers: which public functions, classes and UPPER_CASE constants defined in a package's modules are not reachable through the package's __init__.py? It is a Termux/Android CLI. Input is a package directory (default: the current working directory); output is a report on stdout, and with --fix an updated __init__.py written atomically. A name counts as defined when it is a top-level public function, class or UPPER_CASE constant in a sibling module, and as exported when it (or its defining module) is imported in __init__.py or listed in __all__.
+The tool answers: which public functions, classes and UPPER_CASE constants defined in a package's modules are not reachable through the package's __init__.py? It is a linux/Android CLI. Input is a package directory (default: the current working directory); output is a report on stdout, and with --fix an updated __init__.py written atomically. A name counts as defined when it is a top-level public function, class or UPPER_CASE constant in a sibling module, and as exported when it (or its defining module) is imported in __init__.py or listed in __all__.
 
 ## Interface
 

@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI that finds identical and similar Python source files by hashing AST-normalized code and scoring pairwise similarity with a process pool, writing a JSON report and printing a rich progress display.
+"""PROMPT: Implement a CLI that finds identical and similar Python source files by hashing AST-normalized code and scoring pairwise similarity with a process pool, writing a JSON report and printing a rich progress display.
 
 ## Goal
 Scans a directory tree for .py files (size-filtered), normalizes each file's AST (docstrings, type annotations, and bare annotations stripped, then unparsed), groups exact duplicates by SHA-256 of the normalized text, and compares remaining pairs with a composite score (half difflib SequenceMatcher ratio of normalized text, half Jaccard overlap of token sets) to surface pairs at or above a threshold. Output: similarity_report.json plus an optional console summary of the top pairs.

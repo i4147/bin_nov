@@ -3,7 +3,7 @@
 
 ## Goal
 
-Walk the current directory (or given files/directories), compile every Python file to bytecode using compileall, and optionally delete the original .py sources. Intended for Termux/Android where shipping source may be undesired. Runs as a CLI script; importable.
+Walk the current directory (or given files/directories), compile every Python file to bytecode using compileall, and optionally delete the original .py sources. Intended for linux/Android where shipping source may be undesired. Runs as a CLI script; importable.
 
 ## Interface
 
@@ -23,7 +23,7 @@ Module globals acting as configuration (mutated by main): REMOVE_ORIG = False (d
 
 ## Constraints
 
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib: compileall, fnmatch, os, pathlib, sys. Third-party: dh exposing get_pyfiles(directory) returning the Python files below a directory (respecting common skip dirs) and mpf(func, items) running func over items in a multiprocessing pool.
 
 ## Known Issues

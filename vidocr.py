@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux OCR pipeline that extracts burned-in subtitles from a video by sampling frames with OpenCV, recognizing the subtitle band with Tesseract in parallel worker processes, and writing a merged, deduplicated SRT file.
+"""PROMPT: Implement a linux OCR pipeline that extracts burned-in subtitles from a video by sampling frames with OpenCV, recognizing the subtitle band with Tesseract in parallel worker processes, and writing a merged, deduplicated SRT file.
 
 ## Goal
 Given a video file (any OpenCV-readable format, typically on Android storage), sample frames at a configurable rate, keep only visually distinct crops of the subtitle band, OCR them concurrently, and produce an SRT file (default extracted_subs.srt) with time ranges and recognized text. Supports a time window (start/end), resuming a previous run by appending after the last existing subtitle, and Persian default language (fas). Three progress stages are printed: frame extraction, OCR, and writing.

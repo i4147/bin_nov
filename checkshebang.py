@@ -16,7 +16,7 @@ fix_file: read the file as UTF-8 ignoring decode errors, split into lines withou
 main: iterate rglob(cwd, *.py); for each positive detection print the full path followed by " has 2 shebang" and count it; finish with a blank line and Done. Updated <N> files. (report wording only, nothing is written).
 
 ## Constraints
-Shebang: Termux env python; from __future__ import annotations first. Stdlib only: fnmatch, os, pathlib. No external dependencies. Keep the rglob/fix_file/main split and the constant name.
+Shebang: linux env python; from __future__ import annotations first. Stdlib only: fnmatch, os, pathlib. No external dependencies. Keep the rglob/fix_file/main split and the constant name.
 
 ## Known Issues
 Despite the fix_file name and the Updated wording, the operation is detection-only; the specified behavior keeps that report-only contract.

@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement foldimension.py, a Termux CLI that organizes images into folders named after their pixel dimensions.
+"""PROMPT: Implement foldimension.py, a CLI that organizes images into folders named after their pixel dimensions.
 
 ## Goal
 Scan the current directory tree for image files, group them by width-times-height, and move each image into a folder named "<width>x<height>"; images with a unique size go into "other". Destination name collisions are resolved with numbered copies.
@@ -18,7 +18,7 @@ IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tiff", ".tif", ".
 - main() uses Path.cwd() as root, announces the scan, and with zero images prints "No image files found." and returns; otherwise it prints the total image count and group count, runs organize_images, and prints "Done.".
 
 ## Constraints
-Termux shebang; from __future__ import annotations; stdlib (collections.defaultdict, fnmatch, os, pathlib, shutil, sys) plus Pillow's PIL.Image used only for opening images and reading sizes.
+ from __future__ import annotations; stdlib (collections.defaultdict, fnmatch, os, pathlib, shutil, sys) plus Pillow's PIL.Image used only for opening images and reading sizes.
 """
 
 from __future__ import annotations

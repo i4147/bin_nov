@@ -14,7 +14,7 @@
 - main scans Path.cwd(); a file with findings prints a blank line, the file path, then one "  line <n>: <stmt>" per import in file order; when nothing was found anywhere it prints "No non-top-level imports found."
 
 ## Constraints
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib: ast, fnmatch, os, pathlib, typing; Iterable from collections.abc imported only under TYPE_CHECKING. Stdlib-only module: no argparse, no third-party dependencies.
 """
 

@@ -12,7 +12,7 @@
 - Existing .md files are never regenerated.
 
 ## Constraints
-Third-party: dh (get_files(root, ext list), mpf(func, files) multiprocess mapper), bs4, markdownify, trafilatura (heavy imports belong inside process_file). Stdlib: __future__ annotations, pathlib, sys. Termux shebang.
+Third-party: dh (get_files(root, ext list), mpf(func, files) multiprocess mapper), bs4, markdownify, trafilatura (heavy imports belong inside process_file). Stdlib: __future__ annotations, pathlib, sys. linux shebang.
 """
 
 from __future__ import annotations

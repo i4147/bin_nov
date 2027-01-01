@@ -3,7 +3,7 @@
 """PROMPT: Implement an HTML template generator with three subcommands: new blank pages, wrap CodePen fragments in full documents, and merge a tree of pages into one template with a table of contents.
 
 ## Goal
-Termux CLI (python html_template_tool.py). new creates a minimal or linked blank page; wrap turns a fragment file into a complete document; merge concatenates the bodies of every HTML file under a root into one styled template with deduplicated head tags and a TOC. Output written atomically as UTF-8.
+CLI (python html_template_tool.py). new creates a minimal or linked blank page; wrap turns a fragment file into a complete document; merge concatenates the bodies of every HTML file under a root into one styled template with deduplicated head tags and a TOC. Output written atomically as UTF-8.
 
 ## Interface
 argparse, default prog, description "HTML template generation."; subparsers dest command required, each setting handler; main returns the handler result.
@@ -24,7 +24,7 @@ BodyExtractor: start tags captured via the parser's raw start-tag text (synthesi
 main returns the handler result unchanged.
 
 ## Constraints
-Stdlib: argparse, collections.abc, fnmatch, html.parser, os, pathlib, sys, typing. Third-party: dh.atomic_write(path, text, encoding="utf-8") (atomic temp plus rename). Shebang and annotations future import required; keep the shared rglob implementation.
+Stdlib: argparse, collections.abc, fnmatch, html.parser, os, pathlib, sys, typing. Third-party: dh.atomic_write(path, text, encoding="utf-8") (atomic temp plus rename).  required; keep the shared rglob implementation.
 """
 
 from __future__ import annotations

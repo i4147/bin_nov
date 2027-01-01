@@ -18,7 +18,7 @@ Script entry: create_symlinks() under the main guard.
 - Create the symlink pointing at the relative base name and print Created: <link> -> <target>; creation failures print Failed to create <link>: <reason> without aborting.
 
 ## Constraints
-Shebang: Termux env python; from __future__ import annotations first. Stdlib: glob, os, pathlib, re. No argparse, no external dependencies; keep the three-function split.
+Shebang: linux env python; from __future__ import annotations first. Stdlib: glob, os, pathlib, re. No argparse, no external dependencies; keep the three-function split.
 
 ## Spec Gaps
 None.

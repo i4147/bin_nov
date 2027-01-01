@@ -18,7 +18,7 @@ A refactoring aid: find code objects that exist identically (modulo annotations 
 Scans Path.cwd() via rglob for *.py files, excluding files anywhere under the ./output directory; ./output is created if missing (exist_ok). A multiprocessing Pool sized to cpu_count maps extract_objects_from_file; results are flattened. Objects group by (type, canonical_code); groups with more than one instance are duplicates. Each duplicate entry carries canonical_code, count, differ_in_type_annotations (instances disagree on has_annotations), and instances as {file, line, has_annotations}. Writes output/duplicate_functions.json, output/duplicate_classes.json, output/duplicate_constants.json (indent 2), each list sorted by count descending. The console summary prints "Scan completed!", the total number of unique duplicated structures, then per type the duplicate count, how many differ in type annotations, and the JSON file path. Canonicalization intentionally keeps docstrings and bodies; only annotations and formatting (via the ast.unparse round-trip) are normalized. Exit 0 implicitly.
 
 ## Constraints
-; from __future__ import annotations. Stdlib only: ast, fnmatch, json, os, pathlib, typing, multiprocessing.
+ Stdlib only: ast, fnmatch, json, os, pathlib, typing, multiprocessing.
 """
 
 from __future__ import annotations

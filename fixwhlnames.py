@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux command-line tool that repairs batch-renamed .whl files by reading the METADATA embedded inside each wheel and renaming files to canonical PEP 427 wheel filenames, with a dry-run default, optional backups, and an 8-worker parallel info mode.
+"""PROMPT: Implement a linux command-line tool that repairs batch-renamed .whl files by reading the METADATA embedded inside each wheel and renaming files to canonical PEP 427 wheel filenames, with a dry-run default, optional backups, and an 8-worker parallel info mode.
 
 ## Goal
-Given a directory of .whl files whose names were mangled by a batch rename, recover the true package name and version from each wheel's internal dist-info METADATA file, derive valid python/abi/platform tags, and rename each file to name-version-pythontag-abi-platform.whl. Runs on Termux/Android; typical use is scanning a downloads folder. Two modes: a sequential rename/dry-run mode (default) and an info-only mode that extracts and prints metadata in parallel.
+Given a directory of .whl files whose names were mangled by a batch rename, recover the true package name and version from each wheel's internal dist-info METADATA file, derive valid python/abi/platform tags, and rename each file to name-version-pythontag-abi-platform.whl. Runs on linux/Android; typical use is scanning a downloads folder. Two modes: a sequential rename/dry-run mode (default) and an info-only mode that extracts and prints metadata in parallel.
 
 ## Interface
 Module constants (contract): WHEEL_SUFFIX = ".whl"; METADATA_SUFFIX = ".dist-info/METADATA"; WHEEL_METADATA_SUFFIX = ".dist-info/WHEEL"; BACKUP_DIR_NAME = "whl_backup"; POOL_WORKERS = 8. Type aliases: Metadata = dict[str, str] with keys "name" and "version"; Tags = tuple[str, str, str] of (python_tag, abi_tag, platform_tag).

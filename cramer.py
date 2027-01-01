@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI ("cramer") that compresses or decompresses a file or whole directory tree using cramjam codecs (snappy, lz4, gzip, deflate, bzip2, xz, zstd, brotli), verifying every conversion by a full round-trip before writing and never overwriting existing outputs.
+"""PROMPT: Implement a CLI ("cramer") that compresses or decompresses a file or whole directory tree using cramjam codecs (snappy, lz4, gzip, deflate, bzip2, xz, zstd, brotli), verifying every conversion by a full round-trip before writing and never overwriting existing outputs.
 
 ## Goal
 

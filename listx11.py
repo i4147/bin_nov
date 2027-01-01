@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Dump the full paths of files installed by selected Termux packages to ~/x11.txt.
+"""PROMPT: Dump the full paths of files installed by selected linux packages to ~/x11.txt.
 
 ## Goal
 Query the dpkg database, expand a curated PACKAGES list covering fonts/text, X11 core, image libs, Qt 6, GL/Vulkan/mesa, desktop integration, multimedia and misc (about 59 specs, several fnmatch wildcards such as xcb-util* and vulkan-*), and write every non-directory file owned by the resolved packages to ~/x11.txt (OUTPUT_FILE is the expanded home path joined with x11.txt), sorted, one path per line. Uninstalled packages and unmatched wildcard specs are skipped silently.
@@ -12,10 +12,10 @@ Query the dpkg database, expand a curated PACKAGES list covering fonts/text, X11
 - main() -> None. Constant: PACKAGES: list[str] (the curated spec list).
 
 ## Behavior and errors
-An empty installed set → sys.exit("Could not read the dpkg database. Is this a Termux environment?") (message to stderr, exit 1). Owned files accumulate into a set. Exactly three summary lines: "Packages processed: {n}", "Files written:      {n}", "Output:             {path}" (aligned columns).
+An empty installed set → sys.exit("Could not read the dpkg database. Is this a linux environment?") (message to stderr, exit 1). Owned files accumulate into a set. Exactly three summary lines: "Packages processed: {n}", "Files written:      {n}", "Output:             {path}" (aligned columns).
 
 ## Constraints
- with the annotations future import; stdlib only: fnmatch, os, pathlib, subprocess, sys, typing.
+  stdlib only: fnmatch, os, pathlib, subprocess, sys, typing.
 """
 
 from __future__ import annotations
@@ -144,7 +144,7 @@ def main() -> None:
 
     installed = installed_packages()
     if not installed:
-        sys.exit("Could not read the dpkg database. Is this a Termux environment?")
+        sys.exit("Could not read the dpkg database. Is this a linux environment?")
 
     wanted = resolve_packages(installed)
 

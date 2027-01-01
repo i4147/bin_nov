@@ -1,10 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI that converts HTML files to Markdown or plain text (batch, parallel, in place) and fetches a URL as text, optionally rendering JavaScript with a headless browser.
+"""PROMPT: Implement a CLI that converts HTML files to Markdown or plain text (batch, parallel, in place) and fetches a URL as text, optionally rendering JavaScript with a headless browser.
 
 ## Goal
 
-Three subcommands: `to-md` batch-converts HTML files to sibling .md files using the best available conversion engine; `to-text` strips tags to plain .txt files with the stdlib parser only; `fetch` downloads a URL and emits its text (with optional JS rendering and PNG screenshot). Designed for Android/Termux; heavy third-party converters are optional and imported lazily so the stdlib-only paths work without them.
+Three subcommands: `to-md` batch-converts HTML files to sibling .md files using the best available conversion engine; `to-text` strips tags to plain .txt files with the stdlib parser only; `fetch` downloads a URL and emits its text (with optional JS rendering and PNG screenshot). Designed for Android/linux; heavy third-party converters are optional and imported lazily so the stdlib-only paths work without them.
 
 ## Interface
 

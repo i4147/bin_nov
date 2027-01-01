@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI script that compresses a text file with the LLM-oriented Compressor from compression_prompt.
+"""PROMPT: Implement a CLI script that compresses a text file with the LLM-oriented Compressor from compression_prompt.
 
 ## Goal
 Read one text file, compress it with the Compressor API, and write the compressed text to a sibling file with a .compressed suffix.

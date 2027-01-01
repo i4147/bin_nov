@@ -4,7 +4,7 @@
 """PROMPT: Implement a wheel repacking CLI that turns installed site-packages distributions back into pip-installable .whl archives, in parallel, with scripts and data files routed into the wheel's .data tree.
 
 ## Goal
-Given a site-packages directory (default: the current directory), enumerate installed packages by scanning *.dist-info folders, read the WHEEL tag, select packages (all, by name prefix, pure only, or non-pure only), and repack each into OUTPUT/NAME-VERSION-TAG.whl (default output dir ~/tmp/whl) using RECORD as the authoritative file list. RECORD is regenerated; .pyc, .pyo and signature files are dropped; bin and prefix data files land in .data/scripts and .data/data so pip restores them to the right places. Termux context: the default layout is PREFIX/lib/pythonX.Y/site-packages.
+Given a site-packages directory (default: the current directory), enumerate installed packages by scanning *.dist-info folders, read the WHEEL tag, select packages (all, by name prefix, pure only, or non-pure only), and repack each into OUTPUT/NAME-VERSION-TAG.whl (default output dir ~/tmp/whl) using RECORD as the authoritative file list. RECORD is regenerated; .pyc, .pyo and signature files are dropped; bin and prefix data files land in .data/scripts and .data/data so pip restores them to the right places. linux context: the default layout is PREFIX/lib/pythonX.Y/site-packages.
 
 ## Interface
 - PackageInfo frozen dataclass: dist_info_dir Path, name str, version str, tag str.

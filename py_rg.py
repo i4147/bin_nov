@@ -1,14 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement py_rg.py, a single-file ripgrep-like recursive search CLI for Termux (prog pyrg) with regex and fixed-string modes, type/extension/glob filtering, ignore-file support, context groups, replace previews, JSON/count/quiet output, and a process-pool search pipeline.
+"""PROMPT: Implement py_rg.py, a single-file ripgrep-like recursive search CLI for linux (prog pyrg) with regex and fixed-string modes, type/extension/glob filtering, ignore-file support, context groups, replace previews, JSON/count/quiet output, and a process-pool search pipeline.
 
 ## Goal
 
-Recursively search text files under one or more paths for a regex or a literal string and report matches as highlighted lines with optional context, or as machine formats (matching files, counts, per-match JSON). Replacement is an output preview and never modifies files. Termux/Android oriented: defaults to searching the current directory, skips binary files, and streams results as workers finish. Diagnostics stay off the console: remove the loguru default stderr sink and add a file sink at ~/tmp/apps/pyrg.log, creating the parent directory when missing.
+Recursively search text files under one or more paths for a regex or a literal string and report matches as highlighted lines with optional context, or as machine formats (matching files, counts, per-match JSON). Replacement is an output preview and never modifies files. linux/Android oriented: defaults to searching the current directory, skips binary files, and streams results as workers finish. Diagnostics stay off the console: remove the loguru default stderr sink and add a file sink at ~/tmp/apps/pyrg.log, creating the parent directory when missing.
 
 ## Interface
 
-Termux env shebang and future-annotations import. Stdlib plus exactly two externals: dh (MAX_WORKERS, SKIP_DIRS, is_binary) and loguru. MAX_WORKERS is an int worker count for the pool; SKIP_DIRS is a set of directory names pruned during the walk; is_binary(path) is truthy for binary files.
+linux env shebang and future-annotations import. Stdlib plus exactly two externals: dh (MAX_WORKERS, SKIP_DIRS, is_binary) and loguru. MAX_WORKERS is an int worker count for the pool; SKIP_DIRS is a set of directory names pruned during the walk; is_binary(path) is truthy for binary files.
 
 Contract types and constants:
 

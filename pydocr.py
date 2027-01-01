@@ -8,7 +8,7 @@ Collect module, function, and class docstrings from Python files and write one M
 Module level: cwd = Path.cwd(), cwdname = cwd.name, BASE_DIR = Path(f"{cwdname}_doc").
 - format_markdown(module_name: str, module_doc: str, functions, classes) -> str: "# Module `{name}`", then when present "## Module Doc" with the doc, "## Functions" with "### `{fn}()`" plus each doc, "## Classes" with "### `{cls}`" plus each doc; parts joined by newlines, stripped, exactly one trailing newline; empty sections omitted.
 - extract_ast_docs(src: str) -> (module_doc, functions, classes): ast.parse failure returns ("", [], []); docstrings come from ast.get_docstring, dedented (textwrap.dedent) and stripped; functions (FunctionDef and AsyncFunctionDef) and classes (ClassDef) are listed in ast.walk order only when their docstring is non-empty.
-- extract_from_file(py_path: str) -> tuple or None: an unreadable file or a module with no documentation at all returns None; otherwise the 3-tuple. (Its annotation claims a 5-tuple; the real contract is the 3-tuple or None.)
+- extract_from_file(py_path: str) -> tuple or None: an unreadable file or a module with no documentation at all returns None; otherwise the 3-tuple.
 - extract_from_importable(name: str) -> tuple or None: import via importlib and run extract_ast_docs on inspect.getsource; when that fails, fall back to inspect.getdoc(module) as the module doc with empty lists; None when nothing is obtainable.
 - module_to_md_paths(name: str) -> (folder, file): BASE_DIR joined with the dotted name's parent parts; the last part becomes .md.
 - file_to_md_paths(py_file: str, root: str) -> (folder, file): the path relative to root with .py replaced by .md, placed under BASE_DIR; prints the outfile and blocks on input("press any key to continue...") for every file.
@@ -20,7 +20,9 @@ Module level: cwd = Path.cwd(), cwdname = cwd.name, BASE_DIR = Path(f"{cwdname}_
 No argparse: sys.argv[1:] entries become candidate paths, otherwise the auto-discovered set. Prints "processing {n} files". BASE_DIR is created if missing first. multiprocessing.get_context("spawn").Pool(8): apply_async per file with a sliding deque window holding at most 32 outstanding results (the oldest result's .get() runs when the window exceeds 32), then drains the rest.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: ast, collections (deque), importlib, pathlib, sys, textwrap (dedent), plus lazy imports of inspect and multiprocessing. Third-party: dh (get_files(cwd, ext=[...]) returning the extension-filtered file list; unique_path(path)).
+
+ Stdlib: ast, collections (deque), importlib, pathlib, sys, textwrap (dedent), plus lazy imports of inspect and multiprocessing.
+ Third-party: dh (get_files(cwd, ext=[...]) returning the extension-filtered file list; unique_path(path)).
 """
 
 from __future__ import annotations

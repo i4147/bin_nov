@@ -2,7 +2,7 @@
 """PROMPT: Extract the first subtitle track of a media file to an SRT file.
 
 ## Goal
-Termux ffmpeg wrapper: for a given media file, dump its first subtitle stream into a same-named .srt file next to it.
+linux ffmpeg wrapper: for a given media file, dump its first subtitle stream into a same-named .srt file next to it.
 
 ## Interface
 - extract_subtitles(path) -> None — path is a Path; returns silently when the path does not exist; otherwise performs the extraction.

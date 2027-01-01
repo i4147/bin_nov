@@ -3,7 +3,7 @@
 """PROMPT: Implement a documentation image-removal CLI with five subcommands (fast, smart, markdown, remote, html) that strips image references from Markdown, HTML, RST and text files in parallel.
 
 ## Goal
-Remove image syntax from documentation files: Markdown inline images, HTML img and badge markup, RST image/figure directives, and remote (http, https, or protocol-relative) image references, depending on the subcommand. Files are discovered from path arguments (or the current directory) and cleaned in place through a multiprocessing pool; per-file output is suppressed, with only a final count printed. Termux CLI.
+Remove image syntax from documentation files: Markdown inline images, HTML img and badge markup, RST image/figure directives, and remote (http, https, or protocol-relative) image references, depending on the subcommand. Files are discovered from path arguments (or the current directory) and cleaned in place through a multiprocessing pool; per-file output is suppressed, with only a final count printed. CLI.
 
 ## Interface
 FileStats dataclass (slots): path: Path, removed_count: int = 0, size_before: int = 0, size_after: int = 0, lines_before: int = 0, lines_after: int = 0, error: str | None = None.

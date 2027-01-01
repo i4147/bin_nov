@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a twelve-subcommand line-oriented text editing CLI for Termux that prefixes, appends, escapes, wraps, slices, joins, moves, sorts, strips, tab-expands and spaces-out file content, either in place, to another file, or to stdout.
+"""PROMPT: Implement a twelve-subcommand line-oriented text editing CLI for linux that prefixes, appends, escapes, wraps, slices, joins, moves, sorts, strips, tab-expands and spaces-out file content, either in place, to another file, or to stdout.
 
 ## Goal
 A Swiss-army knife for quick text surgery on single files or whole trees: `line_edit_tool {prefix,append,unescape-nl,escape-nl,wrap,get-range,join,move-range,sort-length,strip-ws,tabs,space-out} [options]`. All writes are atomic (temp file plus rename) so edits never leave partial files. `main(argv: Sequence[str] | None = None) -> int` returns 0 on success, 1 when a handler raises OSError (printed to stderr as "Error: ..."); entry `raise SystemExit(main())`.

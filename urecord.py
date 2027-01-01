@@ -2,7 +2,7 @@
 """PROMPT: Implement a maintenance CLI that strips .pyc, direct_url.json, INSTALLER and LICENSE rows from every RECORD file found inside the interpreter's site-packages directories.
 
 ## Goal
-On Termux, walk site-packages trees (auto-detected or user-supplied), find dist-info RECORD files, rewrite each one without junk rows, and print per-file and summary counts.
+On linux, walk site-packages trees (auto-detected or user-supplied), find dist-info RECORD files, rewrite each one without junk rows, and print per-file and summary counts.
 
 ## Interface
 - _RGLIB_SKIP_DIRS: constant set of pruned directory names: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle.

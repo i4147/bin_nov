@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement pydedup, a Termux CLI that finds duplicate top-level Python definitions (functions, classes, constants) across a directory tree and can consolidate one representative per duplicate group into a utils package, optionally patching originals to import from it.
+"""PROMPT: Implement pydedup, a CLI that finds duplicate top-level Python definitions (functions, classes, constants) across a directory tree and can consolidate one representative per duplicate group into a utils package, optionally patching originals to import from it.
 
 ## Goal
 Scan a root directory (--dir, default .) for .py sources, optionally also opening zip/whl and tar archives and compressed single files and treating each embedded .py member as its own source unit. report prints duplicate groups, touching nothing; copy writes one representative per group into utils/funcs.py, utils/classes.py and utils/const.py; move also deletes duplicated definitions from every origin file and inserts matching import lines. Exit codes: 0 success (including no duplicates), 1 fatal error, 130 Ctrl-C, 2 no subcommand.

@@ -2,7 +2,7 @@
 """PROMPT: Implement a sweep that finds Python files whose entire content is a single class or function stubbed with pass and moves them into an empty/ subdirectory or deletes them.
 
 ## Goal
-Given a directory of generated entity files, identify those whose AST is exactly one top-level ClassDef, FunctionDef, or AsyncFunctionDef whose body is only pass statements (an optional leading docstring is ignored), and either move each into an "empty" sibling subdirectory with collision-safe names or delete them. Plain Python 3 with no __future__ import; work is distributed over a multiprocessing Pool.
+Given a directory of generated entity files, identify those whose AST is exactly one top-level ClassDef, FunctionDef, or AsyncFunctionDef whose body is only pass statements (an optional leading docstring is ignored), and either move each into an "empty" sibling subdirectory with collision-safe names or delete them. Plain Python 3 with work is distributed over a multiprocessing Pool.
 
 ## Interface
 SUBDIR = "empty"; EPILOG is an examples block referencing move_empty.py invocations.

@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement li.py, a Termux CLI directory lister that prints one row per entry with a size column and color-coded names, sorted by size ascending.
+"""PROMPT: Implement li.py, a CLI directory lister that prints one row per entry with a size column and color-coded names, sorted by size ascending.
 
 ## Interface
 - Constants: ANSI color strings CYAN, BLUE, GREEN, RED (SGR codes 36, 34, 32, 31) and RESET (code 0); COMPRESSED_EXTS, the set of archive suffixes .zip, .tar, .gz, .bz2, .xz, .rar, .7z.

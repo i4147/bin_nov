@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement isnude.py, a Termux script that detects nude images with the nude detector and moves hits into a nude/ folder.
+"""PROMPT: Implement isnude.py, a linux script that detects nude images with the nude detector and moves hits into a nude/ folder.
 
 ## Goal
 Scan the current directory for .jpg, .jpeg, .png and .webp images, run the nude detector on each in parallel, and move flagged images into a nude subdirectory of the current directory.

@@ -14,7 +14,7 @@ Find files named METADATA or with a .metadata suffix under the current directory
 - dh helpers used: get_files(root) (recursive file list), unique_path(path) (first non-existing variant), cprint(text, color=...).
 
 ## Constraints
-Stdlib: __future__ annotations, pathlib. Third-party: dh only. Termux shebang.
+Stdlib: __future__ annotations, pathlib. Third-party: dh only. linux shebang.
 
 ## Known Issues
 Source indexed lines 1 and 2 unconditionally, crashing (IndexError) on files with fewer than three lines; correct behavior treats short files as having no name or version data (the cyan no-data branch).

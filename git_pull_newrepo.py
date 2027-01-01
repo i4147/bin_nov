@@ -22,7 +22,7 @@ Scan the working directory for git repositories. Repositories that already have 
 The create_github_repo error handler reads the response object even when the request failed before any response existed (connection errors), which would raise NameError. The fixed behavior handles an absent response by reporting the failure and returning None.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: os, pathlib. Third-party as used: python-dotenv (load_dotenv reading ./.env), GitPython (git.Repo and git.GitCommandError; remotes, pull, push with refspec and set_upstream), requests (imported lazily inside the API functions; post/get with json bodies, raise_for_status, response.json()).
+ Stdlib: os, pathlib. Third-party as used: python-dotenv (load_dotenv reading ./.env), GitPython (git.Repo and git.GitCommandError; remotes, pull, push with refspec and set_upstream), requests (imported lazily inside the API functions; post/get with json bodies, raise_for_status, response.json()).
 """
 
 from __future__ import annotations

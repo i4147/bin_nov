@@ -2,7 +2,7 @@
 """PROMPT: Implement a pandas-backed converter that reads a data file in one container format and writes its tables to another format, dispatching through reader and writer registries.
 
 ## Goal
-Termux data tool: convert between json, jsonl/ndjson, csv, tsv, pkl/pickle, sqlite/db/sqlite3, parquet/pq and xlsx/xls. An input file maps to a dict of named tables (pandas DataFrames); single-table formats use the "data" table or require exactly one table.
+linux data tool: convert between json, jsonl/ndjson, csv, tsv, pkl/pickle, sqlite/db/sqlite3, parquet/pq and xlsx/xls. An input file maps to a dict of named tables (pandas DataFrames); single-table formats use the "data" table or require exactly one table.
 
 ## Interface
 Constant SQLITE_MAGIC: the 16-byte SQLite format 3 header (ending with a NUL byte). Registries READERS and WRITERS keyed by format name; EXT_FOR maps each format to its canonical extension (.json, .jsonl, .csv, .tsv, .pkl, .sqlite, .parquet, .xlsx).
@@ -19,7 +19,7 @@ Constant SQLITE_MAGIC: the 16-byte SQLite format 3 header (ending with a NUL byt
 CLI: positional input; -d/--dest required (target extension like csv, .json, sqlite, pkl); -o/--output (default: the input path with its suffix replaced by EXT_FOR[dest]). A missing input file and unsupported formats go through parser.error (exit 2). Success prints "<input>  [<src_fmt>]  ->  <output>  [<dst_fmt>]   (N table(s))" and returns 0.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, json, pathlib, pickle, sqlite3, sys. Third-party: pandas as pd (DataFrame, read_json, read_csv, read_sql_query, read_parquet, read_excel, to_sql, to_json, to_csv, to_parquet, ExcelWriter).
+ Stdlib: argparse, json, pathlib, pickle, sqlite3, sys. Third-party: pandas as pd (DataFrame, read_json, read_csv, read_sql_query, read_parquet, read_excel, to_sql, to_json, to_csv, to_parquet, ExcelWriter).
 """
 
 from __future__ import annotations

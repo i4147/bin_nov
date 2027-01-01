@@ -14,7 +14,7 @@ def find_path_duplicates() -> None. Entry: called directly under the main guard 
 ; from __future__ import annotations; stdlib collections.defaultdict, os, pathlib only.
 
 ## Known Issues
-The source splits PATH on the slash character instead of the path separator, so real PATH directories are never found. Correct behavior: split on os.pathsep (colon on Termux); everything else stays as described.
+The source splits PATH on the slash character instead of the path separator, so real PATH directories are never found. Correct behavior: split on os.pathsep (colon on linux); everything else stays as described.
 """
 
 from __future__ import annotations

@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement dedup_tool, a Termux CLI with four subcommands (const, ast, ts, refactor) that finds duplicate top-level Python declarations and either strips them from source files while archiving what was removed, reports content-identical duplicates into a representative file, or extracts every def, class, and assignment into a fresh output package.
+"""PROMPT: Implement dedup_tool, a CLI with four subcommands (const, ast, ts, refactor) that finds duplicate top-level Python declarations and either strips them from source files while archiving what was removed, reports content-identical duplicates into a representative file, or extracts every def, class, and assignment into a fresh output package.
 
 ## Goal
-Runs on Termux/Android over local Python source trees. Subcommand behavior:
+Runs on linux/Android over local Python source trees. Subcommand behavior:
 - const: regex-based duplicate-constant removal inside one file, in place, with removed lines appended to an archive file next to it.
 - ast: AST-based dedup across files and directories: the first occurrence of a top-level assignment/function/class (by name or by normalized content hash) is kept, later duplicates are stripped from the file and archived to a stem + suffix file next to it.
 - ts: tree-sitter content dedup across roots: sources are never modified; content-identical top-level items are reported once (the first-seen representative) into an output file.

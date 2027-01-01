@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux/Android CLI tool that bulk-pulls, rebase-syncs, and publishes every Git repository under a directory tree, driving the git binary purely through subprocess calls.
+"""PROMPT: Implement a linux/Android CLI tool that bulk-pulls, rebase-syncs, and publishes every Git repository under a directory tree, driving the git binary purely through subprocess calls.
 
 ## Goal
-A single-file Python 3 CLI (Termux; typical roots are /sdcard or home project dirs) with three subcommands over a tree of git repositories:
+A single-file Python 3 CLI (linux; typical roots are /sdcard or home project dirs) with three subcommands over a tree of git repositories:
 - pull-all: run git pull --ff-only (or git restore . with --restore) in every repository found below ROOT.
 - sync-branch: rebase the current branch of one repo onto the remote's main/master and push with --force-with-lease.
 - publish: for every remote-less repo below ROOT, create a GitHub repository via the REST API and push it.

@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI tool that rewrites a Python file by replacing its `from <pkg> import ...` statements with the actual top-level source code of the imported names, pulled transitively from the installed package's source.
+"""PROMPT: Implement a CLI tool that rewrites a Python file by replacing its `from <pkg> import ...` statements with the actual top-level source code of the imported names, pulled transitively from the installed package's source.
 
 ## Goal
-Given a target Python file that does `from dh import a, b` (package name configurable, default dh), produce a standalone version of the file: the import statements are removed and the source of each imported name (functions, classes, assignments) is inserted into the file, including any same-package names those definitions reference (transitive closure). Typical use on Android/Termux: turning scripts that depend on a local helper package into single-file scripts. Input: one target file plus flags. Output: the rewritten source written to stdout, or to a file given with -o. The target file itself is never modified.
+Given a target Python file that does `from dh import a, b` (package name configurable, default dh), produce a standalone version of the file: the import statements are removed and the source of each imported name (functions, classes, assignments) is inserted into the file, including any same-package names those definitions reference (transitive closure). Typical use on Android/linux: turning scripts that depend on a local helper package into single-file scripts. Input: one target file plus flags. Output: the rewritten source written to stdout, or to a file given with -o. The target file itself is never modified.
 
 ## Interface
 Module-level functions (all at top level, no classes):

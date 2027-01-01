@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI script that recursively runs a fast-forward-only git pull in every repository under the working directory.
+"""PROMPT: Implement a CLI script that recursively runs a fast-forward-only git pull in every repository under the working directory.
 
 ## Goal
 Starting at the current directory, find each git repository in the tree and update it, tolerating failures, then report completion.

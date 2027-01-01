@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement rcht.py, a Termux CLI tool that prints a random cheatsheet from the ~/.cheats tree, rendered either as rich Markdown or with rainbow coloring.
+"""PROMPT: Implement rcht.py, a CLI tool that prints a random cheatsheet from the ~/.cheats tree, rendered either as rich Markdown or with rainbow coloring.
 
 ## Goal
 Pick one random file from the ~/.cheats directory tree, read it, and display it: with probability one half render it as Markdown via rich, otherwise print it through dh's rainbow effect. Missing directory, no files, or unreadable file each print an error to stderr and exit 1. No arguments.
@@ -16,7 +16,7 @@ Pick one random file from the ~/.cheats directory tree, read it, and display it:
 The cheatsheet directory is Path("~/.cheats").expanduser(); it must exist and be a directory, else error "The directory '{path}' does not exist." and exit 1. Candidate files are all rglob matches that are regular files; an empty list errors "No cheat files found in '{dir}'." and exits 1. Selection uses random.choice over that list. Read errors of any kind print "Error reading '{path}': {error}" and exit 1. The displayed text is the file content with surrounding whitespace stripped.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: fnmatch (fnmatchcase), os, pathlib, random, secrets (randbelow), sys. External dh: rainbow(text). Third-party rich, imported lazily inside rich_print (Console, Markdown).
+ Stdlib: fnmatch (fnmatchcase), os, pathlib, random, secrets (randbelow), sys. External dh: rainbow(text). Third-party rich, imported lazily inside rich_print (Console, Markdown).
 """
 
 from __future__ import annotations

@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement furls, a Termux CLI that recursively harvests URLs from every file under the current directory (looking inside zip, wheel, tar-family and .tar.zst archives with nested recursion), writes the sorted unique URLs to an output file, and separately records GitHub repository links.
+"""PROMPT: Implement furls, a CLI that recursively harvests URLs from every file under the current directory (looking inside zip, wheel, tar-family and .tar.zst archives with nested recursion), writes the sorted unique URLs to an output file, and separately records GitHub repository links.
 
 ## Goal
-Scan the current directory tree, extract http/https URLs from file contents and archive members, deduplicate them, append or create an output file (default urls.txt) with one URL per line, and save any GitHub URLs as owner/repo pairs in repos.txt plus the raw links in gitlinks.txt. Android/Termux context: used to collect links from project dumps, code archives and text files.
+Scan the current directory tree, extract http/https URLs from file contents and archive members, deduplicate them, append or create an output file (default urls.txt) with one URL per line, and save any GitHub URLs as owner/repo pairs in repos.txt plus the raw links in gitlinks.txt. Android/linux context: used to collect links from project dumps, code archives and text files.
 
 ## Interface
 CLI (argparse):

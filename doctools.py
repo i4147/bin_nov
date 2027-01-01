@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement doc_convert.py, a unified Termux document-conversion CLI that exposes eight subcommands (chat-export, info-to-md, man-to-md, md-to-html, rst-to-html, mobi-to-html, pptx-to-txt, rst-to-md) over a shared helper layer.
+"""PROMPT: Implement doc_convert.py, a unified linux document-conversion CLI that exposes eight subcommands (chat-export, info-to-md, man-to-md, md-to-html, rst-to-html, mobi-to-html, pptx-to-txt, rst-to-md) over a shared helper layer.
 
 ## Goal
 
-One tool that merges eight legacy converters for Android/Termux use. Each subcommand converts one source format to a plain-text/web target next to the input, printing progress lines like "Converted X -> Y" and "[INFO]/[WARN]/[ERR]" diagnostics (INFO to stdout; WARN and ERR to stderr). Every subcommand handler returns an int exit code; main returns it and the process exits with it.
+One tool that merges eight legacy converters for Android/linux use. Each subcommand converts one source format to a plain-text/web target next to the input, printing progress lines like "Converted X -> Y" and "[INFO]/[WARN]/[ERR]" diagnostics (INFO to stdout; WARN and ERR to stderr). Every subcommand handler returns an int exit code; main returns it and the process exits with it.
 
 ## Interface
 
@@ -51,7 +51,7 @@ mobi-to-html: requires the `mobi` package (unavailable -> ERR "mobi-to-html requ
 
 pptx-to-txt: requires python-pptx; open failure -> ERR and exit 1, missing input -> ERR and exit 1. Writes a sibling .txt: per slide (1-based) a 40-character "=" banner, "Slide {i}", banner, blank line; then per shape its text when non-blank, and when the shape has a table one pipe-joined row per table row; blank line after each shape. "Text extracted to: {dest}"; exit 0.
 
-rst-to-md: requires the pandoc binary (checked by running pandoc --version); missing -> ERR plus install hints for Termux (pkg install pandoc), Debian (apt install pandoc) and macOS (brew install pandoc), exit 1. Backups (copy2 to ".rst.bak") are made by default and suppressed by --no-backup, and never made when --remove-original is set. Directories require -r (else "Skipping directory {p}. Use -r for recursive processing."); a directory with no .rst files reports "No .rst files found in {p}". Conversion is `pandoc -f rst -t gfm -o {dest} {src}`; pandoc failure -> ERR with stderr. --remove-original deletes the source after success. Missing path -> ERR "{p} not valid". Exit 0 when at least one argument was processed, else 1.
+rst-to-md: requires the pandoc binary (checked by running pandoc --version); missing -> ERR plus install hints for linux (pkg install pandoc), Debian (apt install pandoc) and macOS (brew install pandoc), exit 1. Backups (copy2 to ".rst.bak") are made by default and suppressed by --no-backup, and never made when --remove-original is set. Directories require -r (else "Skipping directory {p}. Use -r for recursive processing."); a directory with no .rst files reports "No .rst files found in {p}". Conversion is `pandoc -f rst -t gfm -o {dest} {src}`; pandoc failure -> ERR with stderr. --remove-original deletes the source after success. Missing path -> ERR "{p} not valid". Exit 0 when at least one argument was processed, else 1.
 
 ## Constraints
 
@@ -718,7 +718,7 @@ def cmd_rst_to_md(args: argparse.Namespace) -> int:
         subprocess.run(["pandoc", "--version"], capture_output=True, check=True)
     except (subprocess.CalledProcessError, FileNotFoundError):
         err("pandoc is not installed. Install with:")
-        print("  Termux:         pkg install pandoc")
+        print("  linux:         pkg install pandoc")
         print("  Ubuntu/Debian:  sudo apt install pandoc")
         print("  macOS:          brew install pandoc")
         return 1

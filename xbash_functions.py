@@ -35,15 +35,15 @@ Collection: missing inputs log a warning and are skipped; non-file/non-directory
 
 Extraction: the file is read as UTF-8 with errors ignored (read failure logs an error and yields nothing). Lines are scanned with a pattern accepting "name() {", "name {", and "function name {" where the identifier starts with a word character and continues with word characters or hyphens. Brace depth starts as the definition line's open-minus-close brace count and accumulates over following lines until it reaches zero; the function body is the joined definition line through the closing line. Unbalanced functions log "Could not find matching closing brace for function '{name}' in {path}" and are dropped. Scanning resumes after each completed block, so braces inside function bodies are consumed. Braces inside strings or comments are counted (line-based heuristic, no shell parsing).
 
-Writing: the safe name replaces every non-word, non-hyphen character with "_". The target directory mirrors the source path relative to the current directory (falling back to the full source path when outside it) and is created with parents. The filename is safe_name plus ".sh" unless --no-extension. The optional header is "#!/bin/bash", "# Function: {name}", "# Extracted from: {source_path}", "# Original file: {source_path.name}", "# Environment: Termux|Standard", then a blank line. The body is written followed by one newline. Write failures log and return None. Unless --no-chmod, the target mode gains 0o111 with OSError suppressed.
+Writing: the safe name replaces every non-word, non-hyphen character with "_". The target directory mirrors the source path relative to the current directory (falling back to the full source path when outside it) and is created with parents. The filename is safe_name plus ".sh" unless --no-extension. The optional header is "#!/bin/bash", "# Function: {name}", "# Extracted from: {source_path}", "# Original file: {source_path.name}", "# Environment: linux|Standard", then a blank line. The body is written followed by one newline. Write failures log and return None. Unless --no-chmod, the target mode gains 0o111 with OSError suppressed.
 
-Orchestration: make_logger picks loguru (existing handlers removed; a stderr sink at DEBUG when verbose else INFO) or the print logger. run prints "Searching for shell scripts...", then either "No shell scripts found to process." (plus the tip "Tip: Use --sh-only to only process .sh files" when --sh-only is not already active) with exit 0, or "Found N shell script(s) to process." with verbose debug lines for each sorted script. In Termux a banner "Running in Termux environment (workers=N)" is printed first. Dry-run prints "Dry run — would extract to: {output.absolute()}" and exits 0 without writing. The output directory is created with parents (PermissionError logs "Cannot create output directory '{}'. Check permissions." and exits 1). Sequential processing prints "Processing files sequentially..." over sorted scripts; --parallel with more than one script prints "Processing files in parallel with {N} workers..." and uses multiprocessing.Pool(workers) with imap_unordered over per-script task tuples. Each processed script prints "  {path}: extracted N function(s)" when verbose or N > 0. The run ends with "Done! Extracted {total} function(s) to '{output.absolute()}'", exit 0; in Termux the output directory mode gains 0o755 (suppressed). The __main__ guard converts KeyboardInterrupt into "Interrupted by user. Exiting..." on stderr with exit 1.
+Orchestration: make_logger picks loguru (existing handlers removed; a stderr sink at DEBUG when verbose else INFO) or the print logger. run prints "Searching for shell scripts...", then either "No shell scripts found to process." (plus the tip "Tip: Use --sh-only to only process .sh files" when --sh-only is not already active) with exit 0, or "Found N shell script(s) to process." with verbose debug lines for each sorted script. In linux a banner "Running in linux environment (workers=N)" is printed first. Dry-run prints "Dry run — would extract to: {output.absolute()}" and exits 0 without writing. The output directory is created with parents (PermissionError logs "Cannot create output directory '{}'. Check permissions." and exits 1). Sequential processing prints "Processing files sequentially..." over sorted scripts; --parallel with more than one script prints "Processing files in parallel with {N} workers..." and uses multiprocessing.Pool(workers) with imap_unordered over per-script task tuples. Each processed script prints "  {path}: extracted N function(s)" when verbose or N > 0. The run ends with "Done! Extracted {total} function(s) to '{output.absolute()}'", exit 0; in linux the output directory mode gains 0o755 (suppressed). The __main__ guard converts KeyboardInterrupt into "Interrupted by user. Exiting..." on stderr with exit 1.
 
 ## Known Issues
 The source imported fastwalk and loguru unconditionally (a top-level "from fastwalk import walk_files" and a loguru import at the top of make_logger), so both documented "optional dependency" fallbacks were dead code and the module crashed without those packages. The fixed contract: loguru is required only when --use-loguru is passed (otherwise _PrintLogger is used), and fastwalk is required only for --walker fastwalk (an ImportError falls back to the scandir walker with an error log). The docstring's "guarded with try/except" promise is the intended behavior.
 
 ## Constraints
-Required stdlib: argparse, collections.abc, contextlib, os, pathlib, re, sys, typing, multiprocessing. Third-party exactly: fastwalk (walk_files(root) -> recursive iterable of file paths) and loguru (logger with remove/add and curly-brace formatting). Keep: the line-based brace-depth extractor (no shell parsing), the path-mirroring output layout, Pool with imap_unordered, resolved-path dedup, and the Termux chmod adjustments. Shebang "#!/data/data/com.termux/files/usr/bin/env python"; "from __future__ import annotations"; full type hints.
+Required stdlib: argparse, collections.abc, contextlib, os, pathlib, re, sys, typing, multiprocessing. Third-party exactly: fastwalk (walk_files(root) -> recursive iterable of file paths) and loguru (logger with remove/add and curly-brace formatting). Keep: the line-based brace-depth extractor (no shell parsing), the path-mirroring output layout, Pool with imap_unordered, resolved-path dedup, and the linux chmod adjustments. Shebang "#!/data/data/com.termux/files/usr/bin/env python"; "from __future__ import annotations"; full type hints.
 """
 
 from __future__ import annotations
@@ -334,7 +334,7 @@ def write_function(
             f"# Function: {name}\n"
             f"# Extracted from: {source_path}\n"
             f"# Original file: {source_path.name}\n"
-            f"# Environment: {'Termux' if IS_TERMUX else 'Standard'}\n\n"
+            f"# Environment: {'linux' if IS_TERMUX else 'Standard'}\n\n"
         )
 
     try:
@@ -395,7 +395,7 @@ def run(args: argparse.Namespace) -> int:
     log = make_logger(args.use_loguru, args.verbose)
 
     if IS_TERMUX:
-        print(f"Running in Termux environment (workers={args.workers})")
+        print(f"Running in linux environment (workers={args.workers})")
 
     inputs: list[Path] = args.inputs or [Path(".")]
     include_extensionless = not args.sh_only

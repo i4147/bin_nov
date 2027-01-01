@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement pyextract, a unified Termux code-mining CLI that extracts functions, classes, and constants from Python sources (plain files, extension-less Python-looking files, and zip/tar/zst archives) using ast, libcst, or tree-sitter backends, and writes them out in five layouts, plus tree-sitter node dumps, S-expressions, and function-name listings.
+"""PROMPT: Implement pyextract, a unified linux code-mining CLI that extracts functions, classes, and constants from Python sources (plain files, extension-less Python-looking files, and zip/tar/zst archives) using ast, libcst, or tree-sitter backends, and writes them out in five layouts, plus tree-sitter node dumps, S-expressions, and function-name listings.
 
 ## Goal
 
-Context: Termux/Android code-mining utility. Inputs: files or directories (default cwd), optionally archives. Outputs: an output directory (default ./output) populated per the chosen layout, or stdout for sexpr/funcnames; loguru logging to stderr at INFO with format {time:YYYY-MM-DD HH:mm:ss,SSS} [{level}] {message}; extract finishes with an EXTRACTION SUMMARY block on stdout.
+Context: linux/Android code-mining utility. Inputs: files or directories (default cwd), optionally archives. Outputs: an output directory (default ./output) populated per the chosen layout, or stdout for sexpr/funcnames; loguru logging to stderr at INFO with format {time:YYYY-MM-DD HH:mm:ss,SSS} [{level}] {message}; extract finishes with an EXTRACTION SUMMARY block on stdout.
 
 ## Interface
 

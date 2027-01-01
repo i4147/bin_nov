@@ -3,7 +3,7 @@
 
 ## Goal
 
-Detect lines of non-English text in files or directory trees (Termux CLI). Each non-blank line is classified by gcld3, pycld2 and langdetect; lines voted non-English are printed to stdout and accumulated into a JSON output file (default noneng.json). Determinism: langdetect's DetectorFactory.seed is fixed to 0. Two parallelism modes: one process per file, or per-line fan-out inside each file.
+Detect lines of non-English text in files or directory trees (CLI). Each non-blank line is classified by gcld3, pycld2 and langdetect; lines voted non-English are printed to stdout and accumulated into a JSON output file (default noneng.json). Determinism: langdetect's DetectorFactory.seed is fixed to 0. Two parallelism modes: one process per file, or per-line fan-out inside each file.
 
 ## Interface
 

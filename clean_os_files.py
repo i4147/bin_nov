@@ -17,7 +17,7 @@ Constants: WINDOWS_FILES and MACOS_FILES as the extension sets above.
 - With -a: prints a 35-equals separator, then per file attempts os.remove, printing "Deleted: {path}" on success or "Error deleting {path}: {e}" on failure (deletion errors never abort the loop); finally prints "Deleted {count} of {total} files." Without -a nothing is deleted.
 
 ## Constraints
-Stdlib only: argparse, os, pathlib (for relative display). Extension matching is case-insensitive; matching applies to the filename only, not directories. Termux shebang.
+Stdlib only: argparse, os, pathlib (for relative display). Extension matching is case-insensitive; matching applies to the filename only, not directories. linux shebang.
 
 ## Known Issues
 Source referenced pathlib.Path in main without importing it (NameError whenever files were found); the fixed module imports Path and prints the relative paths above.

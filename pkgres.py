@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI that finds deprecated pkg_resources usage in Python files, reports it with line numbers and the importlib/packaging imports needed to migrate, and optionally (-a) rewrites the common calls to their modern equivalents in place via a process pool.
+"""PROMPT: Implement a CLI that finds deprecated pkg_resources usage in Python files, reports it with line numbers and the importlib/packaging imports needed to migrate, and optionally (-a) rewrites the common calls to their modern equivalents in place via a process pool.
 
 ## Goal
 Migrate code off pkg_resources: report mode lists every pkg_resources import and call per file with line numbers and suggests which modules to import (importlib.metadata, importlib.resources, packaging.version, packaging.requirements); autofix mode removes the pkg_resources import lines, rewrites the well-known call patterns, inserts the needed new import statements after the shebang/docstring, and writes the file back atomically. Files are scanned in parallel.

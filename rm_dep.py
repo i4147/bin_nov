@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI that deletes matching "Requires-Dist" lines from installed package METADATA files across site-packages, printing unified diffs and rewriting files in place.
+"""PROMPT: Implement a CLI that deletes matching "Requires-Dist" lines from installed package METADATA files across site-packages, printing unified diffs and rewriting files in place.
 
 ## Goal
 Given one or more requirement names (command line, requirement files, or interactive input), remove every matching "Requires-Dist:" header from all .dist-info/METADATA files under the interpreter's site-packages directories. Diffs go to stdout, loguru diagnostics to stderr; exit code 0 on success, 1 on errors.

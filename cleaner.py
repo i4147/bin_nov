@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement cleaner.py, a Termux script that sanitizes a captured terminal transcript in place.
+"""PROMPT: Implement cleaner.py, a linux script that sanitizes a captured terminal transcript in place.
 
 ## Goal
 Strip terminal control noise from a transcript file, leaving clean readable text, overwriting the input file.

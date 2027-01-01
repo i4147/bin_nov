@@ -3,7 +3,7 @@
 
 ## Goal
 
-A Termux CLI that scans directories for .py files whose normalized ASTs are identical once docstrings, annotations, type comments, and type parameters are stripped, prints the groups, and optionally removes the surplus files. Process-spawn overhead is avoided on-device for small scans.
+A CLI that scans directories for .py files whose normalized ASTs are identical once docstrings, annotations, type comments, and type parameters are stripped, prints the groups, and optionally removes the surplus files. Process-spawn overhead is avoided on-device for small scans.
 
 ## Interface
 
@@ -40,7 +40,7 @@ main: roots are expanduser().resolve(); a non-directory root prints "Not a direc
 
 ## Constraints
 
-; from __future__ import annotations. Stdlib: argparse, ast, collections.defaultdict, collections.abc, dataclasses, os, pathlib, sys, typing (TypeAlias, TYPE_CHECKING); concurrent.futures imported lazily. Pinned third parties: xxhash (xxh64_hexdigest), rich (progress columns only), plus dh as above. Keep the 32-file sequential threshold and worker count never exceeding file count (Termux process-spawn cost).
+ Stdlib: argparse, ast, collections.defaultdict, collections.abc, dataclasses, os, pathlib, sys, typing (TypeAlias, TYPE_CHECKING); concurrent.futures imported lazily. Pinned third parties: xxhash (xxh64_hexdigest), rich (progress columns only), plus dh as above. Keep the 32-file sequential threshold and worker count never exceeding file count (linux process-spawn cost).
 
 ## Known Issues
 
@@ -65,7 +65,7 @@ ProcessResult: TypeAlias = tuple[str, str | None, str | None]
 ProcessingFailure: TypeAlias = tuple[str, str]
 
 _HAS_TYPE_PARAMS: bool = sys.version_info >= (3, 12)
-# Avoid process-spawn overhead on Termux for small file counts.
+# Avoid process-spawn overhead on linux for small file counts.
 _PARALLEL_THRESHOLD: int = 32
 
 
@@ -226,7 +226,7 @@ def process_files(paths: list[Path], workers: int | None, show_progress: bool) -
         return results
 
     results = []
-    # Lower refresh rate + transient bar keeps Termux rendering fast and clean.
+    # Lower refresh rate + transient bar keeps linux rendering fast and clean.
     with Progress(
         SpinnerColumn(),
         TextColumn("[progress.description]{task.description}"),

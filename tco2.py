@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement tco2, a Termux translation batch runner that translates a one-word-per-line file into a JSON word-to-translation mapping using one of twelve selectable translation backends, with resume support, threaded workers, retries, atomic saves, and a failed-words log, targeting Python 3.12 on 32-bit ARM Android.
+"""PROMPT: Implement tco2, a linux translation batch runner that translates a one-word-per-line file into a JSON word-to-translation mapping using one of twelve selectable translation backends, with resume support, threaded workers, retries, atomic saves, and a failed-words log, targeting Python 3.12 on 32-bit ARM Android.
 
 ## Goal
 
-Read an input file with one word per line (UTF-8), translate every word not already translated via an online translation backend, and maintain an output JSON object mapping word to translated string plus a failed.txt log of words that could not be translated. Designed for Termux Android 7 ARMv8l with limited memory: no local ML models; only stdlib plus loguru plus the chosen backend package. The run is resumable: existing output JSON is reloaded and pending words are the input minus already-translated keys. Exit codes: 0 on completion, 130 on Ctrl-C (state is saved before exit); configuration and environment problems terminate via SystemExit with a clear message.
+Read an input file with one word per line (UTF-8), translate every word not already translated via an online translation backend, and maintain an output JSON object mapping word to translated string plus a failed.txt log of words that could not be translated. Designed with limited memory: no local ML models; only stdlib plus loguru plus the chosen backend package. The run is resumable: existing output JSON is reloaded and pending words are the input minus already-translated keys. Exit codes: 0 on completion, 130 on Ctrl-C (state is saved before exit); configuration and environment problems terminate via SystemExit with a clear message.
 
 ## Interface
 
@@ -175,7 +175,7 @@ def _require_python_and_platform() -> None:
         raise SystemExit(f"Python 3.12 is required; detected {platform.python_version()}")
     machine = platform.machine().casefold()
     if machine not in {"armv8l", "armv7l", "armv7"}:
-        raise SystemExit(f"This script targets 32-bit ARM Termux; detected architecture '{machine}'")
+        raise SystemExit(f"This script targets 32-bit ARM linux; detected architecture '{machine}'")
     if sys.maxsize > 2**32:
         raise SystemExit("This script requires a 32-bit Python process")
 

@@ -15,7 +15,7 @@ main: collect rglob(cwd, "*") entries that are directories, sort them by the len
 Script entry: run main() and exit with its return.
 
 ## Constraints
-Shebang: Termux env python; from __future__ import annotations first. Stdlib only: fnmatch, os, pathlib. No external dependencies, no argparse. Keep the rglob/main split and the exact constant name.
+Shebang: linux env python; from __future__ import annotations first. Stdlib only: fnmatch, os, pathlib. No external dependencies, no argparse. Keep the rglob/main split and the exact constant name.
 
 ## Known Issues
 The original entry wrapped the exit value in a second SystemExit only where applicable; here exit plainly after main().

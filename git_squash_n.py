@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux command-line git tool that squashes the last N commits of the current branch into one commit via a saved combined patch plus a metadata JSON, a hard reset, and a single re-commit, with dry-run planning and automatic state restore on failure.
+"""PROMPT: Implement a linux command-line git tool that squashes the last N commits of the current branch into one commit via a saved combined patch plus a metadata JSON, a hard reset, and a single re-commit, with dry-run planning and automatic state restore on failure.
 
 ## Goal
-The module rewrites git history safely: it combines the patches of the newest N commits on the current branch into one patch file and one JSON metadata file, resets the branch to the revision before those commits, re-applies the patch staged, and creates a single commit whose message summarizes the squashed commits. It targets Termux/Android terminals where the git CLI is available and repos are small. A dry-run mode prints the plan without mutating history (beyond what a forced stash of dirty worktrees does), and any failure during reset/apply/commit attempts to restore the original HEAD and pop an auto-created stash before exiting.
+The module rewrites git history safely: it combines the patches of the newest N commits on the current branch into one patch file and one JSON metadata file, resets the branch to the revision before those commits, re-applies the patch staged, and creates a single commit whose message summarizes the squashed commits. It targets linux/Android terminals where the git CLI is available and repos are small. A dry-run mode prints the plan without mutating history (beyond what a forced stash of dirty worktrees does), and any failure during reset/apply/commit attempts to restore the original HEAD and pop an auto-created stash before exiting.
 
 ## Interface
 Module functions:

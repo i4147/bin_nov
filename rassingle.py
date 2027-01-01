@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement refactor_single_file.py, a stdlib-only Termux CLI that consolidates a small multi-file Python package (or a merged file with section headers) into one modernized single-file module via AST transformations: dropping Python 2 and six compatibility, migrating os.path to pathlib, converting executor with-blocks to multiprocessing.Pool, converting stdlib logging to loguru, and emitting docstring-free, comment-free code.
+"""PROMPT: Implement refactor_single_file.py, a stdlib-only CLI that consolidates a small multi-file Python package (or a merged file with section headers) into one modernized single-file module via AST transformations: dropping Python 2 and six compatibility, migrating os.path to pathlib, converting executor with-blocks to multiprocessing.Pool, converting stdlib logging to loguru, and emitting docstring-free, comment-free code.
 
 ## Goal
 Input is a package directory, a single .py file (recursively collected), or a merged file containing hash-prefixed File section headers. Output is one self-contained Python file: all modules merged in collection order, duplicate imports removed, compat shims rewritten to modern equivalents, a generated WORKERS constant injected. Annotations are preserved but never inferred; unannotated code stays unannotated.

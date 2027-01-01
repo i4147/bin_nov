@@ -3,7 +3,7 @@
 
 ## Goal
 
-Scan a root directory recursively for Lua files, compute a normalized group key from each filename (extension and numeric suffixes stripped, casing and punctuation collapsed), present the planned moves grouped by destination folder, and with the write flag actually move each file into its group folder under the root, never overwriting existing files. Termux/Android CLI; importable.
+Scan a root directory recursively for Lua files, compute a normalized group key from each filename (extension and numeric suffixes stripped, casing and punctuation collapsed), present the planned moves grouped by destination folder, and with the write flag actually move each file into its group folder under the root, never overwriting existing files. linux/Android CLI; importable.
 
 ## Interface
 
@@ -21,7 +21,7 @@ Scan a root directory recursively for Lua files, compute a normalized group key 
 
 ## Constraints
 
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib only: argparse, collections (defaultdict), fnmatch, os, pathlib, re, shutil.
 
 ## Known Issues

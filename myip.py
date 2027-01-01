@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI that reports the device's IPv4 addresses from the Android ip binary, with priority-ordered interface selection and optional geolocation.
+"""PROMPT: Implement a CLI that reports the device's IPv4 addresses from the Android ip binary, with priority-ordered interface selection and optional geolocation.
 
 ## Goal
 Show the primary interface IP (default), every interface IP (--all), or one named interface's IP (positional argument), optionally adding geolocation for the displayed address (--location). IPv4 only, parsed from "ip addr show" output.
@@ -15,7 +15,7 @@ Show the primary interface IP (default), every interface IP (--all), or one name
   - get_all_ips() -> list[str]: priority-matched IPs first (sorted names per prefix), then any other filtered IPs not already included, order preserved.
 - GeoIPLookup.lookup(ip: str) -> LocationInfo (staticmethod): empty or private inputs (prefixes "10.", "192.168.", "172.") return an empty LocationInfo with no network access; otherwise open the formatted URL with a 5 second timeout, parse JSON, and on status "success" populate country, regionName, city, isp, lat, lon; any failure logs at debug "Geolocation failed for {ip}: {e}" and returns an empty LocationInfo.
 - MyIPApp:
-  - parse_args(args: list[str]) -> argparse.Namespace: description "Display IP and location information (Termux)", epilog with usage examples; --all store_true ("Show all IP addresses"); --location/-l store_true ("Show geolocation information"); --verbose/-v store_true ("Show verbose output"); positional interface, nargs="?" ("Show IP for specific interface").
+  - parse_args(args: list[str]) -> argparse.Namespace: description "Display IP and location information (linux)", epilog with usage examples; --all store_true ("Show all IP addresses"); --location/-l store_true ("Show geolocation information"); --verbose/-v store_true ("Show verbose output"); positional interface, nargs="?" ("Show IP for specific interface").
   - display_ip_info(ip: str, show_location: bool, interface: str = ""): prints "IP: {ip}" plus " [{interface}]" when given; with show_location prints location.display() and, when non-empty, "ISP: {isp}".
   - run(): parses sys.argv[1:]; --verbose reconfigures loguru to DEBUG on stderr; interface mode prints the interface IP or "Error: Interface '{name}' not found or has no IP" and exits 1; --all prints each result separated by blank lines or "No IP addresses found" and exits 1; default prints the primary IP or "No active network interface found" and exits 1.
 - main(): MyIPApp().run(). Entry: raise SystemExit(main()).
@@ -159,7 +159,7 @@ class MyIPApp:
 
     def parse_args(self, args: list[str]) -> argparse.Namespace:
         parser = argparse.ArgumentParser(
-            description="Display IP and location information (Termux)",
+            description="Display IP and location information (linux)",
             epilog="Examples:\n"
             "  myip              Show primary IP\n"
             "  myip --all        Show all IPs\n"

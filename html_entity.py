@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement html_entity.py, a Termux CLI utility that replaces known HTML entities with their literal characters in text files, editing files in place.
+"""PROMPT: Implement html_entity.py, a CLI utility that replaces known HTML entities with their literal characters in text files, editing files in place.
 
 ## Interface
 Module requires: shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`, stdlib pathlib/re/sys, plus `from dh import get_nobinary`. dh is a device-side helper lib; here use `get_nobinary(root)` which returns a list of non-binary file paths under root as Path objects.

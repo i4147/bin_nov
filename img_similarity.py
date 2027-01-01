@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement img_similarity.py, a Termux CLI that finds near-duplicate images by perceptual hashing, organizes/deletes them, and clusters a photo library by visual similarity.
+"""PROMPT: Implement img_similarity.py, a CLI that finds near-duplicate images by perceptual hashing, organizes/deletes them, and clusters a photo library by visual similarity.
 
 ## Goal
 
-A single-file image deduplication toolkit for Android/Termux. Given a directory, it computes a perceptual feature per image (nine methods), groups images whose features are within a threshold, and either reports, moves/copies into group folders, deletes duplicates, keeps one image per pre-existing group folder, or agglomeratively clusters everything by HSV-histogram similarity. Third-party deps are imported lazily and only when the chosen method needs them.
+A single-file image deduplication toolkit for Android/linux. Given a directory, it computes a perceptual feature per image (nine methods), groups images whose features are within a threshold, and either reports, moves/copies into group folders, deletes duplicates, keeps one image per pre-existing group folder, or agglomeratively clusters everything by HSV-histogram similarity. Third-party deps are imported lazily and only when the chosen method needs them.
 
 ## Interface
 
@@ -33,7 +33,7 @@ Public constants: `SUPPORTED_EXTS` = {.jpg, .jpeg, .png, .webp, .bmp, .tif, .tif
 
 ## Constraints
 
-Stdlib: argparse, fnmatch, os, pathlib, re, shutil, sys, time, typing, concurrent.futures (lazy). Third parties, lazy-imported per method: opencv-python (cv2), numpy, Pillow, imagehash. Keep the scandir rglob with its skip table, the greedy anchor-based grouping (O(n squared) over features), and the ThreadPoolExecutor batching. Shebang and future import required; entry guarded by `if __name__ == "__main__": raise SystemExit(main())`.
+Stdlib: argparse, fnmatch, os, pathlib, re, shutil, sys, time, typing, concurrent.futures (lazy). Third parties, lazy-imported per method: opencv-python (cv2), numpy, Pillow, imagehash. Keep the scandir rglob with its skip table, the greedy anchor-based grouping (O(n squared) over features), and the ThreadPoolExecutor batching. Shebang  required; entry guarded by `if __name__ == "__main__": raise SystemExit(main())`.
 """
 
 from __future__ import annotations

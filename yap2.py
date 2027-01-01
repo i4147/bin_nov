@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement pyfmt, a Termux CLI that formats Python source files by chaining pluggable formatter backends (black, yapf, autopep8, ruff, isort, autoflake) across discovered files, stdin, or git-selected files, with atomic writes and JSON or colored per-file progress output.
+"""PROMPT: Implement pyfmt, a CLI that formats Python source files by chaining pluggable formatter backends (black, yapf, autopep8, ruff, isort, autoflake) across discovered files, stdin, or git-selected files, with atomic writes and JSON or colored per-file progress output.
 
 ## Goal
 Given files, directories (default cwd), or stdin: normalize line endings, run the selected backends in order, write results back atomically. Supports check mode (no writes, nonzero exit when changes needed), diffs, backups, size limits, gitignore and git-diff file selection, JSON output. Backends are optional; missing ones are reported, never fatal.

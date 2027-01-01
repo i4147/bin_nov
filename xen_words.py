@@ -3,7 +3,7 @@
 """PROMPT: Implement a vocabulary harvester that tokenizes text-like files under the current directory with NLTK, keeps tokens that are real English words, and writes the sorted unique set to en.txt behind a rich progress bar.
 
 ## Goal
-Recursively scan the cwd for .txt, .md, .py, .json, .csv, .html and .xml files, word-tokenize each lowercased, intersect with the NLTK words corpus, and save one word per line (sorted) to en.txt. Termux CLI.
+Recursively scan the cwd for .txt, .md, .py, .json, .csv, .html and .xml files, word-tokenize each lowercased, intersect with the NLTK words corpus, and save one word per line (sorted) to en.txt. CLI.
 
 ## Interface
 - _RGLIB_SKIP_DIRS: the standard prune set: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle.

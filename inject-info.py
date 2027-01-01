@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement myinfo, a Termux CLI that injects personal metadata (name, email, GitHub username) from a validated JSON info file into Python project files, offering a format-aware structured engine for pyproject.toml/setup.cfg/setup.py and a regex-based scan engine that rewrites every matching file in a project tree.
+"""PROMPT: Implement myinfo, a CLI that injects personal metadata (name, email, GitHub username) from a validated JSON info file into Python project files, offering a format-aware structured engine for pyproject.toml/setup.cfg/setup.py and a regex-based scan engine that rewrites every matching file in a project tree.
 
 ## Goal
 

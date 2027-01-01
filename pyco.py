@@ -15,7 +15,7 @@ clean_pycache: for each rglob(start_dir, "__pycache__") result that still exists
 Script entry: clean_pycache(Path.cwd()) under the main guard.
 
 ## Constraints
-Shebang: Termux env python; from __future__ import annotations first. Stdlib: fnmatch, os, pathlib, shutil. External dh names exactly: fsz, gsz (gsz aggregates a directory tree's bytes). Keep the rglob/clean_pycache split and the constant name.
+Shebang: linux env python; from __future__ import annotations first. Stdlib: fnmatch, os, pathlib, shutil. External dh names exactly: fsz, gsz (gsz aggregates a directory tree's bytes). Keep the rglob/clean_pycache split and the constant name.
 
 ## Spec Gaps
 None.

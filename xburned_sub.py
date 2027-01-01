@@ -2,7 +2,7 @@
 """PROMPT: Implement an OCR pipeline that extracts burned-in subtitles from a video: sample frames, OCR the bottom subtitle band with tesseract in parallel, merge repeated lines, and write an SRT file.
 
 ## Goal
-Input: a video file (Termux, OpenCV with ffmpeg backend). Output: a SubRip .srt with timestamps derived from the video's native fps; default OCR language "fas" (Persian). Library-style API plus a thin argv-based CLI.
+Input: a video file (linux, OpenCV with ffmpeg backend). Output: a SubRip .srt with timestamps derived from the video's native fps; default OCR language "fas" (Persian). Library-style API plus a thin argv-based CLI.
 
 ## Interface
 - _ocr_worker(frame_data: tuple, ocr_config: str) -> tuple[float, str]: input is (timestamp, BGR ndarray); grayscale, OTSU binary threshold, pytesseract.image_to_string(binary, config=ocr_config).strip(); prints the text; any exception returns the timestamp with an empty text.

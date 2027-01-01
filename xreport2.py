@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement an archive scanner CLI for Termux that recursively finds archive files, reports compressed vs estimated extracted sizes and integrity, prints a colored report table with totals, optionally auto-extracts them, and can emit JSON results.
+"""PROMPT: Implement an archive scanner CLI for linux that recursively finds archive files, reports compressed vs estimated extracted sizes and integrity, prints a colored report table with totals, optionally auto-extracts them, and can emit JSON results.
 
 ## Goal
 Inventory archives in a directory: `xreport2.py [directory] [-a] [-t] [-v] [-j]`. Default directory is the current one. Human mode prints a per-archive table and a summary; JSON mode prints the raw result objects. `main() -> None`; entry `raise SystemExit(main())` (exit 0).

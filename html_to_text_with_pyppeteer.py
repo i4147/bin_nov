@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux script that renders a URL in a headless browser, saves a screenshot, and extracts the page's visible text to a sibling .txt file.
+"""PROMPT: Implement a linux script that renders a URL in a headless browser, saves a screenshot, and extracts the page's visible text to a sibling .txt file.
 
 ## Goal
 For one URL given on the command line, produce example.png (screenshot) and <url stem>.txt (body text) in the working directory, then print the viewport dimensions.

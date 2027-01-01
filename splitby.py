@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI script that rewrites a text file in place, putting each delimiter-separated chunk on its own line.
+"""PROMPT: Implement a CLI script that rewrites a text file in place, putting each delimiter-separated chunk on its own line.
 
 ## Goal
 Split a file's content on a given delimiter and re-emit it so every chunk is a stripped line ending with the delimiter and a newline.

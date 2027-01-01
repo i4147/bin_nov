@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux tool that recursively strips comments and docstrings from Python files in place with LibCST (formatting-preserving), keeping the code valid by inserting pass statements where bodies would become empty.
+"""PROMPT: Implement a linux tool that recursively strips comments and docstrings from Python files in place with LibCST (formatting-preserving), keeping the code valid by inserting pass statements where bodies would become empty.
 
 ## Goal
 Given Python files and/or directories on the command line, remove module/function/class docstrings and every comment while preserving all other formatting and code exactly (LibCST round-trip). If stripping a docstring would leave a function, class, or one-line suite body empty, a pass statement is inserted so the result stays valid Python. Transformed output is re-validated with both ast and libcst before writing; on any doubt the file is left untouched. Directories are scanned recursively; work is distributed over a multiprocessing pool; all reporting goes through loguru.

@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement ctrans, a Termux CLI that translates a one-word-per-line file into a JSON word map using a chain of translation backends, with resume support, retries with backoff, per-worker throttling, a failed-words file, and a rotating log.
+"""PROMPT: Implement ctrans, a CLI that translates a one-word-per-line file into a JSON word map using a chain of translation backends, with resume support, retries with backoff, per-worker throttling, a failed-words file, and a rotating log.
 
 ## Goal
-Read an input file (one word per line), translate every word from source to target language, and persist a JSON object mapping word to translation. Progress resumes across runs (already-translated words are skipped), failures land in a failed-words file, output is saved periodically and atomically, and interruptions exit cleanly with partial results saved. Termux/Android context: backends unavailable on armv8l are refused with an explanation and an offline LibreTranslate alternative is suggested. Exit codes: 0 done or nothing to do, 130 interrupted, 2 user error (bad input, invalid backend, unreadable output, no backend available).
+Read an input file (one word per line), translate every word from source to target language, and persist a JSON object mapping word to translation. Progress resumes across runs (already-translated words are skipped), failures land in a failed-words file, output is saved periodically and atomically, and interruptions exit cleanly with partial results saved. linux/Android context: backends unavailable on armv8l are refused with an explanation and an offline LibreTranslate alternative is suggested. Exit codes: 0 done or nothing to do, 130 interrupted, 2 user error (bad input, invalid backend, unreadable output, no backend available).
 
 ## Interface
 Constants: MAX_ATTEMPTS = 3 (int), BACKOFF_BASE = 1.0 (float), LOG_FILE = "translate_words.log", Translator = Callable[[str], str]. Exceptions: BackendError(Exception), ConfigError(BackendError), UserError(Exception). Public callables:
@@ -22,7 +22,7 @@ CLI (argparse, default prog): -i/--input (words.txt), -o/--output (words.json), 
 Backends: a registry mapping these names to factory functions (source, target, script_path) -> Translator: deepl (env DEEPL_API_KEY; module deepl; per-call Translator(key).translate_text with uppercased language codes, target en maps to EN-US and pt to PT-PT), deep_translator (module deep_translator; service from env DEEP_TRANSLATOR_SERVICE, default google, alternatives google or mymemory else BackendError; zh variants remapped), libretranslate_remote (env LIBRETRANSLATE_URL required, optional LIBRETRANSLATE_API_KEY; deep_translator LibreTranslate class, base_url= falling back to api_url= on TypeError; instance also built eagerly once at factory time), translate (module translate; refuse when the import resolves to this script itself, advising a rename; use Translator(from_lang, to_lang) or GoogleTranslator(source, target)), translators_bing (Node.js required on PATH, else BackendError suggesting pkg install nodejs; module translators; calls serialized by a lock; warn that each call spawns a JS subprocess), googletrans (module googletrans, hint version 4.0.0rc1; lock-serialized; run the event loop for awaitable results), pygoogletranslation (lock-serialized), boto3 (no credentials -> ConfigError naming AWS keys; region from AWS_REGION or AWS_DEFAULT_REGION or us-east-1; per-call translate client), baidu (env BAIDU_APP_ID, BAIDU_API_KEY, BAIDU_SECRET_KEY; module aip; error_code in the response raises RuntimeError; extracts trans_result dst), alibaba (env ALIBABA_ACCESS_KEY_ID, ALIBABA_ACCESS_KEY_SECRET; aliyun SDK alimt TranslateGeneral against cn-hangzhou, JSON body Data.Translated), watson (env WATSON_API_KEY, WATSON_URL; ibm_watson LanguageTranslatorV3 version 2018-05-01 with IAMAuthenticator; model id source-target), azure (env AZURE_TRANSLATOR_KEY, AZURE_TRANSLATOR_REGION, optional AZURE_TRANSLATOR_ENDPOINT; azure-ai-translation-text TextTranslationClient with AzureKeyCredential; translate(body=[text], to=..., from_parameter=...) with a to_language/from_language TypeError fallback). Every backend result passes through a helper that maps None to empty string and otherwise str()-coerces, and each backend may remap language codes via a per-backend table keyed by backend name (lowercased input, passthrough default).
 
 ## Behavior & Invariants
-Backend selection: a requested backend name is normalized (strip, lowercase, hyphens to underscores); names on a forbidden list (torch, ctranslate2, argostranslate, self-hosted libretranslate, opus_mt, nllb, m2m100, transformers, sentencepiece, google/yandex cloud, pydantic_core, openai, anthropic, mistralai — all rejected for Termux armv8l reasons) raise UserError with the reason plus LAN LibreTranslate instructions; unknown names raise UserError listing the valid choices. The candidate chain is the preferred backend followed by the default order deepl, deep_translator, libretranslate_remote, translate, translators_bing, googletrans, pygoogletranslation, skipping duplicates and skipping deepl/libretranslate_remote when their env vars are unset. Factories are tried in order: a ConfigError on the preferred backend becomes UserError; any other failure logs a warning and records the reason; the first working backend wins, announcing the fallback with the first failure's name and reason; when everything fails raise UserError with a per-backend detail list and a pip hint.
+Backend selection: a requested backend name is normalized (strip, lowercase, hyphens to underscores); names on a forbidden list (torch, ctranslate2, argostranslate, self-hosted libretranslate, opus_mt, nllb, m2m100, transformers, sentencepiece, google/yandex cloud, pydantic_core, openai, anthropic, mistralai — all rejected for linux armv8l reasons) raise UserError with the reason plus LAN LibreTranslate instructions; unknown names raise UserError listing the valid choices. The candidate chain is the preferred backend followed by the default order deepl, deep_translator, libretranslate_remote, translate, translators_bing, googletrans, pygoogletranslation, skipping duplicates and skipping deepl/libretranslate_remote when their env vars are unset. Factories are tried in order: a ConfigError on the preferred backend becomes UserError; any other failure logs a warning and records the reason; the first working backend wins, announcing the fallback with the first failure's name and reason; when everything fails raise UserError with a per-backend detail list and a pip hint.
 
 Logging: loguru mandatory (absence exits with a pip-install message). setup_logging removes default sinks and adds a DEBUG rotating file sink (LOG_FILE, 5 MB rotation, retention 3, utf-8, timestamp plus thread name) and an ERROR-only stderr sink written under a global console lock.
 
@@ -470,7 +470,7 @@ _FORBIDDEN: dict[str, str] = {
     "google_cloud_translate": "depends on grpcio/protobuf native extensions",
     "google_cloud": "depends on grpcio/protobuf native extensions",
     "yandex_cloud": "depends on grpcio/protobuf native extensions",
-    "pydantic_core": "Rust extension, cannot be built on Termux Android 7",
+    "pydantic_core": "Rust extension, cannot be built on linux Android 7",
     "openai": "pulls pydantic>=2 -> pydantic-core (Rust)",
     "anthropic": "pulls pydantic>=2 -> pydantic-core (Rust)",
     "mistralai": "pulls pydantic>=2 -> pydantic-core (Rust)",
@@ -481,7 +481,7 @@ def _validate_backend_name(name: str) -> str:
     key = name.strip().lower().replace("-", "_")
     if key in _FORBIDDEN:
         raise UserError(
-            "Backend '%s' is not available on Termux Android 7 / armv8l: %s.\n"
+            "Backend '%s' is not available on linux Android 7 / armv8l: %s.\n"
             "Offline alternative: run a LibreTranslate server on another machine "
             "on your LAN, then:\n"
             "  export LIBRETRANSLATE_URL=http://192.168.1.50:5000\n"
@@ -657,7 +657,7 @@ def worker(sh: Shared, word: str) -> tuple[str, Optional[str]]:
 
 def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
 
-    p = argparse.ArgumentParser(description="Translate a one-word-per-line file into a JSON map (Termux-friendly).")
+    p = argparse.ArgumentParser(description="Translate a one-word-per-line file into a JSON map (linux-friendly).")
     p.add_argument("-i", "--input", default="words.txt", help="input file (default: words.txt)")
     p.add_argument("-o", "--output", default="words.json", help="output JSON (default: words.json)")
     p.add_argument("-f", "--failed", default="failed.txt", help="failed words file (default: failed.txt)")

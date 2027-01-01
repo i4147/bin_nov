@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement dl.py, a Termux unified downloader toolbox exposing six subcommands (wget, check, size, batch, threaded, chunked) built on urllib/requests/pycurl with resume support, batch pools, multi-chunk downloads, and SHA-256 verification.
+"""PROMPT: Implement dl.py, a linux unified downloader toolbox exposing six subcommands (wget, check, size, batch, threaded, chunked) built on urllib/requests/pycurl with resume support, batch pools, multi-chunk downloads, and SHA-256 verification.
 
 ## Goal
 
-Download single URLs or URL lists on Android/Termux, preserving every legacy script behavior behind one CLI. Engines: stdlib urllib (with tqdm progress), requests (streamed), and pycurl (optional, auto-detected). Outputs go to files derived from the URL, Content-Disposition headers, or explicit flags; batch mode writes into a downloads directory; chunked mode supports resumable ranged downloads with a state file and checksum verification.
+Download single URLs or URL lists on Android/linux, preserving every legacy script behavior behind one CLI. Engines: stdlib urllib (with tqdm progress), requests (streamed), and pycurl (optional, auto-detected). Outputs go to files derived from the URL, Content-Disposition headers, or explicit flags; batch mode writes into a downloads directory; chunked mode supports resumable ranged downloads with a state file and checksum verification.
 
 ## Interface
 

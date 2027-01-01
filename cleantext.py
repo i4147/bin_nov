@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement cleantext.py, a Termux script that strips control characters from a text file in place.
+"""PROMPT: Implement cleantext.py, a linux script that strips control characters from a text file in place.
 
 ## Goal
 Remove every control or format character from a file while preserving structure (newlines, carriage returns, tabs), rewriting the same file.

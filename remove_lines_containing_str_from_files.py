@@ -13,7 +13,7 @@
 - Final output always: "total lines removed : {n}" then "space freed : {fsz(before_bytes - after_bytes)}" using dh.gsz for directory sizes and dh.fsz for human-readable sizes.
 
 ## Constraints
-Stdlib: pathlib, sys, multiprocessing (imported inside main). Third-party: dh (fsz, get_nobinary, gsz). This module has NO from __future__ import annotations. Termux shebang.
+Stdlib: pathlib, sys, multiprocessing (imported inside main). Third-party: dh (fsz, get_nobinary, gsz). This module has NO from __future__ import annotations. linux shebang.
 
 ## Known Issues
 Entry line double-wrapped main in SystemExit so a successful run exited 1; fixed entry exits 0 on success and keeps exit 1 for the no-arguments usage case.

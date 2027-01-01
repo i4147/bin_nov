@@ -3,7 +3,7 @@
 """PROMPT: Implement a scanner that finds structurally trivial, pure-Python, non-editable distributions installed in the system (base-interpreter) site-packages and writes their names to found.txt.
 
 ## Goal
-Scan the system site-packages of the base interpreter (venv-independent, on Termux the Android Python install), identify distributions that are (a) pure Python with no compiled extensions anywhere inside, (b) not editable installs, and (c) structurally trivial: either a single top-level module file <name>.py, or a single top-level package directory containing only __init__.py, or __init__.py plus exactly one other .py file. Print each match as a detail line and write the matched distribution names (deduplicated, one per line, UTF-8) to found.txt in the current working directory.
+Scan the system site-packages of the base interpreter (venv-independent, on linux the Android Python install), identify distributions that are (a) pure Python with no compiled extensions anywhere inside, (b) not editable installs, and (c) structurally trivial: either a single top-level module file <name>.py, or a single top-level package directory containing only __init__.py, or __init__.py plus exactly one other .py file. Print each match as a detail line and write the matched distribution names (deduplicated, one per line, UTF-8) to found.txt in the current working directory.
 
 ## Interface
 Constants (part of the contract):

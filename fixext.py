@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI tool that scans a directory tree, detects files whose extension disagrees with their real content type (interpreter shebang or MIME type from the file command), and renames each offender to the correct extension using a fixed pool of 8 worker processes.
+"""PROMPT: Implement a CLI tool that scans a directory tree, detects files whose extension disagrees with their real content type (interpreter shebang or MIME type from the file command), and renames each offender to the correct extension using a fixed pool of 8 worker processes.
 
 ## Goal
 
-fixext.py detects and repairs file-extension mismatches on Android/Termux. Input: a starting directory (default "."). Output: for every regular file whose lowercase suffix does not match the extension implied by its shebang line or its detected MIME type, a rename to the primary expected extension, a colored per-file report, and a summary line. It must skip noisy trees (.git, __pycache__, .venv, node_modules, .env), skip symlinks and empty files, and analyze files in parallel.
+fixext.py detects and repairs file-extension mismatches on Android/linux. Input: a starting directory (default "."). Output: for every regular file whose lowercase suffix does not match the extension implied by its shebang line or its detected MIME type, a rename to the primary expected extension, a colored per-file report, and a summary line. It must skip noisy trees (.git, __pycache__, .venv, node_modules, .env), skip symlinks and empty files, and analyze files in parallel.
 
 ## Interface
 

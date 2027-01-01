@@ -3,7 +3,7 @@
 """PROMPT: Implement a PyPI query CLI that fetches the newest-release and newest-project RSS feeds, substring-searches the simple index, shows one package's metadata, and reports pypistats.org download statistics.
 
 ## Goal
-Termux/Android console tool (python pypi_query.py), four HTTPS subcommands: latest (RSS of new releases or brand-new projects), search (substring over all project names via the simple index JSON), info (one package's JSON metadata), stats (pypistats.org downloads per Python version and OS). Files written only when an output or format is requested. HTTP prefers requests when installed, else urllib.request.
+linux/Android console tool (python pypi_query.py), four HTTPS subcommands: latest (RSS of new releases or brand-new projects), search (substring over all project names via the simple index JSON), info (one package's JSON metadata), stats (pypistats.org downloads per Python version and OS). Files written only when an output or format is requested. HTTP prefers requests when installed, else urllib.request.
 
 ## Interface
 argparse with global -t/--timeout float default 30.0 (seconds); subparsers dest command required, each setting handler; main returns int(handler(args)).
@@ -25,7 +25,7 @@ stats calls pypistats.org twice (kinds python_minor and system) at https://pypis
 Errors: main catches OSError (both HTTP stacks surface network and HTTP failures) and XML parse errors, printing "Error: {exc}" to stderr, exit 1.
 
 ## Constraints
-Stdlib: argparse, collections, collections.abc, csv, dataclasses, datetime, json, pathlib, sys, typing, urllib.request, xml.etree.ElementTree. Third-party: requests (get with timeout/headers, raise_for_status, json/text) when importable; dh.atomic_write(path, text, encoding=...) writes atomically. Shebang and the annotations future import required. Keep fetch and parse_feed separate, HTTP imports inside fetch.
+Stdlib: argparse, collections, collections.abc, csv, dataclasses, datetime, json, pathlib, sys, typing, urllib.request, xml.etree.ElementTree. Third-party: requests (get with timeout/headers, raise_for_status, json/text) when importable; dh.atomic_write(path, text, encoding=...) writes atomically. Shebang and . Keep fetch and parse_feed separate, HTTP imports inside fetch.
 """
 
 from __future__ import annotations

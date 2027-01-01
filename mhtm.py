@@ -2,7 +2,7 @@
 """PROMPT: Implement a CLI that minifies HTML files in place with the minify-html backend, recursively, using a configurable multiprocessing pool dispatch strategy.
 
 ## Goal
-Collect .html and .htm files from file/directory arguments (default: the current working directory), minify each with minify-html, rewrite changed files in place, and stream per-file status plus a final summary. Termux/Android CLI.
+Collect .html and .htm files from file/directory arguments (default: the current working directory), minify each with minify-html, rewrite changed files in place, and stream per-file status plus a final summary. linux/Android CLI.
 
 ## Interface
 - argparse, description "Minify HTML files in place using a pluggable backend.": positional paths, nargs="*", type=Path ("Files or directories to process. Defaults to the current directory, recursively."); -b / --backend, choices sorted(BACKENDS) (["minify-html"]), default "minify-html"; --pool-method, choices ("map", "starmap", "apply_async", "imap_unordered"), default "imap_unordered"; -j / --jobs, type=int, default multiprocessing.cpu_count() ("Number of worker processes (default: CPU count).").

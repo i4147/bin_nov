@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement update_abi.py, a Termux CLI tool that rewrites the Python ABI tag in setup.py files below the current directory to match the running CPython.
+"""PROMPT: Implement update_abi.py, a CLI tool that rewrites the Python ABI tag in setup.py files below the current directory to match the running CPython.
 
 ## Goal
 Derive the target ABI tag (cp3 plus the interpreter's minor version) and update every setup.py occurrence of a python abi="cp3N" build option that pins a different version, writing files atomically and reporting each touched file. No arguments; operates on the current working directory.
@@ -13,7 +13,7 @@ Derive the target ABI tag (cp3 plus the interpreter's minor version) and update 
 target tag = "cp3" followed by sys.version_info.minor. The search pattern matches a python, abi = "cp3N" fragment with flexible whitespace around the equals sign and inside the quotes, capturing the prefix and closing quote so only the digits are replaced. For each rglob(cwd, "setup.py") match: read as utf-8; when the pattern is present substitute the target tag; when the result differs from the original, write it with dh.atomic_write (accepting an encoding keyword) and print a check-mark line "Updated: {path relative to cwd}", counting it. Any exception while reading or writing one file prints a cross-mark "Error processing {path}: {error}" and processing continues with the remaining files. Finally print a blank line followed by "Finished! Updated {n} file(s) to match Python version '{tag}'.". Files whose ABI already matches are counted as untouched.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: fnmatch (fnmatchcase), os, pathlib, re, sys. External dh: atomic_write(path, text, encoding=...) writes a file atomically.
+ Stdlib: fnmatch (fnmatchcase), os, pathlib, re, sys. External dh: atomic_write(path, text, encoding=...) writes a file atomically.
 """
 
 from __future__ import annotations

@@ -18,7 +18,7 @@ click contract: command li with help "A license fetcher."; options -a/--author (
 - get: assumes the year was defaulted by click (assert); when author or kind is missing both are read from the cache; then validate, fetch, insert (replaces the <author> and <year> placeholders), write the cache, and return the text.
 
 ## Constraints
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib: datetime (date), os, pathlib, re, sys, typing (TYPE_CHECKING, Final). Third-party: click (command, option, echo, Choice) and ecstasy (beautify, Color).
 
 ## Spec Gaps

@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement imgviewer.py, a Termux script that renders an image in the terminal as a grid of xterm-256 background-colored space characters.
+"""PROMPT: Implement imgviewer.py, a linux script that renders an image in the terminal as a grid of xterm-256 background-colored space characters.
 
 ## Goal
 Display any image file in a terminal by mapping each pixel to its nearest 256-color palette cell and printing one colored space per pixel at 100 rows tall.

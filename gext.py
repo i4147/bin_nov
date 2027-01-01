@@ -3,7 +3,7 @@
 """PROMPT: Implement an AST-based extractor that splits Python sources into per-entity files: every class, top-level function and module-level uppercase constant is written to its own .py file under output/.
 
 ## Goal
-Given files or directories on the command line (default "."), find Python scripts, parse each, and write output/classes/NAME.py, output/functions/NAME.py and output/const/NAME.py holding the original source segment of each entity. Same-named entities from later files overwrite earlier ones. Termux batch tool.
+Given files or directories on the command line (default "."), find Python scripts, parse each, and write output/classes/NAME.py, output/functions/NAME.py and output/const/NAME.py holding the original source segment of each entity. Same-named entities from later files overwrite earlier ones. linux batch tool.
 
 ## Interface
 - Constants: OUTPUT_DIR "output"; CLASSES_DIR, FUNCTIONS_DIR, CONST_DIR = output/classes, output/functions, output/const; EXCLUDE_DIRS = {"test", "tests", "examples", "output"}; WORKERS = 8.

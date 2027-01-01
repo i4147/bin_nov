@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement rmc_termux, a Termux CLI that strips comments and docstrings from Python source trees with per-file size, line, token, and depth budgets, optional backups, dry-run previews, unified diffs, a streamed JSON report, and a choice of AST, tree-sitter, or LibCST stripper backends running serially or in process pools.
+"""PROMPT: Implement rmc_termux, a CLI that strips comments and docstrings from Python source trees with per-file size, line, token, and depth budgets, optional backups, dry-run previews, unified diffs, a streamed JSON report, and a choice of AST, tree-sitter, or LibCST stripper backends running serially or in process pools.
 
 ## Goal
 Given file and directory paths (default: current directory), remove comments and/or docstrings from every Python file found (suffix .py, or extensionless files whose shebang invokes python or pypy), rewriting files in place atomically while preserving syntax validity. Guardrails: symlinks are refused, budgets bound per-file work, and a summary plus optional JSON report record what happened. Exit codes encode outcomes: 0 clean, 3 skipped files only, 1 any error, 130 on Ctrl+C.
@@ -631,7 +631,7 @@ def main() -> int:
         LOGGER.error("Interrupted; previously committed source changes are not rolled back")
     except Exception:
         stats.errors += 1
-        LOGGER.exception("Termux run failed")
+        LOGGER.exception("linux run failed")
     finally:
         if report is not None:
             try:

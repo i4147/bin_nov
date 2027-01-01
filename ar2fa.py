@@ -2,7 +2,7 @@
 """PROMPT: Implement a Persian text normalizer that rewrites Arabic-script variants to their Persian equivalents in place across given files or directory trees, parallelized across CPU cores.
 
 ## Goal
-Normalize UTF-8 text files: map Arabic character variants to Persian forms, strip Arabic diacritics plus invisible and bidirectional control characters, and convert Arabic-Indic digits to Persian digits. Files are overwritten only when their content changed; changed paths are printed. CLI arguments are files or directories (default "."); Termux.
+Normalize UTF-8 text files: map Arabic character variants to Persian forms, strip Arabic diacritics plus invisible and bidirectional control characters, and convert Arabic-Indic digits to Persian digits. Files are overwritten only when their content changed; changed paths are printed. CLI arguments are files or directories (default "."); linux.
 
 ## Interface
 - _RGLIB_SKIP_DIRS: the standard prune set: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle.

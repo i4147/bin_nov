@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux command-line tool that recursively swaps the "import re" line for "import regex as re" (or the reverse) in every Python file under the current working directory.
+"""PROMPT: Implement a linux command-line tool that recursively swaps the "import re" line for "import regex as re" (or the reverse) in every Python file under the current working directory.
 
 ## Goal
-A bulk source-refactoring utility for Termux/Android. It scans the current working directory recursively for *.py files and rewrites the first matching import line in each: forward mode turns a line starting with "import re" (followed by a word boundary) into "import regex as re"; reverse mode (via -r) does the opposite. Work is distributed over a fixed pool of 8 processes, and progress plus per-file results are logged with loguru. The process always exits 0.
+A bulk source-refactoring utility for linux/Android. It scans the current working directory recursively for *.py files and rewrites the first matching import line in each: forward mode turns a line starting with "import re" (followed by a word boundary) into "import regex as re"; reverse mode (via -r) does the opposite. Work is distributed over a fixed pool of 8 processes, and progress plus per-file results are logged with loguru. The process always exits 0.
 
 ## Interface
 Constants (part of the contract):

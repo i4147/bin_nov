@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement to_unicode.py, a Termux script that turns literal backslash-x hex escape text inside a file into real characters, in place.
+"""PROMPT: Implement to_unicode.py, a linux script that turns literal backslash-x hex escape text inside a file into real characters, in place.
 
 ## Goal
 Read a file, decode it, replace every occurrence of a literal escape sequence (a backslash character, the letter x, then exactly two hex digits) with the character that hex value encodes, and rewrite the file as UTF-8.

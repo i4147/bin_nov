@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI font conversion toolkit with five subcommands that convert between TTF, OTF, WOFF, WOFF2, SVG, EOT, and TTC using fontTools in worker processes, FontForge Python bindings, or the FontForge CLI, with parallel execution, skip rules, and per-file summaries.
+"""PROMPT: Implement a CLI font conversion toolkit with five subcommands that convert between TTF, OTF, WOFF, WOFF2, SVG, EOT, and TTC using fontTools in worker processes, FontForge Python bindings, or the FontForge CLI, with parallel execution, skip rules, and per-file summaries.
 
 ## Goal
 The module is a merged multi-strategy font converter named font_toolkit.py. It converts fonts to another container flavour, converts CFF-based OTF files to TrueType-outline TTF files both in pure Python (fontTools) and via FontForge bindings, bulk-converts SVG/WOFF/EOT/OTF/TTC to TTF through the FontForge command-line binary, and decompresses WOFF2 to TTF. Files come either as explicit paths or from recursive directory scans (default: current working directory) that skip VCS, cache, virtualenv, and tooling directories and never follow symlinks. Conversions run in parallel process pools where supported; sources are deleted after success only when requested.

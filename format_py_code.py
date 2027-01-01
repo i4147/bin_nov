@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement format_py_code.py, a stdlib-only Termux CLI tool that rewrites a Python source file with normalized indentation and spacing using the tokenize module.
+"""PROMPT: Implement format_py_code.py, a stdlib-only CLI tool that rewrites a Python source file with normalized indentation and spacing using the tokenize module.
 
 ## Goal
 Input: one .py file path. The file is tokenized and re-emitted with 4-space indentation, one statement per line (a colon always ends its line), padded operators, and single trailing newline, then written back in place. Invalid Python input is reported without touching the file.
@@ -12,7 +12,7 @@ Input: one .py file path. The file is tokenized and re-emitted with 4-space inde
 Tokenizer stream drives the rewrite. ENCODING, ENDMARKER, and NL tokens are dropped. INDENT increments the indent level; DEDENT decrements it, never below zero; each logical line starts with indent level times four spaces. On NEWLINE the accumulated line is trimmed of trailing spaces and closed with a newline. A COMMENT gets one space of separation when it follows code on a line, is written, then the line is closed (comments always end up on their own line-end position as encountered). A colon token is written and immediately closes the line, so suites always start on the next line. A space is inserted between two consecutive tokens that are both in the NAME, NUMBER, or STRING set when not at line start. Operator tokens (= + - * / % == != < > <= >=) are surrounded with spaces (skipping the leading space when the line is empty or already space/newline-terminated). All other tokens are emitted verbatim. The final text is right-stripped and gets exactly one trailing newline before being written back.
 
 ## Constraints
-; from __future__ import annotations. Stdlib only: io, pathlib, sys, tokenize.
+ Stdlib only: io, pathlib, sys, tokenize.
 """
 
 from __future__ import annotations

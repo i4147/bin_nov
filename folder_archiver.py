@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement folder_archiver.py, a Termux CLI that archives folders with the shutil archive formats and optionally deletes the sources.
+"""PROMPT: Implement folder_archiver.py, a CLI that archives folders with the shutil archive formats and optionally deletes the sources.
 
 ## Goal
 The create subcommand packs each given folder as tar, tar.gz, tar.bz2, tar.xz, or zip, naming the archive after the folder (or an explicit output path for a single folder), optionally removing the folder afterwards, with a dry-run preview mode.
@@ -18,7 +18,7 @@ Constant: FORMAT_SUFFIX maps tar to .tar, gztar to .tar.gz, bztar to .tar.bz2, x
 - Non-directory folders print "Error: not a directory: <folder>" to stderr and count as failures; OSError during archiving prints "Error archiving <folder>: <reason>" and counts as a failure. Exit 1 when any folder failed, else 0.
 
 ## Constraints
-Termux shebang; from __future__ import annotations; stdlib only (argparse, collections.abc.Sequence, pathlib, shutil, sys, typing).
+ from __future__ import annotations; stdlib only (argparse, collections.abc.Sequence, pathlib, shutil, sys, typing).
 """
 
 from __future__ import annotations

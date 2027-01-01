@@ -3,7 +3,7 @@
 """PROMPT: Implement a multi-command CLI tool that lists and acts on files by size: the N largest files in a tree, files above a threshold, groups of same-sized files, top-level entries with recursive sizes (optionally as JSON), and copying the largest file out of a directory.
 
 ## Goal
-Consolidate several size-oriented one-off scripts into one argparse tool with subcommands, built for Termux: quick "what is eating my storage" analysis over large trees without loading everything into memory (heap-based top-N), threshold searches, size-collision previews for deduplication, per-entry recursive sizes, and a rescue command that copies the single biggest file out of a cache directory. Every command exits 0 on success; copy-largest exits 1 when the source has no files.
+Consolidate several size-oriented one-off scripts into one argparse tool with subcommands, built for linux: quick "what is eating my storage" analysis over large trees without loading everything into memory (heap-based top-N), threshold searches, size-collision previews for deduplication, per-entry recursive sizes, and a rescue command that copies the single biggest file out of a cache directory. Every command exits 0 on success; copy-largest exits 1 when the source has no files.
 
 ## Interface
 Constants: _RGLIB_SKIP_DIRS (skip set: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); DEFAULT_THRESHOLD = 1048576; TELEGRAM_CACHE = Path("/sdcard/Android/data/org.telegram.messenger/cache"); UNITS = ("B", "KB", "MB", "GB", "TB", "PB").

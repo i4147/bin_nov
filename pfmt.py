@@ -16,7 +16,7 @@ Format each target Python file with the codeutils CodeFormatter (collapsed liter
 Formatter: CodeFormatter(collapse_literals=True, one_line_defs=True) applied to the decoded source. Write path: dh.atomic_write(path, new_code, orig_mode). Files come from argv, else every .py file of the cwd; process the batch with dh.mpf (parallel map). Detection of CLI-framework files via uses_cli_framework is available for callers that must skip them.
 
 ## Constraints
-Shebang: Termux env python. Stdlib: argparse, ast, dataclasses, os, pathlib, stat, sys, tempfile, tokenize, typing (Iterable). External: codeutils.CodeFormatter; dh.atomic_write and dh.mpf.
+Shebang: linux env python. Stdlib: argparse, ast, dataclasses, os, pathlib, stat, sys, tempfile, tokenize, typing (Iterable). External: codeutils.CodeFormatter; dh.atomic_write and dh.mpf.
 
 ## Known Issues
 The source was broken and must be fixed, not copied: it called an undefined name pads inside a bare except, called fmtr.fotmat(code) with code undefined (format the read source instead), and used atomic_write, get_pyfiles, and mpf without importing them (import atomic_write and mpf from dh; get_pyfiles from codeutils). The verify-then-format-then-verify-then-atomic-write flow above is the intended behavior.

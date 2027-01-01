@@ -3,7 +3,7 @@
 """PROMPT: Implement a multi-command file and directory comparison CLI offering line subtraction, common-file moving with prompts, hash-based directory reports, filecmp tree reports, membership diffs, common-line extraction, samefile checks and unified diffs.
 
 ## Goal
-A merged toolbox of nine subcommands for Termux shells operating on pairs of files or directories, with utf-8 default encodings, sha256 hashing, and dh.atomic_write for generated report files. Each subcommand prints human-readable reports and returns a process exit status.
+A merged toolbox of nine subcommands for linux shells operating on pairs of files or directories, with utf-8 default encodings, sha256 hashing, and dh.atomic_write for generated report files. Each subcommand prints human-readable reports and returns a process exit status.
 
 ## Interface
 - rglob(root, pattern="*", skip_dirs=None) plus _RGLIB_SKIP_DIRS: the shared scandir-based recursive matcher (symlinks never followed, heavy directories pruned by exact name, slash patterns delegated to pathlib.rglob).

@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement an ls-style directory lister for Termux with color, long format, classification and sort flags.
+"""PROMPT: Implement an ls-style directory lister for linux with color, long format, classification and sort flags.
 
 ## Goal
-A Python re-implementation of ls for Termux/Android. It lists files and directory entries for the given paths with optional colors, inode/block columns, classification suffixes, long metadata and several sort orders.
+A Python re-implementation of ls for linux/Android. It lists files and directory entries for the given paths with optional colors, inode/block columns, classification suffixes, long metadata and several sort orders.
 
 ## Interface
 Constants: COLORS maps keys to ANSI SGR escape codes: dir blue (34), link cyan (36), exec green (32), reset (0).
@@ -31,7 +31,7 @@ The current implementation has defects the re-implementation must fix:
 - -A is intended to show everything except "." and ".." (including other dotfiles); current code hides all dotfiles like the default.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, datetime, grp, pathlib, pwd, stat, sys (pwd/grp are Unix-only, acceptable on Termux). External: dh.fsz(size: int) -> str, human-readable byte size, used for -h output.
+ Stdlib: argparse, datetime, grp, pathlib, pwd, stat, sys (pwd/grp are Unix-only, acceptable on linux). External: dh.fsz(size: int) -> str, human-readable byte size, used for -h output.
 """
 
 from __future__ import annotations

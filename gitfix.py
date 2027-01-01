@@ -12,7 +12,7 @@ The script entry runs sync_branch_with_upstream(".") and exits 0 on success, 1 o
 All progress and error messages go to stdout. repo.git subcommand calls forward keyword flags as command-line options.
 
 ## Constraints
-Shebang and annotations future import; stdlib sys; third-party GitPython (the git package: Repo, remotes, refs, push, create_head, delete_head, head.reset).
+; stdlib sys; third-party GitPython (the git package: Repo, remotes, refs, push, create_head, delete_head, head.reset).
 
 ## Known Issues
 sync_with_plumbing hardcodes the "master:master" push refspec; the porcelain routine is the primary path.

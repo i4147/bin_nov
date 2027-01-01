@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI script that obfuscates a text file into a self-contained POSIX shell snippet.
+"""PROMPT: Implement a CLI script that obfuscates a text file into a self-contained POSIX shell snippet.
 
 ## Goal
 Given a text file, emit a shell script on stdout that rebuilds the original text from quoted variable assignments and evals it.

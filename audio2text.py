@@ -24,7 +24,7 @@ Manual sys.argv parsing, no argparse: 1 to 3 arguments, else a usage block ("pyt
 The third argument is multiplied by 400 instead of 1000, contradicting the documented "chunk_duration_seconds" (30 became 12 seconds). Fixed behavior: convert seconds to milliseconds (seconds times 1000), consistent with the usage text and the 30000 millisecond default.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: os, signal, sys, tempfile, time. Third-party exactly: pydub (AudioSegment.from_file, len in milliseconds, slicing to AudioSegment, export(path, format="wav")), speech_recognition as sr (Recognizer, AudioFile, record, recognize_google, UnknownValueError, RequestError).
+ Stdlib: os, signal, sys, tempfile, time. Third-party exactly: pydub (AudioSegment.from_file, len in milliseconds, slicing to AudioSegment, export(path, format="wav")), speech_recognition as sr (Recognizer, AudioFile, record, recognize_google, UnknownValueError, RequestError).
 """
 
 from __future__ import annotations

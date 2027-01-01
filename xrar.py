@@ -4,7 +4,7 @@
 
 ## Goal
 
-Recursively locate RAR archives under a root directory (default the current directory, or the first command-line argument), resolve each archive's split parts, extract them with the rarfile library into a sibling folder named after the archive base, remove the archive parts after success, and print a per-archive report comparing extracted size to input size. Termux/Android CLI; importable module.
+Recursively locate RAR archives under a root directory (default the current directory, or the first command-line argument), resolve each archive's split parts, extract them with the rarfile library into a sibling folder named after the archive base, remove the archive parts after success, and print a per-archive report comparing extracted size to input size. linux/Android CLI; importable module.
 
 ## Interface
 
@@ -23,7 +23,7 @@ Recursively locate RAR archives under a root directory (default the current dire
 
 ## Constraints
 
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib: contextlib, fnmatch, os, pathlib, sys, typing, multiprocessing (imported lazily in main). Third-party: rarfile (RarFile(path) context manager with .extractall(path=...); relies on an unrar/unar binary being installed on the device), dh (gsz(directory) returning the recursive byte size of a directory tree).
 
 ## Spec Gaps

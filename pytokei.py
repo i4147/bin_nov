@@ -2,7 +2,7 @@
 """PROMPT: Implement pytokei_merged.py, a stdlib-only counter of code, comment and blank lines per language for a directory tree, with shebang detection for extensionless scripts and substring excludes.
 
 ## Goal
-Termux LOC statistics tool: walk a root, classify files by suffix (or by shebang when extensionless), count code, comment and blank lines per language plus totals, and print a report unless suppressed.
+linux LOC statistics tool: walk a root, classify files by suffix (or by shebang when extensionless), count code, comment and blank lines per language plus totals, and print a report unless suppressed.
 
 ## Interface
 Constants: _RGLIB_SKIP_DIRS (skip-name set); LANGUAGE_EXTENSIONS mapping python (.py .pyi), javascript (.js), java (.java), c (.c), cpp (.cpp .h), html (.html), css (.css), ruby (.rb), php (.php), bash (.sh .bash); COMMENT_PATTERNS giving each language a line-start comment regex (python and ruby hash comments, javascript, java, c, cpp and php slash-slash comments, html less-than-bang-dash-dash, css slash-star); SHEBANG_PATTERNS mapping python, bash, ruby, perl, node and sh to their shebang prefixes; DEFAULT_EXCLUDES = [".git"].
@@ -27,7 +27,7 @@ The root must be a directory, else "Error: <root> is not a directory" and exit 1
 Two defects in the original: COMMENT_PATTERNS had no bash entry, so the empty fallback pattern matched every non-blank .sh line and bash code was counted entirely as comments (the fixed behavior gives bash the hash comment pattern); and shebang detection could return perl, node or sh, languages with no stats bucket, crashing the accumulator with KeyError (the fixed behavior restricts shebang detection to languages the tool actually tracks: python, bash, ruby, and skips the rest).
 
 ## Constraints
-; from __future__ import annotations. Stdlib only: argparse, fnmatch, os, pathlib, re, sys, typing.
+ Stdlib only: argparse, fnmatch, os, pathlib, re, sys, typing.
 """
 
 from __future__ import annotations

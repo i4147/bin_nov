@@ -2,7 +2,7 @@
 """PROMPT: Implement a shell-history pruner that removes lines matching given substrings, optionally de-duplicates, and rewrites the file atomically.
 
 ## Goal
-Termux CLI that cleans a shell history file (default ~/.bash_history): drop every line containing any of the given substrings, collapse duplicate lines keeping first-seen order, and rewrite the result atomically with original permissions preserved. Supports dry-run, backup, alternate output file, and quiet mode.
+CLI that cleans a shell history file (default ~/.bash_history): drop every line containing any of the given substrings, collapse duplicate lines keeping first-seen order, and rewrite the result atomically with original permissions preserved. Supports dry-run, backup, alternate output file, and quiet mode.
 
 ## Interface
 Constants: DEFAULT_PATTERN = "cd `printf", ENCODING = "utf-8", ERRORS = "surrogateescape" (so non-UTF-8 bytes survive a round trip), EPILOG (multi-line examples block using %(prog)s).

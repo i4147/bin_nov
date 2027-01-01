@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 # File: crypt.py
-"""PROMPT: Implement encryptor.py, a Termux CLI tool that encrypts or decrypts every file in the current directory tree with AES-256-CBC using a random key.
+"""PROMPT: Implement encryptor.py, a CLI tool that encrypts or decrypts every file in the current directory tree with AES-256-CBC using a random key.
 
 ## Goal
 With -e generate a random 32-character key, print it, append it to a key file, and encrypt all files in place (prepending a random IV). With -d decrypt all files in place using the key given via --key. The key file and the script itself are always skipped.
@@ -16,7 +16,7 @@ Constants: AES_BLOCK_SIZE = 16 (bytes, the IV length; the PKCS7 padding block si
 Encrypt mode: key = random_key(); print "Encryption key: {key}"; append the key plus a newline to the KEY_FILE in append mode; process files with encrypt_file. Decrypt mode without --key: raise SystemExit("Error: --key is required when using -d/--decrypt."). Iterate fastwalk.walk_files(".") recursive paths; skip anything that is not a regular file, the key file (by name), and the script's own file name; print "Processing {path}..." before each action. cryptography imports happen lazily inside the two file functions.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, os (urandom), pathlib, random, string. External fastwalk: walk_files(root) yields every file path under root recursively as strings. Third-party cryptography used exactly through default_backend, padding.PKCS7(128), Cipher, algorithms.AES, modes.CBC.
+ Stdlib: argparse, os (urandom), pathlib, random, string. External fastwalk: walk_files(root) yields every file path under root recursively as strings. Third-party cryptography used exactly through default_backend, padding.PKCS7(128), Cipher, algorithms.AES, modes.CBC.
 """
 
 from __future__ import annotations

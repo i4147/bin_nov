@@ -4,7 +4,7 @@
 
 ## Goal
 
-Termux replacement for ncdu: input is a directory (or a previously exported ncdu JSON v2 file); outputs are either an interactive curses browser sorted by size, a plain-text summary of the largest entries, or a JSON v2 export file. Scanning happens in parallel (worker count MAX_WORKERS imported from the dh device helper library, fixed at eight in practice), with per-subtree worker isolation and hardlink de-duplication.
+linux replacement for ncdu: input is a directory (or a previously exported ncdu JSON v2 file); outputs are either an interactive curses browser sorted by size, a plain-text summary of the largest entries, or a JSON v2 export file. Scanning happens in parallel (worker count MAX_WORKERS imported from the dh device helper library, fixed at eight in practice), with per-subtree worker isolation and hardlink de-duplication.
 
 ## Interface
 

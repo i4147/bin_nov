@@ -3,7 +3,7 @@
 """PROMPT: Implement a Python project scaffolder that creates a src-layout package with pyproject.toml, gitignore, pre-commit config, pytest test, GitHub Actions CI, requirements files and a Neovim setup guide, then installs pre-commit hooks.
 
 ## Goal
-Turn an empty (or existing) directory into a ready-to-develop Python project on Termux/Linux: package layout, lint/format/type/test tooling config, CI workflow, and pre-commit hooks installed. Usage: `py_dev [PROJECT_NAME]` — with a first argument that directory is used (created if missing), otherwise an interactive prompt asks for a name (empty answer means current working directory). Runs as a script via `main()` returning None; on setup failure prints "Setup failed..." and exits with status 1. Importable as a module (class usable without CLI).
+Turn an empty (or existing) directory into a ready-to-develop Python project on linux/Linux: package layout, lint/format/type/test tooling config, CI workflow, and pre-commit hooks installed. Usage: `py_dev [PROJECT_NAME]` — with a first argument that directory is used (created if missing), otherwise an interactive prompt asks for a name (empty answer means current working directory). Runs as a script via `main()` returning None; on setup failure prints "Setup failed..." and exits with status 1. Importable as a module (class usable without CLI).
 
 ## Interface
 Class `PythonDevSetup`:

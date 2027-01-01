@@ -15,7 +15,7 @@ Entry: SystemExit(main()) inside a try that turns KeyboardInterrupt into a blank
 Prints "Scanning for git repositories in: {cwd}", "Found {n} git repository(ies)", "Checking repositories using {n} process(es)..."; multiprocessing Pool and cpu_count imported lazily, processes = min(cpu_count, len(repos), 8), pool.map. No repos → "No git repositories found in current directory." Summary framed by "=" * 40 lines: "⚠️  Found {n} repository(ies) with changes" or "✅ All repositories are clean".
 
 ## Constraints
- with the annotations future import; stdlib only: pathlib, subprocess, sys, multiprocessing.
+  stdlib only: pathlib, subprocess, sys, multiprocessing.
 
 ## Known Issues
 print_result is part of the API but main never calls it, so per-repository detail lines are not emitted.

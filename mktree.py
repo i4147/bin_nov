@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI named tree2fs that recreates a directory tree on disk from a plain-text tree listing or from a screenshot of one, using OCR with depth inferred from column positions.
+"""PROMPT: Implement a CLI named tree2fs that recreates a directory tree on disk from a plain-text tree listing or from a screenshot of one, using OCR with depth inferred from column positions.
 
 ## Goal
 

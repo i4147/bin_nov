@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI tool that scans the base interpreter's system site-packages directories and lists every installed distribution that ships exactly one importable module.
+"""PROMPT: Implement a CLI tool that scans the base interpreter's system site-packages directories and lists every installed distribution that ships exactly one importable module.
 
 ## Goal
 Audit the system site directories (purelib/platlib of the base interpreter, ignoring any active venv) for distributions whose entire payload is a single top-level .py file or a single folder package containing only __init__.py. Input: the filesystem (dist-info and egg-info metadata folders). Output: one line per match, "name==version -> label", sorted by lowercased name, plus loguru progress logs on stderr. Exit code 0.

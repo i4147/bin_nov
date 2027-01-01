@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI that translates a large text file in resumable chunks through a selectable translation backend (six Python translation libraries with automatic fallback), running a small thread pool with retries, backoff, identity detection, atomic JSON saves and a failed-index log.
+"""PROMPT: Implement a CLI that translates a large text file in resumable chunks through a selectable translation backend (six Python translation libraries with automatic fallback), running a small thread pool with retries, backoff, identity detection, atomic JSON saves and a failed-index log.
 
 ## Goal
 Translate input.txt (default) into a JSON map from chunk index to translated text (chunks.json default), skipping chunks already present in the output on reruns, so interrupted sessions resume. Six backends are supported in priority order deepl, deep_translator, translate, translators_bing, googletrans, pygoogletranslation, with per-request delay and exponential retry backoff to survive rate limiting on mobile networks.

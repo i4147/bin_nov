@@ -3,7 +3,7 @@
 """PROMPT: Implement a dry-run-by-default CLI that scans a directory for files containing Chinese, Japanese, Korean or Persian script and optionally copies matches into per-language folders.
 
 ## Goal
-Recursively find files (10 MB cap, text-like only) containing CJK, kana, hangul or Arabic script; print a "Matches" report of relative paths and detected languages; with -c copy each match into ~/tmp/langs/{language}/ with collision-avoiding names; always end with a summary line. Termux/Android.
+Recursively find files (10 MB cap, text-like only) containing CJK, kana, hangul or Arabic script; print a "Matches" report of relative paths and detected languages; with -c copy each match into ~/tmp/langs/{language}/ with collision-avoiding names; always end with a summary line. linux/Android.
 
 ## Interface
 - Script-range constants: CJK_RE covers U+3400-U+4DBF, U+4E00-U+9FFF and U+F900-U+FAFF; KANA_RE U+3040-U+30FF; HANGUL_RE U+1100-U+11FF, U+3130-U+318F and U+AC00-U+D7AF; ARABIC_RE U+0600-U+06FF, U+0750-U+077F, U+FB50-U+FDFF and U+FE70-U+FEFF. MAX_BYTES = 10 MiB.

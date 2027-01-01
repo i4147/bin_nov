@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI tool that compresses and decompresses the files and folders of the current directory with 7-Zip (py7zr) at maximum LZMA2 settings, using a parallel worker pool, and deletes originals only when space is actually saved.
+"""PROMPT: Implement a CLI tool that compresses and decompresses the files and folders of the current directory with 7-Zip (py7zr) at maximum LZMA2 settings, using a parallel worker pool, and deletes originals only when space is actually saved.
 
 ## Goal
 Operates solely on the current working directory. Compression mode packs every eligible top-level file into a sibling name-with-.7z archive and every top-level directory into a sibling directory.7z archive; decompression mode extracts every top-level .7z archive to a same-named file or directory and removes the archive. Progress and totals are printed to stdout; status messages go through loguru. Exit status is 0 normally and 1 on interrupt or unexpected error.
@@ -51,7 +51,7 @@ Decompression pass: for each sorted top-level .7z, if the target name already ex
 main: maps the flags to a mode (decompress only when -d is given), runs the asyncio entry, turns KeyboardInterrupt and unexpected exceptions into exit status 1 with a log line, and always shuts the pool down (close, join, reset to None).
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, asyncio, fnmatch, mmap, multiprocessing.Pool, os, pathlib, shutil, sys, tempfile, typing (Any, Final). Third-party: py7zr (SevenZipFile read/write/extractall/writeall, Bad7zFile, FILTER_LZMA2) and loguru (logger imported inside every function that logs; default stderr sink). Pool workers must be top-level picklable functions; loguru imports stay inside functions so pool workers never trigger logging setup at import time.
+ Stdlib: argparse, asyncio, fnmatch, mmap, multiprocessing.Pool, os, pathlib, shutil, sys, tempfile, typing (Any, Final). Third-party: py7zr (SevenZipFile read/write/extractall/writeall, Bad7zFile, FILTER_LZMA2) and loguru (logger imported inside every function that logs; default stderr sink). Pool workers must be top-level picklable functions; loguru imports stay inside functions so pool workers never trigger logging setup at import time.
 
 ## Known Issues
 - decompress_file is implemented but never called; the decompression pass does its own inline extraction. Specify it as a working utility (open the archive, extract into a temp dir, move the extracted entry named like the destination into place, print and unlink) or omit it; it must not participate in the main flow.

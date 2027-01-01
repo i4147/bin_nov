@@ -3,7 +3,7 @@
 """PROMPT: Implement a code generator that walks every top-level folder of the current directory, embeds each folder's Python scripts as string constants inside a generated dispatcher module, and verifies that module compiles and is fully annotated before installing it as an executable.
 
 ## Goal
-For each top-level folder (hidden folders and __pycache__ excluded) that contains Python scripts, produce one generated module bundling all of them: a BaseTool class plus one wrapper class per original script, and a dispatcher class exposing each script as a subcommand with argument passthrough. The generator is the Termux-side build step; the generated module execs the embedded sources at runtime so behavior is faithful, and missing dependencies or syntax errors surface plainly rather than being masked.
+For each top-level folder (hidden folders and __pycache__ excluded) that contains Python scripts, produce one generated module bundling all of them: a BaseTool class plus one wrapper class per original script, and a dispatcher class exposing each script as a subcommand with argument passthrough. The generator is the linux-side build step; the generated module execs the embedded sources at runtime so behavior is faithful, and missing dependencies or syntax errors surface plainly rather than being masked.
 
 ## Interface
 Module constant ROOT, the resolved current working directory captured at import. Functions:

@@ -13,7 +13,7 @@ Check every top-level *.whl in a directory (default "."), classify each as EMPTY
 description "Move empty .whl files (only dist-info, no Python code) to a subdirectory"; positional directory nargs="?" default "."; -d/--dest default "empty_wheels"; -v/--verbose store_true. A nonexistent directory prints "Error: Directory '{d}' does not exist" and returns.
 
 ## Constraints
- with the annotations future import; stdlib only: argparse, pathlib, shutil, zipfile (lazy).
+  stdlib only: argparse, pathlib, shutil, zipfile (lazy).
 
 ## Known Issues
 -v/--verbose is accepted but has no effect.

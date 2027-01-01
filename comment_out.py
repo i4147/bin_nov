@@ -13,7 +13,7 @@
 - The file is rewritten in place and "Success: Commented out lines {start} to {actual_end} in '{path}' using '{opener}'." is printed; exit code 0.
 
 ## Constraints
-Stdlib only: __future__ annotations, os, sys. Termux shebang.
+Stdlib only: __future__ annotations, os, sys. linux shebang.
 """
 
 from __future__ import annotations

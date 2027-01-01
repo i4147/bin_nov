@@ -3,7 +3,7 @@
 """PROMPT: Implement pydocview, a terminal browser that pages through the module docstrings of every .py file in a directory rendered as Markdown.
 
 ## Goal
-Termux reader: scan a directory (default: the current directory) for .py files, extract each module docstring with ast, render it with rich Markdown, and page through the documents one file at a time with single-key or line-based controls.
+linux reader: scan a directory (default: the current directory) for .py files, extract each module docstring with ast, render it with rich Markdown, and page through the documents one file at a time with single-key or line-based controls.
 
 ## Interface
 - HAVE_READCHAR flag: True when readchar imports cleanly, else False.
@@ -22,7 +22,7 @@ Termux reader: scan a directory (default: the current directory) for .py files, 
 The directory must exist and be a directory (a red error and exit 1; OSError gives an error and exit 1). Files are the sorted non-recursive *.py glob restricted to regular files; none prints a yellow "No .py files found in <resolved path>" and exits 0. Rendered pages cache per (file index, width). Each frame clears the console and prints a status line truncated to width (" <name>  file i/N  page p/P  q=quit"), the current page, then any transient message which is consumed after one frame. Width is the console width (minimum 20); page height is the console height minus 2 (minimum 1). Paging: next on the last page advances to the next file (message "(end of last file)" at the very end); prev on the first page goes to the last page of the previous file ("(start of first file)" at the boundary); next and prev file clamp with "(last file)" and "(first file)" messages; g and G jump to the first or last file. Quit exits 0.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, ast, dataclasses, pathlib, sys, typing. Third-party: rich (Console with size, capture, clear, print; Markdown), readchar (optional: readkey and key constants).
+ Stdlib: argparse, ast, dataclasses, pathlib, sys, typing. Third-party: rich (Console with size, capture, clear, print; Markdown), readchar (optional: readkey and key constants).
 """
 
 from __future__ import annotations

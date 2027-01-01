@@ -2,7 +2,7 @@
 """PROMPT: Implement a requirements.txt generator that walks a Python source tree, extracts third-party top-level imports with AST parsing under a multiprocessing pool, filters out stdlib, local and installed modules, and writes cleaned requirements files.
 
 ## Goal
-From the current working directory (a Termux project tree), collect every top-level module imported by .py files, subtract stdlib modules, local packages and modules, and dot-relative or future imports, then write requirements.txt listing only modules that are not installed (the gap to fill). With -s, produce one requirements.txt per qualifying subdirectory plus a combined root file. Progress and timing print to stdout.
+From the current working directory (a linux project tree), collect every top-level module imported by .py files, subtract stdlib modules, local packages and modules, and dot-relative s, then write requirements.txt listing only modules that are not installed (the gap to fill). With -s, produce one requirements.txt per qualifying subdirectory plus a combined root file. Progress and timing print to stdout.
 
 ## Interface
 - Module constants: _RGLIB_SKIP_DIRS (the standard heavy-directory set: VCS dirs, caches, venvs, env dirs, node_modules, site-packages, dist, build, target, IDE dirs, __pypackages__, .gradle); NUM_WORKERS = 8; SKIP_DIRS = {.git, __pycache__, tests, test, .pytest_cache, .mypy_cache, .ruff_cache, .tox, .eggs, *.dist-info}.

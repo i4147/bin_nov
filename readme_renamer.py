@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement readme_renamer.py, a Termux CLI that renames README files to match their parent directory name.
+"""PROMPT: Implement readme_renamer.py, a CLI that renames README files to match their parent directory name.
 
 ## Goal
 For every README.md and README.rst under the current directory, derive the parent folder's name, strip any trailing version marker from it, and rename the file to "<folder name><original suffix>". Skips, renames, and failures are logged via loguru; work runs in an interpreter pool.
@@ -19,7 +19,7 @@ Constant: VERSION_SUFFIX is a compiled regex removing a trailing version marker:
 - Renames run with InterpreterPoolExecutor(max_workers=4) via executor.map; results log as info for renamed, warning for exists (destination shown), info for unchanged, and error with the status detail otherwise.
 
 ## Constraints
-Termux shebang; from __future__ import annotations; stdlib (fnmatch, os, pathlib, re, sys, typing, concurrent.futures imported inside main) plus loguru (logger.info/warning/error with brace formatting).
+ from __future__ import annotations; stdlib (fnmatch, os, pathlib, re, sys, typing, concurrent.futures imported inside main) plus loguru (logger.info/warning/error with brace formatting).
 """
 
 from __future__ import annotations

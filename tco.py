@@ -2,7 +2,7 @@
 """PROMPT: Implement a file translator that sends chunked or line-by-line text through the translate library with retries, progress sidecars, and resumable output files.
 
 ## Goal
-Termux CLI (python tco.py INPUT [OUTPUT]) translating a UTF-8 text file. Default mode translates chunks of whole lines into a plain translated text file; -l switches to line-by-line mode printing each translation immediately and storing source/target pairs as JSON. Both modes save progress sidecars so interrupted runs resume.
+CLI (python tco.py INPUT [OUTPUT]) translating a UTF-8 text file. Default mode translates chunks of whole lines into a plain translated text file; -l switches to line-by-line mode printing each translation immediately and storing source/target pairs as JSON. Both modes save progress sidecars so interrupted runs resume.
 
 ## Interface
 argparse, default prog, description "Translate a text file between languages." Positionals: input (UTF-8 path); output nargs "?" with mode-dependent defaults. Flags: -s/--source default "zh"; -t/--target default "en"; -l/--line store_true (line-by-line mode printing each translation and saving pairs to JSON); -c/--chunk-size int default CHUNK_SIZE.
@@ -19,7 +19,7 @@ External: translate.Translator(from_lang=source, to_lang=target); on TypeError f
 - main: expands and resolves the input path; a missing file prints a stderr notice and returns 1. Output default: line mode replaces the input suffix with .json; chunked mode writes a sibling named stem.target.suffix. Dispatch returns the chosen mode's exit code.
 
 ## Constraints
-Stdlib: argparse, json, pathlib, sys, time. Third-party: translate (Translator with translate(text) -> str that may raise generic exceptions). Shebang and the annotations future import required. All file I/O through pathlib; keep the sidecar naming and the constants above exact.
+Stdlib: argparse, json, pathlib, sys, time. Third-party: translate (Translator with translate(text) -> str that may raise generic exceptions). Shebang and . All file I/O through pathlib; keep the sidecar naming and the constants above exact.
 """
 
 from __future__ import annotations

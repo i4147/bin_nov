@@ -18,7 +18,7 @@ __all__ = ["SaveToDisk", "get_resource", "save_file"]; __version__ = "1.0.5".
 - All logging uses loguru, imported inside the methods.
 
 ## Constraints
-Termux shebang; from __future__ import annotations; third-party exactly: requests (Response, get) and loguru; stdlib hashlib.sha224, pathlib, re, shutil.move, tempfile.gettempdir, time.sleep, typing. Main guard just raises SystemExit(0).
+ from __future__ import annotations; third-party exactly: requests (Response, get) and loguru; stdlib hashlib.sha224, pathlib, re, shutil.move, tempfile.gettempdir, time.sleep, typing. Main guard just raises SystemExit(0).
 """
 
 from __future__ import annotations

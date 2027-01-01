@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement validate_cpp_syntax.py, a parallel clang-based syntax checker for C, C++, and header files in Termux.
+"""PROMPT: Implement validate_cpp_syntax.py, a parallel clang-based syntax checker for C, C++, and header files in linux.
 
 ## Goal
 Syntax-check files passed as arguments; with no arguments, check the .c/.cpp/.h/.hpp files directly in the current directory (non-recursive). Directory arguments are scanned recursively. Only failing files are reported. Exit status 1 when anything fails.
@@ -18,7 +18,7 @@ Syntax-check files passed as arguments; with no arguments, check the .c/.cpp/.h/
 - main: no files prints "No C/C++/header files found." to stderr, exit 0; otherwise print "Checking {n} file(s) with 8 workers..." to stderr, run an 8-process Pool with imap_unordered, and for each failure print a "=== FAIL: {path} ===" header followed by the compiler output rstripped; summary to stderr: "All files passed syntax check." or "{n} file(s) failed."; exit 1 on any failure, else 0.
 
 ## Constraints
-- ; no from __future__ import. Stdlib only: fnmatch.fnmatchcase, os, pathlib, subprocess, sys, multiprocessing. No third-party modules; clang and clang++ must exist on PATH (Termux: pkg install clang).
+- ; no from __future__ import. Stdlib only: fnmatch.fnmatchcase, os, pathlib, subprocess, sys, multiprocessing. No third-party modules; clang and clang++ must exist on PATH (linux: pkg install clang).
 """
 
 from fnmatch import fnmatchcase

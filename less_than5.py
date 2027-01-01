@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI tool that bulk-moves files younger or older than a configurable age into a destination subdirectory, preserving relative structure, skipping common heavy directories, and never overwriting existing names.
+"""PROMPT: Implement a CLI tool that bulk-moves files younger or older than a configurable age into a destination subdirectory, preserving relative structure, skipping common heavy directories, and never overwriting existing names.
 
 ## Goal
-Running from any directory on Android/Termux, the tool sweeps a start directory (default: current directory) and relocates files based on age: recent files (default mode) go into a "5min" subdirectory, old files (--old) go into a chosen destination subdirectory. It prints one line per move plus a final summary. Typical use: quarantine files created in the last N "minutes" or archive stale files.
+Running from any directory on Android/linux, the tool sweeps a start directory (default: current directory) and relocates files based on age: recent files (default mode) go into a "5min" subdirectory, old files (--old) go into a chosen destination subdirectory. It prints one line per move plus a final summary. Typical use: quarantine files created in the last N "minutes" or archive stale files.
 
 ## Interface
 Module constants:

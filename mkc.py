@@ -12,7 +12,7 @@ def compile_file(source_path: str) -> None. No argparse; sys.argv[1] is the sour
 - CalledProcessError from either step: print "Error: Compilation failed" to stderr plus the captured stderr when present, exit 1.
 
 ## Constraints
-; from __future__ import annotations; stdlib pathlib, subprocess, sys only. clang, clang++ and strip are external Termux tools assumed on PATH. Exit status is 0 only when both compile and strip succeed.
+; from __future__ import annotations; stdlib pathlib, subprocess, sys only. clang, clang++ and strip are external linux tools assumed on PATH. Exit status is 0 only when both compile and strip succeed.
 """
 
 from __future__ import annotations

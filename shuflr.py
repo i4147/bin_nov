@@ -2,7 +2,7 @@
 """PROMPT: Implement a CLI that randomizes the lines of a text file with three shuffle methods, writes one output file per method, and offers a randomness self-test.
 
 ## Goal
-Read a UTF-8 text file, shuffle its lines with each of the methods "basic", "crypto" and "shuffle3" for a configurable number of passes, and write the result of each method to its own file. Termux/Android CLI; files over 5 MiB go through an mmap path.
+Read a UTF-8 text file, shuffle its lines with each of the methods "basic", "crypto" and "shuffle3" for a configurable number of passes, and write the result of each method to its own file. linux/Android CLI; files over 5 MiB go through an mmap path.
 
 ## Interface (argparse, description "Randomize lines in a file")
 - positional input_file: the file to shuffle.

@@ -18,7 +18,7 @@ Script entry: run main() under the main guard and exit with its return.
 - With no failures: print No failed records, skipped creating failed.txt and stop. Otherwise write or append to failed.txt next to the input: create it with one failed orig per line plus trailing newline, or append (inserting a separating newline first if the existing content does not end with one) and report Appended or Wrote N failed records to <path>.
 
 ## Constraints
-Shebang: Termux env python. No __future__ import. Stdlib only: collections (defaultdict), json, pathlib, sys. Keep the exact message wordings above.
+Shebang: linux env python. No __future__ import. Stdlib only: collections (defaultdict), json, pathlib, sys. Keep the exact message wordings above.
 """
 
 from collections import defaultdict

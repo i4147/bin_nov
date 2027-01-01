@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a unified GitHub repository toolkit CLI (prog repotools) with seven subcommands — clone, zip, dulwich, fork, gclone, get-zip, sparse — for parallel cloning, zipball downloading, size-filtered cloning, forking, and sparse-checkout on Termux.
+"""PROMPT: Implement a unified GitHub repository toolkit CLI (prog repotools) with seven subcommands — clone, zip, dulwich, fork, gclone, get-zip, sparse — for parallel cloning, zipball downloading, size-filtered cloning, forking, and sparse-checkout on linux.
 
 ## Goal
 

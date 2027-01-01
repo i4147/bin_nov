@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement r2h.py, a Termux CLI tool that converts reStructuredText files to HTML in place.
+"""PROMPT: Implement r2h.py, a CLI tool that converts reStructuredText files to HTML in place.
 
 ## Goal
-Convert each .rst file named on the command line (or, with no arguments, every .rst file under the current directory) into an .html file with the same stem, then delete the original .rst. Runs on Termux/Android against the current working directory.
+Convert each .rst file named on the command line (or, with no arguments, every .rst file under the current directory) into an .html file with the same stem, then delete the original .rst. Runs on linux/Android against the current working directory.
 
 ## Interface
 - rst_to_html(content: str) -> str: render reStructuredText to an HTML body fragment using docutils.core.publish_parts with writer_name "html" and settings_overrides initial_header_level 2, warning_stream None, report_level 5 (suppresses warnings); return parts["html_body"]. On any conversion failure print "Conversion error details: {e}" to stdout and re-raise.

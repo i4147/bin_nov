@@ -20,7 +20,7 @@ Script entry: decode_base64_lines(Path(sys.argv[1])).
 - When cleanup is true, rewrite the input file as the failed lines joined by newlines (no trailing newline). When no lines fail the file becomes empty.
 
 ## Constraints
-Shebang: Termux env python; from __future__ import annotations first. Stdlib: base64, hashlib (sha256), pathlib, sys. External: dh.cprint only. Keep the four functions and module-level cleanup flag.
+Shebang: linux env python; from __future__ import annotations first. Stdlib: base64, hashlib (sha256), pathlib, sys. External: dh.cprint only. Keep the four functions and module-level cleanup flag.
 
 ## Known Issues
 out_dir is created but never used (bin files land in the cwd) and try_again is never invoked; keep both as dormant API per the behavior above.

@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux/Android CLI module that normalizes Unix permissions recursively under a directory: every directory becomes mode 755; every file becomes 644, or 755 when it already has any executable bit set. The target path itself is normalized too.
+"""PROMPT: Implement a linux/Android CLI module that normalizes Unix permissions recursively under a directory: every directory becomes mode 755; every file becomes 644, or 755 when it already has any executable bit set. The target path itself is normalized too.
 
 ## Interface
 - rglob(root, pattern="*", skip_dirs=None): recursive matcher built on os.scandir. Returns a list of pathlib.Path matching pattern with fnmatch.fnmatchcase semantics. Never follows symlinks (symlinked files and dirs are excluded); skips directory names in skip_dirs (default: the module constant _RGLIB_SKIP_DIRS: .git, .hg, .svn, __pycache__, the usual caches, virtualenvs, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); silently ignores unreadable directories (OSError); patterns containing a slash delegate to pathlib rglob.

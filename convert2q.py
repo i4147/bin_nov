@@ -4,7 +4,7 @@
 
 ## Goal
 
-Walk the current directory tree, read all text-ish files (by extension), split them into sentences, mechanically transform each declarative sentence into an interrogative form, deduplicate, and atomically write every generated question, one per line, to qmade.txt in the current directory. Termux/Android CLI; importable.
+Walk the current directory tree, read all text-ish files (by extension), split them into sentences, mechanically transform each declarative sentence into an interrogative form, deduplicate, and atomically write every generated question, one per line, to qmade.txt in the current directory. linux/Android CLI; importable.
 
 ## Interface
 
@@ -29,7 +29,7 @@ Constants: EXTENSIONS = {".txt", ".md", ".csv", ".json", ".xml", ".html", ".htm"
 
 ## Constraints
 
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib: fnmatch, os, pathlib, re. Third-party: dh (atomic_write(path, text, encoding=...) writing files atomically).
 - No argparse; no command-line options.
 

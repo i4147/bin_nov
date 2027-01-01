@@ -2,7 +2,7 @@
 """PROMPT: Implement a resilient word-list translator CLI that maps an input text file to a JSON dictionary via the first usable translation backend (translate, deep_translator, or googletrans), with worker threads, retries, resume, and crash-safe saves.
 
 ## Goal
-Read a file with one word per line, translate every word from a source to a target language, and store word -> translation in a JSON object file. Backends are tried in priority order with automatic fallback; failed words are appended to a side file and never enter the JSON; progress is saved periodically and on Ctrl+C, and a rerun resumes where it stopped. Termux CLI.
+Read a file with one word per line, translate every word from a source to a target language, and store word -> translation in a JSON object file. Backends are tried in priority order with automatic fallback; failed words are appended to a side file and never enter the JSON; progress is saved periodically and on Ctrl+C, and a rerun resumes where it stopped. CLI.
 
 ## Interface
 Logging (configured at import): remove loguru's default sinks; add a rotating file sink translate_words.log (level DEBUG, rotation 10 MB, retention 5, utf-8, format with timestamp, level, and thread name) and a stderr sink (level ERROR, colored level plus message).

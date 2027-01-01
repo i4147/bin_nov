@@ -12,7 +12,7 @@ Entry: raise SystemExit(main()).
 No CLI arguments; network or XML errors propagate uncaught (non-zero exit). A feed with no items writes an empty file (just the newline) and reports zero.
 
 ## Constraints
-; no __future__ import; stdlib pathlib, urllib.request, xml.etree.ElementTree only. The module keeps a two-line docstring stating the goal.
+; stdlib pathlib, urllib.request, xml.etree.ElementTree only. The module keeps a two-line docstring stating the goal.
 """
 
 from pathlib import Path

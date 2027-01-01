@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement flaten.py, a Termux CLI that flattens a directory tree by moving every file to the root and removing the emptied subdirectories.
+"""PROMPT: Implement flaten.py, a CLI that flattens a directory tree by moving every file to the root and removing the emptied subdirectories.
 
 ## Goal
 Move all files found anywhere under the target directory up into the directory itself, resolving name collisions with numbered copies, then delete the now-empty directories deepest-first. Progress and summary lines are printed throughout.
@@ -17,7 +17,7 @@ Move all files found anywhere under the target directory up into the directory i
 - Afterwards, all walked directories sorted by decreasing depth are removed with rmdir when empty, printing "Removed empty directory: <path>"; removal errors are printed and do not stop the loop. Print the removed count, then "Flattening complete!".
 
 ## Constraints
-Termux shebang; from __future__ import annotations; stdlib only (fnmatch, os, pathlib, shutil, sys).
+ from __future__ import annotations; stdlib only (fnmatch, os, pathlib, shutil, sys).
 """
 
 from __future__ import annotations

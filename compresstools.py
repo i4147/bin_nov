@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement compresstools, a Termux multi-format compression CLI that compresses or decompresses files in the current directory tree with one of seven algorithms (Zstandard, XZ, 7-Zip, Gzip, Bzip2, Brotli, LZ4), deleting originals only when compression actually saved space, plus full 7-Zip folder archiving and archive extraction.
+"""PROMPT: Implement compresstools, a linux multi-format compression CLI that compresses or decompresses files in the current directory tree with one of seven algorithms (Zstandard, XZ, 7-Zip, Gzip, Bzip2, Brotli, LZ4), deleting originals only when compression actually saved space, plus full 7-Zip folder archiving and archive extraction.
 
 ## Goal
-Runs on Termux/Android. The user selects exactly one compression method (mutually exclusive flags, default Zstandard) and a mode (compress by default, decompress with -d). Compression mode: walks the current working directory, first archives every directory (7-Zip only), then compresses every eligible loose file to name + original suffix + codec extension (for example file.txt becomes file.txt.zst), deleting the original file only when the compressed output is non-empty and strictly smaller. Decompression mode: extracts supported archives and restores single compressed files by stripping the codec suffix, deleting the compressed file afterwards. Exit 0 on completion; exit 1 when the selected compressor is unavailable, on Ctrl-C ("Interrupted by user"), or on any unexpected error.
+Runs on linux/Android. The user selects exactly one compression method (mutually exclusive flags, default Zstandard) and a mode (compress by default, decompress with -d). Compression mode: walks the current working directory, first archives every directory (7-Zip only), then compresses every eligible loose file to name + original suffix + codec extension (for example file.txt becomes file.txt.zst), deleting the original file only when the compressed output is non-empty and strictly smaller. Decompression mode: extracts supported archives and restores single compressed files by stripping the codec suffix, deleting the compressed file afterwards. Exit 0 on completion; exit 1 when the selected compressor is unavailable, on Ctrl-C ("Interrupted by user"), or on any unexpected error.
 
 ## Interface
 Module constants: MAX_WORKERS = 4; CHUNK_SIZE = 1024 * 1024; COMPRESSORS, a dict rebuilt by setup_compressors() with one entry per codec: zstd (ext .zst, tar pattern *.tar.zst, settings level 22), xz (ext .xz, tar pattern *.tar.xz, settings preset 9), py7zr (ext .7z, tar pattern *.7z, settings compression_level 7), gzip (ext .gz, tar pattern *.tar.gz, settings compresslevel 9), bz2 (ext .bz2, tar pattern *.tar.bz2, settings compresslevel 9), brotli (ext .br, tar pattern *.tar.br, settings quality 11, lgwin 22), lz4 (ext .lz4, tar pattern *.tar.lz4, settings compression_level 12); every entry also carries available: True.
@@ -31,7 +31,7 @@ Decompression pass (process_decompress):
 - Archive phase: glob the cwd for files matching the codec's archive pattern (cwd-level names ending in the tar suffix, e.g. .tar.zst); each is announced and handed to decompress_archive.
 - Single-file phase: dh.get_files(cwd) entries whose suffix equals the codec extension (the archive-pattern endswith filter that follows is a no-op because the pattern contains an asterisk, so compound names like name.tar.zst also reach the single-file path and decompress to name.tar). Empty list prints "No files to decompress". Each file is announced "[{i}/{n}] {name}", its compressed size joins the totals, and a successful decompress_file counts and adds the restored file's size to the decompressed total.
 - Summary block mirrors the compression one (counts, compressed size, decompressed size).
-check_compressor_availability consults COMPRESSORS[codec]["available"]; when False it prints an error plus pip/pkg install hints (zstandard, brotli, py7zr, lz4 each with their Termux package variant) and main exits 1. With the stock setup the flag is always True, so this is a guard rail only.
+check_compressor_availability consults COMPRESSORS[codec]["available"]; when False it prints an error plus pip/pkg install hints (zstandard, brotli, py7zr, lz4 each with their linux package variant) and main exits 1. With the stock setup the flag is always True, so this is a guard rail only.
 main wraps asyncio.run(main_async(compressor, mode)); KeyboardInterrupt prints "Interrupted by user" (with a warning prefix and blank lines) and exits 1; any other exception prints "Unexpected error: {e}" and exits 1.
 
 ## Constraints
@@ -423,16 +423,16 @@ def check_compressor_availability(compressor: str) -> bool:
         print("Please install the required library:")
         if compressor == "zstd":
             print("  pip install zstandard")
-            print("  or for Termux: pkg install python-zstandard")
+            print("  or for linux: pkg install python-zstandard")
         elif compressor == "brotli":
             print("  pip install brotli")
-            print("  or for Termux: pkg install python-brotli")
+            print("  or for linux: pkg install python-brotli")
         elif compressor == "py7zr":
             print("  pip install py7zr")
-            print("  or for Termux: pkg install python-py7zr")
+            print("  or for linux: pkg install python-py7zr")
         elif compressor == "lz4":
             print("  pip install lz4")
-            print("  or for Termux: pkg install python-lz4")
+            print("  or for linux: pkg install python-lz4")
         return False
     return True
 

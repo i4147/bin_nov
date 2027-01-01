@@ -3,7 +3,7 @@
 """PROMPT: Implement an interactive terminal RGB palette browser that shows a preview card for one R G B color or pages through the whole color space in demo mode.
 
 ## Goal
-Stdlib-only Termux CLI. Two modes: python pyrgb.py R G B prints a color preview; python pyrgb.py -d [--step N] opens a full-screen paged grid of color cells navigable by keys. All terminal control uses ANSI escape sequences; no third-party dependencies.
+Stdlib-only CLI. Two modes: python pyrgb.py R G B prints a color preview; python pyrgb.py -d [--step N] opens a full-screen paged grid of color cells navigable by keys. All terminal control uses ANSI escape sequences; no third-party dependencies.
 
 ## Interface
 Constants: RESET (the ANSI reset escape string); SEQ_MAP mapping terminal escape byte sequences to names pgup, pgdn, up, down, home, end (covering both CSI and SS3 forms); CELL_W 15; CELL_PITCH 17.
@@ -21,7 +21,7 @@ Constants: RESET (the ANSI reset escape string); SEQ_MAP mapping terminal escape
 - main(argv: list[Any]) -> None: dispatch on parse_args. Guard: main(sys.argv[1:]) with KeyboardInterrupt exiting 130.
 
 ## Constraints
-; from __future__ import annotations. Stdlib only: os, pathlib, select, sys, termios, tty, typing.
+ Stdlib only: os, pathlib, select, sys, termios, tty, typing.
 
 ## Spec Gaps
 Exact wording of most error strings beyond the documented usage line is unspecified; keep messages short and imperative.

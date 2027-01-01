@@ -2,7 +2,7 @@
 """PROMPT: Implement an interactive PATH deduplicator that rewrites ~/.bashrc with a self-replacing generated block.
 
 ## Goal
-Read the current PATH, split it on colons, drop duplicates (first occurrence wins, empty entries skipped), and after user confirmation append an auto-generated bash section to ~/.bashrc defining P1..Pn variables plus an export line that prepends them to PATH. Interactive Termux/Linux CLI, no argparse.
+Read the current PATH, split it on colons, drop duplicates (first occurrence wins, empty entries skipped), and after user confirmation append an auto-generated bash section to ~/.bashrc defining P1..Pn variables plus an export line that prepends them to PATH. Interactive linux/Linux CLI, no argparse.
 
 ## Interface
 - get_current_path(): os.environ.get("PATH", "").
@@ -26,7 +26,7 @@ Read the current PATH, split it on colons, drop duplicates (first occurrence win
 The backup target is built with pathlib's with_suffix; because ".bashrc" is a dotfile with no suffix, with_suffix appends the whole argument to the stem and produces ".bashrc.bashrc.backup". The corrected behavior builds the backup path directly so the backup file is named ".bashrc.backup".
 
 ## Constraints
-; from __future__ import annotations. Stdlib only: collections, os, pathlib, shutil. No argparse; the report and status lines include emoji as shown above.
+ Stdlib only: collections, os, pathlib, shutil. No argparse; the report and status lines include emoji as shown above.
 """
 
 from __future__ import annotations

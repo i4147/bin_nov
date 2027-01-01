@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux duplicate-file finder and remover that scans the current directory recursively, groups files by size, confirms candidates with xxhash quick and full hashes in a multiprocessing pool, deduplicates hardlinks by inode, and deletes duplicates according to a keep policy with a dry-run mode.
+"""PROMPT: Implement a linux duplicate-file finder and remover that scans the current directory recursively, groups files by size, confirms candidates with xxhash quick and full hashes in a multiprocessing pool, deduplicates hardlinks by inode, and deletes duplicates according to a keep policy with a dry-run mode.
 
 ## Goal
 Find files with identical content under the current working directory and delete all but one representative of each duplicate set. Detection is a four-phase pipeline: group by size, quick hash (head and tail of the file), full hash (entire file), then inode-aware selection. Hashing runs in a process pool; deletion supports a dry-run that only lists what would go. Zero-size files are skipped by default; .git directories and symlinks (unless requested) are never scanned.

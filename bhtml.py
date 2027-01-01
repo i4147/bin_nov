@@ -21,7 +21,7 @@ Constants: BEAUTIFIER: tuple[str, ...] = ("html-beautify", "--quiet"); DEFAULT_S
 - No targets: logger.warning "No HTML files found for: {paths joined}" and exit 0. Otherwise log info "Beautifying {n} file(s) with {w} workers"; per file success logs "beautified: {path}", failure logs "failed: {path} -> {exc}" and collects it. Any failures: logger.critical "{n} file(s) failed to beautify" and exit 1, else exit 0.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, os, pathlib, shutil, subprocess, sys, typing, with concurrent.futures and loguru imported lazily in main. Third-party: loguru. External executable: html-beautify from the npm js-beautify package, invoked with the --quiet flag and file content piped via stdin/stdout redirection.
+ Stdlib: argparse, os, pathlib, shutil, subprocess, sys, typing, with concurrent.futures and loguru imported lazily in main. Third-party: loguru. External executable: html-beautify from the npm js-beautify package, invoked with the --quiet flag and file content piped via stdin/stdout redirection.
 """
 
 from __future__ import annotations

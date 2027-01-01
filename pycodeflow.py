@@ -3,7 +3,7 @@
 
 ## Goal
 
-pycodeflow applies one or more codeutils transforms to every Python file under the given paths (default: the current directory), rewriting files in place. Termux CLI; parallel via a process pool with a thread fallback because some Termux builds lack working semaphores. Report-only mode (--detect-dead-code) prints a JSON report instead of transforming.
+pycodeflow applies one or more codeutils transforms to every Python file under the given paths (default: the current directory), rewriting files in place. CLI; parallel via a process pool with a thread fallback because some linux builds lack working semaphores. Report-only mode (--detect-dead-code) prints a JSON report instead of transforming.
 
 ## Interface
 
@@ -26,7 +26,7 @@ CLI: prog "pycodeflow", RawDescriptionHelpFormatter, epilog EPILOG. Positional p
 - With no files, print "no Python files found" to stderr and return 0.
 - Transform pipeline order is fixed as in TRANSFORM_FLAGS, built as: cu.LibCstStripper(strip_comments=True, strip_inline_comments=True, strip_docstrings=True, preserve_todos=False) for --strip-all; cu.ImportHelper(OP_REMOVE_UNUSED); cu.ImportHelper(OP_JOIN_DEDUP, line_length=import_line_length); cu.ImportHelper(OP_SORT, line_length=import_line_length); cu.CodeFormatter(max_line_length=max_line_length); cu.CodeSorter(alphabetical=alphabetical); cu.Unnotate(params=True, returns=True, variables=True) for --strip-annotations; cu.Annotator(rounds=annotate_rounds, use_typing=use_typing, strict=strict); cu.ArgHelper() for --add-short-flags. Every transform receives the common kwargs backup=False, dry_run=o["dry_run"], silent=True, encoding="utf-8", on_error="raise". Backup is handled once per file, never per transform.
 - process_file: when --backup and not --dry-run, shutil.copy2 to path plus ".bak" before any transform; run each transform's run(path); changed is the OR of each cu.Result.changed; any exception is caught and returned as the error string "TypeName: message" so one file's failure never aborts the run.
-- run_parallel: sequential when jobs is 1 or fewer or there is a single file; otherwise ProcessPoolExecutor(max_workers=jobs) with ex.map over files, chunksize max(1, len(files) // (jobs * 4)); on OSError, NotImplementedError or PermissionError fall back to ThreadPoolExecutor with the same worker count (Termux semaphore limitation).
+- run_parallel: sequential when jobs is 1 or fewer or there is a single file; otherwise ProcessPoolExecutor(max_workers=jobs) with ex.map over files, chunksize max(1, len(files) // (jobs * 4)); on OSError, NotImplementedError or PermissionError fall back to ThreadPoolExecutor with the same worker count (linux semaphore limitation).
 - Reporting: after transforms print "{would change|changed} {n} of {m} file(s)" to stderr (word depends on --dry-run); per-file errors are listed at the end as "error: {path}: {err}" to stderr. --detect-dead-code prints json.dumps(cu.DeadCodeDetector(files, entry_points=o["entry_points"], include_dunder=o["include_dunder"]), indent=2, default=str) to stdout and does not require transform flags. Exit 1 only when per-file transform errors occurred, else 0.
 
 ## Constraints
@@ -192,7 +192,7 @@ def run_parallel(files: list[str], o: dict, jobs: int) -> list[tuple[str, bool, 
         with ProcessPoolExecutor(max_workers=jobs) as ex:
             return list(ex.map(process_file, files, repeat(o), chunksize=chunk))
     except (OSError, NotImplementedError, PermissionError):
-        # Some Termux builds lack working semaphores; fall back to threads.
+        # Some linux builds lack working semaphores; fall back to threads.
         with ThreadPoolExecutor(max_workers=jobs) as ex:
             return list(ex.map(process_file, files, repeat(o)))
 

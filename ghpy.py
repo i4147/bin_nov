@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement ghpy.py, a Termux script that fetches the most recently updated Python repositories from GitHub and saves a formatted list.
+"""PROMPT: Implement ghpy.py, a linux script that fetches the most recently updated Python repositories from GitHub and saves a formatted list.
 
 ## Goal
 Query the GitHub search API for Python-language repositories sorted by update date (50 per page), write a readable report to ghpy.txt in the current directory.

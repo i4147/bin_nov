@@ -14,7 +14,7 @@ Normalize encodings across a tree: plain files plus archive members reached thro
 - Only changed files are written; untouched files keep their bytes exactly.
 
 ## Constraints
-Third-party: archive_walker (AdvancedWalker(root, max_archive_depth=N) yielding VirtualFile entries with .path and .read_bytes(); VirtualFile objects also usable by atomic_write), dh.atomic_write(entry, bytes) for safe in-place writes, loguru. Stdlib: __future__ annotations, sys, typing.TYPE_CHECKING. Termux shebang.
+Third-party: archive_walker (AdvancedWalker(root, max_archive_depth=N) yielding VirtualFile entries with .path and .read_bytes(); VirtualFile objects also usable by atomic_write), dh.atomic_write(entry, bytes) for safe in-place writes, loguru. Stdlib: __future__ annotations, sys, typing.TYPE_CHECKING. linux shebang.
 
 ## Known Issues
 Entry line double-wrapped main in SystemExit so exit code was always 1; fixed entry exits 0.

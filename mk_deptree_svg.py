@@ -22,7 +22,7 @@ CLI: -o/--output (type Path, default installed-dependencies.svg); --root (nargs 
 No installed packages raises SystemExit("No installed Python packages were found."). The packages dict is sorted by name before graph building. A ValueError from reachable_graph becomes SystemExit with the same message. The output parent directory is created recursively. Success prints "Wrote <N> packages to <path>".
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, collections, html, importlib.metadata, pathlib, re. Third-party: joblib (Parallel, delayed with prefer="threads").
+ Stdlib: argparse, collections, html, importlib.metadata, pathlib, re. Third-party: joblib (Parallel, delayed with prefer="threads").
 """
 
 from __future__ import annotations

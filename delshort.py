@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI script that deletes tiny text files from the working directory tree.
+"""PROMPT: Implement a CLI script that deletes tiny text files from the working directory tree.
 
 ## Goal
 Walk the current directory's files and remove any text file that is either very short in bytes or has too few lines, while reporting binary files.

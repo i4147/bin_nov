@@ -3,7 +3,7 @@
 """PROMPT: Implement a five-subcommand text-file sanitizer CLI that removes control and zero-width characters, normalizes lines, collapses exotic whitespace, and rewraps paragraphs to a 120-character maximum with punctuation-aware breaks.
 
 ## Goal
-Termux CLI (prog "texttools") that edits a single text file in place via five subcommands, each taking one positional filename: clean (drop control characters), normalize-lines (slug-style line normalization), norm-white (replace exotic spaces, remove zero-width characters), reformat-text (sentence-split and rewrap paragraphs, keeping a .bak backup), and reformatext (word-wrap variant with comma-preferring breaks, also keeping a .bak backup). All writes go through the dh atomic_write helper so files are never left half-written.
+CLI (prog "texttools") that edits a single text file in place via five subcommands, each taking one positional filename: clean (drop control characters), normalize-lines (slug-style line normalization), norm-white (replace exotic spaces, remove zero-width characters), reformat-text (sentence-split and rewrap paragraphs, keeping a .bak backup), and reformatext (word-wrap variant with comma-preferring breaks, also keeping a .bak backup). All writes go through the dh atomic_write helper so files are never left half-written.
 
 ## Interface
 Constants:

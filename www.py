@@ -14,7 +14,7 @@ rglob contract: built on os.scandir; fnmatchcase name matching; never follows sy
 Script behavior: iterate rglob(Path.cwd(), "*.whl"). For each wheel: the target directory is /sdcard/whl, created with mkdir(exist_ok=True) when missing; the target path is the directory joined with the source file name; an existing target is unlinked first; the source bytes are read and written to the target; then the source file is unlinked; print <source name> -> <target name>. After the loop print done. No wheels found yields only the done line.
 
 ## Constraints
-Shebang: Termux env python. No __future__ import. Stdlib only: fnmatch, os, pathlib. No external dependencies, no argparse; keep the rglob helper and the guard-only structure.
+Shebang: linux env python. No __future__ import. Stdlib only: fnmatch, os, pathlib. No external dependencies, no argparse; keep the rglob helper and the guard-only structure.
 
 ## Spec Gaps
 None.

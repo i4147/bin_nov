@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a dry-run-first Termux CLI that detects top-level Python functions duplicated from a reference file and deletes them only on request.
+"""PROMPT: Implement a dry-run-first CLI that detects top-level Python functions duplicated from a reference file and deletes them only on request.
 
 ## Goal
 
-A Termux/Android command-line tool for deduplicating Python code. Given one reference .py file and zero or more target files/directories, it parses every target with the ast module, hashes each top-level function (argument and return annotations plus a dedented, blank-stripped body), and flags functions whose hash exists in the reference. The default mode is a scan-only report; a flag applies the removal by deleting duplicate function blocks bottom-up so line numbers stay valid. Typical use is scanning a project directory on-device.
+A linux/Android command-line tool for deduplicating Python code. Given one reference .py file and zero or more target files/directories, it parses every target with the ast module, hashes each top-level function (argument and return annotations plus a dedented, blank-stripped body), and flags functions whose hash exists in the reference. The default mode is a scan-only report; a flag applies the removal by deleting duplicate function blocks bottom-up so line numbers stay valid. Typical use is scanning a project directory on-device.
 
 ## Interface
 
@@ -41,7 +41,7 @@ Reporting and validation: skipped targets print a skip marker, ok targets a chec
 
 ## Constraints
 
-; from __future__ import annotations. Stdlib only plus loguru (logger error/warning calls); multiprocessing.Pool and loguru are imported inside main() to keep module import light. pathlib for all path handling; complete type annotations suitable for strict checking.
+ Stdlib only plus loguru (logger error/warning calls); multiprocessing.Pool and loguru are imported inside main() to keep module import light. pathlib for all path handling; complete type annotations suitable for strict checking.
 
 ## Known Issues
 

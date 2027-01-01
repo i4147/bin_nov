@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement rmempty.py, a Termux CLI tool that finds and deletes zero-byte files in the current directory tree, with a user abort window.
+"""PROMPT: Implement rmempty.py, a CLI tool that finds and deletes zero-byte files in the current directory tree, with a user abort window.
 
 ## Goal
 Scan the current working directory recursively, list all empty regular files (except __init__.py), show them, offer a timed abort window, then delete them and report counts. Exit 0 whether or not files were found; exit 1 if the user aborts.
@@ -15,7 +15,7 @@ Scan the current working directory recursively, list all empty regular files (ex
 Empty means stat size 0 and name not "__init__.py". No empty files: print "no empty empty files..." - precisely: cprint "no empty files found" in cyan and exit 0. Otherwise print "{count} empty files found." in cyan, each file as four-space-dash-relative-path in yellow, then "Press any key within {TIMEOUT} seconds to abort." in magenta. If the keypress arrives: "Aborted by user." in red, return 1. Deletion loop: only unlink files that still exist; per-file failures (any Exception) print "Failed to remove {path}: {error}" in red and count as failed; finally print "Deleted: {n}, Failed: {m}" in green and return 0. All console output goes through dh.cprint, which accepts the message plus either a positional or a color keyword (cyan, yellow, magenta, red, green).
 
 ## Constraints
-; from __future__ import annotations. Stdlib: fnmatch (fnmatchcase), os, pathlib, select, sys. External dh: cprint (colored print) and get_files is redefined locally, so only cprint is needed from dh.
+ Stdlib: fnmatch (fnmatchcase), os, pathlib, select, sys. External dh: cprint (colored print) and get_files is redefined locally, so only cprint is needed from dh.
 """
 
 from __future__ import annotations

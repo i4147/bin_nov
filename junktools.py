@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux filesystem cleanup toolkit with six subcommands that find and remove OS junk files, Darwin droppings, cache artifacts, empty files and empty directories, and paired-extension twin files.
+"""PROMPT: Implement a linux filesystem cleanup toolkit with six subcommands that find and remove OS junk files, Darwin droppings, cache artifacts, empty files and empty directories, and paired-extension twin files.
 
 ## Goal
 A single merged CLI replacing several one-off cleanup scripts. Subcommands: os-junk (Windows/macOS leftovers in the current directory tree), darwin (Darwin and Windows junk under a given directory, deleting immediately with a report), caches (Python caches and .pyc/.log/.bak files via a process pool), empty-files (list or delete zero-byte files with an optional abort window), empty-dirs (remove empty directories deepest-first with optional exclusion sets and dry run), twins (remove one of two files that share a stem with different extensions). Every subcommand returns an int exit code (0 success, 1 user abort, invalid path or invalid interactive choice).
@@ -33,7 +33,7 @@ empty-dirs: resolves the path argument (invalid directory prints an error and re
 twins: normalizes both extensions to start with a dot. Interactive mode requires a TTY (stderr message, exit 1), prints both extensions, prompts "remove which one: 1 or 2:", treats EOF or anything but 1/2 as failure (exit 1). Non-interactive mode uses --remove (default 2). It scans rglob(root, star ext1) for files whose actual suffix equals ext1, looks up the twin built by replacing the suffix with ext2, and when the twin exists counts the pair and removes the chosen side: with --write it unlinks (printing "[REMOVED] target (kept keeper)", errors printed and counted), without it prints "[DRY RUN] Would remove ...". Summary prints "Checked: N" and either "Removed: R" or "Dry run only. No files removed."
 
 ## Constraints
-; from __future__ import annotations. Stdlib only: argparse, contextlib, fnmatch, multiprocessing, os, pathlib, select, shutil, sys, typing. External: dh (only fsz for human-readable sizes). The caches pool and the module entry require multiprocessing.freeze_support() for pickled workers; _remove_one must stay top-level picklable. All user-facing output is print-based (stdout, errors to stderr); no logging framework.
+ Stdlib only: argparse, contextlib, fnmatch, multiprocessing, os, pathlib, select, shutil, sys, typing. External: dh (only fsz for human-readable sizes). The caches pool and the module entry require multiprocessing.freeze_support() for pickled workers; _remove_one must stay top-level picklable. All user-facing output is print-based (stdout, errors to stderr); no logging framework.
 """
 
 from __future__ import annotations

@@ -10,7 +10,7 @@
 In the setup-file fallback the source references the name and version variables even when only one regex matched, which can raise NameError; the correct behavior is to require both matches, treating a missing one as absent, and continue to the next fallback when incomplete.
 
 ## Constraints
- (no future import in this module); stdlib pathlib/re/tarfile/sys, with tarfile and sys imported locally being acceptable.
+ ; stdlib pathlib/re/tarfile/sys, with tarfile and sys imported locally being acceptable.
 """
 
 from pathlib import Path

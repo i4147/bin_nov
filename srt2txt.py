@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement srt2txt.py, a Termux script that strips an SRT subtitle file down to plain spoken text.
+"""PROMPT: Implement srt2txt.py, a linux script that strips an SRT subtitle file down to plain spoken text.
 
 ## Goal
 Given an .srt file, remove cue numbers, timing lines and inline markup, and write the remaining dialogue lines to a .txt file.

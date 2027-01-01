@@ -9,7 +9,7 @@ Scan a root folder (default: current directory) recursively for Python sources �
 - is_python_file(path: Path) -> bool: .py suffix; or empty suffix plus a first UTF-8 line containing the substring python; IO and decode failures yield False.
 - iter_python_files(root: Path, skip_name: str): os.walk pruning directory names in SKIP_DIRS and any dotted name; yields is_python_file paths except the file named skip_name (the output file itself).
 - get_imports(path: Path) -> set[str]: ast.walk collecting the first dotted component of every import and of every absolute from-import (relative imports, level > 0, excluded); unreadable or unparsable files yield an empty set; defined at module level so worker processes can pickle it.
-- scan_all(files: list[Path], workers: int) -> list[set[str]]: serial when workers <= 1; otherwise ProcessPoolExecutor.map with chunksize 16; on OSError, ImportError or NotImplementedError print a warning to stderr that multiprocessing is unavailable and scan serially (some Termux setups lack semaphore support).
+- scan_all(files: list[Path], workers: int) -> list[set[str]]: serial when workers <= 1; otherwise ProcessPoolExecutor.map with chunksize 16; on OSError, ImportError or NotImplementedError print a warning to stderr that multiprocessing is unavailable and scan serially (some linux setups lack semaphore support).
 - local_names(root: Path) -> set[str]: stems of root/*.py plus the names of direct subdirectories containing __init__.py.
 - unique_path(path: Path) -> Path: inserts _1, _2, ... before the suffix until the name is unused.
 - build_parser() -> argparse.ArgumentParser: description "Find third-party imports used by Python files."; RawDescriptionHelpFormatter epilog with five example lines; --root default "."; -o/--output default "requirements.txt"; --overwrite store_true (replace instead of creating name_1, name_2, ...); --workers int default os.cpu_count() or 1.
@@ -93,7 +93,7 @@ def scan_all(files: list[Path], workers: int) -> list[set[str]]:
         with ProcessPoolExecutor(max_workers=workers) as pool:
             return list(pool.map(get_imports, files, chunksize=16))
     except (OSError, ImportError, NotImplementedError) as exc:
-        # Some Termux setups lack the semaphore support multiprocessing needs.
+        # Some linux setups lack the semaphore support multiprocessing needs.
         print(f"⚠️  Multiprocessing unavailable ({exc}); scanning serially.", file=sys.stderr)
         return [get_imports(f) for f in files]
 

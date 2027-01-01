@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI script that renders an image as a truecolor half-block preview in the terminal.
+"""PROMPT: Implement a CLI script that renders an image as a truecolor half-block preview in the terminal.
 
 ## Goal
 Print an image so each terminal cell shows two stacked pixels using the upper-half-block character with per-cell foreground and background colors.

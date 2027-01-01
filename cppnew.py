@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement cppnew.py, a Termux CLI script that creates a competitive-programming C++ starter file and opens it in an editor.
+"""PROMPT: Implement cppnew.py, a CLI script that creates a competitive-programming C++ starter file and opens it in an editor.
 
 ## Goal
 Given a file name, create that file containing a fixed starter template, then open it in the user's editor. Exit code is the editor's return code, or 1 on usage/existence errors, or 130 on interrupt.
@@ -17,7 +17,7 @@ Given a file name, create that file containing a fixed starter template, then op
 - Run [editor, str(file)] inheriting the terminal and return its returncode. FileNotFoundError (editor not installed): print "Error: editor '{editor}' not found" to stderr and return 1. KeyboardInterrupt while editing: return 130.
 
 ## Constraints
-; no future import; stdlib pathlib, subprocess, sys only.
+;  stdlib pathlib, subprocess, sys only.
 """
 
 from pathlib import Path

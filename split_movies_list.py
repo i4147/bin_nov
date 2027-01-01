@@ -16,7 +16,7 @@ Read a text file of URLs (one per line), group them by movie name extracted from
 - Output directory {input parent}/split_movies created with exist_ok; each output file is UTF-8 containing the group URLs joined by newlines plus one trailing newline. Per group prints "Saved {n} URL(s) to {path}"; afterwards prints a blank line and "Finished: {count} movie(s) processed."
 
 ## Constraints
-Stdlib only: __future__ annotations, pathlib, re, sys, urllib.parse.unquote. Termux shebang.
+Stdlib only: __future__ annotations, pathlib, re, sys, urllib.parse.unquote. linux shebang.
 """
 
 from __future__ import annotations

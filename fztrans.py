@@ -21,7 +21,7 @@ Positional word (nargs "*", "Word to translate"), --prefix, --fuzzy, --no-fzf (s
 The prefix and fuzzy no-match messages use printf-style placeholders that are never substituted (the %s stays literal and the argument prints after it). Fixed behavior: messages that actually name the prefix or query. Also setup_readline annotates Iterable without importing it; this only works because annotations are lazy, so the implementation must import Iterable from collections.abc.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, difflib (get_close_matches), json, pathlib, readline, shutil, subprocess, sys, typing (Final). Third-party exactly: faprint (faprint(text) prints the string, also accepts a file= keyword; used for translation output), loguru.
+ Stdlib: argparse, difflib (get_close_matches), json, pathlib, readline, shutil, subprocess, sys, typing (Final). Third-party exactly: faprint (faprint(text) prints the string, also accepts a file= keyword; used for translation output), loguru.
 """
 
 from __future__ import annotations

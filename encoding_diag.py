@@ -7,7 +7,7 @@
 
 ## Goal
 
-Given a single file path on Termux/Android, run every available detection backend over the same bytes, compare their answers, and persist the full structured report as JSON. Heavy detectors may or may not be installed on the device, so a missing backend must degrade to a "Not Installed" row and a failing backend to an "ERROR" row; neither may kill the run. Three output modes: full table with consensus (default), table only, and raw JSON.
+Given a single file path on linux/Android, run every available detection backend over the same bytes, compare their answers, and persist the full structured report as JSON. Heavy detectors may or may not be installed on the device, so a missing backend must degrade to a "Not Installed" row and a failing backend to an "ERROR" row; neither may kill the run. Three output modes: full table with consensus (default), table only, and raw JSON.
 
 ## Interface
 

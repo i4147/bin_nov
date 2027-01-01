@@ -2,7 +2,7 @@
 """PROMPT: Implement a terminal color swatch generator that prints rows of random 24-bit color blocks with optional value labels, reproducible seeding, and pipe-safe output.
 
 ## Goal
-colorblocks prints N rows (default: a random count) of width-W space swatches, one random RGB color per row, using ANSI 24-bit background colors. Stdlib only; tuned for speed and low memory on Termux; honors the NO_COLOR convention; survives closed pipes.
+colorblocks prints N rows (default: a random count) of width-W space swatches, one random RGB color per row, using ANSI 24-bit background colors. Stdlib only; tuned for speed and low memory on linux; honors the NO_COLOR convention; survives closed pipes.
 
 ## Interface
 - __version__ = "2.0.0"; RESET = the ANSI reset escape (ESC byte 0x1B followed by [0m); DEFAULT_WIDTH = 8; MAX_WIDTH = 200; CHUNK_PIXELS = 4096; BATCH_ROWS = 512; RANDOM_ROWS_BOUND = 1000; EPILOG: a multi-line examples-and-environment help text rendered with RawDescriptionHelpFormatter.

@@ -3,7 +3,7 @@
 
 ## Goal
 
-Termux CLI reading any number of files; "-" or no arguments means stdin. A NUL byte in the first 8192 bytes marks a file binary and the run aborts with exit 1. Each file's output is rendered in memory; all chunks are concatenated and either written to stdout or piped through the pager.
+CLI reading any number of files; "-" or no arguments means stdin. A NUL byte in the first 8192 bytes marks a file binary and the run aborts with exit 1. Each file's output is rendered in memory; all chunks are concatenated and either written to stdout or piped through the pager.
 
 ## Interface
 

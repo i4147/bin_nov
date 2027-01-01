@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI script that moves binary files in the working directory into a binary subdirectory.
+"""PROMPT: Implement a CLI script that moves binary files in the working directory into a binary subdirectory.
 
 ## Goal
 Sort the current directory: every binary file at the top level is relocated into ./binary, keeping its name, with a summary at the end.

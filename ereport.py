@@ -16,7 +16,7 @@ For each .py file in the cwd (excluding the script itself), run mypy, ruff, ty, 
 - main: create report/ in the cwd (exist_ok); select sorted top-level .py files excluding the script's own name; with none, print No .py files found in current directory. and return; otherwise announce the count and destination, process each file in order, then print a completion line.
 
 ## Constraints
-Shebang: Termux env python. No __future__ import. Stdlib only: json, pathlib, shutil, subprocess. No external dependencies; tools missing from PATH are skipped, never fatal. Keep the module-level TOOLS constant exactly as listed.
+Shebang: linux env python. No __future__ import. Stdlib only: json, pathlib, shutil, subprocess. No external dependencies; tools missing from PATH are skipped, never fatal. Keep the module-level TOOLS constant exactly as listed.
 
 ## Known Issues
 The original entry wrapped the exit value in a second SystemExit, forcing exit status 1; exit with main's return value directly.

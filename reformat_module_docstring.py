@@ -1,10 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
 
-"""PROMPT: Implement reformat_module_docstring, a Termux CLI that recursively rewrites Python module docstrings (or, in text mode, extracted plain-text files) into a canonical one-sentence-per-line layout with normalized section headers, using libcst for lossless .py rewriting and a shared parallel runner for two-pass execution.
+"""PROMPT: Implement reformat_module_docstring, a CLI that recursively rewrites Python module docstrings (or, in text mode, extracted plain-text files) into a canonical one-sentence-per-line layout with normalized section headers, using libcst for lossless .py rewriting and a shared parallel runner for two-pass execution.
 
 ## Goal
-Given a root directory, find candidate files, replace each module docstring with a reformatted version (introduction paragraphs and recognized sections rendered uniformly, wrapped near 70 characters) without touching any other code, and support dry-run/check/diff reporting. Context: Android/Termux tree formatter driven by the project's shared parallel runner; other scripts share the same runner CLI.
+Given a root directory, find candidate files, replace each module docstring with a reformatted version (introduction paragraphs and recognized sections rendered uniformly, wrapped near 70 characters) without touching any other code, and support dry-run/check/diff reporting. Context: Android/linux tree formatter driven by the project's shared parallel runner; other scripts share the same runner CLI.
 
 ## Interface
 CLI: built by extending the shared runner parser. `build_base_parser(description: str) -> argparse.ArgumentParser` (from parallel_runner) supplies the shared flags used here: a root directory option (--root), --workers (int), --dry-run, --check, --no-diff, --unchanged, --ext (extension list) and --exclude-dir (repeatable directory names). Added here:

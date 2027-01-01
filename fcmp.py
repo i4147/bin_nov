@@ -20,7 +20,7 @@ Constants: EXIT_IDENTICAL 0, EXIT_DIFFERENT 1, EXIT_ERROR 2; EPILOG with usage e
 Left defaults to Path.cwd(). Either side missing or not a directory prints "error: <left|right> directory not found or not a directory: <p>" on stderr and exits 2. The default ignores are filecmp.DEFAULT_IGNORES unless --no-default-ignores, always extended by the -i names. OSError during report building prints the error and exits 2; KeyboardInterrupt prints "interrupted" and exits 130. --quiet prints nothing; --json prints the report dict indented; the default prints the text render. Exit 1 when has_differences, else 0.
 
 ## Constraints
-; from __future__ import annotations. Stdlib only: argparse, dataclasses, filecmp (DEFAULT_IGNORES, dircmp), json, os, pathlib, sys, typing.
+ Stdlib only: argparse, dataclasses, filecmp (DEFAULT_IGNORES, dircmp), json, os, pathlib, sys, typing.
 """
 
 from __future__ import annotations

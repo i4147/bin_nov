@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement url2pdf.py, a Termux script that renders a web page to PDF with WeasyPrint.
+"""PROMPT: Implement url2pdf.py, a linux script that renders a web page to PDF with WeasyPrint.
 
 ## Goal
 Render a web page to PDF by passing the URL straight to WeasyPrint's HTML API. The script entry converts the fixed demo URL https://example.com to website_snapshot.pdf; importing the module allows converting any page.

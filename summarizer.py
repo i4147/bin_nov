@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement summarizer.py, a Termux CLI tool that produces an extractive TextRank-style summary of a text file.
+"""PROMPT: Implement summarizer.py, a CLI tool that produces an extractive TextRank-style summary of a text file.
 
 ## Goal
 Read a text file, split it into sentences, rank them with a PageRank graph over word-overlap similarity, and write the top sentences (in original order) to a sibling file named "{stem}_summary{suffix}". CLI: python summarizer.py <input_file> [sentence_count] [language]; default count 5, default language "english".
@@ -14,7 +14,7 @@ Read a text file, split it into sentences, rank them with a PageRank graph over 
 summarize: sentence list from the processor; per sentence build a set of stemmed significant words. Build an undirected graph over sentence indexes; for every sentence pair where both stem sets are non-empty compute similarity = 1 - jaccard(stems_a, stems_b) using the distance package (its jaccard returns a dissimilarity) and add an edge with that weight only when similarity > 0. Run networkx pagerank over the graph. With ranked results: sort by rank descending, take the first sentence_count indexes, sort them ascending, and join the corresponding original sentences with single spaces. When the graph has no edges (empty pagerank) fall back to the first min(sentence_count, sentence list length) sentences in order.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: itertools (combinations), operator (itemgetter), pathlib, sys, typing (Any). Third-party, all imported lazily at point of use: nltk (corpus.stopwords.words, stem.SnowballStemmer, tokenize.sent_tokenize, tokenize.word_tokenize), distance (jaccard), networkx (Graph, pagerank).
+ Stdlib: itertools (combinations), operator (itemgetter), pathlib, sys, typing (Any). Third-party, all imported lazily at point of use: nltk (corpus.stopwords.words, stem.SnowballStemmer, tokenize.sent_tokenize, tokenize.word_tokenize), distance (jaccard), networkx (Graph, pagerank).
 """
 
 from __future__ import annotations

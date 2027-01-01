@@ -2,7 +2,7 @@
 """PROMPT: Implement a Python source minifier and compressor that rewrites files through an AST pipeline and emits a runnable zlib+base85 stub beside a readable minified copy.
 
 ## Goal
-The tool parses one or more Python files, strips docstrings, annotations and stdlib imports, renames user identifiers to short generated names, applies peephole optimizations, and writes: for a single input, <stem>_compressed.py (runnable compressed stub) and <stem>_compressed.txt (readable minified source), both beside the input; for multiple inputs, compressed.txt and compressed_stub.py in the current directory. With no arguments it processes every *.py file under the current directory. The stub is a standalone script that decompresses and execs its own payload. Exit code 0 always. The output is lossy by design: docstrings, annotations, future imports and stdlib imports are stripped and reported, not preserved.
+The tool parses one or more Python files, strips docstrings, annotations and stdlib imports, renames user identifiers to short generated names, applies peephole optimizations, and writes: for a single input, <stem>_compressed.py (runnable compressed stub) and <stem>_compressed.txt (readable minified source), both beside the input; for multiple inputs, compressed.txt and compressed_stub.py in the current directory. With no arguments it processes every *.py file under the current directory. The stub is a standalone script that decompresses and execs its own payload. Exit code 0 always. The output is lossy by design: docstrings,  and stdlib imports are stripped and reported, not preserved.
 
 ## Constants and helpers
 - PROTECTED_NAMES: frozenset(dir(builtins)) plus "__file__", "__name__", "__doc__", "__main__", "self", "cls".

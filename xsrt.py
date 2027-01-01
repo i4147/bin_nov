@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI tool that extracts subtitle tracks from Matroska (MKV) files by parsing the EBML structure directly in Python (no external media tools), listing subtitle tracks and writing each one out as SRT text with a live progress bar and atomic file writes.
+"""PROMPT: Implement a CLI tool that extracts subtitle tracks from Matroska (MKV) files by parsing the EBML structure directly in Python (no external media tools), listing subtitle tracks and writing each one out as SRT text with a live progress bar and atomic file writes.
 
 ## Goal
 For a given MKV file: scan the Segment for the Tracks element, identify subtitle tracks (track type value 0x11), print their number, codec id, and language, then extract every subtitle packet of each track in playback order and save it as a .srt file next to the input. The whole pipeline (EBML ids, variable-length integers, clusters, blocks) is hand-parsed from bytes.

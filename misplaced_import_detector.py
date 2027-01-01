@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI tool that detects Python import statements that are not at the head of a file (nested inside functions or classes, or appearing after other module-level code) and can optionally move them to the top, showing diffs and rewriting files, with libcst as the parsing engine.
+"""PROMPT: Implement a CLI tool that detects Python import statements that are not at the head of a file (nested inside functions or classes, or appearing after other module-level code) and can optionally move them to the top, showing diffs and rewriting files, with libcst as the parsing engine.
 
 ## Goal
 Scan .py files or directory trees for misplaced imports, report each one with its line number and surrounding context, and optionally restructure the file so imports sit at the top (after the module docstring and after the contiguous top-level import block). Useful as a lint/fix pass over a script corpus.

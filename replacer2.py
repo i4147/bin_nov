@@ -12,7 +12,7 @@
 - Progress output: "Found {n} Python file(s)", the repr of the old and new text, a 40-dash separator; per file either "✓ Modified: {file}" or "  Skipped: {file} (no match)"; then a separator and "Done! Modified {n} file(s)." Exit code 0.
 
 ## Constraints
-Stdlib only: __future__ annotations, pathlib, sys. Termux shebang.
+Stdlib only: __future__ annotations, pathlib, sys. linux shebang.
 
 ## Known Issues
 The source had a stray underscore statement at module level after the main guard, raising NameError (exit code 1) after every successful run; the fixed module omits it. Entry line also double-wrapped main in SystemExit; fixed entry exits 0 on success.

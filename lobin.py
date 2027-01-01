@@ -3,7 +3,7 @@
 """PROMPT: Report Python file names that appear more than once across ~/bin and ~/.local/bin.
 
 ## Goal
-Termux housekeeping tool. Compares the top-level .py file names of ~/bin and ~/.local/bin and lists the names present in both, so duplicates can be pruned. Non-recursive: only direct *.py glob matches in each directory. No arguments or flags.
+linux housekeeping tool. Compares the top-level .py file names of ~/bin and ~/.local/bin and lists the names present in both, so duplicates can be pruned. Non-recursive: only direct *.py glob matches in each directory. No arguments or flags.
 
 ## Interface
 - SKIP_DIRS: module-level constant, a frozenset containing ".git"; declared for future use but not used by the current logic. Keep it as part of the module surface.

@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement gh_repo.py, a pluggable-back-end Termux CLI that turns the current project directory into a GitHub repository and pushes it, with five workflow subcommands.
+"""PROMPT: Implement gh_repo.py, a pluggable-back-end CLI that turns the current project directory into a GitHub repository and pushes it, with five workflow subcommands.
 
 ## Goal
 
-Given a local project directory, create a GitHub repository (public by default) and push the code. The token comes from an env file or the environment. One of seven backends selects both the git plumbing and the GitHub API client. Runs on-device (Termux) using the git and gh CLIs where possible; other backends use Python libraries for git plumbing or the REST API.
+Given a local project directory, create a GitHub repository (public by default) and push the code. The token comes from an env file or the environment. One of seven backends selects both the git plumbing and the GitHub API client. Runs on-device (linux) using the git and gh CLIs where possible; other backends use Python libraries for git plumbing or the REST API.
 
 ## Interface
 

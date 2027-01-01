@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement mosaic.py, a Termux script that builds a photo mosaic from a folder of tile images with an alpha-blend overlay of the target.
+"""PROMPT: Implement mosaic.py, a linux script that builds a photo mosaic from a folder of tile images with an alpha-blend overlay of the target.
 
 ## Goal
 Load tile images, resize them, and for each cell of a grid over the target image pick the tile whose average color is closest, composing a tile layer that is blended with the target image before saving. Input/output paths, grid size, tile size, and blend strength are module constants edited before running.
@@ -14,7 +14,7 @@ Load tile images, resize them, and for each cell of a grid over the target image
 - cv2 is imported at module level; numpy only inside the functions.
 
 ## Constraints
-Termux shebang; from __future__ import annotations; third-party exactly: cv2 and numpy (as used above); stdlib os, pathlib, typing.
+ from __future__ import annotations; third-party exactly: cv2 and numpy (as used above); stdlib os, pathlib, typing.
 """
 
 from __future__ import annotations

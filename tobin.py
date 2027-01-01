@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI script that moves a script file into ~/sbin, deduplicating identical targets by hash.
+"""PROMPT: Implement a CLI script that moves a script file into ~/sbin, deduplicating identical targets by hash.
 
 ## Goal
 Install a file into the sbin directory under its own name; when a file with that name already exists, compare SHA-256 hashes to decide between deduplication and replacement.

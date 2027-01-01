@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI audit tool that detects empty (code-free) .whl files in a directory, cross-checks them against the installed pip environment, and moves the safe ones into a subdirectory with explicit warnings about broken installs.
+"""PROMPT: Implement a CLI audit tool that detects empty (code-free) .whl files in a directory, cross-checks them against the installed pip environment, and moves the safe ones into a subdirectory with explicit warnings about broken installs.
 
 ## Goal
 Given a directory of wheel files, classify each wheel as EMPTY (no code content) or VALID, warn when an empty wheel corresponds to a package that is currently installed via pip, and interactively move uninstalled empty wheels into a destination subdirectory. Output includes per-wheel verdicts, a summary block, and remediation advice (pip uninstall/install commands) for installed-but-broken packages.

@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a subcommand-driven LZ4 compression tool for Termux that compresses files to .lz4 (single-shot, or chunked parallel for large files) and folders to .tar.lz4, decompresses both, honors skip/size/keep rules, and prints per-item plus summary statistics.
+"""PROMPT: Implement a subcommand-driven LZ4 compression tool for linux that compresses files to .lz4 (single-shot, or chunked parallel for large files) and folders to .tar.lz4, decompresses both, honors skip/size/keep rules, and prints per-item plus summary statistics.
 
 ## Goal
 Reduce disk usage in place: `lz4er compress [paths...]` converts files to <name>.lz4 and directories to <name>.tar.lz4 (deleting originals unless --keep); `lz4er decompress [paths...]` reverses both forms (deleting the archive on success). Default path is the current directory. `main(argv) -> int` returns 0 when no errors occurred, 1 when any item errored, 130 on KeyboardInterrupt (which prints "Interrupted by user." to stderr); entry `raise SystemExit(main())`.

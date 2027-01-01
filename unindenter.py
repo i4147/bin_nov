@@ -13,7 +13,7 @@
 - The file is rewritten utf-8 and "{Indented|Unindented} lines {start}-{end} in {filename}. Backup saved as {filename}.bak" is printed; exit code 0.
 
 ## Constraints
-Stdlib only: shutil, sys. Termux shebang.
+Stdlib only: shutil, sys. linux shebang.
 """
 
 import shutil

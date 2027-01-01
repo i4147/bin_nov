@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement splitlua.py, a Termux CLI that splits a combined Lua plugin spec file into individual .lua files.
+"""PROMPT: Implement splitlua.py, a CLI that splits a combined Lua plugin spec file into individual .lua files.
 
 ## Goal
 A combined file is divided into sections, each introduced by a top-level comment line of the form two dashes, optional space, a name token ending in .lua. Each section's body is written to its own file named after the header; the header comment itself is dropped.
@@ -18,7 +18,7 @@ Module constants: HEADER_RE matches a line consisting only of two dashes, at lea
 - main(): with fewer than two argv entries print "Usage: <argv0> <input_file> [output_dir]" to stderr and exit 1; an optional second argument is the output directory; each written path is printed on its own line.
 
 ## Constraints
-Termux shebang; from __future__ import annotations; stdlib only (os, re, sys).
+ from __future__ import annotations; stdlib only (os, re, sys).
 """
 
 from __future__ import annotations

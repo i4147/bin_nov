@@ -3,7 +3,7 @@
 """PROMPT: Implement a batch wheel builder that drives pip wheel over extracted package directories or .tar.gz sources in the CWD, skipping Rust projects and already-built packages, with a parallel worker pool and a summary report.
 
 ## Goal
-Termux packaging helper (python wheelbuilder.py [-g]). By default it builds wheels from every valid package subdirectory of the CWD; with -g it builds from every .tar.gz file in the CWD. Wheels land in ./wheels; the local wheel cache /sdcard/whl is offered to pip through --find-links. Everything is logged via loguru; the tool never crashes on individual package failures.
+linux packaging helper (python wheelbuilder.py [-g]). By default it builds wheels from every valid package subdirectory of the CWD; with -g it builds from every .tar.gz file in the CWD. Wheels land in ./wheels; the local wheel cache /sdcard/whl is offered to pip through --find-links. Everything is logged via loguru; the tool never crashes on individual package failures.
 
 ## Interface
 argparse with default prog, description "Build Python wheels from package sources", RawDescriptionHelpFormatter and an epilog showing the two usage forms (default builds from extracted subdirectories, -g from .tar.gz files). Single flag -g/--gzip store_true, help "Build from .tar.gz files instead of extracted subdirectories". main logs a banner, then the mode line, then dispatches to build_from_tar_gz or build_from_directories.
@@ -20,7 +20,7 @@ Functions: normalize(name: str) -> str (lowercase, hyphens and dots to underscor
 - Orchestration (both modes): candidates are the sorted subdirectories of the CWD passing is_valid_package_dir (a directory containing setup.py, setup.cfg, pyproject.toml or PKG-INFO), or the sorted *.tar.gz files of the CWD; none found logs a warning (directories mode adds a hint about the metadata files) and returns. ./wheels is created with mkdir exist_ok. Worker count = min(cpu_count() - 1, len(candidates)) or 1. A multiprocessing Pool maps the builder over the candidates. Summary banner: per result "OK {name}: SUCCESS" / "-- {name}: {reason}" when the reason contains "Skipped" / "XX {name}: {reason}" at error level, then a counts line "{s} successful, {k} skipped, {f} failed" between rules. A pool failure logs an error and returns. Finally the sorted *.whl files in the wheels dir are listed with sizes in MB to two decimals, or "No wheels were built" is warned.
 
 ## Constraints
-Stdlib: argparse, pathlib, shutil, subprocess, sys, tempfile, typing, tarfile, multiprocessing. Third-party: loguru logger only. Shebang and the annotations future import required; builder functions must stay module-level and picklable for the pool.
+Stdlib: argparse, pathlib, shutil, subprocess, sys, tempfile, typing, tarfile, multiprocessing. Third-party: loguru logger only. Shebang and ; builder functions must stay module-level and picklable for the pool.
 """
 
 from __future__ import annotations

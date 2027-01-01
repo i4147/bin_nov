@@ -2,7 +2,7 @@
 """PROMPT: Implement a directory scanner that strips hash-style (#) comments from non-binary text files in place, with dry-run, hidden-file, extension and size guards, running over a fixed 8-process pool.
 
 ## Goal
-Given a root directory (default the current directory), find candidate files (everything not excluded by directory, extension, size, or hidden rules), remove Python-style comment lines and trailing comments while preserving string literals and multi-line string blocks, and rewrite changed files. A dry-run mode only lists candidates. Termux CLI; exit 0 normally, 1 when the root does not exist, 130 on Ctrl+C.
+Given a root directory (default the current directory), find candidate files (everything not excluded by directory, extension, size, or hidden rules), remove Python-style comment lines and trailing comments while preserving string literals and multi-line string blocks, and rewrite changed files. A dry-run mode only lists candidates. CLI; exit 0 normally, 1 when the root does not exist, 130 on Ctrl+C.
 
 ## Interface
 Constants:

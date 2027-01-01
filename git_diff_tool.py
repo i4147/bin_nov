@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI git reporting tool with three subcommands - diff (JSON report between two refs, optional patch), status (one line per repository under a root, searched in parallel), and added-files (JSON of files added per commit) - all driven through the git CLI.
+"""PROMPT: Implement a CLI git reporting tool with three subcommands - diff (JSON report between two refs, optional patch), status (one line per repository under a root, searched in parallel), and added-files (JSON of files added per commit) - all driven through the git CLI.
 
 ## Goal
-Wrap git for quick reports on Android/Termux: a JSON diff report between two commits (with per-file status, numstat insertions/deletions, commit metadata, and optionally the full patch) written next to the repo; a fleet overview of every repository under a directory; and a JSON mapping of commit hash to files added in it. The tool shells out to git (subprocess) and never touches git state. Exit codes: 0 on success, 1 on git failures in diff/added-files.
+Wrap git for quick reports on Android/linux: a JSON diff report between two commits (with per-file status, numstat insertions/deletions, commit metadata, and optionally the full patch) written next to the repo; a fleet overview of every repository under a directory; and a JSON mapping of commit hash to files added in it. The tool shells out to git (subprocess) and never touches git state. Exit codes: 0 on success, 1 on git failures in diff/added-files.
 
 ## Interface
 - rglob(root, pattern="*", skip_dirs=None) -> list[Path] - os.scandir-based recursive matcher replacing Path.rglob.

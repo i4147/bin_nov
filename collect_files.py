@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement collect_files.py, a stdlib-only Termux script that gathers all files of one extension scattered under the current directory into a single folder named after that extension.
+"""PROMPT: Implement collect_files.py, a stdlib-only linux script that gathers all files of one extension scattered under the current directory into a single folder named after that extension.
 
 ## Goal
 Given an extension, create (if needed) a directory ./extension under the current working directory and copy every matching file from the whole tree into it, renaming on collision with a numeric suffix. CLI: exactly one argument, the extension (lowercased, leading dots stripped); wrong argument count prints "Usage: python collect_files.py <extension>" and exits 1.
@@ -13,7 +13,7 @@ Given an extension, create (if needed) a directory ./extension under the current
 The destination directory is cwd/extension, created with parents as needed. Matching uses rglob(cwd, "*.{extension}") with the pattern built from the sanitized extension; matching is case-sensitive fnmatch, so uppercase-extension files do not match. For each match that is a regular file and lies outside the destination directory (destination never among its parents): compute a unique destination name and shutil.copy2 it, printing "Copied: {source} -> {destination}"; per-file failures of any kind print "Error copying {path}: {error}" and do not stop the loop. Files already inside the destination directory are never re-copied. Finally print a blank line, "Finished collecting files.", and "Total files copied: {n}" where n counts successful copies only.
 
 ## Constraints
-; from __future__ import annotations. Stdlib only: fnmatch (fnmatchcase), os, pathlib, shutil, sys.
+ Stdlib only: fnmatch (fnmatchcase), os, pathlib, shutil, sys.
 """
 
 from __future__ import annotations

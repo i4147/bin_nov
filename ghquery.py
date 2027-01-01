@@ -3,7 +3,7 @@
 """PROMPT: Implement a GitHub query CLI with subcommands to list a user's repositories, search repositories, scrape github.com/trending, harvest newly created Python users with their repos, and report a repository's size, writing results to stdout or txt/json/csv files.
 
 ## Goal
-A Termux helper for GitHub data pulls: REST API at api.github.com with optional token auth, plus a trending-page scrape via requests and BeautifulSoup. Results print to stdout in compact form or save to a file as txt, json or csv with per-subcommand defaults. Built for shell pipelines.
+A linux helper for GitHub data pulls: REST API at api.github.com with optional token auth, plus a trending-page scrape via requests and BeautifulSoup. Results print to stdout in compact form or save to a file as txt, json or csv with per-subcommand defaults. Built for shell pipelines.
 
 ## Interface
 - Constant API = "https://api.github.com".

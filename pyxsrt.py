@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement pyxsrt, a stdlib-only Termux CLI that uses ffprobe and ffmpeg to list, extract-all, or extract-one embedded subtitle streams from a video file into .srt (or codec-named) files, with configurable naming, overwrite and error policies.
+"""PROMPT: Implement pyxsrt, a stdlib-only CLI that uses ffprobe and ffmpeg to list, extract-all, or extract-one embedded subtitle streams from a video file into .srt (or codec-named) files, with configurable naming, overwrite and error policies.
 
 ## Goal
-Probe a video for subtitle streams, then either list them, extract every one of them into named files, or extract a single chosen stream to <video>.srt. Runs on Android/Termux where ffmpeg/ffprobe are external binaries; the tool never parses video data itself, only ffprobe JSON.
+Probe a video for subtitle streams, then either list them, extract every one of them into named files, or extract a single chosen stream to <video>.srt. Runs on Android/linux where ffmpeg/ffprobe are external binaries; the tool never parses video data itself, only ffprobe JSON.
 
 ## Interface
 CLI (argparse, prog "extract_subs.py", subcommand required):

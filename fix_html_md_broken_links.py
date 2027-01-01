@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement fix_html_md_broken_links.py, a Termux script that rewrites dead relative links in Markdown/HTML files to files found under /sdcard/_static, keeping a backup.
+"""PROMPT: Implement fix_html_md_broken_links.py, a linux script that rewrites dead relative links in Markdown/HTML files to files found under /sdcard/_static, keeping a backup.
 
 ## Goal
 Walk the current directory recursively; for every .md and .html file, replace href targets that do not exist at their referenced path but do exist under the static directory with the resolved absolute path of that static file, backing up each edited file's original as .bak.

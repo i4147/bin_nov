@@ -16,7 +16,7 @@ Walk the current directory (hidden entries ignored), read each file, guess its l
 - Traversal is os.walk order; no sorting of output rows.
 
 ## Constraints
-Third-party: pycld2 (pycld2.detect returning reliable, bytes-found, details; details entries are (language-code, name, probability, ...) tuples), imported inside detect_language. Stdlib: __future__ annotations, os, pathlib. Termux shebang.
+Third-party: pycld2 (pycld2.detect returning reliable, bytes-found, details; details entries are (language-code, name, probability, ...) tuples), imported inside detect_language. Stdlib: __future__ annotations, os, pathlib. linux shebang.
 """
 
 from __future__ import annotations

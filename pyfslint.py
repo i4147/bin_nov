@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a filesystem lint CLI for Termux ("fslint") that runs eleven independent checks over given directories — duplicate files, name lint, non-UTF-8 names, bad symlinks, empty dirs, bad UID/GID ownership, non-stripped binaries, shadowed PATH executables, junk files, world-writable items, whitespace-in-names — with colored output, per-check counts and an optional summary table.
+"""PROMPT: Implement a filesystem lint CLI for linux ("fslint") that runs eleven independent checks over given directories — duplicate files, name lint, non-UTF-8 names, bad symlinks, empty dirs, bad UID/GID ownership, non-stripped binaries, shadowed PATH executables, junk files, world-writable items, whitespace-in-names — with colored output, per-check counts and an optional summary table.
 
 ## Goal
 

@@ -19,7 +19,7 @@ Script entry: exit with git_clone2(*sys.argv[1:]).
 - After a successful clone, probe for submodules via git -C <target> cat-file -e HEAD:.gitmodules; print a check-mark Done! line and the update hint cd <target> && git fetch origin <branch>, plus a submodule update hint (git submodule update --init --recursive --remote) when submodules exist. Return 0.
 
 ## Constraints
-Shebang: Termux env python. No __future__ import. Stdlib only: pathlib, re, subprocess, sys. Keep the two underscore helpers plus git_clone2; all git work is subprocess-based.
+Shebang: linux env python. No __future__ import. Stdlib only: pathlib, re, subprocess, sys. Keep the two underscore helpers plus git_clone2; all git work is subprocess-based.
 
 ## Spec Gaps
 None.

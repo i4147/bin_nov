@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI that rewrites comments, docstrings, and print-string literals in Python files (and optionally any text file) by translating non-English text to a target language via deep-translator, with five subcommands, language detectors, dry-run and backup support.
+"""PROMPT: Implement a CLI that rewrites comments, docstrings, and print-string literals in Python files (and optionally any text file) by translating non-English text to a target language via deep-translator, with five subcommands, language detectors, dry-run and backup support.
 
 ## Goal
 Merge five legacy scripts into one tool: scan (pycld2 detection), detect (langdetect), ast (docstring/comment only), japanese (Japanese-only), batch (all-file line-based). Input is a file or directory tree of Python sources (or arbitrary files in batch mode); output is the same files rewritten in place with translated text, preserving all code structure, plus loguru console logging and a summary line. Excluded directories are never entered; symlinks are never followed.

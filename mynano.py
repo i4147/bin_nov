@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement mynano.py, a minimal Textual TUI text editor for Termux with open, save, and quit actions and a status log.
+"""PROMPT: Implement mynano.py, a minimal Textual TUI text editor for linux with open, save, and quit actions and a status log.
 
 ## Goal
 A keyboard-driven full-screen editor: a large text area, a two-row status log panel, header and footer chrome, an optional file loaded from argv, dirty-state tracking, and confirmation before losing unsaved changes.

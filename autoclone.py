@@ -2,7 +2,7 @@
 """PROMPT: Implement a bulk GitHub cloner that reads repository slugs from repos.txt, skips blacklisted or oversized repos using the GitHub API with a 7-day size cache, and shallow-clones the rest.
 
 ## Goal
-Termux helper for mass-cloning small repositories: one pass over repos.txt in the current directory; per repo, decide skip or clone from a name blacklist and the GitHub-reported size in MB; persist sizes in repo_sizes.json for a week.
+linux helper for mass-cloning small repositories: one pass over repos.txt in the current directory; per repo, decide skip or clone from a name blacklist and the GitHub-reported size in MB; persist sizes in repo_sizes.json for a week.
 
 ## Interface
 Module-level behavior: on import, ~/.env is loaded with dotenv.load_dotenv when it exists, printing a confirmation, or a warning that the file is missing. Constants: SIZE_CACHE_FILE = "repo_sizes.json"; CACHE_EXPIRY_DAYS = 7. No argparse; the guard runs raise SystemExit(main()).
@@ -19,7 +19,7 @@ Module-level behavior: on import, ~/.env is loaded with dotenv.load_dotenv when 
 repos.txt must exist in the current directory (error message and sys.exit(1)); slugs are stripped lines with blanks dropped; an empty list errors and exits 1. Per repo, with numbered progress output: a lowercase slug containing django, flask, torch, tensor, llm or mcp increments the skipped counter. A failed size fetch increments the no-size counter. A size above the hardcoded limit of 1 MB increments the skipped counter. Otherwise the clone is attempted and counted as cloned or failed, and successful sizes accumulate into the total. After the loop the cache is saved and stats displayed when non-empty, then a final summary block prints cloned, failed, skipped and no-size counts, the total cloned size, the repo count, and an authenticated (5000 per hour) versus unauthenticated (60 per hour) hint recommending GITHUB_TOKEN in ~/.env.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: datetime, json, os, pathlib, subprocess, sys. Third-party: dotenv (load_dotenv(path)); requests (requests.get with headers and timeout; response.status_code, .json(), .text; requests.exceptions.RequestException), imported lazily inside get_repo_size.
+ Stdlib: datetime, json, os, pathlib, subprocess, sys. Third-party: dotenv (load_dotenv(path)); requests (requests.get with headers and timeout; response.status_code, .json(), .text; requests.exceptions.RequestException), imported lazily inside get_repo_size.
 """
 
 from __future__ import annotations

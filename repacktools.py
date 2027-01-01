@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement repacktools.py, a Termux CLI that repacks installed Python packages from a site-packages directory into wheel files and packs unpacked wheel trees back into .whl files, via two subcommands (repack and pack-dirs) with sequential, multiprocessing, and asyncio modes and an optional JSON report.
+"""PROMPT: Implement repacktools.py, a CLI that repacks installed Python packages from a site-packages directory into wheel files and packs unpacked wheel trees back into .whl files, via two subcommands (repack and pack-dirs) with sequential, multiprocessing, and asyncio modes and an optional JSON report.
 
 ## Goal
 
-Unified replacement for eleven ad-hoc wheel-repacking scripts on Android/Termux. The repack subcommand discovers every installed distribution (a *.dist-info directory) in a resolved site-packages directory and writes one .whl per package into an output directory (default ~/tmp/whl). The pack-dirs subcommand takes a directory of already-unpacked wheel trees (each containing a *.dist-info subdirectory) and packs each tree back into a .whl. Both support verbose logging, an optional JSON report (--report, written inside the output directory), and a final listing of generated wheels (--list-wheels). The module docstring documents both subcommands, usage examples, and an original-script equivalents mapping; its tail after "Usage examples" becomes the argparse epilog (RawDescriptionHelpFormatter).
+Unified replacement for eleven ad-hoc wheel-repacking scripts on Android/linux. The repack subcommand discovers every installed distribution (a *.dist-info directory) in a resolved site-packages directory and writes one .whl per package into an output directory (default ~/tmp/whl). The pack-dirs subcommand takes a directory of already-unpacked wheel trees (each containing a *.dist-info subdirectory) and packs each tree back into a .whl. Both support verbose logging, an optional JSON report (--report, written inside the output directory), and a final listing of generated wheels (--list-wheels). The module docstring documents both subcommands, usage examples, and an original-script equivalents mapping; its tail after "Usage examples" becomes the argparse epilog (RawDescriptionHelpFormatter).
 
 ## Interface
 

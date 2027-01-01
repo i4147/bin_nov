@@ -17,7 +17,7 @@ Given one or more patterns, match them against the names of installed distributi
 - Matches: call uninstall(sorted(matched)); pip's own output goes to the terminal.
 
 ## Constraints
-Third-party: pip (only pip._internal.cli.main.main), importlib.metadata is stdlib; both imported inside the functions that use them. Stdlib: __future__ annotations, sys. Module is importable without side effects. Termux shebang.
+Third-party: pip (only pip._internal.cli.main.main), importlib.metadata is stdlib; both imported inside the functions that use them. Stdlib: __future__ annotations, sys. Module is importable without side effects. linux shebang.
 
 ## Known Issues
 Entry line double-wrapped main in SystemExit, so a successful run printed "None" to stderr and exited 1; fixed entry exits 0 on success and preserves exit 1 for usage errors.

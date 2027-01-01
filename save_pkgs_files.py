@@ -13,7 +13,7 @@ Package parsing: splitlines, strip, drop empty lines and lines starting with #, 
 The module docstring claims the output is x11_files.txt but the implemented constant writes list.txt; list.txt is the contract. Importing the module without a CLI argument raises IndexError by design of the import-time constant; running as a script always passes one.
 
 ## Constraints
- (no future import in this module); stdlib only: pathlib, subprocess, sys; requires the dpkg-query binary on PATH.
+ ; stdlib only: pathlib, subprocess, sys; requires the dpkg-query binary on PATH.
 """
 
 from pathlib import Path

@@ -3,7 +3,7 @@
 """PROMPT: Implement a Git diff viewer that saves the diff between HEAD~N and HEAD as a .diff file and optionally browses it in a colored, searchable curses pager.
 
 ## Goal
-Termux CLI (python diff-viewer.py [N] [options]) on pygit2 only, never shelling out to git. It diffs HEAD against N first-parent commits back, writes the patch to a .diff file by default, and can list changed paths, print a diffstat, or open a full-screen pager with search. Exit 0 on success; setup failures exit 1 via the parser.
+CLI (python diff-viewer.py [N] [options]) on pygit2 only, never shelling out to git. It diffs HEAD against N first-parent commits back, writes the patch to a .diff file by default, and can list changed paths, print a diffstat, or open a full-screen pager with search. Exit 0 on success; setup failures exit 1 via the parser.
 
 ## Interface
 prog "diff_viewer.py", version "2.0.0" (action version printing "{prog} {version}"), RawDescriptionHelpFormatter, epilog listing examples and viewer keys (PgUp/PgDn page, Up/Down line, g/G top/bottom, slash search, n/N next/previous match, q/Esc quit).
@@ -22,7 +22,7 @@ curses viewer: hidden cursor (failure ignored); colors only when supported, defa
 The viewer gets the patch with tabs expanded to four spaces, split into lines.
 
 ## Constraints
-Stdlib: argparse, curses, functools, os, pathlib, sys, typing. Third-party: pygit2 (discover_repository, Repository, head peeling to Commit and Tree, TreeBuilder for the empty tree, diff with context_lines, stats.format, deltas with status_char and paths, GitError). Shebang and annotations future import required.
+Stdlib: argparse, curses, functools, os, pathlib, sys, typing. Third-party: pygit2 (discover_repository, Repository, head peeling to Commit and Tree, TreeBuilder for the empty tree, diff with context_lines, stats.format, deltas with status_char and paths, GitError).  required.
 """
 
 from __future__ import annotations

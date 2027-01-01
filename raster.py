@@ -13,7 +13,7 @@ argv[1] is the current file path, argv[2] is the new stem; both required (missin
 - Perform the move with fn.rename(new_path).
 - If the destination already exists, rename overwrites it (POSIX behavior); renaming onto a different filesystem follows pathlib.rename semantics. A missing source raises an unhandled FileNotFoundError traceback.
 - NEW_STEM is used verbatim: do not strip existing suffixes, add leading underscores, or validate characters.
-- The suffix is fixed regardless of the input file's actual suffix; the tool is meant for .so files produced for Termux builds.
+- The suffix is fixed regardless of the input file's actual suffix; the tool is meant for .so files produced for linux builds.
 
 ## Constraints
 - stdlib only: pathlib, sys.

@@ -4,7 +4,7 @@
 
 ## Goal
 
-Recursively find .zip files under the current directory and convert each into a .tar.xz next to it, streaming entries so archives never need to fit in memory: member names, modification times, and permission bits are carried over from the zip. After writing, the tool re-reads both archives and verifies no member was lost before committing the new file atomically and removing the zip. Termux/Android CLI; importable.
+Recursively find .zip files under the current directory and convert each into a .tar.xz next to it, streaming entries so archives never need to fit in memory: member names, modification times, and permission bits are carried over from the zip. After writing, the tool re-reads both archives and verifies no member was lost before committing the new file atomically and removing the zip. linux/Android CLI; importable.
 
 ## Interface
 
@@ -23,7 +23,7 @@ Recursively find .zip files under the current directory and convert each into a 
 
 ## Constraints
 
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib: calendar, fnmatch, os, pathlib, sys, tempfile, typing; tarfile and zipfile imported lazily. Third-party: lzma_mt (a multithreaded lzma binding mirroring the stdlib lzma API: open(path, mode, format=, preset=, threads=), FORMAT_XZ, PRESET_EXTREME) and dh (atomic_write with a format="bytes" raw-bytes mode).
 """
 

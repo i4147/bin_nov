@@ -1,10 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement pydevtools.py, a Termux CLI toolkit that scaffolds Python projects and scripts and generates setup.py and Cargo.toml files from pyproject.toml, directories, wheels, and Cargo.lock files.
+"""PROMPT: Implement pydevtools.py, a CLI toolkit that scaffolds Python projects and scripts and generates setup.py and Cargo.toml files from pyproject.toml, directories, wheels, and Cargo.lock files.
 
 ## Goal
 
-Single-file Termux CLI (shebang runs the Termux python) unifying project bootstrap chores behind one argparse CLI: init scaffolds a project, dev bootstraps a dev environment, new-script emits an executable script template, setup generates setup.py from pyproject.toml, a directory, or a wheel, cargo generate converts Cargo.lock to Cargo.toml, version prints the version. Inputs are CLI flags plus on-disk pyproject.toml, setup.cfg, wheel METADATA and entry_points.txt, Cargo.lock. Outputs are scaffolded trees, generated setup.py and Cargo.toml text, and rich Console/Panel/Table messages; diagnostics go through loguru to stderr.
+Single-file CLI (shebang runs the linux python) unifying project bootstrap chores behind one argparse CLI: init scaffolds a project, dev bootstraps a dev environment, new-script emits an executable script template, setup generates setup.py from pyproject.toml, a directory, or a wheel, cargo generate converts Cargo.lock to Cargo.toml, version prints the version. Inputs are CLI flags plus on-disk pyproject.toml, setup.cfg, wheel METADATA and entry_points.txt, Cargo.lock. Outputs are scaffolded trees, generated setup.py and Cargo.toml text, and rich Console/Panel/Table messages; diagnostics go through loguru to stderr.
 
 ## Interface
 

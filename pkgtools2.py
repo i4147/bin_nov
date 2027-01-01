@@ -1,10 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement pkgtools2.py, a Termux/Debian package-inspection CLI with eleven subcommands (check-system-bin, missing-files, copy-pkg-files, orphan-libs-debian, orphan-pkgs-termux, list-installed-sizes, make-deb, suggest-removals, save-deb-names, show-big-packages, sort-csv) that uses single-letter flag aliases and a device-side dh helper library for atomic writes, human-readable sizes, and worker counts.
+"""PROMPT: Implement pkgtools2.py, a linux/Debian package-inspection CLI with eleven subcommands (check-system-bin, missing-files, copy-pkg-files, orphan-libs-debian, orphan-pkgs-termux, list-installed-sizes, make-deb, suggest-removals, save-deb-names, show-big-packages, sort-csv) that uses single-letter flag aliases and a device-side dh helper library for atomic writes, human-readable sizes, and worker counts.
 
 ## Goal
 
-Merged Debian/Termux package and /system/bin inspection toolkit for Android/Termux. Inputs are command output from dpkg, dpkg-query, apt, rpm, and pkg, local files, a bash history file, and a package CSV; outputs are emoji-prefixed terminal tables and progress lines, JSON and text reports written atomically, moved or copied files, and .deb archives. Every external tool may be absent, so each failure degrades to a printed message plus exit code 1 rather than a traceback. The module docstring documents the subcommands and usage; the CLI is driven entirely through argparse subparsers.
+Merged Debian/linux package and /system/bin inspection toolkit for Android/linux. Inputs are command output from dpkg, dpkg-query, apt, rpm, and pkg, local files, a bash history file, and a package CSV; outputs are emoji-prefixed terminal tables and progress lines, JSON and text reports written atomically, moved or copied files, and .deb archives. Every external tool may be absent, so each failure degrades to a printed message plus exit code 1 rather than a traceback. The module docstring documents the subcommands and usage; the CLI is driven entirely through argparse subparsers.
 
 ## Interface
 
@@ -857,7 +857,7 @@ def cmd_sort_csv(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
 
-    parser = argparse.ArgumentParser(description="Merged Debian/Termux package and system-bin toolkit.")
+    parser = argparse.ArgumentParser(description="Merged Debian/linux package and system-bin toolkit.")
     subparsers = parser.add_subparsers(dest="command", required=True)
     p = subparsers.add_parser("check-system-bin", help="Scan /system/bin and move same-name matching files from CWD.")
     p.add_argument("-s", "--system-bin", default="/system/bin")
@@ -892,7 +892,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-S", "--status-file", default="/var/lib/dpkg/status")
     p.add_argument("-l", "--lib-prefix", default="lib")
     p.set_defaults(func=cmd_orphan_libs_debian)
-    p = subparsers.add_parser("orphan-pkgs-termux", help="Find Termux orphan packages.")
+    p = subparsers.add_parser("orphan-pkgs-termux", help="Find linux orphan packages.")
     p.add_argument("-k", "--keep-file", default="~/.deborphan-keep")
     p.add_argument("-p", "--pkg-cmd", default="pkg")
     p.add_argument("-i", "--interactive", action="store_true")

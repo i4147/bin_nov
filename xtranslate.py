@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement xtranslate.py, a unified Termux translation CLI with seven modes (inline, copy, json, pair, marked, segment, resume) that translates text files via deep-translator's GoogleTranslator with parallel workers, English detection, atomic writes, and resumable progress.
+"""PROMPT: Implement xtranslate.py, a unified linux translation CLI with seven modes (inline, copy, json, pair, marked, segment, resume) that translates text files via deep-translator's GoogleTranslator with parallel workers, English detection, atomic writes, and resumable progress.
 
 ## Goal
-Translate trees or single files on Android/Termux: in-place line rewriting, translated copies, JSON chunk reports, side-by-side previews, marker-annotated files, regex-targeted segment replacement, and line-batched translation that survives interruption via periodic saves. Input is files or directories (default cwd); output is in-place edits, sibling files, or stdout. Networking: GoogleTranslator only.
+Translate trees or single files on Android/linux: in-place line rewriting, translated copies, JSON chunk reports, side-by-side previews, marker-annotated files, regex-targeted segment replacement, and line-batched translation that survives interruption via periodic saves. Input is files or directories (default cwd); output is in-place edits, sibling files, or stdout. Networking: GoogleTranslator only.
 
 ## Interface
 Constants: _RGLIB_SKIP_DIRS (heavy dir names for rglob); DEFAULT_EXTENSIONS = (.txt, .md, .py, .js, .html, .css, .json, .xml, .csv); EXCLUDE_DIRS = frozenset(lazy, .git, .hg, .svn, node_modules, __pycache__, .mypy_cache, .ruff_cache, .pytest_cache, .venv, venv); NON_ASCII (any non-ASCII char); CHINESE_RUN (runs of CJK unified/compatibility ideographs); DEFAULT_CHUNK_SIZE = 32768, DEFAULT_TARGET = "en", DEFAULT_WORKERS = 8, DEFAULT_RETRIES = 3, DEFAULT_DELAY = 0.5.

@@ -2,7 +2,7 @@
 """PROMPT: Implement an in-place HTML minifier as a small lxml-based library plus a no-argument CLI that minifies every .html file under the current directory.
 
 ## Goal
-Termux CLI and importable library. Input: an HTML document string or file; output: the minified HTML string, with files rewritten in place in UTF-8. With no command-line arguments it minifies all .html files under the current directory; otherwise each argv entry after the script name is a file path to process.
+CLI and importable library. Input: an HTML document string or file; output: the minified HTML string, with files rewritten in place in UTF-8. With no command-line arguments it minifies all .html files under the current directory; otherwise each argv entry after the script name is a file path to process.
 
 ## Interface
 - Class HTMLMinifier(remove_comments: bool = True, collapse_whitespace: bool = True, remove_empty_attributes: bool = True, remove_optional_tags: bool = False, minify_css: bool = False, minify_js: bool = False); all flags stored on the instance; preserved tags: pre, textarea, code, script, style.

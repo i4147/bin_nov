@@ -13,7 +13,7 @@ Recursively find *.c and *.cpp files below the cwd, compile each with clang or c
 Prints "Scanning directory: {cwd}", then the counts ("Found {c} .c file(s) and {cpp} .cpp file(s)") and "Starting compilation with 4 workers...". No candidates → "No .c or .cpp files found." and exit 0. multiprocessing.Pool is imported lazily; processes=4 with pool.map. A results section framed by "=" * 40 lines carries the header "Compilation Results:", one message per file, then "Summary: {ok} successful, {bad} failed".
 
 ## Constraints
- with the annotations future import; stdlib only: fnmatch, os, pathlib, subprocess, sys, multiprocessing.
+  stdlib only: fnmatch, os, pathlib, subprocess, sys, multiprocessing.
 """
 
 from __future__ import annotations

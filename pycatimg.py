@@ -2,7 +2,7 @@
 """PROMPT: Implement a true-color terminal image viewer that renders PNG, JPEG, GIF, BMP, TIFF and SVG files as ANSI 24-bit color block art sized to the terminal.
 
 ## Goal
-catimg loads an image (SVG via cairosvg rasterization), rescales it to the terminal or to explicit width/height caps preserving aspect ratio, and prints it either one text row per pixel row using full blocks, or two pixel rows per text row using the upper-half-block character with foreground and background colors. Meant for Termux terminals with truecolor support.
+catimg loads an image (SVG via cairosvg rasterization), rescales it to the terminal or to explicit width/height caps preserving aspect ratio, and prints it either one text row per pixel row using full blocks, or two pixel rows per text row using the upper-half-block character with foreground and background colors. Meant for linux terminals with truecolor support.
 
 ## Interface
 - SVG_SUPPORT = True.

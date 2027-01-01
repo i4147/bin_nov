@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Render one HTML file to a PDF beside it, styled by a precompressed xz stylesheet (WeasyPrint on Termux).
+"""PROMPT: Render one HTML file to a PDF beside it, styled by a precompressed xz stylesheet (WeasyPrint on linux).
 
 ## Interface
 Constants: CSS_XZ_PATH = Path("/sdcard/_static/css/markdown.css.xz"); INPUT_ARG_INDEX = 11 (the HTML path is taken from sys.argv[11], positions 1-10 are caller-reserved).
@@ -13,7 +13,7 @@ Constants: CSS_XZ_PATH = Path("/sdcard/_static/css/markdown.css.xz"); INPUT_ARG_
 - Any exception during conversion is caught in main, logged via logger.exception("Conversion failed for {path}"), and returns exit code 1. Success returns 0.
 
 ## Constraints
-Third-party: loguru (logger.debug/info/success/error/exception with brace formatting), weasyprint (CSS, HTML), both imported inside the functions using them. Stdlib: __future__ annotations, lzma, pathlib, sys. Termux shebang.
+Third-party: loguru (logger.debug/info/success/error/exception with brace formatting), weasyprint (CSS, HTML), both imported inside the functions using them. Stdlib: __future__ annotations, lzma, pathlib, sys. linux shebang.
 
 ## Known Issues
 Entry line double-wrapped main in SystemExit, so exit codes were always 1 (with "None" on stderr); fixed entry propagates 0/1 as specified above.

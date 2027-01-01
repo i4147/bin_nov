@@ -14,7 +14,7 @@ Constant: OUTPUT_FILE = "stdlib.txt".
 Python below 3.10 → sys.exit("This script needs Python 3.10+ (for sys.stdlib_module_names)."). No files → "No .py files found in the current directory tree." and return. Progress: rich Progress with SpinnerColumn, a description TextColumn, BarColumn, TaskProgressColumn, a "{task.completed}/{task.total} files" TextColumn, and TimeElapsedColumn; task description "Scanning .py files..."; multiprocessing.Pool imap_unordered(check_file, files, chunksize=8) advancing the bar per result. stdlib_only sorts by size descending; the output file holds one posix path per line; unparsable files print under a count header, indented two spaces.
 
 ## Constraints
- with the annotations future import; stdlib: ast, sys, multiprocessing, pathlib. Third-party: rich.progress (only the columns named above).
+  stdlib: ast, sys, multiprocessing, pathlib. Third-party: rich.progress (only the columns named above).
 """
 
 from __future__ import annotations

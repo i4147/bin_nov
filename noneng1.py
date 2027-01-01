@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux language-scanning CLI that detects non-English text files across a directory tree using a pluggable detection backend, running scans in a worker pool where each worker initializes its own detector, and optionally saving a report of matching paths.
+"""PROMPT: Implement a linux language-scanning CLI that detects non-English text files across a directory tree using a pluggable detection backend, running scans in a worker pool where each worker initializes its own detector, and optionally saving a report of matching paths.
 
 ## Goal
 Scans files or directories (default: current directory) for text whose detected language is not English. Each file is decoded incrementally (UTF-8, UTF-8-sig, or UTF-16 by BOM; binary files with NUL bytes are skipped) and sampled in overlapping 4000-character windows; samples with too few letters or too many unprintable characters are ignored. Matches print immediately as they complete; afterwards the tool offers to save all matching paths to noneng.txt in the working directory. Typical use: finding translated docs in a project tree on Android.

@@ -3,7 +3,7 @@
 
 ## Goal
 
-Termux CLI. Inputs: one or more directories (default "."), scanned recursively for every regular file not rejected by dh.should_skip. Each text file is rewritten in place without blank lines; with -s whitespace-only lines are removed too. Binary files are detected and skipped; the run ends with a detailed report and a summary.
+CLI. Inputs: one or more directories (default "."), scanned recursively for every regular file not rejected by dh.should_skip. Each text file is rewritten in place without blank lines; with -s whitespace-only lines are removed too. Binary files are detected and skipped; the run ends with a detailed report and a summary.
 
 ## Interface
 

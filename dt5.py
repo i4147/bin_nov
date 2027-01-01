@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI named translate_chunks that translates a text file chunk-by-chunk through pluggable fallback translation backends, saving resumable state atomically to JSON.
+"""PROMPT: Implement a CLI named translate_chunks that translates a text file chunk-by-chunk through pluggable fallback translation backends, saving resumable state atomically to JSON.
 
 ## Goal
-Translate a UTF-8 text file into a target language on Termux/Android. Inputs: a text file path plus ISO-639-1 source/target codes. Outputs: a JSON state file (chunk list, per-chunk translations, backend used, per-chunk failures, completion timestamp) plus a companion JSONL of failed chunks with timestamps. Runs are resumable: rerunning with the same output skips already-translated chunks. Built for long files (2500-char default chunks) and flaky networks (per-backend exponential-backoff retries, multi-backend fallback).
+Translate a UTF-8 text file into a target language on linux/Android. Inputs: a text file path plus ISO-639-1 source/target codes. Outputs: a JSON state file (chunk list, per-chunk translations, backend used, per-chunk failures, completion timestamp) plus a companion JSONL of failed chunks with timestamps. Runs are resumable: rerunning with the same output skips already-translated chunks. Built for long files (2500-char default chunks) and flaky networks (per-backend exponential-backoff retries, multi-backend fallback).
 
 ## Interface
 Constants: DEFAULT_BACKEND_ORDER = deepl, deep_translator, translate, translators_bing, googletrans, pygoogletranslation (fallback priority); BACKEND_FACTORIES maps backend names to factories (the six above plus boto3, optional, not in the default order); LANGUAGE_CODES maps each backend to backend-specific codes for en, es, fr, de, it, pt, ru, zh, ja, ko, ar — zh is zh-CN for deep_translator/googletrans, zh-Hans for translators_bing, plain zh for deepl/translate; unknown codes pass through.

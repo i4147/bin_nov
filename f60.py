@@ -14,7 +14,7 @@ From the current directory, list entries whose ctime is at or before a cutoff (n
 Each row: relative path left-justified to max(MIN_NAME_WIDTH=20, longest name), one space, then the ctime formatted with TIME_FMT "%Y/%m/%d-%H:%M:%S". Bright-cyan name and bright-yellow stamp only when sys.stdout.isatty(); constants CYAN, YELLOW, RESET, SKIP_NAME = ".git".
 
 ## Constraints
- with the annotations future import; stdlib: argparse, datetime, operator, os, pathlib, sys, time, typing.
+  stdlib: argparse, datetime, operator, os, pathlib, sys, time, typing.
 """
 
 from __future__ import annotations

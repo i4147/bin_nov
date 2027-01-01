@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement merge.py, a unified Termux CLI with nine subcommands that extracts base64 / data-URI payloads out of text files into real asset files, rewrites the references, and converts files to base64 text.
+"""PROMPT: Implement merge.py, a unified CLI with nine subcommands that extracts base64 / data-URI payloads out of text files into real asset files, rewrites the references, and converts files to base64 text.
 
 ## Goal
-Web assets are often inlined as data: URIs in CSS/JS/HTML/notebooks. It scans a root tree (Termux/Android paths), decodes every inline base64 payload, writes it to an assets directory, rewrites references to relative URLs; also converts files or fonts to base64 .txt and produces line reports. Never executes payloads.
+Web assets are often inlined as data: URIs in CSS/JS/HTML/notebooks. It scans a root tree (linux/Android paths), decodes every inline base64 payload, writes it to an assets directory, rewrites references to relative URLs; also converts files or fonts to base64 .txt and produces line reports. Never executes payloads.
 
 ## Interface
 Module constants: MIME2EXT, ~26 MIME-to-extension mappings (images, fonts, json/js/css/text/html, video/mp4, audio/mpeg, pdf, octet-stream); DEFAULT_SKIP_DIRS, directory names pruned during scans (VCS, caches, venvs, node_modules, build/dist/out/bin/target, plus the tool's own output dirs assets, extracted_images, extracted_base64, _static, output); TEXTY_EXT, text-ish extensions (.css .js .jsx .ts .tsx .html .htm .ipynb .svg .json .txt .md .xml .vue .svelte .astro .mjs .cjs .scss .sass .less); DATA_URI_RE, case-insensitive data-URI matcher capturing mime and payload (base64-alphabet-plus-whitespace charset; optional parameters before the base64 marker); CSS_URL_DATA_RE, quoted url(...) form with optional charset parameter; IMAGE_DATA_RE, image-only form allowing newlines in the payload; _ASSET_PATTERNS, ordered dict of five patterns keyed url, src, href, data_uri, background.

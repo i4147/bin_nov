@@ -2,7 +2,7 @@
 """PROMPT: Implement a GitHub clone CLI with five selectable backends (subprocess git, dulwich, pygit2, GitPython, PyGitHub tarball), repository-size warnings, branch fallback, and submodule initialization.
 
 ## Goal
-Clone a GitHub repository given a full URL or an owner/name shorthand, using the requested backend, with a pre-clone size check against the GitHub API, an overwrite prompt for an existing destination, automatic retry on the "master" branch when "main" is not found, and optional recursive submodule update. Designed for Termux where the git binary and Python git libraries may or may not be present.
+Clone a GitHub repository given a full URL or an owner/name shorthand, using the requested backend, with a pre-clone size check against the GitHub API, an overwrite prompt for an existing destination, automatic retry on the "master" branch when "main" is not found, and optional recursive submodule update. Designed for linux where the git binary and Python git libraries may or may not be present.
 
 ## Interface
 Functions:

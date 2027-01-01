@@ -16,7 +16,7 @@ Constants (Final ints): MAX_WORKERS = 8, BROTLI_QUALITY = 11, CHUNK_SIZE = 65536
 loguru logs (brace formatting): "🚀 Found {d} subdirs to TAR+BR, and {f} files to BR.", a quality banner, per-job "✅ Compressed: {name}" or logger.error "❌ {error}", and "🎉 Done. {ok} succeeded, {bad} failed.". Nothing to do → "No files or subdirectories found to compress." and return. Pool and loguru import lazily inside main.
 
 ## Constraints
- required; NO annotations future import. Stdlib: io, pathlib, typing, tarfile, multiprocessing.pool. Third-party: brotli (streaming Compressor with process/finish), loguru (logger.info/logger.error).
+ required; . Stdlib: io, pathlib, typing, tarfile, multiprocessing.pool. Third-party: brotli (streaming Compressor with process/finish), loguru (logger.info/logger.error).
 """
 
 import io

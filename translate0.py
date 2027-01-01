@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI batch translator that reads UTF-8 phrases from a text file, translates them to a target language via Google Translate with a persistent SQLite cache, multi-threaded chunked requests, and writes a sibling output file.
+"""PROMPT: Implement a CLI batch translator that reads UTF-8 phrases from a text file, translates them to a target language via Google Translate with a persistent SQLite cache, multi-threaded chunked requests, and writes a sibling output file.
 
 ## Goal
-Translate a plain-text file of phrases (one per line) into a target language, reusing a persistent translation cache so repeated runs never re-translate known lines. Runs on Termux/Android; typical invocation is `translate0.py -i phrases.txt -s ru -t en`. Output is a new file next to the input named `<stem>_<target><suffix>` (e.g. `phrases_en.txt`). All work is driven by `main()` returning None, launched under `if __name__ == "__main__": raise SystemExit(main())`.
+Translate a plain-text file of phrases (one per line) into a target language, reusing a persistent translation cache so repeated runs never re-translate known lines. Runs on linux/Android; typical invocation is `translate0.py -i phrases.txt -s ru -t en`. Output is a new file next to the input named `<stem>_<target><suffix>` (e.g. `phrases_en.txt`). All work is driven by `main()` returning None, launched under `if __name__ == "__main__": raise SystemExit(main())`.
 
 ## Interface
 Module constants (part of the contract):

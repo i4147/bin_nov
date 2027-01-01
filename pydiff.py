@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI line-diff tool that compares two files line-by-line (stripping Python comments, docstrings, and annotations via LibCST before comparing) and reports which lines exist only in each file, in text, colored, JSON, or quiet summary form.
+"""PROMPT: Implement a CLI line-diff tool that compares two files line-by-line (stripping Python comments, docstrings, and annotations via LibCST before comparing) and reports which lines exist only in each file, in text, colored, JSON, or quiet summary form.
 
 ## Goal
-Compare two text files and report the set-relationship of their lines: lines only in the first file, lines only in the second, and how many lines they share. Python files are normalized first (comments, docstrings, and type annotations removed) so that cosmetic differences do not count as diffs; other code files are compared with per-line indentation stripped. Runs on Termux; typical use is "did these two versions of a script really change?". Exit code 0 on success, 1 on usage/input errors.
+Compare two text files and report the set-relationship of their lines: lines only in the first file, lines only in the second, and how many lines they share. Python files are normalized first (comments, docstrings, and type annotations removed) so that cosmetic differences do not count as diffs; other code files are compared with per-line indentation stripped. Runs on linux; typical use is "did these two versions of a script really change?". Exit code 0 on success, 1 on usage/input errors.
 
 ## Interface
 Module constants: POOL_SIZE = 6, LARGE_FILE_THRESHOLD = 1_000_000, MIN_CHUNK_SIZE = 1_000, CODE_EXT = frozenset of .py, .js, .ts, .c, .cpp, .h, .hpp, .cs, .java, .go, .rs, .rb, .sh, .lua; STRIPPER, a module-level code_utils.SourceStripper instance; type aliases FileLines = tuple[Path, list[str]] and DiffChunkArgs = tuple[list[str], frozenset[str], str].

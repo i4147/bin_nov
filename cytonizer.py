@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI script that compiles .pyx files with cythonize, distributing the work over worker processes.
+"""PROMPT: Implement a CLI script that compiles .pyx files with cythonize, distributing the work over worker processes.
 
 ## Goal
 Run the cythonize command for every Cython source in the current tree (or the files and directories named on the command line), each execution happening inside the file's own directory.

@@ -16,7 +16,7 @@ Script entry: run main() and exit with its return.
 - main iterates cwd.iterdir() keeping existing files that pass is_python_file; an empty selection returns immediately. Each file is formatted in order; successes and failures are counted and failure messages collected as <file name>: <reason>. The function performs the pass silently apart from the internal tallies (no per-file printing).
 
 ## Constraints
-Shebang: Termux env python; from __future__ import annotations first. Stdlib: pathlib, subprocess. External tool invoked as a subprocess: ruff, with the exact subcommand format and 30 second timeout above. Keep the three-function split.
+Shebang: linux env python; from __future__ import annotations first. Stdlib: pathlib, subprocess. External tool invoked as a subprocess: ruff, with the exact subcommand format and 30 second timeout above. Keep the three-function split.
 
 ## Known Issues
 The original entry wrapped the exit value in a second SystemExit, forcing exit status 1; exit with main's return directly.

@@ -3,7 +3,7 @@
 """PROMPT: Implement a Git history reporter CLI that prints, for every commit of a repository, the files it added or removed, selectable across four interchangeable backends (subprocess, GitPython, pygit2, dulwich).
 
 ## Goal
-Given a repository path, walk the whole history (newest first) and print each commit with its author and the paths it added or removed. The same report stream must be producible through whichever Git access library is installed; plain subprocess git is always available and is the default. Termux CLI tool, run as python gitreportx.py or an installed command.
+Given a repository path, walk the whole history (newest first) and print each commit with its author and the paths it added or removed. The same report stream must be producible through whichever Git access library is installed; plain subprocess git is always available and is the default. CLI tool, run as python gitreportx.py or an installed command.
 
 ## Interface
 Data model (frozen dataclasses with slots):

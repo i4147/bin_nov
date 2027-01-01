@@ -3,7 +3,7 @@
 
 ## Goal
 
-No positional arguments: scans the current directory tree for .py files (excluding any file named utils.py), extracts top-level objects with ast, groups them by content hash, and writes exact_duplicates.json plus function_duplicates.json, class_duplicates.json and constant_duplicates.json. Flags: -r/--refactor rewrites source files; -f/--fuzzy builds fuzzy_duplicates.json. Termux CLI with pool-parallel extraction.
+No positional arguments: scans the current directory tree for .py files (excluding any file named utils.py), extracts top-level objects with ast, groups them by content hash, and writes exact_duplicates.json plus function_duplicates.json, class_duplicates.json and constant_duplicates.json. Flags: -r/--refactor rewrites source files; -f/--fuzzy builds fuzzy_duplicates.json. CLI with pool-parallel extraction.
 
 ## Interface
 

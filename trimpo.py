@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI script that checks which packages can actually be imported and logs the failures.
+"""PROMPT: Implement a CLI script that checks which packages can actually be imported and logs the failures.
 
 ## Goal
 Import-test one or more packages (or every installed distribution when called without arguments), printing one success line per package to stdout and recording failures in a log file.

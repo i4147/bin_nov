@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement pyruf.py, a Termux wrapper that runs ruff over Python files below the current directory, including extension-less Python scripts via stdin.
+"""PROMPT: Implement pyruf.py, a linux wrapper that runs ruff over Python files below the current directory, including extension-less Python scripts via stdin.
 
 ## Goal
 Forward a ruff subcommand (plus flags) to ruff for regular Python files and directories, while additionally routing extension-less files whose first line mentions python through ruff's stdin interface so ruff can lint or format them despite the missing suffix.

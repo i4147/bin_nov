@@ -14,7 +14,7 @@ Constants: DRY_RUN: bool (must default True — see Known Issues); FONT_EXT: the
 Per candidate: unreadable metadata → "⚠️ Skipped (could not read metadata): {path}" and skip; size = st_size. The first sighting records (path, size). For a repeated PostScript name the larger file wins: the loser joins the duplicate list and "🏷️ Duplicate '{ps}': Keeping {winner} ({bytes} bytes) over {loser} ({bytes} bytes)" prints. Afterward DRY_RUN prints "[DRY-RUN] No files were deleted. Files marked for removal:" with "  - {dup}" lines plus a hint about flipping DRY_RUN; otherwise "Deleting duplicate fonts..." then "❌ Deleted: {dup}" per removal or "📁 Error deleting {dup}: {e}".
 
 ## Constraints
-Shebang and annotations future import; stdlib: os, pathlib, typing; third-party fontTools.ttLib only (TTFont; name-table getDebugName ids 6, 4, 1).
+; stdlib: os, pathlib, typing; third-party fontTools.ttLib only (TTFont; name-table getDebugName ids 6, 4, 1).
 
 ## Known Issues
 The source ships DRY_RUN = False, deleting duplicates by default even though its own hint assumes a True default; the correct default is True (preview, no deletion).

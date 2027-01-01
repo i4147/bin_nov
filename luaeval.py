@@ -15,7 +15,7 @@ Parse every *.lua file under the cwd (skipping anything inside a path component 
 Unreadable file → "Could not read {path}: {e}" and continue. Files under any "error" directory are skipped entirely. All output goes to stdout; unreadable directories are silent.
 
 ## Constraints
- required; NO annotations future import. Stdlib: fnmatch, os, pathlib. Third-party: tree_sitter (Language, Parser), tree_sitter_lua (language()), tspack (helper exposing get_parser(name)).
+ required; . Stdlib: fnmatch, os, pathlib. Third-party: tree_sitter (Language, Parser), tree_sitter_lua (language()), tspack (helper exposing get_parser(name)).
 """
 
 from fnmatch import fnmatchcase

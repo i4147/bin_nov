@@ -3,7 +3,7 @@
 """PROMPT: Implement an encoding-normalization tool that detects text file encodings, converts whole trees to UTF-8 with LF line endings, and reports every action in a rich table.
 
 ## Goal
-fix_encoding [root] walks a tree on Termux/Android, detects text file encodings, rewrites non-UTF-8 or CRLF files in place as UTF-8 with LF endings; options cover dry-run, backup, mtime preservation, include/exclude globs, a size cap, parallel workers.
+fix_encoding [root] walks a tree on linux/Android, detects text file encodings, rewrites non-UTF-8 or CRLF files in place as UTF-8 with LF endings; options cover dry-run, backup, mtime preservation, include/exclude globs, a size cap, parallel workers.
 
 ## Interface
 prog "fix_encoding". Positional root nargs "?" type Path default Path(). Flags: -n/--dry-run, -b/--backup, -N/--no-dos2unix, -s/--strip-bom, -p/--preserve-mtime, -q/--quiet, all store_true; -a/--assume-encoding type codec_name metavar ENC; -c/--candidates type codec_list default () metavar ENC,ENC; -x/--exclude-dir, -i/--include, -e/--exclude: action append, default None, metavar NAME/GLOB/GLOB; -m/--max-size float default 64.0 metavar MB; -l/--log-file type Path default None.
@@ -21,7 +21,7 @@ Parallelism: when min(jobs, len(files)) exceeds 1, ProcessPoolExecutor with that
 Reporting: loguru only, stderr at ERROR level (format: level colon message), optional log file with 5 MB rotation, UTF-8. Rich grid rows: counter "[i/total]" (width from total), path relative to root in a ratio column with ellipsis overflow, encoding green, action styled by ACTION_STYLES; encoding column width max(10, min(20, console width / 6)), action width 10. -q hides only UNCHANGED rows. Summary bold line "{total} files | {action counts joined by ' | '} | {seconds:.2f}s". Exits: 0 clean, 1 on any ERROR result, 2 when root is not a directory or MAX_WORKERS below 1, 130 on Ctrl-C after printing "interrupted". No files found prints "no text files found", exit 0.
 
 ## Constraints
-Stdlib: argparse, codecs, collections, collections.abc, dataclasses, enum, fnmatch, functools, math, os, pathlib, sys, time, typing, concurrent.futures. Third-party contracts: binaryornot.check.is_binary(str(path)) -> bool; charset_normalizer.from_bytes(data, cp_isolation=list) -> object with .best() or None; loguru logger.error with brace placeholders; rich Table.grid with padding (0, 2) and Text cells; dh MAX_WORKERS, SKIP_DIRS, atomic_write. Shebang and annotations future import required.
+Stdlib: argparse, codecs, collections, collections.abc, dataclasses, enum, fnmatch, functools, math, os, pathlib, sys, time, typing, concurrent.futures. Third-party contracts: binaryornot.check.is_binary(str(path)) -> bool; charset_normalizer.from_bytes(data, cp_isolation=list) -> object with .best() or None; loguru logger.error with brace placeholders; rich Table.grid with padding (0, 2) and Text cells; dh MAX_WORKERS, SKIP_DIRS, atomic_write.  required.
 """
 
 from __future__ import annotations

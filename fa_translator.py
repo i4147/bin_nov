@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement merged_translator.py, a Termux Persian-English translation toolkit with three subcommands: file (translate a text file line-by-line or in chunks), words (translate a word list into a resumable JSON dictionary), and lookup (offline dictionary queries with fuzzy matching, fzf, and an interactive shell).
+"""PROMPT: Implement merged_translator.py, a linux Persian-English translation toolkit with three subcommands: file (translate a text file line-by-line or in chunks), words (translate a word list into a resumable JSON dictionary), and lookup (offline dictionary queries with fuzzy matching, fzf, and an interactive shell).
 
 ## Goal
 Unify nine legacy scripts behind one argparse CLI (prog merged_translator.py). It reads Persian or English text, sends translation units to a pluggable backend, writes JSON outputs atomically, and offers an offline lookup mode backed by a JSON dictionary such as ~/dic.json or /sdcard/isaac/dic.json. All network calls retry with delays; interruptions save partial progress; everything logs to stderr via loguru.

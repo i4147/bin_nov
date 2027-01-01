@@ -43,7 +43,7 @@ main: resolve and validate root; collect files; with multiprocessing.Pool(POOL_W
 
 ## Constraints
 
-; from __future__ import annotations. Stdlib only: argparse, base64, collections.abc, fnmatch, mimetypes, os, pathlib, re, typing.Final, urllib.parse, urllib.request, urllib.error; multiprocessing.Pool and loguru lazily inside main. Docstrings on every function; complete type hints. Pool size fixed at 8 with timeouts carried inside each task tuple (no CLI control of parallelism).
+ Stdlib only: argparse, base64, collections.abc, fnmatch, mimetypes, os, pathlib, re, typing.Final, urllib.parse, urllib.request, urllib.error; multiprocessing.Pool and loguru lazily inside main. Docstrings on every function; complete type hints. Pool size fixed at 8 with timeouts carried inside each task tuple (no CLI control of parallelism).
 """
 
 from __future__ import annotations

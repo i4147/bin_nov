@@ -31,7 +31,7 @@ Functions:
 - cv2, PIL.Image, and pytesseract are imported lazily inside the functions that use them.
 
 ## Constraints
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib: argparse, os, pathlib, queue, sys, threading, typing. Third-party: cv2 (VideoCapture, resize, color conversion, INTER_CUBIC), Pillow (Image.fromarray), pytesseract (image_to_string). External: dh.MAX_WORKERS (an int) sizing the worker thread pool.
 """
 

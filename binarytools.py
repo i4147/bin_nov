@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement binarytools.py, a unified Termux toolkit that sorts binary files into a subfolder, sanity-tests executables and quarantines broken ones, verifies shared objects load via ctypes, and batch-strips .so files with backup-and-restore safety.
+"""PROMPT: Implement binarytools.py, a unified linux toolkit that sorts binary files into a subfolder, sanity-tests executables and quarantines broken ones, verifies shared objects load via ctypes, and batch-strips .so files with backup-and-restore safety.
 
 ## Goal
 
-Four subcommands over binary and shared-object files on Android/Termux: sort moves non-text files into a destination folder; sanity runs every ELF executable under a tree and moves failures aside while writing a text report; verify-so loads each .so with ctypes and reports which ones fail (optionally counting symbols with nm); strip removes unneeded symbols from .so files in several selection modes. Optional external binaries: strip (required by strip) and nm (enriches verify-so); both are probed via subprocess and their absence is reported, never crashing the tool.
+Four subcommands over binary and shared-object files on Android/linux: sort moves non-text files into a destination folder; sanity runs every ELF executable under a tree and moves failures aside while writing a text report; verify-so loads each .so with ctypes and reports which ones fail (optionally counting symbols with nm); strip removes unneeded symbols from .so files in several selection modes. Optional external binaries: strip (required by strip) and nm (enriches verify-so); both are probed via subprocess and their absence is reported, never crashing the tool.
 
 ## Interface
 

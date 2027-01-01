@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement rename_svg_fonts.py, a Termux CLI that renames SVG font files to the id attribute of their font tag.
+"""PROMPT: Implement rename_svg_fonts.py, a CLI that renames SVG font files to the id attribute of their font tag.
 
 ## Goal
 For each target SVG, read the font id from the markup and rename the file to "<id>.svg" so file names match font ids. Skips, warnings, and errors are printed, never raised.
@@ -19,7 +19,7 @@ No main() function: the main guard contains the CLI logic directly.
 - CLI: with a first argument, a directory processes every walked entry (non-SVGs simply skip themselves), a file with a lowercased .svg suffix is processed directly, anything else prints "Error: Invalid path provided..." and exits 1. Without an argument, process "*.svg" under the current directory after announcing it; if none were found print "No SVG files found in the current directory."
 
 ## Constraints
-Termux shebang; from __future__ import annotations; stdlib only (fnmatch, os, pathlib, re, sys).
+ from __future__ import annotations; stdlib only (fnmatch, os, pathlib, re, sys).
 """
 
 from __future__ import annotations

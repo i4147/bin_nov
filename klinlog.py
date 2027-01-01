@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a log-file cleaner for Termux: recursively find *.log files under the current directory and strip terminal escape noise (ANSI colors, control characters) from them in place.
+"""PROMPT: Implement a log-file cleaner for linux: recursively find *.log files under the current directory and strip terminal escape noise (ANSI colors, control characters) from them in place.
 
 ## Interface
 - rglob(root, pattern="*", skip_dirs=None): standard scandir recursive matcher (fnmatchcase patterns, never follows symlinks, skips _RGLIB_SKIP_DIRS, ignores unreadable dirs, slash patterns delegate to pathlib rglob).

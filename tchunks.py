@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux batch translation tool that splits a text file into word-boundary-respecting chunks, translates each chunk through a pluggable backend with retries, and writes resumable JSON results that survive interruption.
+"""PROMPT: Implement a linux batch translation tool that splits a text file into word-boundary-respecting chunks, translates each chunk through a pluggable backend with retries, and writes resumable JSON results that survive interruption.
 
 ## Goal
-Read a UTF-8 text file, split it into chunks of at most --chunk-size characters (cutting at word boundaries), translate every chunk into the target language, and store a JSON object mapping chunk index (as string) to translated text. Interrupted runs resume: existing output keys are skipped unless --no-continue is given. Designed for 32-bit ARM Termux, so it deliberately supports only lightweight translator packages (no torch, ctranslate2, sentencepiece, grpcio or LLM SDKs). Exit codes: 0 all chunks translated, 1 input or backend setup failure, 2 when some chunks failed after retries (indices recorded in the failed log).
+Read a UTF-8 text file, split it into chunks of at most --chunk-size characters (cutting at word boundaries), translate every chunk into the target language, and store a JSON object mapping chunk index (as string) to translated text. Interrupted runs resume: existing output keys are skipped unless --no-continue is given. Designed for 32-bit ARM linux, so it deliberately supports only lightweight translator packages (no torch, ctranslate2, sentencepiece, grpcio or LLM SDKs). Exit codes: 0 all chunks translated, 1 input or backend setup failure, 2 when some chunks failed after retries (indices recorded in the failed log).
 
 ## Interface
 Exceptions (all subclasses of Exception): TranslationFailedError (any backend failure normalized to this), UnknownBackendError (requested backend name invalid), NoBackendAvailableError (no backend constructible, or DeepL without an API key).
@@ -39,7 +39,7 @@ Runtime: SIGINT installs a graceful-shutdown handler that logs "Ctrl+C received,
 main: clamps workers to the range 1 to 4; configures logging before anything else (stderr sink at ERROR level without backtrace, DEBUG file sink next to the output with .log suffix, 5 MB rotation, retention 3, backtrace enabled, diagnose disabled); installs the SIGINT handler; missing input, unreadable input or zero chunks each log an error and return 1; loads existing results unless --no-continue (logging the resume count); backend selection failures log and return 1; after translation, a nonzero count of missing chunk keys logs a warning pointing at the failed log and returns 2, otherwise logs success and returns 0.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, collections.abc, json, os, pathlib, signal, sys, threading, time, types, typing, concurrent.futures. Third-party: loguru and tenacity (retry, retry_if_exception_type, stop_after_attempt, wait_exponential) always; the six translator packages are imported lazily inside their factories and are optional. The heavy work is thread-based (ThreadPoolExecutor), suited to network-bound translation calls.
+ Stdlib: argparse, collections.abc, json, os, pathlib, signal, sys, threading, time, types, typing, concurrent.futures. Third-party: loguru and tenacity (retry, retry_if_exception_type, stop_after_attempt, wait_exponential) always; the six translator packages are imported lazily inside their factories and are optional. The heavy work is thread-based (ThreadPoolExecutor), suited to network-bound translation calls.
 """
 
 from __future__ import annotations

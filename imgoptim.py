@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI batch image optimizer that losslessly shrinks JPEG, PNG and SVG files in place using jpegoptim, pngquant and svgo, running files in parallel and never leaving partial or corrupted replacements.
+"""PROMPT: Implement a CLI batch image optimizer that losslessly shrinks JPEG, PNG and SVG files in place using jpegoptim, pngquant and svgo, running files in parallel and never leaving partial or corrupted replacements.
 
 ## Goal
 
-Walk a directory tree on Android/Termux, collect image files (.jpg, .jpeg, .png, .svg), run each through its native optimizer with all output written to sibling temp files, validate the result, and atomically replace the original only when the new file is strictly smaller. Prints a per-file progress line and a final summary of bytes freed.
+Walk a directory tree on Android/linux, collect image files (.jpg, .jpeg, .png, .svg), run each through its native optimizer with all output written to sibling temp files, validate the result, and atomically replace the original only when the new file is strictly smaller. Prints a per-file progress line and a final summary of bytes freed.
 
 ## Interface
 

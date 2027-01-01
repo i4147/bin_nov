@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux clipboard CLI with copy (file or 1-based line selection), paste (clipboard to a new script with shebang fix, chmod, and symlink), and to-list (rewrite file lines as a quoted braced set and copy) subcommands.
+"""PROMPT: Implement a linux clipboard CLI with copy (file or 1-based line selection), paste (clipboard to a new script with shebang fix, chmod, and symlink), and to-list (rewrite file lines as a quoted braced set and copy) subcommands.
 
 ## Goal
 
@@ -41,7 +41,7 @@ dh usage: atomic_write(path, data, encoding=...) atomic temp-plus-rename write.
 
 ## Behavior & Invariants
 
-Clipboard execution: commands are shlex.split then run with text mode, captured stdio, and check=True. A missing binary raises SystemExit with a message naming the command plus install hints (termux-api on Termux; --get-cmd/--set-cmd on desktop); a failing command raises SystemExit with "Clipboard command failed: {stripped stderr}".
+Clipboard execution: commands are shlex.split then run with text mode, captured stdio, and check=True. A missing binary raises SystemExit with a message naming the command plus install hints (termux-api on linux; --get-cmd/--set-cmd on desktop); a failing command raises SystemExit with "Clipboard command failed: {stripped stderr}".
 
 copy: missing file -> stderr "Error: file not found: {path}" and rc 1; read as UTF-8 with errors="replace" keeping line endings. Selection rules: a non-empty -l list wins (comma-separated 1-based integers, spaces tolerated, out-of-range numbers silently dropped, every chosen line newline-terminated); otherwise start None means the whole file; otherwise an inclusive range with start clamped to [1, total] and end clamped to [start, total] (None end means total). Empty selection -> stderr "Nothing selected to copy." and rc 1. With -S print the selection verbatim; otherwise clipboard_set it and print "Copied {n} line(s) from {path}". rc 0.
 
@@ -51,7 +51,7 @@ to-list: missing file -> stderr "Error: file not found: {path}" and rc 1; strip 
 
 ## Constraints
 
-; from __future__ import annotations. Stdlib only: argparse, collections.abc, pathlib, shlex, shutil, subprocess, sys, typing; plus dh.atomic_write as above. Keep subprocess in text mode without shell=True; clipboard failures must exit via SystemExit messages, not tracebacks.
+ Stdlib only: argparse, collections.abc, pathlib, shlex, shutil, subprocess, sys, typing; plus dh.atomic_write as above. Keep subprocess in text mode without shell=True; clipboard failures must exit via SystemExit messages, not tracebacks.
 """
 
 from __future__ import annotations
@@ -104,7 +104,7 @@ def run_clipboard(cmd: str, stdin_text: str | None) -> subprocess.CompletedProce
     try:
         return subprocess.run(argv, input=stdin_text, capture_output=True, text=True, check=True)
     except FileNotFoundError:
-        msg = f"Clipboard command not found: {argv[0]} (Termux: install termux-api; desktop: use --get-cmd/--set-cmd)"
+        msg = f"Clipboard command not found: {argv[0]} (linux: install termux-api; desktop: use --get-cmd/--set-cmd)"
         raise SystemExit(msg) from None
     except subprocess.CalledProcessError as exc:
         msg = f"Clipboard command failed: {exc.stderr.strip()}"
@@ -237,7 +237,7 @@ def cmd_to_list(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
 
-    parser = argparse.ArgumentParser(description="Clipboard helpers (Termux by default).")
+    parser = argparse.ArgumentParser(description="Clipboard helpers (linux by default).")
     parser.add_argument("-g", "--get-cmd", default=DEFAULT_GET_CMD, help="Clipboard read command")
     parser.add_argument("-s", "--set-cmd", default=DEFAULT_SET_CMD, help="Clipboard write command")
     sub = parser.add_subparsers(dest="command", required=True)

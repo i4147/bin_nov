@@ -21,7 +21,7 @@ argparse: prog name as invoked, description Merge requirements.txt from top-leve
 - Read source files with default encoding via Path.read_text.
 
 ## Constraints
-Shebang: Termux env python line; from __future__ import annotations first. Stdlib: argparse, pathlib, typing (TYPE_CHECKING only). External: dh.atomic_write. Keep the merge_requirements/main split.
+Shebang: linux env python line; from __future__ import annotations first. Stdlib: argparse, pathlib, typing (TYPE_CHECKING only). External: dh.atomic_write. Keep the merge_requirements/main split.
 
 ## Known Issues
 The original entry wrapped the exit value in a second SystemExit, forcing exit status 1; exit plainly after main().

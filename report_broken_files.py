@@ -26,7 +26,7 @@ Functions:
 The full member list of TEXT_EXTENSIONS is large; any comprehensive set covering the categories above is acceptable, provided the whole dotfile names listed are matched as complete names.
 
 ## Constraints
- (no future import). Stdlib: os, sys. Third-party: rignore (pip install rignore), used only for directory walking with ignore-rule support.
+ . Stdlib: os, sys. Third-party: rignore (pip install rignore), used only for directory walking with ignore-rule support.
 """
 
 import os

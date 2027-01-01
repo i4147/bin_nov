@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement rst2md.py, a Termux CLI tool that converts reStructuredText files to Markdown in place: render each .rst file with docutils to HTML, convert that HTML to Markdown, write the result as a sibling .md file, and delete the original .rst only after a successful conversion.
+"""PROMPT: Implement rst2md.py, a CLI tool that converts reStructuredText files to Markdown in place: render each .rst file with docutils to HTML, convert that HTML to Markdown, write the result as a sibling .md file, and delete the original .rst only after a successful conversion.
 
 ## Interface
 - def rst_to_html(content: str) -> str: render RST text to an HTML body fragment via docutils publish_parts (writer name html, initial_header_level 2, warning_stream None, report_level 5 so warnings stay silent); on any conversion error print the error details and re-raise.
@@ -11,7 +11,7 @@
 The output path is always path.with_suffix(".md"), sitting next to the source. The original is removed only after the .md has been written. The docutils and html_to_markdown imports are deferred into the functions that need them.
 
 ## Constraints
-Shebang "#!/data/data/com.termux/files/usr/bin/env python"; from __future__ import annotations. Third-party: docutils and html_to_markdown exactly as used above; dh.atomic_write performs a temp-file-then-replace write; dh.get_files(root, ext=[...]) lists matching files recursively. Otherwise stdlib only (pathlib, sys, typing).
+Shebang "#!/data/data/com.termux/files/usr/bin/env python" Third-party: docutils and html_to_markdown exactly as used above; dh.atomic_write performs a temp-file-then-replace write; dh.get_files(root, ext=[...]) lists matching files recursively. Otherwise stdlib only (pathlib, sys, typing).
 
 ## Known Issues
 The buggy version exits with status 1 after converting exactly one file (sys.exit(1) on the single-file path). The fixed behavior processes the single file and exits 0, like the multi-file path.

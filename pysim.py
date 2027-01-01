@@ -3,7 +3,7 @@
 
 ## Goal
 
-Parse all Python files below the current directory in parallel, extract their top-level functions, classes, and UPPER_CASE constants as content hashes, compare every unordered pair of files, and print a JSON report sorted by descending similarity. Duplicate or copy-pasted code across files in one directory is thereby exposed. Termux/Android CLI; importable.
+Parse all Python files below the current directory in parallel, extract their top-level functions, classes, and UPPER_CASE constants as content hashes, compare every unordered pair of files, and print a JSON report sorted by descending similarity. Duplicate or copy-pasted code across files in one directory is thereby exposed. linux/Android CLI; importable.
 
 ## Interface
 
@@ -21,7 +21,7 @@ Parse all Python files below the current directory in parallel, extract their to
 
 ## Constraints
 
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python. This module does NOT use `from __future__ import annotations`.
+
 - Stdlib: ast, hashlib, json, pathlib, typing, multiprocessing (imported inside main). Third-party: dh (get_pyfiles(directory) returning the Python files below a directory, skipping common heavy directories).
 - Single JSON stdout output contract; no argparse.
 

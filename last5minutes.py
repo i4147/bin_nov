@@ -2,7 +2,7 @@
 """PROMPT: Extract the last five minutes of an audio file to a 320 kbps MP3.
 
 ## Goal
-Termux media helper: given a media file path, decode it with moviepy and write the final stretch of audio to last_5_minutes.mp3 in the current directory at 320k bitrate and 44100 Hz.
+linux media helper: given a media file path, decode it with moviepy and write the final stretch of audio to last_5_minutes.mp3 in the current directory at 320k bitrate and 44100 Hz.
 
 ## Interface
 No functions; everything runs under a main guard. Input: the first command-line argument is the source file. Output: always the fixed name last_5_minutes.mp3.

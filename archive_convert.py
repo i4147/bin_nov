@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement archive_convert, a Termux CLI that repacks tar-family and zip archives found under given paths as Brotli-compressed tars (.tar.br), deleting the originals on success, and that decompresses .tar.br files back to .tar with -d.
+"""PROMPT: Implement archive_convert, a CLI that repacks tar-family and zip archives found under given paths as Brotli-compressed tars (.tar.br), deleting the originals on success, and that decompresses .tar.br files back to .tar with -d.
 
 ## Goal
-Walk the given files/directories (default: current directory), find every archive with a known suffix, convert it to a single .tar.br file streamed in 1 MB chunks (Brotli quality 11, or quality 3 for sources over 10 MB), and log per-file and total size savings. With -d, decompress each given .tar.br back to a plain .tar. Runs on Android/Termux; heavy work is spread over parallel worker processes/threads via dh.MAX_WORKERS.
+Walk the given files/directories (default: current directory), find every archive with a known suffix, convert it to a single .tar.br file streamed in 1 MB chunks (Brotli quality 11, or quality 3 for sources over 10 MB), and log per-file and total size savings. With -d, decompress each given .tar.br back to a plain .tar. Runs on Android/linux; heavy work is spread over parallel worker processes/threads via dh.MAX_WORKERS.
 
 ## Interface
 CLI (argparse): positional `paths` (nargs "*", type Path, default empty meaning current directory); `-d` / `--decompress` (store_true) switches to decompress mode. Exit code 0 when no failures occurred, 1 otherwise; SystemExit with a message when a given root path does not exist or -d is given no paths.

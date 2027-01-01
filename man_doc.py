@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Batch-convert man page files (plain and gzip-compressed) to HTML with mandoc on Termux.
+"""PROMPT: Batch-convert man page files (plain and gzip-compressed) to HTML with mandoc on linux.
 
 ## Goal
 The module converts man pages found under the current directory, or the explicit file paths passed as arguments, into .html files written beside each source, removing the source after a successful conversion. Handled sections: .1, .3, .3am, .3pm, .3form, .3menu, .3ncurses, .3readline, .3t, .4, .5, .7, .8, .n, each also in .gz form.
@@ -15,7 +15,7 @@ Entry point: raise SystemExit(main()).
 safe_run decompresses .gz pages into a named temp file (suffix equals the stem, not auto-deleted) and runs ["mandoc", "-T", "html", file] through dh.runcmd(cmd, show_output=False), which returns (rc, stdout, stderr). A non-zero rc prints "Error running mandoc: {stderr}" to stderr and returns False. Success writes the stdout text to path.with_suffix(".html") in utf-8 and unlinks the source. The temp file is always cleaned up. dh.cprint(text, color=...) prints styled text.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: collections (deque), gzip, pathlib, sys, tempfile. External: dh only (runcmd, cprint, mpf).
+ Stdlib: collections (deque), gzip, pathlib, sys, tempfile. External: dh only (runcmd, cprint, mpf).
 
 ## Known Issues
 The failure branch references an undefined variable for the mandoc stderr; the correct behavior prints the stderr captured from runcmd.

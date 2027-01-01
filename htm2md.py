@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement htm2md.py, a Termux script that converts HTML files to Markdown using the external rhtml2md command.
+"""PROMPT: Implement htm2md.py, a linux script that converts HTML files to Markdown using the external rhtml2md command.
 
 ## Goal
 For every .html or .htm file supplied as arguments (files or directories) or, with no arguments, every file found under the current directory, produce a sibling .md file by piping the file through rhtml2md, in parallel.

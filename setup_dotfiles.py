@@ -2,13 +2,13 @@
 """PROMPT: Implement a dotfiles bootstrap script that verifies git and age, generates an age keypair, installs a git clean/smudge encryption filter, writes .gitattributes and .gitignore in HOME, and initializes a bare repo with work-tree HOME.
 
 ## Goal
-One-shot setup for an encrypted dotfiles workflow on Termux: tool check, keypair under ~/.config/age/ (public key extracted to its own file), filter script in ~/.local/bin, attribute and ignore files in $HOME, a bare repo at ~/dotfiles.git with the filter registered, and printed next steps.
+One-shot setup for an encrypted dotfiles workflow on linux: tool check, keypair under ~/.config/age/ (public key extracted to its own file), filter script in ~/.local/bin, attribute and ignore files in $HOME, a bare repo at ~/dotfiles.git with the filter registered, and printed next steps.
 
 ## Interface
 Constants: HOME (expanded user home); AGE_DIR = HOME/.config/age; AGE_KEY = AGE_DIR/keys.txt; AGE_PUB = AGE_DIR/public.key; FILTER_PATH = HOME/.local/bin/git-age-filter; REPO_DIR = HOME/dotfiles.git; GITATTRIBUTES = HOME/.gitattributes; GITIGNORE = HOME/.gitignore; SECRET_PATTERNS = ["secrets/**", "*.secret", ".env", "*.token"]; IGNORE_PATTERNS = [".config/age/", "dotfiles.git/", "storage/", "*.log", ".cache/"]; FILTER_SOURCE = the embedded filter script text (see Behavior).
 Functions:
 - run(cmd: list[str], **kw) -> subprocess.CompletedProcess — subprocess.run with check=True.
-- which(binary: str) -> str | None — shutil.which, else the Termux prefix path /data/data/com.termux/files/usr/bin/{binary} when it exists; falsy otherwise.
+- which(binary: str) -> str | None — shutil.which, else the linux prefix path /data/data/com.termux/files/usr/bin/{binary} when it exists; falsy otherwise.
 - ensure_tools() -> None
 - ensure_age_key() -> str
 - write_filter() -> None
@@ -21,7 +21,7 @@ Functions:
 ## Behavior & Invariants
 - ensure_tools: any of age, age-keygen, git missing prints "Missing tools: {names}" then "Install with:  pkg install age git" and exits 1.
 - ensure_age_key: create AGE_DIR with mode 0o700 (exist_ok); when the private key is missing print "Generating age keypair...", run age-keygen -o AGE_KEY (print decoded stderr and exit 1 on failure) and chmod 600; parse the "# public key:" comment line from keys.txt (absent prints to stderr and exits 1); write the public key alone to AGE_PUB with mode 0o644; print "age public key: {pubkey}"; return it.
-- The embedded filter is a standalone Termux-python script managed by this tool: clean encrypts stdin with age -r PUBKEY -a and dies when the public key file is missing; smudge decrypts stdin with age -d -i KEYFILE only when the input begins with the age armor header line and the private key exists, otherwise passes the bytes through unchanged; wrong usage prints a usage message and exits 1; all failures print "git-age-filter: {msg}" to stderr. write_filter creates the parent directory, writes FILTER_SOURCE, chmod 0o755, prints "wrote filter: {path}".
+- The embedded filter is a standalone linux-python script managed by this tool: clean encrypts stdin with age -r PUBKEY -a and dies when the public key file is missing; smudge decrypts stdin with age -d -i KEYFILE only when the input begins with the age armor header line and the private key exists, otherwise passes the bytes through unchanged; wrong usage prints a usage message and exits 1; all failures print "git-age-filter: {msg}" to stderr. write_filter creates the parent directory, writes FILTER_SOURCE, chmod 0o755, prints "wrote filter: {path}".
 - write_gitattributes overwrites .gitattributes with a managed-by comment line plus one "{pattern} filter=age diff=age" line per secret pattern. write_gitignore appends only the IGNORE_PATTERNS not already present in an existing .gitignore (adding a separating newline when the existing content lacks one) or creates the file, printing "updated: {path}".
 - init_repo: bare-init REPO_DIR when absent, printing "initialized bare repo: {path}"; then configure filter.age.clean and filter.age.smudge as FILTER_PATH with the respective argument, filter.age.required true, diff.age.textconv as the smudge command, status.showUntrackedFiles no, core.excludesfile GITIGNORE; print "registered age clean/smudge filters".
 - main runs the steps in order and prints a dedented final block: a setup-complete banner, the repo path and work-tree, an alias suggestion for a dot command, example add, commit, remote and push commands, a verification hint that committed secrets should display the age armor header, and a warning to back up the age key file because losing it makes encrypted files unrecoverable.

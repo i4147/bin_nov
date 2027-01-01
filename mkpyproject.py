@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI that reconstructs a buildable pyproject.toml from an unpacked Python wheel's .dist-info directory, unpacking the wheel's .data payload, preserving platform wheel tags into setup.cfg, and backing up or removing the .dist-info afterwards.
+"""PROMPT: Implement a CLI that reconstructs a buildable pyproject.toml from an unpacked Python wheel's .dist-info directory, unpacking the wheel's .data payload, preserving platform wheel tags into setup.cfg, and backing up or removing the .dist-info afterwards.
 
 ## Goal
 

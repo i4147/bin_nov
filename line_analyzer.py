@@ -17,7 +17,7 @@ Discover every *.py file below a directory, strip boilerplate lines, and evaluat
 description "Analyze Python files for duplication."; -t/--threshold float default 85; -l/--low-variance int default 20; -f/--frequency int default 100; positional path nargs="?" default ".". Path not a directory → stderr "Error: {path} is not a directory", exit 1. No files → stderr "No Python files found.", exit 1. Otherwise stderr "Found {n} Python files. Analyzing..." then analyze_files(files, threshold=args.threshold/100, low_var_limit=args.low_variance, freq_limit=args.frequency).
 
 ## Constraints
-Shebang and annotations future import; stdlib only: argparse, fnmatch, os, pathlib, sys.
+; stdlib only: argparse, fnmatch, os, pathlib, sys.
 
 ## Known Issues
 The source analyze_files body is an unimplemented stub returning None and main discards the result; implement the dict-returning analysis described above.

@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a four-subcommand image triage CLI for Termux that classifies images by dark-pixel ratio, counts and collects faceless images with Haar cascades, draws face boxes on a video, and sorts images as safe/sexy/porn with NudeNet or nude — report-only by default.
+"""PROMPT: Implement a four-subcommand image triage CLI for linux that classifies images by dark-pixel ratio, counts and collects faceless images with Haar cascades, draws face boxes on a video, and sorts images as safe/sexy/porn with NudeNet or nude — report-only by default.
 
 ## Goal
 Batch-triage photos and videos from the command line: `image_triage_tool.py {brightness,faces,box-faces,nsfw} [options]`. Each subcommand prints a per-file verdict plus a summary line to stderr, and can optionally copy or move files into label directories. Missing heavy dependencies abort with "Missing optional dependency: pip install <hint>". `main(argv: Sequence[str] | None = None) -> int` dispatches to the subcommand handler and returns its int status; entry `raise SystemExit(main())`.

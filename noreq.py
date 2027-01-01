@@ -3,7 +3,7 @@
 
 ## Goal
 
-Run from the current directory on-device (Android/Termux, log at /sdcard/reqz.txt). Find METADATA / PKGINFO / PKG-INFO files (plus *.metadata) and .zip/.whl/.tar.gz/.tgz/.tar archives below the cwd, remove every line starting with "Requires-Dist:" from the metadata payloads, rewrite archives in place, then print all removed lines and append them to the log file. No command-line arguments.
+Run from the current directory on-device (Android/linux, log at /sdcard/reqz.txt). Find METADATA / PKGINFO / PKG-INFO files (plus *.metadata) and .zip/.whl/.tar.gz/.tgz/.tar archives below the cwd, remove every line starting with "Requires-Dist:" from the metadata payloads, rewrite archives in place, then print all removed lines and append them to the log file. No command-line arguments.
 
 ## Interface
 
@@ -46,7 +46,7 @@ main: clean loose metadata files, dispatch archives; when the accumulator is non
 
 ## Constraints
 
-; from __future__ import annotations. Stdlib: fnmatch, io.BytesIO, lzma, os, pathlib, shutil, tempfile; zipfile and tarfile imported lazily. Third parties exactly brotlicffi, zstandard, lz4. Keep the decompress-then-validate design; bad archives must never raise out of is_valid_archive.
+ Stdlib: fnmatch, io.BytesIO, lzma, os, pathlib, shutil, tempfile; zipfile and tarfile imported lazily. Third parties exactly brotlicffi, zstandard, lz4. Keep the decompress-then-validate design; bad archives must never raise out of is_valid_archive.
 
 ## Known Issues
 

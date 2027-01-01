@@ -3,11 +3,11 @@
 # Add any functionality,feature & flag that you recommend, by preserving script's orig behaviour & functionality, and return the full refactored code
 
 
-"""PROMPT: Implement simcheck.py, a Termux CLI that scans a directory of Python scripts, analyzes them with parallel workers, and writes an HTML, JSON, or Markdown similarity and dependency report highlighting duplicate code and third-party imports.
+"""PROMPT: Implement simcheck.py, a CLI that scans a directory of Python scripts, analyzes them with parallel workers, and writes an HTML, JSON, or Markdown similarity and dependency report highlighting duplicate code and third-party imports.
 
 ## Goal
 
-Single-file Termux CLI (shebang runs the Termux python) auditing standalone Python scripts in a directory: it classifies imports as stdlib, local, or third-party; detects duplicate function names, duplicate class names, identical function bodies via AST dumps, and identical files via sha256; computes pairwise similarity with difflib text ratio plus ssdeep, simhash, minhash and sdhash where available; writes a requirements.txt of third-party imports with heuristic PyPI name mapping. Outputs: an HTML report (default sim_report.html inside the scanned dir), optional JSON and Markdown reports, requirements.txt, stderr progress. All optional backends degrade gracefully when absent, which matters on Termux.
+Single-file CLI (shebang runs the linux python) auditing standalone Python scripts in a directory: it classifies imports as stdlib, local, or third-party; detects duplicate function names, duplicate class names, identical function bodies via AST dumps, and identical files via sha256; computes pairwise similarity with difflib text ratio plus ssdeep, simhash, minhash and sdhash where available; writes a requirements.txt of third-party imports with heuristic PyPI name mapping. Outputs: an HTML report (default sim_report.html inside the scanned dir), optional JSON and Markdown reports, requirements.txt, stderr progress. All optional backends degrade gracefully when absent, which matters on linux.
 
 ## Interface
 

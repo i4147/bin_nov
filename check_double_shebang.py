@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI script that reports Python files containing more than one shebang line.
+"""PROMPT: Implement a CLI script that reports Python files containing more than one shebang line.
 
 ## Goal
 Scan the working directory's .py files (or explicit files and directories) and print the names of those whose text has two or more lines starting with the shebang marker.

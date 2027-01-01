@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement an asyncio Termux CLI that batch-translates .srt subtitle files between English and Persian with googletrans, auto-detecting each file's language and writing translated siblings atomically under a rich progress bar.
+"""PROMPT: Implement an asyncio CLI that batch-translates .srt subtitle files between English and Persian with googletrans, auto-detecting each file's language and writing translated siblings atomically under a rich progress bar.
 
 ## Goal
 Scan a directory for .srt subtitle files, detect per file whether the subtitle text is English or Persian, and produce the opposite-language sibling: an English file becomes "{stem}_fa.srt" (Persian), a Persian file becomes "{stem}_en.srt" (English). Subtitle indexes and timing lines are never touched; only text bodies are sent to the translator in batches with retries, rate limiting, and a byte-based progress bar. Outputs are our own files afterwards and are skipped as inputs unless --overwrite.

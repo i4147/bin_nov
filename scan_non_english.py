@@ -31,7 +31,7 @@ External contracts:
 - At the end the accumulated list is dumped as JSON (ensure_ascii False, indent 2) to <cwd>/non_english_report.json, followed by "Done. <N> file(s) contained target-script text." and "JSON report written to: <path>". The scan is strictly read-only: archives are never rewritten.
 
 ## Constraints
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib: json, pathlib, sys, typing. Third-party: fswalk and binaryornot exactly as contracted above.
 """
 

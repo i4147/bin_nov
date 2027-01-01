@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI image viewer with a "show" subcommand that renders images in the terminal as truecolor half-blocks, background color cells, or ASCII art, with SVG support via cairosvg and transparency compositing.
+"""PROMPT: Implement a CLI image viewer with a "show" subcommand that renders images in the terminal as truecolor half-blocks, background color cells, or ASCII art, with SVG support via cairosvg and transparency compositing.
 
 ## Goal
-Display image files (PNG, JPEG, WebP, BMP, GIF, TIFF, SVG, PPM) directly in an Android/Termux terminal: truecolor ANSI rendering using half-block glyphs (two pixel rows per text row), a lower-resolution full-block mode, or a grayscale ASCII ramp. Directories are scanned recursively for images. Exit code 0; undisplayable files are skipped with a stderr note and never abort the run.
+Display image files (PNG, JPEG, WebP, BMP, GIF, TIFF, SVG, PPM) directly in an Android/linux terminal: truecolor ANSI rendering using half-block glyphs (two pixel rows per text row), a lower-resolution full-block mode, or a grayscale ASCII ramp. Directories are scanned recursively for images. Exit code 0; undisplayable files are skipped with a stderr note and never abort the run.
 
 ## Interface
 - rglob(root, pattern="*", skip_dirs=None) -> list[Path] - os.scandir-based recursive matcher replacing Path.rglob.

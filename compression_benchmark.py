@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement compression_benchmark, a Termux CLI that compares every installed compression codec at several levels on one file (or a folder converted to a tar), prints a size/ratio/time table, then copies the smallest successful result next to the input.
+"""PROMPT: Implement compression_benchmark, a CLI that compares every installed compression codec at several levels on one file (or a folder converted to a tar), prints a size/ratio/time table, then copies the smallest successful result next to the input.
 
 ## Goal
 Given a file or folder, run each available compressor (optional third-party codecs are used only when importable) over a fixed grid of levels, measure compressed size and wall-clock time per combination, print a ranked report with the best three methods, and place the winning archive in the current working directory. All work happens inside a temporary directory that is always cleaned up.

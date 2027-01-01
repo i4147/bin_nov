@@ -4,7 +4,7 @@
 
 ## Goal
 
-Termux CLI with six required subcommands: html, extract, extract-show, hex2rgb, showcolor, sorthue. It reuses dh helpers where available (atomic_write always; cprint, is_binary, should_skip with documented fallbacks) and includes the shared scandir-based rglob helper.
+CLI with six required subcommands: html, extract, extract-show, hex2rgb, showcolor, sorthue. It reuses dh helpers where available (atomic_write always; cprint, is_binary, should_skip with documented fallbacks) and includes the shared scandir-based rglob helper.
 
 ## Interface
 

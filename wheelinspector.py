@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI tool that detects "empty" Python wheels (wheels containing no code files), lists them, quarantines them into a destination subdirectory, scans installed site-packages for empty installed distributions, and warns when an empty wheel matches a currently installed package.
+"""PROMPT: Implement a CLI tool that detects "empty" Python wheels (wheels containing no code files), lists them, quarantines them into a destination subdirectory, scans installed site-packages for empty installed distributions, and warns when an empty wheel matches a currently installed package.
 
 ## Goal
 

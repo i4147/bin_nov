@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI that strips single-line and block comments from C/C++ source files in parallel, preserving string literals and blank-line structure, with a dry-run preview, worker-pool processing, a summary report, and optional .bak cleanup.
+"""PROMPT: Implement a CLI that strips single-line and block comments from C/C++ source files in parallel, preserving string literals and blank-line structure, with a dry-run preview, worker-pool processing, a summary report, and optional .bak cleanup.
 
 ## Goal
-Removes // line comments and slash-star block comments from files with extensions .h .hpp .c .cpp .cc .cxx .hxx under given targets (files or directories, default current directory), rewriting each file in place. Intended for Termux/Android where the multiprocessing pool and tqdm progress bar work fine. Reports per-file and aggregate savings.
+Removes // line comments and slash-star block comments from files with extensions .h .hpp .c .cpp .cc .cxx .hxx under given targets (files or directories, default current directory), rewriting each file in place. Intended for linux/Android where the multiprocessing pool and tqdm progress bar work fine. Reports per-file and aggregate savings.
 
 ## Interface
 Functions and classes (module-level):

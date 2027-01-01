@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux batch filename cleaner that recursively strips numbering patterns (trailing underscores, parenthesized counters) from file stems, with plan/confirm/execute flow, conflict strategies, a JSON undo log, and parallel planning.
+"""PROMPT: Implement a linux batch filename cleaner that recursively strips numbering patterns (trailing underscores, parenthesized counters) from file stems, with plan/confirm/execute flow, conflict strategies, a JSON undo log, and parallel planning.
 
 ## Goal
-Renames files whose stems contain numbering junk (for example song_01.mp3, photo(3).png, "  spaced name .txt") to clean forms, walking a directory tree with depth control and directory exclusions. Supports dry-run planning, interactive confirmation, three conflict policies, Unicode folding, sanitizing, case folding, and reversible renames via a timestamped JSON log that an --undo mode replays in reverse. Typical use on Android/Termux storage trees.
+Renames files whose stems contain numbering junk (for example song_01.mp3, photo(3).png, "  spaced name .txt") to clean forms, walking a directory tree with depth control and directory exclusions. Supports dry-run planning, interactive confirmation, three conflict policies, Unicode folding, sanitizing, case folding, and reversible renames via a timestamped JSON log that an --undo mode replays in reverse. Typical use on Android/linux storage trees.
 
 ## Interface
 Constants: DEFAULT_RULES is an ordered list of (regex, replacement) pairs: underscore plus one or more digits removed, a parenthesized digit group removed, runs of spaces replaced by a single underscore. Compiled helpers: collapse runs of underscores to one, collapse runs of dashes to one, and a sanitize class covering angle brackets, colon, double quote, both slashes, backslash, pipe, question mark, asterisk, and control bytes 0x00 through 0x1F. dh exports used: MAX_WORKERS (worker count for the planning pool), SKIP_DIRS (default exclusion set), atomic_write (for the log).

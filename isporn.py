@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI script that classifies images in the working directory with a nude-detection model.
+"""PROMPT: Implement a CLI script that classifies images in the working directory with a nude-detection model.
 
 ## Goal
 Detect and report the class and score for each image file in the current directory, skipping anything already filed under NSFW output folders, and pre-create the sorting folders.

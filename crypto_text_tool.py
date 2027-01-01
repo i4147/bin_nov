@@ -3,7 +3,7 @@
 """PROMPT: Implement a cryptography utility with AES-CBC file encryption/decryption subcommands, Morse code encode/decode, and a dictionary-based ZIP password cracker.
 
 ## Goal
-Termux CLI (python crypto_text_tool.py). aes-encrypt / aes-decrypt transform exactly the named files (never a whole directory), morse converts text or files between text and Morse, zip-crack tests a wordlist against a password-protected zip with optional parallelism.
+CLI (python crypto_text_tool.py). aes-encrypt / aes-decrypt transform exactly the named files (never a whole directory), morse converts text or files between text and Morse, zip-crack tests a wordlist against a password-protected zip with optional parallelism.
 
 ## Interface
 argparse, default prog, description "AES files, Morse code, ZIP password tester."; subparsers dest command required, each setting handler; main returns int(handler(args)).
@@ -26,7 +26,7 @@ try_batch and the batch iterator must be module-level for worker pickling.
 The original imported the cryptography primitives at module top level while load_crypto wrapped only a no-op try block, so the missing-dependency message never triggered (import-time traceback instead). The cryptography imports must live inside load_crypto so a missing package raises SystemExit "Missing optional dependency 'cryptography'. Install: pip install cryptography".
 
 ## Constraints
-Stdlib: argparse, collections.abc, itertools, os, pathlib, secrets, string, sys, time, typing, zipfile, concurrent.futures. Third-party: cryptography as above (imported lazily); dh.atomic_write. Shebang and annotations future import required.
+Stdlib: argparse, collections.abc, itertools, os, pathlib, secrets, string, sys, time, typing, zipfile, concurrent.futures. Third-party: cryptography as above (imported lazily); dh.atomic_write.  required.
 """
 
 from __future__ import annotations

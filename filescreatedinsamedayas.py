@@ -13,7 +13,7 @@
 - No matches: "No other files found created on the same day." Matches: "Found {n} other file(s) created on the same day:" then one line each "{HH:MM:SS} - {filename}". Exit code 0.
 
 ## Constraints
-Stdlib only: __future__ annotations, datetime, os, pathlib, sys. Termux shebang.
+Stdlib only: __future__ annotations, datetime, os, pathlib, sys. linux shebang.
 
 ## Known Issues
 Entry line double-wrapped main in SystemExit so the exit code was always 1; fixed entry exits 0 on success and 1 on the error paths above.

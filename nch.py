@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement chmodnorm.py (module nch.py), a Termux permission normalizer that walks a tree and normalizes directory and file modes, adds execute bits to scripts, or strips execute bits from matched files, with dry-run, example preview, verbose bucketed reporting, and optional multiprocessing.
+"""PROMPT: Implement chmodnorm.py (module nch.py), a linux permission normalizer that walks a tree and normalizes directory and file modes, adds execute bits to scripts, or strips execute bits from matched files, with dry-run, example preview, verbose bucketed reporting, and optional multiprocessing.
 
 ## Goal
 Replace five older chmod scripts with one CLI. Modes: all (dirs + files), dirs, files, addx (chained x-bit addition), deexec (strip x bits from files matching glob patterns). Directories normalize to 0775; regular files to 0644; files that look executable-special (shebang, exec suffix, binary content, or living under an exec dir) to 0755. Already-executable files are preserved unless told otherwise. deexec never touches files whose immediate parent is bin or sbin.

@@ -2,7 +2,7 @@
 """PROMPT: Implement a line-deduplication CLI that groups the current directory's files by extension, counts stripped lines with a multiprocessing pool, and writes each extension's repeated lines to a per-extension .txt report.
 
 ## Goal
-Termux CLI. Walk the current working directory recursively, group eligible text files by suffix, count occurrences of every stripped non-empty line, and for each extension write the lines occurring at least twice, most-common first, into "<name>.txt" in the CWD. Logging goes through loguru.
+CLI. Walk the current working directory recursively, group eligible text files by suffix, count occurrences of every stripped non-empty line, and for each extension write the lines occurring at least twice, most-common first, into "<name>.txt" in the CWD. Logging goes through loguru.
 
 ## Interface
 - Constants (part of the contract): EXCLUDED_EXTENSIONS: frozenset[str] = frozenset(dh.BIN_EXT), the suffixes treated as binary and never grouped; POOL_WORKERS: int = 8; POOL_METHODS: tuple ("map", "starmap", "imap_unordered", "apply_async"); LineCounter: TypeAlias for Counter[str].

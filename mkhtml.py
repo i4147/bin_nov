@@ -2,7 +2,7 @@
 """PROMPT: Create a starter HTML page from a built-in template.
 
 ## Goal
-Writes a minimal HTML5 skeleton (linking style.css and script.js) to a named file, for quick page scaffolding in Termux.
+Writes a minimal HTML5 skeleton (linking style.css and script.js) to a named file, for quick page scaffolding in linux.
 
 ## Interface
 Module-level constant HTML_TEMPLATE (part of the contract): the template text, a complete HTML5 document structured as: doctype html; html head containing link rel=stylesheet href=style.css, script src=script.js, and title "html template"; body containing a div with an h2 "Heading2". Tags on their own lines, two-space indentation per nesting level.

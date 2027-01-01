@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement cpprun.py, a Termux-friendly C/C++ runner that compiles a source file with the first available clang/gcc-family compiler and executes the binary with the caller's stdio, using the sh library to drive subprocesses.
+"""PROMPT: Implement cpprun.py, a linux-friendly C/C++ runner that compiles a source file with the first available clang/gcc-family compiler and executes the binary with the caller's stdio, using the sh library to drive subprocesses.
 
 ## Interface
 Shebang `#!/data/data/com.termux/files/usr/bin/env python`; module docstring stating usage `cpprun <file.c|file.cpp|file.cc> [args...]` and that sh comes from pip. NOTE: no `from __future__ import annotations` in this module. Stdlib os/pathlib/stat/sys plus third-party sh, imported locally inside the functions.

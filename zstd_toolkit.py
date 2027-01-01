@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement zstd_toolkit, a Termux CLI for zstandard compression and decompression that compresses files and directories, decompresses .zst and .tar.zst archives, archives the current directory into a streaming .tar.zst in its parent, and splits a .tar.zst into N parts, with parallel workers and live progress.
+"""PROMPT: Implement zstd_toolkit, a CLI for zstandard compression and decompression that compresses files and directories, decompresses .zst and .tar.zst archives, archives the current directory into a streaming .tar.zst in its parent, and splits a .tar.zst into N parts, with parallel workers and live progress.
 
 ## Goal
-prog zstd_toolkit.py; four required subcommands (dest command): compress, decompress, archive-cwd, split. Everything runs locally on Android/Termux with zstandard; originals are deleted after compression unless told to keep them, and archives decompress back to files or extracted tar trees. Exit codes: 0 success or nothing to do, 1 failures or refusals, 130 on Ctrl-C.
+prog zstd_toolkit.py; four required subcommands (dest command): compress, decompress, archive-cwd, split. Everything runs locally on Android/linux with zstandard; originals are deleted after compression unless told to keep them, and archives decompress back to files or extracted tar trees. Exit codes: 0 success or nothing to do, 1 failures or refusals, 130 on Ctrl-C.
 
 ## Interface
 Constants: DEFAULT_LEVEL = 19, DEFAULT_THREADS = 4, DEFAULT_WORKERS = min(os.cpu_count() or 4, 8), DEFAULT_ARCHIVE_LEVEL = 3, ZST_EXT = ".zst", TAR_ZST_EXT = ".tar.zst"; SKIP_EXTENSIONS is a frozenset of never-compress suffixes (other compressors, images, audio/video, pdf, office, wheels, bytecode, native binaries, iso/img/dmg); SKIP_DIRS is a frozenset of .git, __pycache__, .mypy_cache, .ruff_cache, .pytest_cache, node_modules, .venv, venv, dist, build.

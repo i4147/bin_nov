@@ -19,7 +19,7 @@ Script entry: run main() and exit with its return (None).
 - Report each package with a check mark when built or a cross mark plus message when failed, then a final summary: Done. Success: N, Failed: M.
 
 ## Constraints
-Shebang: Termux env python. No __future__ import. Stdlib only: pathlib, subprocess, sys, multiprocessing (Pool imported inside main). No third-party packages; the build backend itself is invoked as a subprocess.
+Shebang: linux env python. No __future__ import. Stdlib only: pathlib, subprocess, sys, multiprocessing (Pool imported inside main). No third-party packages; the build backend itself is invoked as a subprocess.
 
 ## Known Issues
 The original entry wrapped the exit value in a second SystemExit, forcing exit status 1; exit with main's return value directly.

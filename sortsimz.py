@@ -18,7 +18,7 @@ Load a JSON document containing a "pairs" array of similarity entries (algorithm
 - On success logs info "Sorted {n} pairs in-place"; exit code 0.
 
 ## Constraints
-Stdlib: __future__ annotations, dataclasses, json, pathlib, sys, typing.TYPE_CHECKING. Third-party: loguru (logger.error/info), imported inside main. Termux shebang.
+Stdlib: __future__ annotations, dataclasses, json, pathlib, sys, typing.TYPE_CHECKING. Third-party: loguru (logger.error/info), imported inside main. linux shebang.
 
 ## Known Issues
 The rewritten "files" field holds the pair count rather than a distinct-file count (kept as specified). Entry line double-wrapped main in SystemExit so success exited 1; fixed entry exits 0.

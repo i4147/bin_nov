@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement gdupfx, a fast xxhash-based duplicate file finder for Termux that scans a directory tree, finds duplicate files via a size/partial-hash/full-hash pipeline with parallel I/O, lists them on request, deletes them only with an explicit flag (dry-run by default), and can benchmark xxHash against hashlib.
+"""PROMPT: Implement gdupfx, a fast xxhash-based duplicate file finder for linux that scans a directory tree, finds duplicate files via a size/partial-hash/full-hash pipeline with parallel I/O, lists them on request, deletes them only with an explicit flag (dry-run by default), and can benchmark xxHash against hashlib.
 
 ## Goal
-Given a target directory, find all groups of files with identical content, report how many files and how much storage the duplicates waste, optionally list every duplicate path, optionally delete duplicates (keeping one original per group), and optionally benchmark xxHash xxh64 versus hashlib MD5 throughput. Context: Android/Termux CLI tool, typically run over directories like ~/Downloads or ~/storage/shared; files can be large, so hashing must be streamed and never load whole files into memory.
+Given a target directory, find all groups of files with identical content, report how many files and how much storage the duplicates waste, optionally list every duplicate path, optionally delete duplicates (keeping one original per group), and optionally benchmark xxHash xxh64 versus hashlib MD5 throughput. Context: Android/CLI tool, typically run over directories like ~/Downloads or ~/storage/shared; files can be large, so hashing must be streamed and never load whole files into memory.
 
 ## Interface
 CLI (argparse, prog name defaults to the script name):

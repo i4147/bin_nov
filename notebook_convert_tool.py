@@ -1,10 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Jupyter notebook conversion CLI for Termux with five subcommands that export notebooks to scripts or Markdown, rebuild notebooks from scripts, strip notebook outputs, and turn Markdown documents into notebooks — all writes atomic and batch failures non-fatal.
+"""PROMPT: Implement a Jupyter notebook conversion CLI for linux with five subcommands that export notebooks to scripts or Markdown, rebuild notebooks from scripts, strip notebook outputs, and turn Markdown documents into notebooks — all writes atomic and batch failures non-fatal.
 
 ## Goal
 
-Round-trip .ipynb files with plain-text artifacts on an Android/Termux machine: notebooks become importable .py scripts (with magic handling and optional import hoisting or main-wrapping) or Markdown files; scripts become fresh nbformat 4.5 notebooks split into cells; notebook outputs and execution counts can be cleared in place; Markdown with fenced code blocks becomes a notebook.
+Round-trip .ipynb files with plain-text artifacts on an Android/linux machine: notebooks become importable .py scripts (with magic handling and optional import hoisting or main-wrapping) or Markdown files; scripts become fresh nbformat 4.5 notebooks split into cells; notebook outputs and execution counts can be cleared in place; Markdown with fenced code blocks becomes a notebook.
 
 ## Interface
 

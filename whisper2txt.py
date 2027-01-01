@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement whisper2txt.py, a Termux script that transcribes an audio file with OpenAI Whisper and saves the text.
+"""PROMPT: Implement whisper2txt.py, a linux script that transcribes an audio file with OpenAI Whisper and saves the text.
 
 ## Goal
 Transcribe the given audio file (for example .m4a) using the Whisper "base" model, write the full transcript to out.txt, and preview the transcribed text.

@@ -2,7 +2,7 @@
 """PROMPT: Implement a generator that rewrites a package's __init__.py from the modules and subpackages found in a directory, re-exporting public names and emitting an __all__ list.
 
 ## Goal
-Given a project directory (default cwd), inspect every valid top-level module and subpackage and produce an __init__.py that imports public classes and functions. Termux dev tool; the file is overwritten idempotently on each run.
+Given a project directory (default cwd), inspect every valid top-level module and subpackage and produce an __init__.py that imports public classes and functions. linux dev tool; the file is overwritten idempotently on each run.
 
 ## Interface
 - is_valid_module_file(path: Path) -> bool: an existing .py file whose name does not start with "_".

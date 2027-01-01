@@ -2,7 +2,7 @@
 """PROMPT: Implement a multiprocessing scanner that detects deprecated pkg_resources usage in Python files and can autofix it by rewriting calls to importlib/packaging equivalents and inserting the required import lines.
 
 ## Goal
-Sweep .py files (given paths, or the current directory recursively) and either report (default) or autofix (with -a) uses of pkg_resources. Report mode lists, per affected file, the matched call patterns with line numbers and the imports needed to migrate. Autofix mode rewrites each deprecated call to its modern replacement, strips the pkg_resources import lines, inserts the new import statements near the top of the file, and summarizes the fix count. Termux CLI using a process pool for speed.
+Sweep .py files (given paths, or the current directory recursively) and either report (default) or autofix (with -a) uses of pkg_resources. Report mode lists, per affected file, the matched call patterns with line numbers and the imports needed to migrate. Autofix mode rewrites each deprecated call to its modern replacement, strips the pkg_resources import lines, inserts the new import statements near the top of the file, and summarizes the fix count. CLI using a process pool for speed.
 
 ## Interface
 Constants:

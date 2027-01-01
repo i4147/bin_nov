@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement img2txt.py, a Termux CLI tool that OCRs images with pytesseract and saves the recognized text next to each image.
+"""PROMPT: Implement img2txt.py, a CLI tool that OCRs images with pytesseract and saves the recognized text next to each image.
 
 ## Goal
 Either OCR the image files passed as arguments or scan the current directory for common image extensions, then for each image write the recognized text to a sibling .txt file. Exit 0 in all normal cases; per-file failures print status lines instead of raising.
@@ -15,7 +15,7 @@ Either OCR the image files passed as arguments or scan the current directory for
 With command-line arguments, files are the argument paths that exist as regular files (missing ones silently dropped); without arguments print "Scanning directory for images..." and scan with extensions .jpg, .jpeg, .png, .tiff, .bmp, .webp. No files prints "No image files found." Otherwise print "Found {n} image(s). Starting OCR..." and a blank line; a single file is processed directly, multiple files print "Using 2 worker(s) for memory safety..." and run through mpf.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: collections (deque), collections.abc (Callable), pathlib, sys. Third-party, lazily imported: joblib (Parallel, delayed), PIL (Image), pytesseract (image_to_string).
+ Stdlib: collections (deque), collections.abc (Callable), pathlib, sys. Third-party, lazily imported: joblib (Parallel, delayed), PIL (Image), pytesseract (image_to_string).
 """
 
 from __future__ import annotations

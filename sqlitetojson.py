@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a dependency-free Termux CLI that dumps a SQLite database to JSON, streaming rows table by table with flat memory use, read-only opening with a read-write fallback, selectable table sets, optional schema blocks, and configurable BLOB and non-finite float encodings.
+"""PROMPT: Implement a dependency-free CLI that dumps a SQLite database to JSON, streaming rows table by table with flat memory use, read-only opening with a read-write fallback, selectable table sets, optional schema blocks, and configurable BLOB and non-finite float encodings.
 
 ## Goal
 Convert an entire .sqlite or .db file into one JSON document: by default a single object mapping each table name to an array of row objects; with the schema flag a wrapper of {"schema": ...} and {"data": ...}. Rows stream straight to the output sink, so huge tables never load fully into memory. Typical use: sqlite2json app.db with the output on stdout, or redirected to a file with the output flag.

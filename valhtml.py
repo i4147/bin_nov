@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux HTML validator/repair CLI that scans the current directory tree for .html/.htm files, checks tag balance with a stdlib stack parser, optionally re-serializes them through a selectable backend parser, and rewrites files in place when the backend output differs.
+"""PROMPT: Implement a linux HTML validator/repair CLI that scans the current directory tree for .html/.htm files, checks tag balance with a stdlib stack parser, optionally re-serializes them through a selectable backend parser, and rewrites files in place when the backend output differs.
 
 ## Goal
 Find unbalanced HTML tags across a directory tree and repair files. Each file passes through two stages: a stdlib html.parser-based balance check (report-only), and a pluggable backend that returns (repaired text, backend issues); if the backend output differs from the input the file is rewritten atomically. Backends: html.parser (default, also repairs), lxml, html5lib, bs4 (BeautifulSoup), tidy (pytidylib). All third-party imports are lazy (inside the function that uses them) so the default backend needs nothing beyond the stdlib plus dh.

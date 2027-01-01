@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux wheel repacker that rebuilds installable wheel files from an installed site-packages tree by copying RECORD-listed files, console scripts and shared data into standard wheel layout, serially or with a spawn-process pool.
+"""PROMPT: Implement a linux wheel repacker that rebuilds installable wheel files from an installed site-packages tree by copying RECORD-listed files, console scripts and shared data into standard wheel layout, serially or with a spawn-process pool.
 
 ## Goal
 

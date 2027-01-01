@@ -3,7 +3,7 @@
 """PROMPT: Implement a SQLite-to-JSON converter that exports every table as a JSON array into one object keyed by table name, streaming rows in batches, encoding blobs four ways, handling invalid text, and assembling the output atomically with optional parallel per-table workers.
 
 ## Goal
-Convert a SQLite database file (readonly, safe on live DBs) into a single JSON file whose top-level object maps each table name to an array of row objects. Designed for Termux; supports blob encodings, indentation control, invalid-UTF-8 policies, internal table inclusion, fail-fast, and parallel table export.
+Convert a SQLite database file (readonly, safe on live DBs) into a single JSON file whose top-level object maps each table name to an array of row objects. Designed for linux; supports blob encodings, indentation control, invalid-UTF-8 policies, internal table inclusion, fail-fast, and parallel table export.
 
 ## Interface
 Constants:

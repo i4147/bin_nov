@@ -23,7 +23,7 @@ Unreadable files become empty sides rather than crashes (the error surfaces via 
 The original pushed a screen named "input" without ever registering one, so pressing / fails at runtime; an implementation must provide that screen (a modal with a text input, title "Search", instructions "Enter text to search for:") that invokes the callback with the submitted text.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, difflib, pathlib, typing. Third-party: textual (App, ComposeResult, containers Horizontal and ScrollableContainer, widgets Footer, Header, Label, Static, color Color).
+ Stdlib: argparse, difflib, pathlib, typing. Third-party: textual (App, ComposeResult, containers Horizontal and ScrollableContainer, widgets Footer, Header, Label, Static, color Color).
 """
 
 from __future__ import annotations

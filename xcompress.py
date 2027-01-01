@@ -3,7 +3,7 @@
 
 ## Goal
 
-One Termux CLI replacing several one-off compressors (auto_archive, best_compression, compsub, cramer, decompress_zlib, xxr). Input: a file or directory path; output: compressed artifacts next to the input (or in --output), plus console/loguru reporting. Directories are handled either as a single tar-then-compress unit or per-file with --recursive.
+One CLI replacing several one-off compressors (auto_archive, best_compression, compsub, cramer, decompress_zlib, xxr). Input: a file or directory path; output: compressed artifacts next to the input (or in --output), plus console/loguru reporting. Directories are handled either as a single tar-then-compress unit or per-file with --recursive.
 
 ## Interface
 

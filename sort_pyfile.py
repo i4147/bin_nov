@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement sort_pyfile.py, a Termux CLI that reorders the top-level statements of a Python script into canonical sections.
+"""PROMPT: Implement sort_pyfile.py, a CLI that reorders the top-level statements of a Python script into canonical sections.
 
 ## Goal
 Parse a Python file with ast and rewrite it (to a sibling "_sorted" file) with the shebang and module docstring first, then imports, miscellaneous statements, constants, classes, functions, and finally the if __name__ == "__main__" block. Source formatting of each statement is preserved verbatim.
@@ -20,7 +20,7 @@ No other public functions. The main guard requires exactly one argument, else pr
 - The result is written to "<stem>_sorted<suffix>" beside the input, printing "Successfully sorted and saved: <path>"; write failures print "Error writing to <path>: <reason>".
 
 ## Constraints
-Termux shebang; from __future__ import annotations; stdlib only (ast, pathlib, sys).
+ from __future__ import annotations; stdlib only (ast, pathlib, sys).
 """
 
 from __future__ import annotations

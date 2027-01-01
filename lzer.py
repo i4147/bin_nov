@@ -13,7 +13,7 @@ Constants: CHUNK_SIZE = 1048576 (1 MiB); CHUNK_THRESHOLD = 5242880 (5 MiB); COMP
 - Failures leave the tree in a consistent state: either the original alone or the .lz4 alone, never both partials.
 
 ## Constraints
-Stdlib: __future__ annotations, os, pathlib. Third-party: lz4 (lz4.frame: LZ4FrameCompressor, COMPRESSIONLEVEL_MAX, compress_chunk, begin, compress, flush). Termux shebang.
+Stdlib: __future__ annotations, os, pathlib. Third-party: lz4 (lz4.frame: LZ4FrameCompressor, COMPRESSIONLEVEL_MAX, compress_chunk, begin, compress, flush). linux shebang.
 """
 
 from __future__ import annotations

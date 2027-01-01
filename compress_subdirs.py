@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI tool named tardirs that compresses the top-level directories of a root folder into per-directory tar archives (xz, gz, bz2, zstd, lz4, or chunked snappy) in parallel, or decompresses those archives back into directories, with size filters, glob selection, dry-run, and atomic no-clobber semantics.
+"""PROMPT: Implement a CLI tool named tardirs that compresses the top-level directories of a root folder into per-directory tar archives (xz, gz, bz2, zstd, lz4, or chunked snappy) in parallel, or decompresses those archives back into directories, with size filters, glob selection, dry-run, and atomic no-clobber semantics.
 
 ## Goal
 

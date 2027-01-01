@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement prefactor, a stdlib-only Termux CLI that merges a small multi-module Python library or package into one self-contained single-file package by analyzing imports with ast, ordering modules topologically, and generating a loader script that reconstructs every original module in sys.modules.
+"""PROMPT: Implement prefactor, a stdlib-only CLI that merges a small multi-module Python library or package into one self-contained single-file package by analyzing imports with ast, ordering modules topologically, and generating a loader script that reconstructs every original module in sys.modules.
 
 ## Goal
 Take an input directory of .py files (or a package with __init__.py), compute each module's full name and inter-module dependencies, topologically order the modules so dependencies come first, and write a single .py file that embeds every original source and executes them in dependency order into sys.modules, optionally re-exporting the top-level package's public names. Guardrails cap the file count without --force.

@@ -4,7 +4,7 @@
 """PROMPT: Implement a comment/uncomment line-range tool named commentout that edits text files in place (or streams to stdout) with chunked processing, encoding safety, backups and an atomic replace.
 
 ## Goal
-Given a file (or a dash for stdin/stdout) and a line range, prefix each in-range line with the language-appropriate comment token, or with -r remove one leading comment token; blank lines and (optionally) shebang lines are never touched. Files of any size are handled by processing 10000-line chunks. Results go to a dry-run report, stdout, an explicit output file, or an atomic in-place replacement with an optional backup. Termux CLI context; typical use is commenting out blocks of scripts.
+Given a file (or a dash for stdin/stdout) and a line range, prefix each in-range line with the language-appropriate comment token, or with -r remove one leading comment token; blank lines and (optionally) shebang lines are never touched. Files of any size are handled by processing 10000-line chunks. Results go to a dry-run report, stdout, an explicit output file, or an atomic in-place replacement with an optional backup. CLI context; typical use is commenting out blocks of scripts.
 
 ## Interface
 CLI, prog "commentout", description about commenting out (or with -r un-commenting) line ranges:

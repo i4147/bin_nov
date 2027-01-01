@@ -20,7 +20,7 @@ Script entry: run main() and exit with its return.
 - No names with multiple entries: print No duplicates found. and return. Otherwise, for each duplicate name in sorted order print the name via dh.cprint, then for each occurrence sorted by full path print two lines: the name in <grandparent dir>/<parent dir> form and the full path.
 
 ## Constraints
-Shebang: Termux env python; from __future__ import annotations first. Stdlib: collections, hashlib, os, pathlib. External: dh.cprint (colored print). Keep the constant name and four-function split.
+Shebang: linux env python; from __future__ import annotations first. Stdlib: collections, hashlib, os, pathlib. External: dh.cprint (colored print). Keep the constant name and four-function split.
 
 ## Known Issues
 The source split PATH on the slash character instead of the OS path separator, yielding path fragments rather than directories; the specified behavior splits on os.pathsep.

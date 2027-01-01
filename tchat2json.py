@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement tchat2json.py, a Termux CLI tool that converts chat-export text files into JSON, CSV, or SQLite files.
+"""PROMPT: Implement tchat2json.py, a CLI tool that converts chat-export text files into JSON, CSV, or SQLite files.
 
 ## Goal
-Parse chat exports whose lines look like [YYYY-MM-DD HH:MM:SS] user: message, group or flatten them, and write each input to a sibling file in the requested format. Inputs are UTF-8 text files named on the command line, or every .txt file in the current directory. Typical use is converting WhatsApp-style exports containing Persian text on Android (Termux); non-ASCII content must round-trip unchanged.
+Parse chat exports whose lines look like [YYYY-MM-DD HH:MM:SS] user: message, group or flatten them, and write each input to a sibling file in the requested format. Inputs are UTF-8 text files named on the command line, or every .txt file in the current directory. Typical use is converting WhatsApp-style exports containing Persian text on Android (linux); non-ASCII content must round-trip unchanged.
 
 ## Interface
 Module functions:

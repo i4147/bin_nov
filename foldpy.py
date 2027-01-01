@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement foldpy.py, a Termux CLI tool that sorts the .py files of the current directory by whether they parse cleanly, optionally moving them into ok, warn, and error folders.
+"""PROMPT: Implement foldpy.py, a CLI tool that sorts the .py files of the current directory by whether they parse cleanly, optionally moving them into ok, warn, and error folders.
 
 ## Goal
 Compile each .py file directly inside the current directory (non-recursive) in a process pool with a rich progress bar, group them as ok (parses and compiles with no SyntaxWarning), warn (compiled but raised a SyntaxWarning), or error (unreadable or invalid syntax), print the groups, and with the write flag move each file into a folder named after its status.
@@ -14,7 +14,7 @@ Compile each .py file directly inside the current directory (non-recursive) in a
 Collect files with cwd.glob("*.py"); none prints "No .py files found." and returns. Checking runs inside a rich Progress context with a task labeled "Processing .py files" totaling the file count, using a ProcessPoolExecutor: one check_file submission per file, results appended as futures complete and the task advanced by one per completion (so within each status group the order is completion order, not sorted). Report: for each group in the fixed order ok, error, warn print "{status}: {n} files" followed by one indented two-space line per file name. With -w/--write: for each non-empty group create the folder cwd/{status} if needed and shutil.move every file into it, then print "Moved files."; without it print "Dry-run. Use -a or --apply to move files.". Progress and grouping never crash the run; per-file failures are captured as the error status, not exceptions.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, ast, pathlib, shutil, typing (TYPE_CHECKING, Literal), warnings, concurrent.futures (imported inside main). Third-party rich (rich.progress Progress) imported inside main.
+ Stdlib: argparse, ast, pathlib, shutil, typing (TYPE_CHECKING, Literal), warnings, concurrent.futures (imported inside main). Third-party rich (rich.progress Progress) imported inside main.
 
 ## Known Issues
 The dry-run hint text references "-a or --apply" while the implemented flag is -w/--write; keep the implemented flag as specified and the hint string as quoted (or fix the hint to say -w) - the flag contract is -w/--write.

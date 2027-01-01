@@ -4,7 +4,7 @@
 
 ## Goal
 
-Termux utilities around LICENSE files: locate them, optionally empty them; concatenate them into a bundle; and remove configured license-text blocks from all text files in a tree, reporting savings before any rewrite. Dry-run first everywhere.
+linux utilities around LICENSE files: locate them, optionally empty them; concatenate them into a bundle; and remove configured license-text blocks from all text files in a tree, reporting savings before any rewrite. Dry-run first everywhere.
 
 ## Interface
 
@@ -44,7 +44,7 @@ strip-text: missing pattern file -> stderr "Error: pattern file not found: {patt
 
 ## Constraints
 
-; from __future__ import annotations. Stdlib: argparse, collections.abc, fnmatch, os, pathlib, re, sys, typing; concurrent.futures imported lazily. No third-party deps beyond dh (atomic_write, fsz). Keep the dry-run-first design; truncation requires double confirmation.
+ Stdlib: argparse, collections.abc, fnmatch, os, pathlib, re, sys, typing; concurrent.futures imported lazily. No third-party deps beyond dh (atomic_write, fsz). Keep the dry-run-first design; truncation requires double confirmation.
 
 ## Known Issues
 

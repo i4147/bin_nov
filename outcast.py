@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux script that copies the largest cached Telegram media file into Downloads under a random name.
+"""PROMPT: Implement a linux script that copies the largest cached Telegram media file into Downloads under a random name.
 
 ## Goal
 Grab the biggest file from the Telegram app cache directory and save it as /sdcard/Download/<random>.mkv.

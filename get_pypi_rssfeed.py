@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement get_pypi_rssfeed.py, a Termux script that fetches the PyPI new-packages RSS feed, displays it, and optionally saves a report file.
+"""PROMPT: Implement get_pypi_rssfeed.py, a linux script that fetches the PyPI new-packages RSS feed, displays it, and optionally saves a report file.
 
 ## Goal
 Download https://pypi.org/rss/packages.xml, parse RSS items into package records, pretty-print them (optionally limited to the newest N), and optionally write a dated text report to pypi_packages.txt.

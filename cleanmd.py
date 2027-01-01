@@ -2,7 +2,7 @@
 """PROMPT: Implement a Markdown image stripper that removes image syntax from .md/.markdown/.txt files in parallel and prints ANSI-styled per-file and summary reports.
 
 ## Goal
-Termux CLI (python cleanmd.py [paths...]). With no arguments it processes the CWD recursively; each argument is a file or a directory to scan. Matching files are rewritten in place with image markup removed, optionally backed up as .bak, and every file is reported with counts and size deltas; exit 1 on per-file failures or Ctrl-C, 0 on success.
+CLI (python cleanmd.py [paths...]). With no arguments it processes the CWD recursively; each argument is a file or a directory to scan. Matching files are rewritten in place with image markup removed, optionally backed up as .bak, and every file is reported with counts and size deltas; exit 1 on per-file failures or Ctrl-C, 0 on success.
 
 ## Interface
 No argparse: sys.argv[1:] holds the paths. Shared walker rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive fnmatch walk that never follows symlinks, prunes the module-level _RGLIB_SKIP_DIRS set (VCS metadata, caches, venvs, node_modules, build/dist, IDE dirs and similar heavy trees), and delegates patterns containing a slash to pathlib rglob.
@@ -19,7 +19,7 @@ MarkdownImageRemover(config) with remove_images(content: str) -> tuple[str, int]
 - main: prints the banner "Markdown Image Remover v1.3" between divider rules; runs multiprocessing Pool with 4 workers, one apply_async per file, collecting results in order with a 30 second get timeout; a worker failure or timeout prints an error line and processing continues; each file prints a check mark when images were removed or a dim mark otherwise, the styled rel_path, the removal count, and sizes with a one-decimal reduction percentage; the summary section counts processed files, failed files, total removals and total byte reduction; _format_size renders B/KB/MB/GB/TB with one decimal. Ctrl-C prints an interruption warning and exits 1; otherwise exit 1 when any per-file error occurred, else 0.
 
 ## Constraints
-Stdlib only: dataclasses, enum, fnmatch, os, pathlib, re, sys, typing, multiprocessing. Regex flags limited to MULTILINE, DOTALL and IGNORECASE as described. Shebang and the annotations future import required. ANSI sequences are printed verbatim without terminal capability detection.
+Stdlib only: dataclasses, enum, fnmatch, os, pathlib, re, sys, typing, multiprocessing. Regex flags limited to MULTILINE, DOTALL and IGNORECASE as described. Shebang and . ANSI sequences are printed verbatim without terminal capability detection.
 """
 
 from __future__ import annotations

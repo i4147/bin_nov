@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI tool that packs subdirectories into tar archives compressed with zstandard, brotli or lzma, and safely unpacks those archives again, deleting the source directory after a successful compression and the archive after a successful extraction.
+"""PROMPT: Implement a CLI tool that packs subdirectories into tar archives compressed with zstandard, brotli or lzma, and safely unpacks those archives again, deleting the source directory after a successful compression and the archive after a successful extraction.
 
 ## Goal
 Compression mode turns every target directory (recursively discovered by default) into a sibling directory.tar.zst, directory.tar.br or directory.tar.xz archive, then removes the directory. Decompression mode finds archives of those three suffixes and extracts each into a sibling directory named after the archive with the full double suffix stripped, then removes the archive. Work is distributed over a multiprocessing pool; per-item results and grand totals (sizes, space freed or used, ratio) are printed to stdout, failures go through loguru. Exit code is 0 even when individual items fail; only argparse errors or a missing zstandard package stop the run.
@@ -34,7 +34,7 @@ Driver: compression resolves the algorithm (brotli when -b, lzma when -x, zstd o
 main parses arguments (the -c/-d group is required, so one mode is always chosen) and dispatches to the matching driver. The module entry point first verifies the zstandard package is importable, exiting with status 1 and an install hint ("pip install zstandard") when it is not, then runs main.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, collections.abc, contextlib, fnmatch, lzma, os, pathlib, shutil, sys, tarfile, typing (TYPE_CHECKING, Any, Self). Third-party: zstandard (ZstdCompressor with threads, ZstdDecompressor stream_reader) and brotli (Compressor with process/finish, Decompressor with decompress), imported lazily inside functions; loguru logger. dh helpers used: MAX_WORKERS (pool size), SKIP_DIRS (directory-name skip table for walks), fsz (human-readable size string), gsz (recursive size of a directory). Multiprocessing Pool workers must be top-level picklable functions; the tar layer always uses streaming modes (w| and r|) so nothing is buffered per archive except the brotli decompression path.
+ Stdlib: argparse, collections.abc, contextlib, fnmatch, lzma, os, pathlib, shutil, sys, tarfile, typing (TYPE_CHECKING, Any, Self). Third-party: zstandard (ZstdCompressor with threads, ZstdDecompressor stream_reader) and brotli (Compressor with process/finish, Decompressor with decompress), imported lazily inside functions; loguru logger. dh helpers used: MAX_WORKERS (pool size), SKIP_DIRS (directory-name skip table for walks), fsz (human-readable size string), gsz (recursive size of a directory). Multiprocessing Pool workers must be top-level picklable functions; the tar layer always uses streaming modes (w| and r|) so nothing is buffered per archive except the brotli decompression path.
 """
 
 from __future__ import annotations

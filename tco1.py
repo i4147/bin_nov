@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement tco1.py, a Termux (Android 7, 32-bit ARM) CLI that translates a one-word-per-line file into a JSON word-to-translation mapping using a selectable cloud/LAN translation backend with an automatic fallback chain, resumable progress, atomic saves, per-word retries, and Ctrl-C-safe checkpoints.
+"""PROMPT: Implement tco1.py, a linux (Android 7, 32-bit ARM) CLI that translates a one-word-per-line file into a JSON word-to-translation mapping using a selectable cloud/LAN translation backend with an automatic fallback chain, resumable progress, atomic saves, per-word retries, and Ctrl-C-safe checkpoints.
 
 ## Goal
 
-Read a word list (default words.txt), translate every word from a source language (default fr) to a target (default en) through the chosen backend, merge results with any existing output JSON (default words.json), save periodically and at the end, and append words that exhaust their retries to a failed list (default failed.txt). Designed for Termux; heavyweight local ML engines are unsupported by design.
+Read a word list (default words.txt), translate every word from a source language (default fr) to a target (default en) through the chosen backend, merge results with any existing output JSON (default words.json), save periodically and at the end, and append words that exhaust their retries to a failed list (default failed.txt). Designed for linux; heavyweight local ML engines are unsupported by design.
 
 ## Interface
 
@@ -19,7 +19,7 @@ CLI: `-i/--input` default "words.txt"; `-o/--output` default "words.json"; `--fa
 
 Logging: loguru is reconfigured — a DEBUG file sink "translate_words.log" rotating at 5 MB keeping 3 files, UTF-8, format "{time} | {level} | {thread name} | {message}" style; plus an ERROR-level stderr sink.
 
-Backend selection (_select_backend): a forbidden name raises BackendError explaining it is unavailable on Termux armv8l (native/ML/Rust/gRPC deps) and suggesting deep_translator, deepl, or a LAN LibreTranslate server. An unknown name (not "default" and not a factory key) raises BackendError listing the sorted valid names. The chain is the default chain for "default", otherwise the preferred backend followed by the remaining default chain. Candidates missing configuration are skipped with a warning: deepl without DEEPL_API_KEY, libretranslate_remote without LIBRETRANSLATE_URL. Factories run in chain order; the first success wins (log info "selected backend"), and when a fallback happens a stdout line warns that the previous backend was unavailable. Every failure logs a warning and updates last_error; exhausting the chain raises BackendError "no usable translation backend found: {last_error}".
+Backend selection (_select_backend): a forbidden name raises BackendError explaining it is unavailable on linux armv8l (native/ML/Rust/gRPC deps) and suggesting deep_translator, deepl, or a LAN LibreTranslate server. An unknown name (not "default" and not a factory key) raises BackendError listing the sorted valid names. The chain is the default chain for "default", otherwise the preferred backend followed by the remaining default chain. Candidates missing configuration are skipped with a warning: deepl without DEEPL_API_KEY, libretranslate_remote without LIBRETRANSLATE_URL. Factories run in chain order; the first success wins (log info "selected backend"), and when a fallback happens a stdout line warns that the previous backend was unavailable. Every failure logs a warning and updates last_error; exhausting the chain raises BackendError "no usable translation backend found: {last_error}".
 
 Backend factories, all with signature (source, target, script_path) and all returning closures that convert any underlying exception to BackendError(str(cause)):
 - deep_translator: per-call GoogleTranslator(source, target) and .translate.
@@ -310,7 +310,7 @@ def _make_translators_bing(source: str, target: str, script_path: str) -> Transl
     except Exception as exc:
         raise BackendError("install it with: pip install translators; pkg install nodejs") from exc
 
-    logger.warning("translators_bing uses a JavaScript subprocess per request; throughput will be low on Termux")
+    logger.warning("translators_bing uses a JavaScript subprocess per request; throughput will be low on linux")
     lock = threading.Lock()
 
     def translate(text: str) -> str:
@@ -487,7 +487,7 @@ def _backend_chain(preferred: str) -> list[str]:
 def _select_backend(preferred: str, source: str, target: str, script_path: str) -> tuple[str, TranslationFunction]:
     if preferred in _FORBIDDEN_BACKENDS:
         raise BackendError(
-            f"backend '{preferred}' is unavailable on Termux armv8l: "
+            f"backend '{preferred}' is unavailable on linux armv8l: "
             "it requires unsupported native, ML, Rust, or gRPC dependencies. "
             "Use deep_translator, deepl, or a LAN LibreTranslate server."
         )
@@ -627,7 +627,7 @@ def _print_progress(number: int, total: int, word: str, translation: Optional[st
 
 
 def _parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Translate a word-list file into a JSON mapping on Termux.")
+    parser = argparse.ArgumentParser(description="Translate a word-list file into a JSON mapping on linux.")
     parser.add_argument("-i", "--input", default="words.txt")
     parser.add_argument("-o", "--output", default="words.json")
     parser.add_argument("--failed", default="failed.txt")
@@ -638,7 +638,7 @@ def _parse_args() -> argparse.Namespace:
         "--backend",
         default="default",
         help=(
-            "preferred backend; default uses the Termux fallback chain "
+            "preferred backend; default uses the linux fallback chain "
             "(the documented default chain starts with deepl when configured)"
         ),
     )

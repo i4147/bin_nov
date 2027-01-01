@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a LibCST-based Termux CLI that scans Python files for empty classes, functions, and stub bodies, reports them as text or JSON, and can move them into a sink file while removing them from the originals using a process pool.
+"""PROMPT: Implement a LibCST-based CLI that scans Python files for empty classes, functions, and stub bodies, reports them as text or JSON, and can move them into a sink file while removing them from the originals using a process pool.
 
 ## Goal
-A Termux/Android command-line tool that finds "empty" Python entities (classes, top-level functions, methods, nested functions whose body is only pass, a docstring, an Ellipsis stub, or a NotImplementedError raise) in .py files under the current working directory, and can optionally relocate each match into a single output file (default empty.py) while deleting it from the source file, losslessly and atomically. Inputs: CLI flags only (the scan root is always the process CWD). Outputs: human-readable log lines via loguru on stderr, optional JSON match list on stdout, and modified files in --move mode. Exit codes: 0 normally, 1 when a dry run found matches, argparse's 2 on usage errors.
+A linux/Android command-line tool that finds "empty" Python entities (classes, top-level functions, methods, nested functions whose body is only pass, a docstring, an Ellipsis stub, or a NotImplementedError raise) in .py files under the current working directory, and can optionally relocate each match into a single output file (default empty.py) while deleting it from the source file, losslessly and atomically. Inputs: CLI flags only (the scan root is always the process CWD). Outputs: human-readable log lines via loguru on stderr, optional JSON match list on stdout, and modified files in --move mode. Exit codes: 0 normally, 1 when a dry run found matches, argparse's 2 on usage errors.
 
 ## Interface
 `from __future__ import annotations` required. Module-level API:

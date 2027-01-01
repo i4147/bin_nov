@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a three-subcommand directory-listing toolkit for Termux — stems, dirs, and ls — offering colored and icon-prefixed listings, size/time columns, git-status annotations, a tree renderer, JSON output, sorting, and recursion.
+"""PROMPT: Implement a three-subcommand directory-listing toolkit for linux — stems, dirs, and ls — offering colored and icon-prefixed listings, size/time columns, git-status annotations, a tree renderer, JSON output, sorting, and recursion.
 
 ## Goal
 A richer ls replacement. stems prints file stems truncated at the first hyphen; dirs prints subdirectory names prefixed with a hyphen; ls lists contents with layout, color, icons, sizes, times, git status, tree mode, JSON mode, and recursion. All output is plain text over stdout with ANSI colors.

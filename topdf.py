@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement pdfkit.py, a unified Termux document-to-PDF converter CLI with six subcommands (svg, chm, html, md, dict, compile-css) that renders inputs through cairosvg, WeasyPrint, or ReportLab and can emit a print stylesheet with embedded fonts.
+"""PROMPT: Implement pdfkit.py, a unified linux document-to-PDF converter CLI with six subcommands (svg, chm, html, md, dict, compile-css) that renders inputs through cairosvg, WeasyPrint, or ReportLab and can emit a print stylesheet with embedded fonts.
 
 ## Goal
-Convert assorted documents to PDF on Android/Termux: SVG vector graphics, CHM help archives (two backends), HTML pages with extra CSS, Markdown notes (two converter libraries, optional code highlighting and TOC), tab-separated dictionary files rendered one entry per page with an embedded custom font, and a print-style CSS with base64-inlined TTF faces. Inputs are files under Termux paths; outputs are PDFs (default alongside the input, same stem) or a CSS file. Rendering libraries import lazily per subcommand, so each feature needs only its own dependency.
+Convert assorted documents to PDF on Android/linux: SVG vector graphics, CHM help archives (two backends), HTML pages with extra CSS, Markdown notes (two converter libraries, optional code highlighting and TOC), tab-separated dictionary files rendered one entry per page with an embedded custom font, and a print-style CSS with base64-inlined TTF faces. Inputs are files under linux paths; outputs are PDFs (default alongside the input, same stem) or a CSS file. Rendering libraries import lazily per subcommand, so each feature needs only its own dependency.
 
 ## Interface
 die(msg, code: int = 1) prints "Error: ..." to stderr and exits with that code; warn prints "Warning: ..." to stderr; info prints to stdout. require_input(path, *, check_suffix: Optional[str] = None) -> Path (dies on missing file or lowercase suffix mismatch). default_pdf_path(input_path) -> Path (same stem, .pdf suffix). resolve_output(input_path, output) -> Path.

@@ -9,7 +9,7 @@
 Nonexistent file: "Error: File '<path>' not found." to stderr, exit 1. Directory: "Error: '<path>' is a directory." to stderr, exit 1. Width: an explicit -w is clamped to at least 20; otherwise shutil.get_terminal_size().columns clamped to at least 20. Read utf-8; failure prints "Error reading file: <e>" to stderr and exits 1. Output path: in-place rewrites the input file; otherwise a sibling named <stem>_wrapped<suffix>. Write the wrapped content plus one trailing newline utf-8; failure prints "Error writing file: <e>" and exits 1. Success prints "Successfully wrote wrapped text (<width> cols) to '<path>'.".
 
 ## Constraints
- (this module has no future import); stdlib only: argparse, pathlib, shutil, sys, textwrap.
+ (this module has ); stdlib only: argparse, pathlib, shutil, sys, textwrap.
 """
 
 import argparse

@@ -1,10 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI tool "upgradable" that reads a pip freeze file, queries PyPI concurrently for newer releases, prints a color-coded report, and writes the upgradable pins to a file.
+"""PROMPT: Implement a CLI tool "upgradable" that reads a pip freeze file, queries PyPI concurrently for newer releases, prints a color-coded report, and writes the upgradable pins to a file.
 
 ## Goal
 
-Given a pip freeze output file (default requirements.txt in the current directory), determine which installed packages have a newer version on PyPI, print a per-package report to stdout, and write each upgradable package as a `name==newversion` pin file (default upgradable.txt). Runs as a Termux/Android CLI script; may also be imported.
+Given a pip freeze output file (default requirements.txt in the current directory), determine which installed packages have a newer version on PyPI, print a per-package report to stdout, and write each upgradable package as a `name==newversion` pin file (default upgradable.txt). Runs as a linux/Android CLI script; may also be imported.
 
 ## Interface
 
@@ -28,7 +28,7 @@ CLI (argparse, prog "upgradable", description "Show packages with newer versions
 
 ## Constraints
 
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib: argparse, pathlib, re, sys, typing, concurrent.futures, packaging.version. Third-party: requests (Session with .get returning .status_code/.json()), packaging (Version, InvalidVersion), dh (MAX_WORKERS: default worker count for thread pools; atomic_write(path, text, encoding=...) writes the file atomically via temp file plus rename).
 - Report goes to stdout, errors to stderr; module usable as importable API.
 """

@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement pygsz.py, a Termux CLI that reports the size of a GitHub repo, a remote file, or a local path.
+"""PROMPT: Implement pygsz.py, a CLI that reports the size of a GitHub repo, a remote file, or a local path.
 
 ## Goal
 One target argument: a github.com URL or owner/repo shorthand, any http(s) URL, or a local path. Prints the size and the method used; a JSON flag switches to machine-readable output. GITHUB_TOKEN is loaded from ~/.env or an env-file flag (python-dotenv) to support private repos and higher API rate limits.
@@ -18,7 +18,7 @@ Flags: positional target; --json; --timeout SECONDS; --bytes (raw byte count); -
 - Constants: GITHUB_API (api.github.com), USER_AGENT "input-size/1.0", a 1 MiB read chunk; every request sends USER_AGENT.
 
 ## Constraints
-Termux shebang; from __future__ import annotations; stdlib only (argparse, dataclasses, json, os, pathlib, re, stat, sys, typing, urllib) plus python-dotenv.
+ from __future__ import annotations; stdlib only (argparse, dataclasses, json, os, pathlib, re, stat, sys, typing, urllib) plus python-dotenv.
 
 ## Spec Gaps
 The reference source is truncated inside classify, so main(), flag wiring, per-kind size measurement (GitHub API call shape, HEAD/range requests for remote files, tree walk for local paths), and exact print formats are unspecified; implement versions consistent with the documented flags, Result shape, and exit codes.

@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement timg.py, a Termux terminal image viewer that renders pictures in the terminal with ANSI half-block characters.
+"""PROMPT: Implement timg.py, a linux terminal image viewer that renders pictures in the terminal with ANSI half-block characters.
 
 ## Goal
 Display one or more images or directories of images directly in the terminal: each pixel pair (two vertical pixels) becomes one character cell colored with 24-bit foreground/background escape codes, with LANCZOS scaling to the terminal size.
@@ -19,7 +19,7 @@ Constant: IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", 
 - Each target prints "=== <path> ===", renders, and prints a blank line after; load or render failures print "[Error loading <name>: <error>]" to stderr and continue to the next image.
 
 ## Constraints
-Termux shebang; no __future__ import; third-party exactly Pillow (PIL.Image) and cairosvg (lazy import); stdlib argparse, io, pathlib, shutil, sys, typing.
+ third-party exactly Pillow (PIL.Image) and cairosvg (lazy import); stdlib argparse, io, pathlib, shutil, sys, typing.
 """
 
 import argparse

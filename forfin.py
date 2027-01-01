@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Batch-run a CLI tool over all matching files in the current directory using a process pool (Termux/Android).
+"""PROMPT: Batch-run a CLI tool over all matching files in the current directory using a process pool (linux/Android).
 
 ## Goal
 Given a file extension and a CLI application plus its arguments, find every file with that extension in the current working directory (non-recursive glob), run the CLI on each file concurrently, and report per-file results plus a summary. Each worker invokes the CLI with the file path appended as the final argument. Parallelism is a multiprocessing Pool sized to 75 percent of cpu_count, minimum 1.

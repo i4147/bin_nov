@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement dh_tools, a Termux CLI that de-duplicates local Python files against the dh helper package by rewriting matching function definitions into imports (reverse), pastes imported dh sources back into files (inline), and reports dh call usage across a script directory (usage).
+"""PROMPT: Implement dh_tools, a CLI that de-duplicates local Python files against the dh helper package by rewriting matching function definitions into imports (reverse), pastes imported dh sources back into files (inline), and reports dh call usage across a script directory (usage).
 
 ## Goal
 
-An AST-based code-synchronization toolbox for Termux. It compares top-level function definitions in user scripts with functions in a local dh package (matched by content hash), rewrites the scripts to import the dh versions instead of carrying local copies, performs the inverse operation, and produces a usage report of dh function calls. Requires Python 3.9+ (ast.unparse).
+An AST-based code-synchronization toolbox for linux. It compares top-level function definitions in user scripts with functions in a local dh package (matched by content hash), rewrites the scripts to import the dh versions instead of carrying local copies, performs the inverse operation, and produces a usage report of dh function calls. Requires Python 3.9+ (ast.unparse).
 
 ## Interface
 

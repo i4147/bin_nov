@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI tool with two subcommands that rename non-English filenames to English: "translate" (Google Translate via deep-translator, network) and "finglish" (local Persian-to-Finglish transliteration), both dry-run by default and renaming deepest paths first.
+"""PROMPT: Implement a CLI tool with two subcommands that rename non-English filenames to English: "translate" (Google Translate via deep-translator, network) and "finglish" (local Persian-to-Finglish transliteration), both dry-run by default and renaming deepest paths first.
 
 ## Goal
-Walk a directory tree, find files (and optionally directories) whose names contain non-ASCII characters, compute an English replacement name (translation or transliteration), and rename them. Runs on Termux/Android over user media folders like ~/Downloads or ~/Music. Without --write it only prints the plan; with --write it renames immediately, disambiguating collisions. Exit code 0 in all normal cases.
+Walk a directory tree, find files (and optionally directories) whose names contain non-ASCII characters, compute an English replacement name (translation or transliteration), and rename them. Runs on linux/Android over user media folders like ~/Downloads or ~/Music. Without --write it only prints the plan; with --write it renames immediately, disambiguating collisions. Exit code 0 in all normal cases.
 
 ## Interface
 - rglob(root, pattern="*", skip_dirs=None) -> list[Path] - os.scandir-based recursive matcher replacing Path.rglob.

@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux terminal color-swatch tool that displays random 24-bit RGB swatches, renders a single color from hex, RGB, or xterm-cube arguments, and interactively pages through hex colors loaded from a file.
+"""PROMPT: Implement a linux terminal color-swatch tool that displays random 24-bit RGB swatches, renders a single color from hex, RGB, or xterm-cube arguments, and interactively pages through hex colors loaded from a file.
 
 ## Goal
-A CLI for previewing terminal truecolor backgrounds. Three modes, chosen by arguments: (1) no color arguments prints batches of random swatches with continue prompts; (2) color tokens on the command line print one labeled swatch; (3) -f FILE loads hex colors from a text file and browses them in a built-in pager or via less. Designed for Android/Termux terminals supporting 24-bit color.
+A CLI for previewing terminal truecolor backgrounds. Three modes, chosen by arguments: (1) no color arguments prints batches of random swatches with continue prompts; (2) color tokens on the command line print one labeled swatch; (3) -f FILE loads hex colors from a text file and browses them in a built-in pager or via less. Designed for Android/linux terminals supporting 24-bit color.
 
 ## Interface
 Constants: PAGE_SIZE = 25, DEFAULT_COUNT = 50, DEFAULT_BATCHES = 3, RESET (ANSI reset: ESC [ 0 m), CLEAR_SCREEN (ANSI clear plus cursor home: ESC [ 2 J ESC [ H).

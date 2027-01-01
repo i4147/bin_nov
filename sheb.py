@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement sheb.py, a tool that walks the current directory tree and normalizes Python file shebangs to the Termux interpreter line.
+"""PROMPT: Implement sheb.py, a tool that walks the current directory tree and normalizes Python file shebangs to the linux interpreter line.
 
 ## Goal
-Every Python file found under the cwd gets a shebang of the Termux env python form: files that already start with a shebang have it replaced; Python files lacking one get it inserted; nothing else is touched.
+Every Python file found under the cwd gets a shebang of the linux env python form: files that already start with a shebang have it replaced; Python files lacking one get it inserted; nothing else is touched.
 
 ## Interface
 - TARGET_SHEBANG = the string "#!/data/data/com.termux/files/usr/bin/env python" (module constant).
@@ -18,7 +18,7 @@ Script entry: traverse_directory(Path.cwd()) directly under the main guard.
 - traverse_directory: os.walk the tree, skip symlinks, process each file that is_python_file accepts.
 
 ## Constraints
-Shebang: Termux env python; from __future__ import annotations first. Stdlib only: os, pathlib. No argparse; operate on the cwd.
+Shebang: linux env python; from __future__ import annotations first. Stdlib only: os, pathlib. No argparse; operate on the cwd.
 
 ## Spec Gaps
 None material; the source contains harmless no-op statements (a discarded Path construction and a duplicated shebang check) that the behavior above intentionally omits.

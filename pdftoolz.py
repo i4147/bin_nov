@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux PDF toolkit CLI (pymupdf backend) that builds outlines from an mdBook SUMMARY.md, merges PDFs, rasterizes to JPGs, renames by page count, shrinks via Ghostscript or qpdf, and splits by size or page.
+"""PROMPT: Implement a linux PDF toolkit CLI (pymupdf backend) that builds outlines from an mdBook SUMMARY.md, merges PDFs, rasterizes to JPGs, renames by page count, shrinks via Ghostscript or qpdf, and splits by size or page.
 
 ## Goal
 prog pdfkit.py; seven required subcommands (dest command): outline, merge, to-img, rename-pages, shrink, split-size, split-page. Inputs are PDF paths and/or directories; outputs are annotated PDFs, merged PDFs, per-PDF folders of numbered JPGs, renamed files, shrunk-in-place files, or split parts in an output directory. main returns the handler result; missing subcommand exits 2 via argparse.

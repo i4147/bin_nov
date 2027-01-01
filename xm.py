@@ -4,7 +4,7 @@
 
 ## Goal
 
-Scan a directory tree for .py files, extract each module docstring, clean it (dropping trailing LiveDoc link lines), rewrap it to 80 columns, and write one .txt per module into an output directory; optionally aggregate a modules.json; --remove also deletes the docstring from each source file in place. Termux CLI; heavy parallelism via InterpreterPoolExecutor, which requires Python 3.14 or newer.
+Scan a directory tree for .py files, extract each module docstring, clean it (dropping trailing LiveDoc link lines), rewrap it to 80 columns, and write one .txt per module into an output directory; optionally aggregate a modules.json; --remove also deletes the docstring from each source file in place. CLI; heavy parallelism via InterpreterPoolExecutor, which requires Python 3.14 or newer.
 
 ## Interface
 

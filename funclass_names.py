@@ -19,7 +19,7 @@ dh imports: SKIP_DIRS (prune list of heavy directories), atomic_write(path, text
 - Ranking: usage(name) = name_uses plus attr_uses for that name; func.json and class.json hold one single-key dict per defined name sorted by count descending, written to the CWD via atomic_write with json.dumps indent 2; final console lines "Wrote func.json ({n} entries)" and "Wrote class.json ({n} entries)".
 
 ## Constraints
-Stdlib: ast, collections, json, pathlib, sys, typing, zipfile, tarfile, multiprocessing. Third-party as used: dh (SKIP_DIRS, atomic_write); rich (Console and Progress with Text, Bar, MofNComplete, percentage, TimeElapsed, eta-text, TimeRemaining columns, transient off); zstandard only as the pre-3.14 zstd fallback. Shebang and the annotations future import required; process_path must stay module-level for pickling.
+Stdlib: ast, collections, json, pathlib, sys, typing, zipfile, tarfile, multiprocessing. Third-party as used: dh (SKIP_DIRS, atomic_write); rich (Console and Progress with Text, Bar, MofNComplete, percentage, TimeElapsed, eta-text, TimeRemaining columns, transient off); zstandard only as the pre-3.14 zstd fallback. Shebang and ; process_path must stay module-level for pickling.
 """
 
 from __future__ import annotations

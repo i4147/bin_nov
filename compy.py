@@ -1,10 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement compy.py, a Termux CLI that losslessly-but-aggressively minifies Python source (stripping comments, docstrings, annotations, stdlib imports, dead code, and renaming identifiers to short names) and places the combined result in a random-named text file and, when small enough, on the Android clipboard for use as LLM input.
+"""PROMPT: Implement compy.py, a CLI that losslessly-but-aggressively minifies Python source (stripping comments, docstrings, annotations, stdlib imports, dead code, and renaming identifiers to short names) and places the combined result in a random-named text file and, when small enough, on the Android clipboard for use as LLM input.
 
 ## Goal
 
-Take Python files and/or directories (default: the current directory recursively), compress each file's source through an AST pipeline, and emit all successful compressions into one output text file with a randomized 10-character name and .txt extension (fresh per run), followed by a compression note. If the output is under 1 MiB it is also copied to the Termux clipboard via termux-clipboard-set. Exit code 0 normally, 1 when no Python files are found.
+Take Python files and/or directories (default: the current directory recursively), compress each file's source through an AST pipeline, and emit all successful compressions into one output text file with a randomized 10-character name and .txt extension (fresh per run), followed by a compression note. If the output is under 1 MiB it is also copied to the linux clipboard via termux-clipboard-set. Exit code 0 normally, 1 when no Python files are found.
 
 ## Interface
 

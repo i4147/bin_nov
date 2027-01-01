@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement hex2rgb.py, a Termux module with three hex-color to RGB converters and a script form that prints the RGB tuple.
+"""PROMPT: Implement hex2rgb.py, a linux module with three hex-color to RGB converters and a script form that prints the RGB tuple.
 
 ## Goal
 Convert #RRGGBB and shorthand #RGB strings into RGB components, exposed as importable functions; the script parses one argument and prints the resulting tuple.

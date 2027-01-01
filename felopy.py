@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement felopy.py, a Termux CLI wrapper that runs the external felo superagent command, extracts fenced Python code blocks from its output, and saves them as a timestamped Python file.
+"""PROMPT: Implement felopy.py, a CLI wrapper that runs the external felo superagent command, extracts fenced Python code blocks from its output, and saves them as a timestamped Python file.
 
 ## Interface
 Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`, docstring mentioning usage `felopy [--timeout SECONDS] QUERY ...`, stdlib argparse/datetime/os/pathlib/re/subprocess/sys only.

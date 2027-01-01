@@ -3,7 +3,7 @@
 
 ## Goal
 
-Input: a video file path (local, Termux). Output: an SRT subtitle file (default extracted_subs.srt) holding the burned-in subtitles OCR'd from the bottom quarter of the frame. The CLI offers start and end times, sample rate, worker count and resume; the time helpers are also part of the importable API.
+Input: a video file path (local, linux). Output: an SRT subtitle file (default extracted_subs.srt) holding the burned-in subtitles OCR'd from the bottom quarter of the frame. The CLI offers start and end times, sample rate, worker count and resume; the time helpers are also part of the importable API.
 
 ## Interface
 

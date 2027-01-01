@@ -2,7 +2,7 @@
 """PROMPT: Implement a command-line tool that lists every package published by a PyPI user or organisation profile and can download the latest release files of each listed package.
 
 ## Goal
-Given a PyPI user/org name or a full profile URL, the tool scrapes the public profile pages on https://pypi.org, collects the package names (deduplicated, in discovery order), and always saves them to <username>.txt in the current working directory, one per line, UTF-8, with a trailing newline. With downloads enabled it queries https://pypi.org/pypi/<pkg>/json for each package and fetches the files of the latest release into <output-dir>/<package>/<filename>, skipping files above a size limit. Typical use is a Termux/Android CLI. Exit codes: 0 on full success, 1 when the profile cannot be fetched, no packages were found, or any download failed; 130 on Ctrl-C.
+Given a PyPI user/org name or a full profile URL, the tool scrapes the public profile pages on https://pypi.org, collects the package names (deduplicated, in discovery order), and always saves them to <username>.txt in the current working directory, one per line, UTF-8, with a trailing newline. With downloads enabled it queries https://pypi.org/pypi/<pkg>/json for each package and fetches the files of the latest release into <output-dir>/<package>/<filename>, skipping files above a size limit. Typical use is a linux/Android CLI. Exit codes: 0 on full success, 1 when the profile cannot be fetched, no packages were found, or any download failed; 130 on Ctrl-C.
 
 ## Interface
 Constants (part of the contract): PYPI_BASE = "https://pypi.org"; USER_AGENT = "pypi-user-packages/1.3"; DEFAULT_MAX_MIB = 10.0; CHUNK_SIZE = 65536; ARIA2C_BIN = "aria2c"; DEFAULT_BACKEND = "httpx"; DEFAULT_JOBS = 8.

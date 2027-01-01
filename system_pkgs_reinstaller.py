@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement system_pkgs_reinstaller.py, a resumable Termux batch reinstaller for packages listed in a keys file.
+"""PROMPT: Implement system_pkgs_reinstaller.py, a resumable linux batch reinstaller for packages listed in a keys file.
 
 ## Goal
 Read package names from a text file (one per line, blank lines and #-comments ignored), reinstall each with apt, remember progress in a sidecar file so re-runs resume, and delete cached .deb archives after each success to save disk space.

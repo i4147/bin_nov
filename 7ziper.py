@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI that compresses or decompresses current-directory entries with 7-Zip via three subcommands (basic, named, full), removing inputs only after a successful and genuinely space-saving archive, using process pools.
+"""PROMPT: Implement a CLI that compresses or decompresses current-directory entries with 7-Zip via three subcommands (basic, named, full), removing inputs only after a successful and genuinely space-saving archive, using process pools.
 
 ## Goal
 Archive top-level files and directories of the working directory into .7z (plus intermediate .tar) archives; reverse the process for existing .7z. basic tar-wraps each top-level directory into a .tar.7z and 7z-compresses each top-level file; named makes a plain .tar per directory and a .7z per file, choosing the best py7zr method; full performs maximum compression (256 MiB dictionary LZMA2) with an mmap-based chunked pipeline for large files, plus decompression. All three remove sources only after verified success, log to a file plus stderr, never follow symlinks.

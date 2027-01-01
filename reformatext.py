@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement reformatext.py, a Termux CLI tool that rewraps a plain-text file: sentences on their own lines, wrapped at a maximum width with comma-preferring break points, with a backup kept.
+"""PROMPT: Implement reformatext.py, a CLI tool that rewraps a plain-text file: sentences on their own lines, wrapped at a maximum width with comma-preferring break points, with a backup kept.
 
 ## Goal
 Input: one text file path as the only CLI argument. The tool backs the file up, then rewrites it so each paragraph's sentences are split out and hard-wrapped, leaving the original untouched as a .bak copy. Output is progress/error messages on stdout; no exit codes beyond the usage check.
@@ -13,7 +13,7 @@ Missing file prints "Error: File not found at {path}" and returns. Read failures
 Restructuring: split content into paragraphs on blank lines (double newline); blank paragraphs yield one empty output line each. Within a paragraph, split into sentences at whitespace that follows a sentence-ending punctuation (period, question mark, exclamation mark), but never at a period that is part of an abbreviation (word character, dot, word character, dot) or after a single capital initial followed by a lowercase word and a period. Empty sentences are dropped. Wrap each sentence greedily at 120 characters: when adding the next word would exceed the limit and the current line is nonempty, flush the line; if any word already on the line ends with a comma, break after the last such comma, carrying the remainder over; otherwise start the new line with the word. Join all produced lines with single newlines and overwrite the original file; print "File successfully restructured: {path}" or an error on write failure.
 
 ## Constraints
-; from __future__ import annotations. Stdlib only: pathlib, re, sys.
+ Stdlib only: pathlib, re, sys.
 """
 
 from __future__ import annotations

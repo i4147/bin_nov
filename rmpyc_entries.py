@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement rmpyc_entries.py, a Termux script that prunes junk lines from installed distributions' RECORD manifests.
+"""PROMPT: Implement rmpyc_entries.py, a linux script that prunes junk lines from installed distributions' RECORD manifests.
 
 ## Goal
 For every *.dist-info directory in the active site-packages, remove bytecode-cache and license-related entries from its RECORD file so those files are no longer tracked.

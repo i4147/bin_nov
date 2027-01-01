@@ -20,7 +20,7 @@ Scan every .py file under the current working directory, find string literals co
 - Unreadable or untokenizable files are skipped without modification.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: ast, fnmatch, io, os, pathlib, re, sys, tokenize, typing. External: dh.atomic_write(path, data) writes data to a temporary file and atomically replaces the target; used for writing fixed files.
+ Stdlib: ast, fnmatch, io, os, pathlib, re, sys, tokenize, typing. External: dh.atomic_write(path, data) writes data to a temporary file and atomically replaces the target; used for writing fixed files.
 """
 
 from __future__ import annotations

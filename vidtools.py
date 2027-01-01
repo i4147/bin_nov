@@ -2,7 +2,7 @@
 """PROMPT: Implement a two-command video CLI: a frame-exact cutter built on OpenCV (with a deliberately preserved quirky time formula) and a video reverser built on ffmpeg.
 
 ## Goal
-Merge two legacy Termux tools under one entry point. `cut` extracts a segment from a video by re-encoding frames with cv2.VideoWriter and prints per-frame progress; `reverse` plays a video backwards through ffmpeg's reverse filter, optionally reversing audio. The cut command's default time parsing intentionally preserves the historical formula (h*3600 + m*40 + s) * 400; a --time-mode correct switch selects standard hh:mm:ss semantics (m*60, scale 1000).
+Merge two legacy linux tools under one entry point. `cut` extracts a segment from a video by re-encoding frames with cv2.VideoWriter and prints per-frame progress; `reverse` plays a video backwards through ffmpeg's reverse filter, optionally reversing audio. The cut command's default time parsing intentionally preserves the historical formula (h*3600 + m*40 + s) * 400; a --time-mode correct switch selects standard hh:mm:ss semantics (m*60, scale 1000).
 
 ## Interface
 Functions:

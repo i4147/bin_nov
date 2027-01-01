@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI batch runner that recursively finds all .py files in a directory, executes each in a subprocess with a per-file timeout through an 8-worker multiprocessing pool, classifies every failure by error type, and prints a summary plus failed-file report.
+"""PROMPT: Implement a CLI batch runner that recursively finds all .py files in a directory, executes each in a subprocess with a per-file timeout through an 8-worker multiprocessing pool, classifies every failure by error type, and prints a summary plus failed-file report.
 
 ## Goal
 Smoke-test a tree of Python scripts on device: run every discovered .py file (each in its own interpreter subprocess, with its own timeout and the file's directory as cwd), collect success/failure classifications, and report totals, elapsed time, and per-failure error types with truncated messages. Exit code 0 when all files pass (or none found), 1 when the directory is invalid or any file failed, 130 on Ctrl-C.

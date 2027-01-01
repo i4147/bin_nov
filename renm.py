@@ -18,7 +18,7 @@ Constants: DIRECTORY = "."; POOL_WORKERS = 8; POOL_METHODS = ("map", "starmap", 
 --directory (default DIRECTORY): the directory to scan and rename. --pool-method (choices POOL_METHODS, default "map"): the multiprocessing pool dispatch style.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, collections.abc (Sequence), pathlib, re, typing (Final, TypeAlias), multiprocessing.pool (lazy). Third-party exactly: dh (unique_path), fastwalk (walk_files(root_str) yielding recursive path strings), deep_translator (GoogleTranslator), loguru, tqdm; all lazy-imported inside the functions that use them.
+ Stdlib: argparse, collections.abc (Sequence), pathlib, re, typing (Final, TypeAlias), multiprocessing.pool (lazy). Third-party exactly: dh (unique_path), fastwalk (walk_files(root_str) yielding recursive path strings), deep_translator (GoogleTranslator), loguru, tqdm; all lazy-imported inside the functions that use them.
 """
 
 from __future__ import annotations

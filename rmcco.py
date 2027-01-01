@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI utility that strips comments and docstrings from Python source files and from the .py members of .whl wheel archives, rewriting files in place only when something changed, with a dry-run mode, an 8-process worker pool, and a per-file report plus summary.
+"""PROMPT: Implement a CLI utility that strips comments and docstrings from Python source files and from the .py members of .whl wheel archives, rewriting files in place only when something changed, with a dry-run mode, an 8-process worker pool, and a per-file report plus summary.
 
 ## Goal
 

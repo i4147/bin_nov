@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a wheel inspector for Termux: list the .whl files in the current directory, highlight those that declare entry points, and optionally folderize them by entry-point presence and by purity.
+"""PROMPT: Implement a wheel inspector for linux: list the .whl files in the current directory, highlight those that declare entry points, and optionally folderize them by entry-point presence and by purity.
 
 ## Interface
 - has_entry_point(whl_path: Path) -> bool: open the wheel as a zip; for every member ending in .dist-info/entry_points.txt decode utf-8 errors=replace and scan lines; the wheel has an entry point when any line is non-blank, is not a comment starting with # or a group header starting with [, and contains an equals sign.

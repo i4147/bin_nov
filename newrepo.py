@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI tool that turns the current directory into a git repository, creates a matching public GitHub repository for it, commits everything as "initial", and pushes the current branch to origin, using one of several pluggable git backends with automatic fallback on failure.
+"""PROMPT: Implement a CLI tool that turns the current directory into a git repository, creates a matching public GitHub repository for it, commits everything as "initial", and pushes the current branch to origin, using one of several pluggable git backends with automatic fallback on failure.
 
 ## Goal
 
-newrepo.py bootstraps a project onto GitHub from an Android/Termux shell. Run with no arguments inside any project directory (repository name = basename of the current working directory). It ensures a local git repo exists, creates a public GitHub repo named after the directory when origin is missing, stages and commits all files, and pushes the current branch with upstream tracking. Transient network push failures trigger retries with alternative backends; a rejected non-fast-forward triggers pull --rebase then re-push. Exit 0 on success, 1 on any fatal failure.
+newrepo.py bootstraps a project onto GitHub from an Android/linux shell. Run with no arguments inside any project directory (repository name = basename of the current working directory). It ensures a local git repo exists, creates a public GitHub repo named after the directory when origin is missing, stages and commits all files, and pushes the current branch with upstream tracking. Transient network push failures trigger retries with alternative backends; a rejected non-fast-forward triggers pull --rebase then re-push. Exit 0 on success, 1 on any fatal failure.
 
 ## Interface
 

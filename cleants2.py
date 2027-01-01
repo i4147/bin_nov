@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux universal comment remover that strips comments from dozens of file types via tree-sitter grammars (regex fallback for JSON), processing a file tree in parallel with per-file atomic replacement and a summary report.
+"""PROMPT: Implement a linux universal comment remover that strips comments from dozens of file types via tree-sitter grammars (regex fallback for JSON), processing a file tree in parallel with per-file atomic replacement and a summary report.
 
 ## Goal
 
-A CLI without argparse (inputs are sys.argv[1:], default ["."]) titled Universal Comment Remover: it collects supported source files under the given paths, removes their comments, rewrites the files in place, prints per-file progress lines and a final summary. Runs on Termux; language grammars come from separately installed tree-sitter language packages.
+A CLI without argparse (inputs are sys.argv[1:], default ["."]) titled Universal Comment Remover: it collects supported source files under the given paths, removes their comments, rewrites the files in place, prints per-file progress lines and a final summary. Runs on linux; language grammars come from separately installed tree-sitter language packages.
 
 ## Interface
 

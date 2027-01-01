@@ -1,13 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux clipboard watcher that polls termux-clipboard-get on an interval and appends new clipboard contents to a file, with dedupe, timestamps, verbose logging, and a one-shot mode.
+"""PROMPT: Implement a linux clipboard watcher that polls termux-clipboard-get on an interval and appends new clipboard contents to a file, with dedupe, timestamps, verbose logging, and a one-shot mode.
 
 ## Goal
-Long-running (or --once) watcher for Termux/Android: every interval seconds read the Android clipboard through the termux-clipboard-get binary and append non-empty text to the outfile. Tolerates a missing or flaky clipboard command; Ctrl+C exits 130 after printing a summary. Plain Python 3 with no __future__ import.
+Long-running (or --once) watcher for linux/Android: every interval seconds read the Android clipboard through the termux-clipboard-get binary and append non-empty text to the outfile. Tolerates a missing or flaky clipboard command; Ctrl+C exits 130 after printing a summary. Plain Python 3 with no __future__ import.
 
 ## Interface
 CLIP_CMD = "termux-clipboard-get".
 - eprint(msg: str) -> None: print to stderr with flush.
-- build_parser() -> argparse.ArgumentParser: description "Poll the Termux clipboard and append non-empty contents to a file."; epilog "Stop the watcher with Ctrl+C.". Positionals: outfile (file to append clipboard contents to) and interval (type float, polling interval in seconds). Flags: -t/--timestamp (store_true, prefix every entry with an ISO-8601 timestamp), -d/--dedup (store_true, skip consecutive duplicates of the same clipboard text), -v/--verbose (store_true, log polling and writing activity to stderr), --once (store_true, poll once, write if non-empty, then exit), --timeout (type float, default 5.0, metavar SEC, timeout for termux-clipboard-get in seconds).
+- build_parser() -> argparse.ArgumentParser: description "Poll the linux clipboard and append non-empty contents to a file."; epilog "Stop the watcher with Ctrl+C.". Positionals: outfile (file to append clipboard contents to) and interval (type float, polling interval in seconds). Flags: -t/--timestamp (store_true, prefix every entry with an ISO-8601 timestamp), -d/--dedup (store_true, skip consecutive duplicates of the same clipboard text), -v/--verbose (store_true, log polling and writing activity to stderr), --once (store_true, poll once, write if non-empty, then exit), --timeout (type float, default 5.0, metavar SEC, timeout for termux-clipboard-get in seconds).
 - read_clipboard(timeout: float) -> (text, error_message, fatal): subprocess.run([CLIP_CMD], capture_output=True, text=True, timeout=timeout). FileNotFoundError returns a fatal error "'termux-clipboard-get' not found (install with: pkg install termux-api)"; TimeoutExpired returns non-fatal "'termux-clipboard-get' timed out after {timeout:g}s"; a non-zero return code returns non-fatal "'termux-clipboard-get' exited {rc}: {stderr detail or 'no stderr output'}"; success returns (stdout.strip(), None, False).
 - main(argv=None) -> int. Entry: raise SystemExit(main()).
 
@@ -37,7 +37,7 @@ def eprint(msg: str) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        description="Poll the Termux clipboard and append non-empty contents to a file.",
+        description="Poll the linux clipboard and append non-empty contents to a file.",
         epilog="Stop the watcher with Ctrl+C.",
     )
     p.add_argument("outfile", help="file to append clipboard contents to")

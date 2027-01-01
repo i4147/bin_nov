@@ -4,7 +4,7 @@
 
 ## Goal
 
-A Termux tool that repairs legacy-encoded text files: detect or accept a source encoding and rewrite files as UTF-8; probe which common encodings strictly decode a file (optionally writing a converted copy); and decode literal unicode/hex/HTML-entity/numeric-code escapes in place or to stdout.
+A linux tool that repairs legacy-encoded text files: detect or accept a source encoding and rewrite files as UTF-8; probe which common encodings strictly decode a file (optionally writing a converted copy); and decode literal unicode/hex/HTML-entity/numeric-code escapes in place or to stdout.
 
 ## Interface
 
@@ -45,7 +45,7 @@ unescape: decode each file's text (read as UTF-8 errors="replace") with the sele
 
 ## Constraints
 
-; from __future__ import annotations. Stdlib: argparse, collections.abc, fnmatch, html, os, pathlib, re, sys, typing; concurrent.futures imported lazily inside cmd_to_utf8. Third parties: chardet (chardet.detect(bytes) -> dict with an "encoding" key) imported lazily; dh as above. Keep the COMMON_ENCODINGS tuple order as the probe preference order.
+ Stdlib: argparse, collections.abc, fnmatch, html, os, pathlib, re, sys, typing; concurrent.futures imported lazily inside cmd_to_utf8. Third parties: chardet (chardet.detect(bytes) -> dict with an "encoding" key) imported lazily; dh as above. Keep the COMMON_ENCODINGS tuple order as the probe preference order.
 
 ## Known Issues
 

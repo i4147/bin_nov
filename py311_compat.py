@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement py311_compat.py, a Termux CLI that finds .py files that compile under the current interpreter (Python 3.14) but fail to compile under Python 3.11.
+"""PROMPT: Implement py311_compat.py, a CLI that finds .py files that compile under the current interpreter (Python 3.14) but fail to compile under Python 3.11.
 
 ## Goal
 Recursively scan the current directory for Python files, compile-check each against both interpreters, report matches immediately, and collect them in errors.txt. Requires the current interpreter to be 3.14 and a python3.11 binary on PATH.
@@ -21,7 +21,7 @@ Recursively scan the current directory for Python files, compile-check each agai
 - Otherwise sort matches and write errors.txt in the start directory, one path per line with a trailing newline, then print "Done. <N> file(s) written to errors.txt".
 
 ## Constraints
-Termux shebang; no __future__ import; stdlib only (fnmatch, os, pathlib, shutil, subprocess, sys, concurrent.futures imported inside main).
+ stdlib only (fnmatch, os, pathlib, shutil, subprocess, sys, concurrent.futures imported inside main).
 """
 
 from fnmatch import fnmatchcase

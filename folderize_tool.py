@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a multi-command Termux CLI that organizes files into folders by several rules (extension, first letter, normalized name, image dimensions), plus a leaf-directory checker and a parent-based renamer, all defaulting to a dry-run plan until a write flag is given.
+"""PROMPT: Implement a multi-command CLI that organizes files into folders by several rules (extension, first letter, normalized name, image dimensions), plus a leaf-directory checker and a parent-based renamer, all defaulting to a dry-run plan until a write flag is given.
 
 ## Goal
-Merges several older one-off scripts into one subcommand tool. Given a root directory, each mutating command builds a plan of moves/renames, prints it, and only performs real file operations when the write flag is passed. Typical use on Android/Termux: tidying download folders and photo collections. Non-mutating subcommands only print information.
+Merges several older one-off scripts into one subcommand tool. Given a root directory, each mutating command builds a plan of moves/renames, prints it, and only performs real file operations when the write flag is passed. Typical use on Android/linux: tidying download folders and photo collections. Non-mutating subcommands only print information.
 
 ## Interface
 Constants: IMAGE_EXT is a frozenset of lowercase image extensions (.jpg .jpeg .png .gif .bmp .tiff .tif .webp .ico); UNITS is the tuple B KB MB GB TB. _RGLIB_SKIP_DIRS is the standard prune-set (VCS, caches, venvs, node_modules, build dirs). dh.fsz is used to render byte counts as human-readable sizes for the by-ext stats table.

@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI script that converts a Python source file into a Jupyter notebook containing one code cell.
+"""PROMPT: Implement a CLI script that converts a Python source file into a Jupyter notebook containing one code cell.
 
 ## Goal
 Wrap the entire text of a .py file into a single v4 code cell and write a .ipynb notebook, either with a given output name or one derived from the input stem.

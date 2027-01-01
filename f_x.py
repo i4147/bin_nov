@@ -16,7 +16,7 @@ Fewer than two argv entries → stdout "Usage: python script.py <minutes>", exit
 Candidates: rglob(cwd, "*") filtered to regular non-symlink files with ".git" absent from the path parts; none → "No files found in current directory" and return. Prints "Checking {n} files for modifications in last {m} minute(s)..." plus a blank line, then a lazily imported Pool(8).map(check_file_age, files) with close and join; results sorted by mtime descending.
 
 ## Constraints
- with the annotations future import; stdlib only: datetime, fnmatch, os, pathlib, sys, time, multiprocessing.
+  stdlib only: datetime, fnmatch, os, pathlib, sys, time, multiprocessing.
 """
 
 from __future__ import annotations

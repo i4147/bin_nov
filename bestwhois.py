@@ -2,7 +2,7 @@
 """PROMPT: Implement a command-line WHOIS client for the WhoisXML API service that queries one domain, prints the record as colorized JSON or plain text, supports history queries with date filters, and reads its API key from rc files or the command line.
 
 ## Goal
-Behave like the classic whois command but against the WhoisXML API: given a domain name (Unicode or IDN allowed), fetch the WHOIS record over HTTPS and display it as pretty JSON (colorized via pygments unless disabled) or as an indented textual dump, optionally trimming raw-text fields or dropping empty fields. Runs as a top-level Termux script; the whole flow executes at module level (no main function, no main guard), ending with sys.exit.
+Behave like the classic whois command but against the WhoisXML API: given a domain name (Unicode or IDN allowed), fetch the WHOIS record over HTTPS and display it as pretty JSON (colorized via pygments unless disabled) or as an indented textual dump, optionally trimming raw-text fields or dropping empty fields. Runs as a top-level linux script; the whole flow executes at module level (no main function, no main guard), ending with sys.exit.
 
 ## Interface
 Module constants: IDN (True when the optional idna package imports, else False); VERSION = "0.1.0"; MYNAME = sys.argv[0] with a leading "./" stripped; RC_FILE_LOCS = [".bestwhoisrc", the expanded home path "~/.bestwhoisrc", and the path string "data/data/com.termux/files/usr/etc/bestwhois/bestwhoisrc"]; ARGS_PARSER (the ArgumentParser built at import time); ARGS (its parse result); apiKey, URL, recordno (module-level working state).
@@ -43,7 +43,7 @@ CLI (ArgumentParser, prog MYNAME, description "Command-line utility to query dom
 ## Known Issues
 - valid_date raised argparse.ArgumentTypeError while the module only imported ArgumentParser, so an invalid date crashed with a NameError; the fixed behavior imports the argparse module and raises the proper ArgumentTypeError.
 - The --strippedrawtext help text claimed 128 characters while the code truncated to 64; the implemented contract is 64 characters plus an ellipsis.
-- The third default rc location is stored as a relative path (no leading slash), so it resolves against the current directory rather than the Termux prefix root.
+- The third default rc location is stored as a relative path (no leading slash), so it resolves against the current directory rather than the linux prefix root.
 """
 
 from __future__ import annotations

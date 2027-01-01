@@ -2,7 +2,7 @@
 """PROMPT: Sort the lines of a text file by the value part of key:value or key=value pairs, in place.
 
 ## Goal
-Termux CLI utility. Given a file of dict-like lines, it rewrites the file ordered by the substring after the first ":" or "=" (trimmed). Typical use: tidying dumped dictionaries or settings files.
+CLI utility. Given a file of dict-like lines, it rewrites the file ordered by the substring after the first ":" or "=" (trimmed). Typical use: tidying dumped dictionaries or settings files.
 
 ## Interface
 - dict_val(line: str) -> str: returns the value part of the line: text after the first ":" when one is present, otherwise text after the first "=", otherwise the line unchanged. As a side effect it prints the extracted value to stdout (only in the separator cases).

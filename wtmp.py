@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement wtmp.py, a watchdog-based Termux watcher that copies archive files into the home tmp folder the moment they appear or change.
+"""PROMPT: Implement wtmp.py, a watchdog-based linux watcher that copies archive files into the home tmp folder the moment they appear or change.
 
 ## Interface
 - DEST_DIR = pathlib.Path("~/tmp/tgz").expanduser()

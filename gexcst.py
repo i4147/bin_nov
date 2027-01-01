@@ -2,7 +2,7 @@
 """PROMPT: Implement a LibCST-based Python entity extractor that scans the current directory recursively for Python files (with or without extension) and archives, pulls out top-level functions, classes, and UPPER_CASE constants, and saves each one as its own .py file under an output directory organized by entity type.
 
 ## Goal
-Build a corpus of code entities from a directory tree on Termux: every top-level function, class, and constant found in candidate sources is written to "output/{function|class|constant}/{Name}.py", each file prefixed with a comment recording the original path of the source. Sources include plain .py files, extensionless Python scripts detected by shebang or content, and Python members inside archives (.whl, .zip, .tar.gz, .tgz, .tar.zst, .tar.xz, .tar, .zst). Extraction uses LibCST with position metadata so the sliced code preserves original formatting exactly. Work is distributed over a CPU-sized multiprocessing pool; no CLI options.
+Build a corpus of code entities from a directory tree on linux: every top-level function, class, and constant found in candidate sources is written to "output/{function|class|constant}/{Name}.py", each file prefixed with a comment recording the original path of the source. Sources include plain .py files, extensionless Python scripts detected by shebang or content, and Python members inside archives (.whl, .zip, .tar.gz, .tgz, .tar.zst, .tar.xz, .tar, .zst). Extraction uses LibCST with position metadata so the sliced code preserves original formatting exactly. Work is distributed over a CPU-sized multiprocessing pool; no CLI options.
 
 ## Interface
 Constants (part of the contract):

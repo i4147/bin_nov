@@ -4,7 +4,7 @@
 
 ## Goal
 
-Grep-like tool for designers and themers on Termux: walk a set of files or directories, count hex color literals, and emit a normalized palette. Uses a fork-based multiprocessing pool over files, streams results as they complete, and writes to stdout or an output file.
+Grep-like tool for designers and themers on linux: walk a set of files or directories, count hex color literals, and emit a normalized palette. Uses a fork-based multiprocessing pool over files, streams results as they complete, and writes to stdout or an output file.
 
 ## Interface
 

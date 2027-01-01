@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI tool that strips #-style comments from text files in-place, preserving shebangs, strings, and file permissions, and reports per-file and total bytes freed with a rich-formatted progress listing.
+"""PROMPT: Implement a CLI tool that strips #-style comments from text files in-place, preserving shebangs, strings, and file permissions, and reports per-file and total bytes freed with a rich-formatted progress listing.
 
 ## Goal
 Remove comments from files that use the hash character as comment marker (Python, shell, YAML, config files). Inputs: zero or more paths (files and/or directories, walked recursively). Output: one progress row per processed file plus a total-space-freed summary, all printed via rich. Files are rewritten in-place atomically; unmodified files are never touched (no mtime change, no rewrite). Exit code 0 normally, 130 on Ctrl-C.

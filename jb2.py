@@ -2,7 +2,7 @@
 """PROMPT: Pretty-print every JSON file in the current directory, reporting per-file and total size changes.
 
 ## Goal
-Termux CLI utility that re-serialises each .json file under the current working directory with two-space indentation and non-ASCII kept verbatim, printing how much space each rewrite gained or lost and a directory-wide summary.
+CLI utility that re-serialises each .json file under the current working directory with two-space indentation and non-ASCII kept verbatim, printing how much space each rewrite gained or lost and a directory-wide summary.
 
 ## Interface
 No argparse. One public function: def process_file(path) -> None (rewrite one JSON file, print a status line). The script body (under the main guard) is the entry point. Helper lib dh: get_files(root, ext=[...]) lists Paths with the given extensions; gsz(path) is the byte size of a file or directory tree; fsz(n) is a human-readable size string; cprint(text, color=...) prints colored; mpf(func, paths) maps func over paths in parallel.

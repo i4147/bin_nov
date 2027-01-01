@@ -16,7 +16,7 @@ Script entry: argparse with description Translate SRT files in chunks. and three
 - Result saved via pysrt to translated_ prefixed with the input basename, UTF-8; print Translation complete! Saved to <path>.
 
 ## Constraints
-Shebang: Termux env python; from __future__ import annotations first. Stdlib: argparse, os, time. Third-party pinned deps: deep_translator (GoogleTranslator with source and target) and pysrt (open and save) as used above.
+Shebang: linux env python; from __future__ import annotations first. Stdlib: argparse, os, time. Third-party pinned deps: deep_translator (GoogleTranslator with source and target) and pysrt (open and save) as used above.
 
 ## Spec Gaps
 The source declared an unused initial batch variable; harmless, omitted here.

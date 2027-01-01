@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement pdftools, a Termux CLI built on PyMuPDF that extracts per-page text, splits PDFs into single-page PDFs, merges inputs, and extracts embedded images, fonts and attached files, running the per-page work in a process pool.
+"""PROMPT: Implement pdftools, a CLI built on PyMuPDF that extracts per-page text, splits PDFs into single-page PDFs, merges inputs, and extracts embedded images, fonts and attached files, running the per-page work in a process pool.
 
 ## Goal
-Given one or more PDF files and at least one operation flag, write outputs under a base output directory (default: current directory): per-page text files, one-PDF-per-page splits, a merged PDF, or extracted resources, all in a folder named after the input stem.suited for Android/Termux with PyMuPDF doing the PDF work and parallelism hiding I/O latency.
+Given one or more PDF files and at least one operation flag, write outputs under a base output directory (default: current directory): per-page text files, one-PDF-per-page splits, a merged PDF, or extracted resources, all in a folder named after the input stem.suited for Android/linux with PyMuPDF doing the PDF work and parallelism hiding I/O latency.
 
 ## Interface
 CLI (argparse, prog "pdftools"):

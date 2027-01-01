@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement render_svg.py, a Termux CLI that wraps a Mermaid or SVG diagram in a self-contained HTML page.
+"""PROMPT: Implement render_svg.py, a CLI that wraps a Mermaid or SVG diagram in a self-contained HTML page.
 
 ## Goal
 Read a .mmd or .svg file and write a standalone HTML preview next to it (same stem, .html suffix): the SVG is embedded as a base64 data URI inside a styled page; the Mermaid source is embedded in a mermaid-class pre element with the mermaid library loaded from a CDN and initialized on DOMContentLoaded with startOnLoad and the default theme.
@@ -17,7 +17,7 @@ No other public functions. Script usage: one argument required; without it print
 - The output file is written with dh.atomic_write(output_path, html_content, encoding="utf-8") and "Successfully generated standalone layout at: <path>" is printed.
 
 ## Constraints
-Termux shebang; from __future__ import annotations; stdlib (base64, pathlib, sys) plus dh.atomic_write (atomic temp-file write with rename).
+ from __future__ import annotations; stdlib (base64, pathlib, sys) plus dh.atomic_write (atomic temp-file write with rename).
 
 ## Known Issues
 The source's mermaid script src is a bare CDN domain without a path; the correct behavior loads an actual mermaid library URL (a full CDN script path), keeping the initialize call as described.

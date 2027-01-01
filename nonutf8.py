@@ -4,7 +4,7 @@
 
 ## Goal
 
-Scan the current directory tree, guess each file's text encoding from its BOM or by decoding attempts, list the non-UTF-8 files with their detected encodings, and with the write flag rewrite them as UTF-8 (atomic write) while leaving binary and already-UTF-8 files untouched. Termux/Android CLI; importable.
+Scan the current directory tree, guess each file's text encoding from its BOM or by decoding attempts, list the non-UTF-8 files with their detected encodings, and with the write flag rewrite them as UTF-8 (atomic write) while leaving binary and already-UTF-8 files untouched. linux/Android CLI; importable.
 
 ## Interface
 
@@ -24,7 +24,7 @@ Scan the current directory tree, guess each file's text encoding from its BOM or
 
 ## Constraints
 
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib: argparse, codecs, fnmatch, os, pathlib, typing. Third-party: dh (atomic_write(path, content) supporting both str and bytes content, replacing files atomically).
 - cp1252 is required in the decode-attempt chain before latin-1 so common Windows-1252 text is detected as such rather than the lossless latin-1 catch-all.
 

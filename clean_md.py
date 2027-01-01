@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement clean_md.py, a Termux CLI tool that strips marketing badges and images from Markdown files below the current directory using a pool of 8 worker processes.
+"""PROMPT: Implement clean_md.py, a CLI tool that strips marketing badges and images from Markdown files below the current directory using a pool of 8 worker processes.
 
 ## Goal
 Remove Markdown image syntax and HTML badge blocks (image-containing paragraphs, image-containing anchors, and standalone img tags) from every .md and .markdown file in the current tree, rewriting only files that changed, and print one status line per file. No arguments.
@@ -15,7 +15,7 @@ Remove Markdown image syntax and HTML badge blocks (image-containing paragraphs,
 clean_file reads the file as utf-8 with errors ignored, applies MD_IMAGE_PATTERN then HTML_BADGE_BLOCK_PATTERN substitutions with empty replacements, writes back as utf-8 only when the text changed, and never raises (all exceptions become the Error status string). main: target directory is the current one; collect rglob matches for "*.md" plus "*.markdown"; with no files print "No markdown files discovered in the current path subtree." and return. Otherwise print "Discovered {n} files. Spawning 8 worker processes...", run a multiprocessing Pool of 8 with one apply_async(clean_file) per file, and print each result via res.get() in submission order.
 
 ## Constraints
-; from __future__ import annotations. Stdlib only: fnmatch (fnmatchcase), os, pathlib, re, multiprocessing (imported inside main is acceptable if behavior is identical).
+ Stdlib only: fnmatch (fnmatchcase), os, pathlib, re, multiprocessing (imported inside main is acceptable if behavior is identical).
 """
 
 from __future__ import annotations

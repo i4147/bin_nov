@@ -18,7 +18,7 @@ Constants: POOL_SIZE: Final[int] = 8 (fixed worker count, no CLI control); ERROR
 - KeyboardInterrupt during processing: logger.warning of an interrupted-by-user message and exit 1; unexpected processing errors log "❌ Error processing files: {e}" and exit 1; success exits 0.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, ast, pathlib, typing, with multiprocessing and loguru imported lazily inside functions. Third-party as used: dh.get_pyfiles(directory: Path) -> iterable of .py file Paths below the directory (recursive discovery); loguru (logger.warning, logger.error).
+ Stdlib: argparse, ast, pathlib, typing, with multiprocessing and loguru imported lazily inside functions. Third-party as used: dh.get_pyfiles(directory: Path) -> iterable of .py file Paths below the directory (recursive discovery); loguru (logger.warning, logger.error).
 """
 
 from __future__ import annotations

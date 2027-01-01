@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement cleanpy, a Termux CLI that recursively strips comments and function/class docstrings from Python files in place using libcst, preserving shebangs, "# fmt" and "# type" comments and module docstrings (unless -r is given), while guaranteeing the rewritten source still parses.
+"""PROMPT: Implement cleanpy, a CLI that recursively strips comments and function/class docstrings from Python files in place using libcst, preserving shebangs, "# fmt" and "# type" comments and module docstrings (unless -r is given), while guaranteeing the rewritten source still parses.
 
 ## Goal
-Walk the given files/directories (default: current directory), remove comments and docstrings from every .py file, and rewrite each changed file in place with formatting-lossless libcst transforms followed by blank-line cleanup. Report per-file counts and a summary. Context: Android/Termux, source trees with venvs and caches that must not be touched.
+Walk the given files/directories (default: current directory), remove comments and docstrings from every .py file, and rewrite each changed file in place with formatting-lossless libcst transforms followed by blank-line cleanup. Report per-file counts and a summary. Context: Android/linux, source trees with venvs and caches that must not be touched.
 
 ## Interface
 CLI (argparse):

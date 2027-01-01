@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI fixer (prog "fix-ast-str") that rewrites deprecated ast.Str/Num/Bytes/NameConstant/Ellipsis usages (removed in CPython 3.14) to ast.Constant with value-type checks, using flow-sensitive narrowing to also fix getattr and .s/.n accesses, with dry-run-by-default file rewriting, diffs, backups, stdin streaming, and a machine-readable report.
+"""PROMPT: Implement a CLI fixer (prog "fix-ast-str") that rewrites deprecated ast.Str/Num/Bytes/NameConstant/Ellipsis usages (removed in CPython 3.14) to ast.Constant with value-type checks, using flow-sensitive narrowing to also fix getattr and .s/.n accesses, with dry-run-by-default file rewriting, diffs, backups, stdin streaming, and a machine-readable report.
 
 ## Goal
 

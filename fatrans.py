@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement fatrans.py (argparse prog name translator.py), a unified deep_translator-based translation toolkit for Termux exposing four subcommands that reproduce four legacy Farsi translation pipelines.
+"""PROMPT: Implement fatrans.py (argparse prog name translator.py), a unified deep_translator-based translation toolkit for linux exposing four subcommands that reproduce four legacy Farsi translation pipelines.
 
 ## Goal
 Four pipelines behind one CLI, all built on deep_translator.GoogleTranslator: to-fa translates a file to Farsi (auto-detected source by default), lines-to-en translates the Farsi lines of one file into English with a process pool, inplace-to-en recursively rewrites Farsi content inside files in place, and batch-json translates every matching file in a directory into per-file JSON translation maps. Runtime dependencies: deep-translator, tqdm, loguru.

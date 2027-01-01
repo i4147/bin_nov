@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement an APK font extractor for Termux that scans APK files (or directories of them), pulls out every embedded .ttf/.woff/.woff2 font, renames it from its fontTools metadata to a canonical Family-Style file name, deduplicates, and writes everything to an output directory using a multiprocessing pool of 8 workers.
+"""PROMPT: Implement an APK font extractor for linux that scans APK files (or directories of them), pulls out every embedded .ttf/.woff/.woff2 font, renames it from its fontTools metadata to a canonical Family-Style file name, deduplicates, and writes everything to an output directory using a multiprocessing pool of 8 workers.
 
 ## Goal
 Recover font files buried inside Android APK archives: `apk_font_extractor.py [inputs...] [-o OUT] [-v]`. Default input is the current directory (recursive), default output directory /sdcard/_static/fonts. `main() -> int` returns 0 normally, 1 when the output directory cannot be created or a fatal error occurs, 130 on KeyboardInterrupt (printing "Interrupted by user"); entry `raise SystemExit(main())`.

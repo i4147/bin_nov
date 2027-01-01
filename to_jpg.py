@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI tool that recursively converts image files to JPEG in place, deleting originals on success, using the best available imaging backend and optional jpegoptim post-optimization.
+"""PROMPT: Implement a CLI tool that recursively converts image files to JPEG in place, deleting originals on success, using the best available imaging backend and optional jpegoptim post-optimization.
 
 ## Goal
-Given a root directory (default: current directory), find every image file below it (skipping junk/venv/build directories and symlinks), convert each non-JPEG image to a sibling .jpg at quality 75, re-optimize it with jpegoptim at quality 70 when that binary exists, delete the original after a successful conversion, and print a live per-file report plus a final summary of counts and space freed. Typical context: cleaning photo/screenshot folders on Android/Termux where opencv-python, scikit-image, or Pillow may or may not be installed.
+Given a root directory (default: current directory), find every image file below it (skipping junk/venv/build directories and symlinks), convert each non-JPEG image to a sibling .jpg at quality 75, re-optimize it with jpegoptim at quality 70 when that binary exists, delete the original after a successful conversion, and print a live per-file report plus a final summary of counts and space freed. Typical context: cleaning photo/screenshot folders on Android/linux where opencv-python, scikit-image, or Pillow may or may not be installed.
 
 ## Interface
 - Constants: SKIP_DIRS (frozenset: .git .hg .svn node_modules __pycache__ .venv venv env .env .tox .mypy_cache .pytest_cache .ruff_cache .cache dist build .egg-info .idea .vscode site-packages .ipynb_checkpoints); IMAGE_EXTS (frozenset of lowercase extensions: .png .bmp .gif .tif .tiff .webp .ico .ppm .pgm .pbm .pnm .jp2 .j2k .jfif .jpe .jpeg .jpg .heic .heif); JPG_EXTS (frozenset: .jpg .jpeg .jpe .jfif); INTERMEDIATE_QUALITY = 75; JPEGOPTIM_QUALITY = 70; BACKEND (module global, default "pillow", set per worker by init_worker).

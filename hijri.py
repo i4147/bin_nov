@@ -18,7 +18,7 @@ Script entry: get today, print georgian_to_hijri(y, m, d) through faprint.
 - Output uses exactly two spaces between the four components; day and year go through to_persian_digits; all return values are plain ints/strings.
 
 ## Constraints
-Shebang: Termux env python; from __future__ import annotations first. Stdlib: datetime (module and date), string (digits). External: faprint.faprint used only as the printing function at entry. Keep the four functions; no argparse.
+Shebang: linux env python; from __future__ import annotations first. Stdlib: datetime (module and date), string (digits). External: faprint.faprint used only as the printing function at entry. Keep the four functions; no argparse.
 
 ## Spec Gaps
 None.

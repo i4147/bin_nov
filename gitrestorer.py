@@ -2,7 +2,7 @@
 """PROMPT: Walk the tree below the current directory and run git restore in every Git repository found.
 
 ## Goal
-Termux/Android CLI tool. Run from any directory with no arguments: it visits every directory under the current working directory, and for each one that is a Git repository it resets all tracked files to their pristine checked-out state with git restore. Importable as a module; all work happens in main().
+linux/Android CLI tool. Run from any directory with no arguments: it visits every directory under the current working directory, and for each one that is a Git repository it resets all tracked files to their pristine checked-out state with git restore. Importable as a module; all work happens in main().
 
 ## Interface
 - is_git_repo(path: Path) -> bool: True when path contains a .git subdirectory.

@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement remove_image_refrences.py, a Termux CLI that strips remote images from documentation files in the current directory tree.
+"""PROMPT: Implement remove_image_refrences.py, a CLI that strips remote images from documentation files in the current directory tree.
 
 ## Goal
 Rewrites .html/.htm, .md, .rst, and .txt files in place, deleting only images whose source is remote: URLs starting with http://, https://, or a protocol-relative double slash. Local and relative image references are kept. Prints "Modified: <path>" for every changed file.
@@ -18,7 +18,7 @@ Rewrites .html/.htm, .md, .rst, and .txt files in place, deleting only images wh
 - Empty or unchanged text is never rewritten.
 
 ## Constraints
-Termux shebang; from __future__ import annotations; stdlib only (fnmatch, os, pathlib, re).
+ from __future__ import annotations; stdlib only (fnmatch, os, pathlib, re).
 """
 
 from __future__ import annotations

@@ -20,7 +20,7 @@ Constants: OUTPUT_DIR = Path("extracted_base64"); DATA_URL_RE matches case-insen
 - Final line: "{n} elements extracted."
 
 ## Constraints
-Stdlib: base64, collections.abc Iterable, hashlib, pathlib, re, sys. Third-party: dh (MIME2EXT mapping, get_nobinary). NO __future__ import in this module. Termux shebang.
+Stdlib: base64, collections.abc Iterable, hashlib, pathlib, re, sys. Third-party: dh (MIME2EXT mapping, get_nobinary). NO __future__ import in this module. linux shebang.
 """
 
 import base64

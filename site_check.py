@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement site_check.py, a Termux diagnostics script that byte-compiles every .py file under all site-packages directories, imports every top-level module found there, and writes a JSON report of failures.
+"""PROMPT: Implement site_check.py, a linux diagnostics script that byte-compiles every .py file under all site-packages directories, imports every top-level module found there, and writes a JSON report of failures.
 
 ## Interface
 Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`, docstring describing usage `python site_check.py` and warning it can take a while; stdlib importlib/json/os/pathlib/pkgutil/py_compile/site/typing only.

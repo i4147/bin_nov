@@ -2,7 +2,7 @@
 """PROMPT: Count the characters of a UTF-8 text file.
 
 ## Goal
-Tiny Termux script: print how many characters a file contains. Input: a file path from the first command-line argument. Output: one line "Number of characters in '<file>': <count>".
+Tiny linux script: print how many characters a file contains. Input: a file path from the first command-line argument. Output: one line "Number of characters in '<file>': <count>".
 
 ## Interface
 No functions; all logic runs under a main guard. Usage contract: exactly one argument; with any other count print "Usage: python count_chars_of_input_file.py <input_file>" and exit 1.

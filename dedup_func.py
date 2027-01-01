@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement dedup_tool.py, a unified Termux CLI that detects, reports, and refactors duplicate Python functions, classes, and constants in one file or across a directory tree, via four subcommands: single, scan, consolidate, prune.
+"""PROMPT: Implement dedup_tool.py, a unified CLI that detects, reports, and refactors duplicate Python functions, classes, and constants in one file or across a directory tree, via four subcommands: single, scan, consolidate, prune.
 
 ## Goal
-Termux scripts accumulate duplicated helpers. One entry point for four workflows: find and interactively remove duplicate functions inside ONE file; recursively scan a tree emitting JSON reports of exact duplicates (plus optional fuzzy pairs), optionally moving heavy duplicates into a shared module; consolidate exact duplicate top-level functions/classes/constants into a shared module, rewriting call sites as imports; prune functions whose signature+body hash matches one in a reference file. All modes parse Python with the stdlib ast module; no code is executed.
+linux scripts accumulate duplicated helpers. One entry point for four workflows: find and interactively remove duplicate functions inside ONE file; recursively scan a tree emitting JSON reports of exact duplicates (plus optional fuzzy pairs), optionally moving heavy duplicates into a shared module; consolidate exact duplicate top-level functions/classes/constants into a shared module, rewriting call sites as imports; prune functions whose signature+body hash matches one in a reference file. All modes parse Python with the stdlib ast module; no code is executed.
 
 ## Interface
 Module API:

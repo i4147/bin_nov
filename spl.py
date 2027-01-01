@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement text_toolkit.py, a Termux subcommand-driven CLI that splits and merges text files six ways (character chunks, equal line parts, delimiter pieces, per-letter buckets, part-file reassembly, and directory merging).
+"""PROMPT: Implement text_toolkit.py, a linux subcommand-driven CLI that splits and merges text files six ways (character chunks, equal line parts, delimiter pieces, per-letter buckets, part-file reassembly, and directory merging).
 
 ## Goal
-Provide one tool, prog name text_toolkit.py, that on Android/Termux splits large text files into parts whose names carry numeric suffixes, and reassembles them later. It never follows symlinks when walking, skips binary and empty files, and falls back to stdlib behavior when optional third-party packages are absent. It consolidates several older one-off scripts (range splitter, chunker, sentence splitter, line splitter, delimiter splitter, letter bucketizer, part merger, text merger) behind one argparse parser with subcommands.
+Provide one tool, prog name text_toolkit.py, that on Android/linux splits large text files into parts whose names carry numeric suffixes, and reassembles them later. It never follows symlinks when walking, skips binary and empty files, and falls back to stdlib behavior when optional third-party packages are absent. It consolidates several older one-off scripts (range splitter, chunker, sentence splitter, line splitter, delimiter splitter, letter bucketizer, part merger, text merger) behind one argparse parser with subcommands.
 
 ## Interface
 Module API (all public):

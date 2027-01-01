@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement build_setup.py, a Termux tool that generates a ready-to-run setup.py for an existing package folder.
+"""PROMPT: Implement build_setup.py, a linux tool that generates a ready-to-run setup.py for an existing package folder.
 
 ## Goal
 Given a package folder and optional version, locate the importable package inside it, scrape metadata dunder values from its __init__.py, and write a setuptools setup.py next to the package that reads a README for the long description.

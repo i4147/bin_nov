@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI tool that finds Python test files under a base directory, moves them into a central staging tree while preserving relative directory structure, saves a JSON undo log, and can reverse the move from that log.
+"""PROMPT: Implement a CLI tool that finds Python test files under a base directory, moves them into a central staging tree while preserving relative directory structure, saves a JSON undo log, and can reverse the move from that log.
 
 ## Goal
 
-On Android/Termux, collect every Python file whose stem marks it as a test (contains "_test" or "test_") below a base directory, move it to TESTS_DIR/<relative-path>, and record a JSON mapping of original path to new path so the operation can be undone later. Forward mode fills the staging tree and writes the log; reverse mode reads the log, moves files back to their original locations, and prunes empty directories under the staging tree. Stdout shows progress and summary lines (emoji-prefixed); loguru emits per-file success/error/warning records. Exit code 0 on success, including the "no test files found" case; 1 on any failure.
+On Android/linux, collect every Python file whose stem marks it as a test (contains "_test" or "test_") below a base directory, move it to TESTS_DIR/<relative-path>, and record a JSON mapping of original path to new path so the operation can be undone later. Forward mode fills the staging tree and writes the log; reverse mode reads the log, moves files back to their original locations, and prunes empty directories under the staging tree. Stdout shows progress and summary lines (emoji-prefixed); loguru emits per-file success/error/warning records. Exit code 0 on success, including the "no test files found" case; 1 on any failure.
 
 ## Interface
 

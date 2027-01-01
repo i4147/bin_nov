@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a requirements.txt cleaner for Termux: detect installed packages that ship binary extensions (.so or .pyd) and strip them from a requirements file, keeping only pure-Python requirements.
+"""PROMPT: Implement a requirements.txt cleaner for linux: detect installed packages that ship binary extensions (.so or .pyd) and strip them from a requirements file, keeping only pure-Python requirements.
 
 ## Interface
 - get_all_dist_info_dirs(): iterate site.getsitepackages() plus site.getusersitepackages(); only existing directories count; return the joined paths of every *.dist-info child directory.

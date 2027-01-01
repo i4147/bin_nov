@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement pydevkit.py, a stdlib-only Termux CLI that scaffolds Python projects and scripts, generates setup.py from pyproject.toml, directories, or wheels, converts Cargo.lock to Cargo.toml, and bootstraps dev environments.
+"""PROMPT: Implement pydevkit.py, a stdlib-only CLI that scaffolds Python projects and scripts, generates setup.py from pyproject.toml, directories, or wheels, converts Cargo.lock to Cargo.toml, and bootstraps dev environments.
 
 ## Goal
 
-Single-file Termux CLI (shebang runs the Termux python) merging legacy helper scripts into subcommands: init (scaffold), make-setup (setup.py from pyproject, dir, or wheel), cargo-toml (Cargo.lock to Cargo.toml), dev (dev environment), new-script (script template). Pure stdlib; TOML via tomllib (Python 3.11+) with tomli fallback, and when neither exists the TOML paths fail with a clear message while cargo-toml (regex-based) and new-script still work. Plain print() output: progress to stdout, errors to stderr prefixed "error: ". Every command function returns an int consumed by main().
+Single-file CLI (shebang runs the linux python) merging legacy helper scripts into subcommands: init (scaffold), make-setup (setup.py from pyproject, dir, or wheel), cargo-toml (Cargo.lock to Cargo.toml), dev (dev environment), new-script (script template). Pure stdlib; TOML via tomllib (Python 3.11+) with tomli fallback, and when neither exists the TOML paths fail with a clear message while cargo-toml (regex-based) and new-script still work. Plain print() output: progress to stdout, errors to stderr prefixed "error: ". Every command function returns an int consumed by main().
 
 ## Interface
 

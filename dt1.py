@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a resumable Termux CLI chunk translator that reads a text file, splits it into character-limited chunks, translates the chunks concurrently through a pluggable backend with global rate limiting and retries, and stores results in a JSON map that survives interruption and reruns.
+"""PROMPT: Implement a resumable CLI chunk translator that reads a text file, splits it into character-limited chunks, translates the chunks concurrently through a pluggable backend with global rate limiting and retries, and stores results in a JSON map that survives interruption and reruns.
 
 ## Goal
-Translate a plain-text input file (default input.txt) into a target language, writing a JSON object whose keys are zero-based chunk indexes as strings and whose values are the translated chunk texts (default output chunks.json). Long input is split into chunks of at most a configured character count, broken at whitespace when possible. The run is resumable: previously translated chunks are loaded from the output file and skipped; failures are recorded in a failed-index file (default failed.txt) without aborting the run. Designed for Termux/Android with several optional translation libraries, only one of which needs to be installed.
+Translate a plain-text input file (default input.txt) into a target language, writing a JSON object whose keys are zero-based chunk indexes as strings and whose values are the translated chunk texts (default output chunks.json). Long input is split into chunks of at most a configured character count, broken at whitespace when possible. The run is resumable: previously translated chunks are loaded from the output file and skipped; failures are recorded in a failed-index file (default failed.txt) without aborting the run. Designed for linux/Android with several optional translation libraries, only one of which needs to be installed.
 
 ## Interface
 Module-level contract:

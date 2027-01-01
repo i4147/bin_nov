@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement fast_compress.py, a Termux CLI tool that recursively compresses and decompresses directory trees with zstd (streaming, multiprocess pool) or xz (via lzma_mt), with extension skip tables, editable-package detection, dry-run, and progress/statistics reporting.
+"""PROMPT: Implement fast_compress.py, a CLI tool that recursively compresses and decompresses directory trees with zstd (streaming, multiprocess pool) or xz (via lzma_mt), with extension skip tables, editable-package detection, dry-run, and progress/statistics reporting.
 
 ## Goal
 

@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement ex_func.py, a tree-sitter based Termux script that extracts top-level function definitions from Python files into per-folder output files.
+"""PROMPT: Implement ex_func.py, a tree-sitter based linux script that extracts top-level function definitions from Python files into per-folder output files.
 
 ## Goal
 Walk the current directory for .py files, parse each with tree-sitter, collect the source text of every top-level node whose node type is in the module set VALID = {"function_definition"}, and write the collected definitions grouped by containing folder into output/{folder}/imports.py. On completion print a completion line reporting the number of folders processed. The driver runs at import time: there is no main guard or main() function.
@@ -13,7 +13,7 @@ Walk the current directory for .py files, parse each with tree-sitter, collect t
 Language loading: try tspack.get_language("python"); on ImportError or LookupError fall back to Language(tree_sitter_python.language()). Driver: for each rglob(Path(), "*.py") match, skip files with any path component starting with a dot or a component equal to site-packages, and skip files inside OUT_DIR. Read bytes, parse, extract; when snippets exist, group them under the file's parent directory made relative to "." joining per-file snippet lists with newlines. Output: for each folder with content, write output/{folder}/imports.py with the folder's snippets joined by a blank line, creating parent directories as needed. Unreadable source files propagate their exception.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: collections (defaultdict), fnmatch (fnmatchcase), os, pathlib. Third-party: tree_sitter (Language, Parser, Tree; parser.language assignment), tree_sitter_python (language() -> language capsule), and tspack as the preferred language pack.
+ Stdlib: collections (defaultdict), fnmatch (fnmatchcase), os, pathlib. Third-party: tree_sitter (Language, Parser, Tree; parser.language assignment), tree_sitter_python (language() -> language capsule), and tspack as the preferred language pack.
 """
 
 from __future__ import annotations

@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a self-contained Termux CLI formatter for TOML files that rewrites them in place in a taplo-like style (aligned comments, normalized spacing and indentation, collapsed blank lines) while guaranteeing byte-level safety via data, comment, and re-parse checks.
+"""PROMPT: Implement a self-contained CLI formatter for TOML files that rewrites them in place in a taplo-like style (aligned comments, normalized spacing and indentation, collapsed blank lines) while guaranteeing byte-level safety via data, comment, and re-parse checks.
 
 ## Goal
-Format TOML files in place (taplo-style). Typical Termux usage: `tomlfmt [PATH...]` where PATH entries are files and/or directories (default: current directory, recursively). The tool parses each file with its own comment- and trivia-preserving TOML parser, re-renders it canonically, verifies the rewrite preserves both the parsed data and the comment set, and writes back atomically. It reports per-file status and a summary; exit codes: 0 success, 1 no TOML files found, 2 one or more per-file errors, 3 check mode where at least one file would change, 130 on Ctrl-C.
+Format TOML files in place (taplo-style). Typical linux usage: `tomlfmt [PATH...]` where PATH entries are files and/or directories (default: current directory, recursively). The tool parses each file with its own comment- and trivia-preserving TOML parser, re-renders it canonically, verifies the rewrite preserves both the parsed data and the comment set, and writes back atomically. It reports per-file status and a summary; exit codes: 0 success, 1 no TOML files found, 2 one or more per-file errors, 3 check mode where at least one file would change, 130 on Ctrl-C.
 
 ## Interface
 `from __future__ import annotations` required. Public names:

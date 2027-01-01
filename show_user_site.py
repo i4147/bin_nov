@@ -2,7 +2,7 @@
 """PROMPT: Print the interpreter's user site configuration and sys.path.
 
 ## Goal
-Diagnostic tool reporting the running Python executable, the user base directory, the user site-packages path, whether user site is enabled, and the current sys.path, one item per line. Termux use case: checking where pip user installs land.
+Diagnostic tool reporting the running Python executable, the user base directory, the user site-packages path, whether user site is enabled, and the current sys.path, one item per line. linux use case: checking where pip user installs land.
 
 ## Interface
 - main() -> None: prints the entire report.

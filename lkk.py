@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI script that lists working-directory entries whose names contain a given substring.
+"""PROMPT: Implement a CLI script that lists working-directory entries whose names contain a given substring.
 
 ## Goal
 A tiny name filter: print every entry in the current directory whose name contains the search text, with symlink targets resolved, optionally including symlinks at all.

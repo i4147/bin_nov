@@ -22,7 +22,7 @@ Constants: _RGLIB_SKIP_DIRS (shared prune set); LUA_EXTS = {".lua"}; LUA_LANGUAG
 - Return 1 when any file errored, else 0.
 
 ## Constraints
- (no future import). Stdlib: argparse, collections.abc, fnmatch, os, pathlib, with multiprocessing and loguru imported lazily inside main. Third-party as used: tree_sitter (Language, Node, Parser; Parser takes the Language object), tree_sitter_lua (language() pointer), tspack (get_language(name) preferred language source), loguru (logger.error). Files are read and rewritten as bytes.
+ . Stdlib: argparse, collections.abc, fnmatch, os, pathlib, with multiprocessing and loguru imported lazily inside main. Third-party as used: tree_sitter (Language, Node, Parser; Parser takes the Language object), tree_sitter_lua (language() pointer), tspack (get_language(name) preferred language source), loguru (logger.error). Files are read and rewritten as bytes.
 """
 
 import argparse

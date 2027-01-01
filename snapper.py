@@ -3,7 +3,7 @@
 
 ## Goal
 
-A Termux file compressor using the standard Snappy block format implemented from scratch (no snappy binding). Selected by raw argv flags rather than argparse: -c compresses, -d decompresses, no flag compresses. Remaining arguments are files or directories (default: the current directory, walked recursively).
+A linux file compressor using the standard Snappy block format implemented from scratch (no snappy binding). Selected by raw argv flags rather than argparse: -c compresses, -d decompresses, no flag compresses. Remaining arguments are files or directories (default: the current directory, walked recursively).
 
 ## Interface
 
@@ -38,7 +38,7 @@ main resolves the mode from -c/-d presence, collects files from positional argum
 
 ## Constraints
 
-; from __future__ import annotations. Stdlib only: pathlib, sys; plus the dh helpers above. Keep the fixed 16384-bucket table, the 64-byte match cap, and integer-only arithmetic (Termux-friendly memory and speed).
+ Stdlib only: pathlib, sys; plus the dh helpers above. Keep the fixed 16384-bucket table, the 64-byte match cap, and integer-only arithmetic (linux-friendly memory and speed).
 
 ## Known Issues
 

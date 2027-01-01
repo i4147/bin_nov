@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI image scraper that searches Google Images with query filters, collects result image URLs with headless Selenium Chrome, and downloads them in parallel through a selectable HTTP backend into a local directory.
+"""PROMPT: Implement a CLI image scraper that searches Google Images with query filters, collects result image URLs with headless Selenium Chrome, and downloads them in parallel through a selectable HTTP backend into a local directory.
 
 ## Goal
-Given a search query plus optional filters (exact, optional, and excluded words, custom or categorized size, aspect ratio, dominant colour or colour type, image type, file type, site restriction, SafeSearch, usage rights), the tool builds a Google Images search URL, drives headless Chrome to scroll and open thumbnails until the requested number of full-size image URLs is collected, then downloads the images concurrently into an output directory, naming them image_NNN with an extension derived from the served content type. It runs on Android/Termux where a chromedriver binary may be supplied explicitly.
+Given a search query plus optional filters (exact, optional, and excluded words, custom or categorized size, aspect ratio, dominant colour or colour type, image type, file type, site restriction, SafeSearch, usage rights), the tool builds a Google Images search URL, drives headless Chrome to scroll and open thumbnails until the requested number of full-size image URLs is collected, then downloads the images concurrently into an output directory, naming them image_NNN with an extension derived from the served content type. It runs on Android/linux where a chromedriver binary may be supplied explicitly.
 
 ## Interface
 Functions:

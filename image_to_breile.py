@@ -25,7 +25,7 @@ CLI (description taken from the module docstring): positional image (type Path);
 - Output handling: the PNG is saved with explicit format "PNG"; the text file is written with dh.atomic_write when -t is given; the braille text is also written to stdout, with UnicodeEncodeError caught to print "Could not print Braille in this terminal; use --text to save it as UTF-8." on stderr; "Saved PNG: <path>" (and "Saved text: <path>") go to stderr. OSError and ValueError around conversion or saving exit via parser.exit(1, "Error: <exc>" plus a newline).
 
 ## Constraints
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib: argparse, pathlib, sys, typing. Third-party: Pillow (Image, ImageDraw, ImageOps). External: dh.atomic_write.
 """
 

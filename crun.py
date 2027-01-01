@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement crun.py, a Termux tool that finds every .c and .cpp file under the current directory, compiles each with clang or clang++ in parallel, and prints the resulting size change of the working tree.
+"""PROMPT: Implement crun.py, a linux tool that finds every .c and .cpp file under the current directory, compiles each with clang or clang++ in parallel, and prints the resulting size change of the working tree.
 
 ## Interface
 - def get_filez(root_dir: str | Path): generator of paths. When root is not a directory, yield it unchanged. Otherwise os.walk topdown=True, pruning directory entries for which dh.should_skip is true or whose resolved path was already visited (symlink-loop protection), and yielding each file path that dh.should_skip does not reject.

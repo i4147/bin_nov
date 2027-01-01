@@ -35,7 +35,7 @@ prog "detect_nonenglish.py", RawDescriptionHelpFormatter with an examples epilog
 - Output resolution: format = --format when given, else "json" when the output path ends case-insensitively with ".json", else "text"; the output path defaults to noneng.json or noneng.txt accordingly. A final stdout block prints backend, files scanned, files with hits, error count and the resolved report path. Returns 0 past validation.
 
 ## Constraints
-; from __future__ import annotations. Stdlib plus the five backend libraries gcld3, pycld2, langdetect, lingua-language-detector and fast-langdetect, each required only when its backend is selected; concurrent.futures for the pool. Keep the scandir-based rglob walker, the per-process backend cache, and the deterministic langdetect seed.
+ Stdlib plus the five backend libraries gcld3, pycld2, langdetect, lingua-language-detector and fast-langdetect, each required only when its backend is selected; concurrent.futures for the pool. Keep the scandir-based rglob walker, the per-process backend cache, and the deterministic langdetect seed.
 """
 
 from __future__ import annotations

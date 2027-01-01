@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI tool that removes Python type annotations (inline annotations and trailing type comments) from .py files in place, using tree-sitter parsing, byte-precise edits, atomic writes, and a fixed pool of 8 worker processes.
+"""PROMPT: Implement a CLI tool that removes Python type annotations (inline annotations and trailing type comments) from .py files in place, using tree-sitter parsing, byte-precise edits, atomic writes, and a fixed pool of 8 worker processes.
 
 ## Goal
 Strip type annotations from Python source files in place while preserving formatting and semantics as much as possible: parameter and variable annotations, return annotations after an arrow, and trailing "# type:" comments are deleted; everything else is untouched. Processes files or directory trees recursively, in parallel, and reports per-file outcomes plus a summary.

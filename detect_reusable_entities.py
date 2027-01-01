@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI that statically scans a Python source tree with LibCST to find reusable constants, classes, and functions (plus duplicate-name definitions), counts name references across files, and writes a reviewable text, JSON, or CSV report without ever modifying scanned sources.
+"""PROMPT: Implement a CLI that statically scans a Python source tree with LibCST to find reusable constants, classes, and functions (plus duplicate-name definitions), counts name references across files, and writes a reviewable text, JSON, or CSV report without ever modifying scanned sources.
 
 ## Goal
 Given a directory (default current), recursively collect .py files, parse each with LibCST including scope metadata, record definitions (module-level constants, classes, functions) and name-access counts, then rank definitions whose names are referenced at least N times across at least M files. Output a report to a file (default utilz.txt) and optionally a draft shared module containing candidate source code. This is a review helper: scanned files are never edited; the draft module must be reviewed before use.

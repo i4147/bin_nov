@@ -3,7 +3,7 @@
 
 ## Goal
 
-Read a video with OpenCV, compare each decoded frame against the previously saved frame on a downscaled grayscale-free mean-absolute-difference basis, and write every frame that differs enough (or is the first frame) into an output folder as sequentially numbered images. Termux/Android CLI tool for pulling distinct keyframes out of screen recordings or videos.
+Read a video with OpenCV, compare each decoded frame against the previously saved frame on a downscaled grayscale-free mean-absolute-difference basis, and write every frame that differs enough (or is the first frame) into an output folder as sequentially numbered images. linux/Android CLI tool for pulling distinct keyframes out of screen recordings or videos.
 
 ## Interface
 
@@ -24,8 +24,6 @@ Read a video with OpenCV, compare each decoded frame against the previously save
 - Threshold comparison is strictly greater-than: a diff exactly equal to the threshold is skipped.
 
 ## Constraints
-
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python. This module does NOT use `from __future__ import annotations`.
 - Stdlib: argparse, os, sys. Third-party: opencv-python (imported as cv2: VideoCapture with isOpened/read/release and CAP_PROP_FRAME_COUNT/FPS/WIDTH/HEIGHT properties; cv2.resize with INTER_AREA; cv2.absdiff(...).mean(); cv2.imwrite(path, frame, params) with IMWRITE_JPEG_QUALITY) and rich.progress (Progress, TextColumn, BarColumn, MofNCompleteColumn, TimeElapsedColumn, TimeRemainingColumn) with task field "saved".
 """
 

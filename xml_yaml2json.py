@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a unified Termux CLI with three subcommands that convert TOML, XML, and YAML inputs to JSON, supporting batch directory scanning with a process pool, two XML engines, and stdin/stdout YAML streaming.
+"""PROMPT: Implement a unified CLI with three subcommands that convert TOML, XML, and YAML inputs to JSON, supporting batch directory scanning with a process pool, two XML engines, and stdin/stdout YAML streaming.
 
 ## Goal
 Consolidates four former converters. toml converts .toml files to sibling .json files; xml converts .xml/.svg files (explicit lists or recursive directory scans) to sibling .json files using a configurable parsing engine; yaml converts a YAML file or stdin stream to JSON on stdout or an output file, with formatting and validation options. Optional third-party parsers degrade gracefully with install hints.

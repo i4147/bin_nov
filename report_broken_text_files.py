@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement report_broken_text_files.py, a Termux script that finds files with text extensions whose content is actually binary and reports them as JSON.
+"""PROMPT: Implement report_broken_text_files.py, a linux script that finds files with text extensions whose content is actually binary and reports them as JSON.
 
 ## Goal
 Check every .txt, .py, .md, .json, .csv, .xml, .html, .css, and .js file under the current directory (skipping symlinks and anything under .git); a file counts as broken when it contains binary data. Print the offenders and dump the list to binary_report.json.
@@ -17,7 +17,7 @@ Check every .txt, .py, .md, .json, .csv, .xml, .html, .css, and .js file under t
 - Always write the (possibly empty) list to binary_report.json with json.dump(indent=4), then print "Report saved to binary_report.json. Found <n> files."
 
 ## Constraints
-Termux shebang; from __future__ import annotations; stdlib only (fnmatch, json, os, pathlib, multiprocessing imported inside main).
+ from __future__ import annotations; stdlib only (fnmatch, json, os, pathlib, multiprocessing imported inside main).
 """
 
 from __future__ import annotations

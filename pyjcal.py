@@ -20,7 +20,7 @@ Module functions: jcal(month: int | None = None, year: int | None = None, langua
 The conversion routines in the original are wrong and must be reimplemented correctly per the invariants above: from_gregorian omitted the Jalali epoch offset (2024-03-20 came out as year 424 instead of 1403), decomposed the day count with Gregorian 400/100/4-year constants instead of the 33-year 12053-day cycle, and its month loop walked only the six 31-day months, so dates in months 8-12 collapsed into month 7 with impossible day numbers. to_gregorian used a shifted epoch (1403/1/1 came out as Gregorian 2877 instead of 2024) and did not round-trip with from_gregorian. is_leap_year computed a leap value from the breaks table but discarded it, returning instead a Gregorian leap test on year+1474, mislabeling leap years (1402 flagged leap, 1403 not). The fixed implementation must give correct dates in both directions and consistent leap years.
 
 ## Constraints
-Pure stdlib: datetime, sys; no third-party imports. Shebang and the annotations future import required. Keep the public names and signatures above; conversions are pure integer arithmetic.
+Pure stdlib: datetime, sys; no third-party imports. Shebang and . Keep the public names and signatures above; conversions are pure integer arithmetic.
 """
 
 from __future__ import annotations

@@ -21,11 +21,9 @@ Constants: WORKERS = 8; OUTPUT_DIR = Path("downloads"); TIMEOUT = 30; CONNECT_TI
 - Ctrl-C in the parent prints an interruption note and marks every URL that did not succeed as failed.
 - Final: failed URLs are written back to the input file in first-appearance order (duplicates collapse to one entry); then "Done. Success: {x}, Failed: {y}", "Remaining URLs saved back to: {input}", "Files saved in: {downloads resolved}". Exit 0 except the explicit sys.exit paths above.
 
-## Known Issues
-The module docstring claims a 50 second per-URL timeout while the code uses 30; the constant TIMEOUT = 30 is authoritative.
 
 ## Constraints
- (no future import). Stdlib: pathlib, signal, sys, urllib.parse, multiprocessing (imported lazily in main). Third-party: pycurl, imported lazily inside download_one (Curl handle, the setopt constants as named above, getinfo(pycurl.RESPONSE_CODE), the pycurl.error exception).
+ . Stdlib: pathlib, signal, sys, urllib.parse, multiprocessing (imported lazily in main). Third-party: pycurl, imported lazily inside download_one (Curl handle, the setopt constants as named above, getinfo(pycurl.RESPONSE_CODE), the pycurl.error exception).
 """
 
 from pathlib import Path

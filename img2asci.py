@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI script that renders images as ASCII art in the terminal, in parallel when several are given.
+"""PROMPT: Implement a CLI script that renders images as ASCII art in the terminal, in parallel when several are given.
 
 ## Goal
 Display each found image as colored ASCII art sized to the terminal, either the single named image or every image in the working tree.

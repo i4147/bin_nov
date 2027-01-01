@@ -2,7 +2,7 @@
 """PROMPT: Implement an interactive CLI that finds files present in two directories, shows size comparisons, and after confirmation moves the common files from the first directory into a "common" folder in the current working directory.
 
 ## Goal
-Compare the top-level files of a source and a target directory, list the files existing in both with their sizes, and on confirmation move each common file out of the source into ./common, renaming on collision. Termux/Android CLI with unicode status marks.
+Compare the top-level files of a source and a target directory, list the files existing in both with their sizes, and on confirmation move each common file out of the source into ./common, renaming on collision. linux/Android CLI with unicode status marks.
 
 ## Interface
 - expand_path(path_str: str) -> Path: expand environment variables, then the user home, then resolve.

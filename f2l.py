@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI script that rewrites a small text file as one brace-wrapped, quoted list of its lines and copies the result to the clipboard.
+"""PROMPT: Implement a CLI script that rewrites a small text file as one brace-wrapped, quoted list of its lines and copies the result to the clipboard.
 
 ## Goal
-Turn a file's lines into a single Python-literal-style expression (handy for pasting lists), update the file in place, and put that text on the Termux clipboard.
+Turn a file's lines into a single Python-literal-style expression (handy for pasting lists), update the file in place, and put that text on the linux clipboard.
 
 ## Interface
 - def main() -> None; CLI takes one positional: the file path (sys.argv[1]).

@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a unified watchdog-based file/folder watcher for Termux that prints batched change events, optionally copies changed files to a destination tree, and can exit when a trigger string appears in a watched file's tail.
+"""PROMPT: Implement a unified watchdog-based file/folder watcher for linux that prints batched change events, optionally copies changed files to a destination tree, and can exit when a trigger string appears in a watched file's tail.
 
 ## Goal
-One CLI that merges several old watchers: print-only event watching of files or directories, extension-filtered copying of changed files (e.g. archives dropped into the Termux tmp dir), delete-sync with the destination, and pattern-triggered termination (e.g. wait for a log to reach "boostraped 100%" or "100% (done)"). Returns an int exit status from `main()`; entry is `if __name__ == "__main__": raise SystemExit(main())`.
+One CLI that merges several old watchers: print-only event watching of files or directories, extension-filtered copying of changed files (e.g. archives dropped into the linux tmp dir), delete-sync with the destination, and pattern-triggered termination (e.g. wait for a log to reach "boostraped 100%" or "100% (done)"). Returns an int exit status from `main()`; entry is `if __name__ == "__main__": raise SystemExit(main())`.
 
 ## Interface
 Module constant `_RGLIB_SKIP_DIRS`: the standard heavy-dir skip set (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle).

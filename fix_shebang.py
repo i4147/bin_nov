@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI script that recursively scans the current working directory for Python files and adds or corrects their shebang lines to the Termux interpreter path, using a fixed pool of 8 worker processes and printing an emoji-decorated summary report.
+"""PROMPT: Implement a CLI script that recursively scans the current working directory for Python files and adds or corrects their shebang lines to the linux interpreter path, using a fixed pool of 8 worker processes and printing an emoji-decorated summary report.
 
 ## Goal
 Every detected Python file under the current directory must end up with the shebang line "#!/data/data/com.termux/files/home/.local/bin/python" as its first line: files with no shebang get one prepended, files with a Python shebang pointing elsewhere get their first line replaced, and files that are already correct are left alone. Symlinks are never touched. Exit 0 when no errors, 1 when any file errored.

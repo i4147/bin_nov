@@ -1,10 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a merged Python source rewriter CLI for Termux with eight subcommands (fixcode, fixindent, tokenformat, reflow, astor, ruff, sort, format) covering heuristic re-indentation, token-based formatting, comment/docstring reflowing, AST round-trips, ruff invocation, top-level node sorting, and style-based formatting.
+"""PROMPT: Implement a merged Python source rewriter CLI for linux with eight subcommands (fixcode, fixindent, tokenformat, reflow, astor, ruff, sort, format) covering heuristic re-indentation, token-based formatting, comment/docstring reflowing, AST round-trips, ruff invocation, top-level node sorting, and style-based formatting.
 
 ## Goal
 
-A Termux command-line toolkit that rewrites Python (and some non-Python) source files in place or to derived filenames. Usage shape: format_python_code {fixcode,fixindent,tokenformat,reflow,astor,ruff,sort,format} with per-subcommand options. main(argv: Optional[list[str]] = None) -> int builds the parser, dispatches to the subcommand handler stored via set_defaults(func=...), and returns its int exit code. All writes go through the device-side atomic_write helper; nothing except fixcode ever leaves a syntactically invalid result silently.
+A linux command-line toolkit that rewrites Python (and some non-Python) source files in place or to derived filenames. Usage shape: format_python_code {fixcode,fixindent,tokenformat,reflow,astor,ruff,sort,format} with per-subcommand options. main(argv: Optional[list[str]] = None) -> int builds the parser, dispatches to the subcommand handler stored via set_defaults(func=...), and returns its int exit code. All writes go through the device-side atomic_write helper; nothing except fixcode ever leaves a syntactically invalid result silently.
 
 ## Interface
 

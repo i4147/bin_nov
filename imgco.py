@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI that batch-converts images to a target format by auto-detecting or forcing one of four backends (OpenCV, scikit-image, Pillow, ImageMagick), converting in parallel with alpha-flattening, quality mapping, collision-safe outputs, keep/force modes and dry-run or listing modes.
+"""PROMPT: Implement a CLI that batch-converts images to a target format by auto-detecting or forcing one of four backends (OpenCV, scikit-image, Pillow, ImageMagick), converting in parallel with alpha-flattening, quality mapping, collision-safe outputs, keep/force modes and dry-run or listing modes.
 
 ## Goal
 Convert every image under the given files or directories (default current directory) to an output extension (default jpg) at a chosen quality, replacing sources unless told to keep them, and summarize processed, error and skip counts plus disk-space deltas. Works entirely from whatever libraries are installed; absence of all backends is a clean error, not a crash.

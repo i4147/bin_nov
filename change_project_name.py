@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI tool that renames a project's identifiers: given an old text and a replacement, it rewrites every text file under the current directory and renames every file and directory whose name contains the old text.
+"""PROMPT: Implement a CLI tool that renames a project's identifiers: given an old text and a replacement, it rewrites every text file under the current directory and renames every file and directory whose name contains the old text.
 
 ## Interface
 - rglob(root, pattern="*", skip_dirs=None): scandir-based recursive matcher (fnmatchcase patterns, never follows symlinks, skips _RGLIB_SKIP_DIRS names such as .git, __pycache__, venvs, node_modules, caches, ignores unreadable dirs, slash patterns delegate to pathlib rglob).

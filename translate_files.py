@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement translate_files.py, a unified Termux CLI with four subcommands (vi, ko, zh, ru) translating text files to English via deep_translator's GoogleTranslator, each mode preserving batching, retry, progress, and output conventions of the scripts it merges.
+"""PROMPT: Implement translate_files.py, a unified CLI with four subcommands (vi, ko, zh, ru) translating text files to English via deep_translator's GoogleTranslator, each mode preserving batching, retry, progress, and output conventions of the scripts it merges.
 
 ## Goal
 One CLI replaces four sibling scripts: vi batch-translates cwd .txt files from Vietnamese with per-chunk resume; ko translates one Korean file in fixed-size chunks; zh walks a directory recursively, translating any text file containing non-ASCII; ru translates one Russian file line-by-line via a worker pool, rewriting in place plus a JSON mapping. Every hardcoded original constant is a CLI flag defaulting to the original value.

@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement merged_net_tools, a unified Termux network toolkit CLI with six subcommands (proxy-test, net-info, ping, set-dns, show-ip, signal) covering proxy checking, IP/DNS inspection, speed tests, ping parsing, DNS provider switching, and an Android signal-strength monitor.
+"""PROMPT: Implement merged_net_tools, a unified linux network toolkit CLI with six subcommands (proxy-test, net-info, ping, set-dns, show-ip, signal) covering proxy checking, IP/DNS inspection, speed tests, ping parsing, DNS provider switching, and an Android signal-strength monitor.
 
 ## Goal
 
-One script that replaces six older Termux tools. It runs on Android/Termux (Android system commands such as dumpsys and settings are available in PATH) and talks to the network over HTTP/ICMP. Subcommand mapping to preserve in help text: proxy-test, net-info, ping, set-dns, show-ip, signal. Each subcommand prints human-readable output and returns an int exit code; main(argv: Optional[Sequence[str]] = None) -> int parses argv and dispatches to the subcommand handler stored on the namespace.
+One script that replaces six older linux tools. It runs on Android/linux (Android system commands such as dumpsys and settings are available in PATH) and talks to the network over HTTP/ICMP. Subcommand mapping to preserve in help text: proxy-test, net-info, ping, set-dns, show-ip, signal. Each subcommand prints human-readable output and returns an int exit code; main(argv: Optional[Sequence[str]] = None) -> int parses argv and dispatches to the subcommand handler stored on the namespace.
 
 ## Interface
 

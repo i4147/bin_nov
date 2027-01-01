@@ -23,7 +23,7 @@ Run selected checker executables (ty, pyright, pylint, pyrefly, mypy) over given
 The skip check currently indexes the ty output unconditionally: when ty is not among the selected tools this raises KeyError, and an empty ty output raises AttributeError. Correct behavior: evaluate the skip conditions only when ty ran; in all other cases always append outputs.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, fnmatch, os, pathlib, subprocess, multiprocessing (imported lazily in main). No third-party packages; the checker executables must exist on PATH (their absence is reported per tool, not fatal).
+ Stdlib: argparse, fnmatch, os, pathlib, subprocess, multiprocessing (imported lazily in main). No third-party packages; the checker executables must exist on PATH (their absence is reported per tool, not fatal).
 """
 
 from __future__ import annotations

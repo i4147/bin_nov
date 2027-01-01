@@ -3,7 +3,7 @@
 """PROMPT: Implement textclean.py, a stdlib-only text-file cleaning CLI with subcommands empty-lines, invisible, pattern, lines, header, and json-fields.
 
 ## Goal
-One tool merging ten small Termux cleanup scripts: strip blank lines across file trees, strip non-printable characters from one file, remove a multi-line pattern from many files, delete lines matching substrings or regexes, remove header comment blocks by regex, and rename JSON object keys to positional field_N names. Every mutating subcommand honors --dry-run where documented, and directory walks share one traversal strategy.
+One tool merging ten small linux cleanup scripts: strip blank lines across file trees, strip non-printable characters from one file, remove a multi-line pattern from many files, delete lines matching substrings or regexes, remove header comment blocks by regex, and rename JSON object keys to positional field_N names. Every mutating subcommand honors --dry-run where documented, and directory walks share one traversal strategy.
 
 ## Interface
 Constants:

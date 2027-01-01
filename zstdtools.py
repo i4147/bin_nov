@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement zstd_toolkit.py, a Termux CLI built on the zstandard library that compresses files and directories, decompresses zst archives, streams the current directory into a parent-level tar.zst archive, and splits a tar.zst into N parts, with multiprocessing workers and an in-place progress bar.
+"""PROMPT: Implement zstd_toolkit.py, a CLI built on the zstandard library that compresses files and directories, decompresses zst archives, streams the current directory into a parent-level tar.zst archive, and splits a tar.zst into N parts, with multiprocessing workers and an in-place progress bar.
 
 ## Goal
 
-Four subcommands over one discovery/execution layer: compress (files and/or immediate subdirectories to .zst / .tar.zst), decompress (.zst and .tar.zst, auto-extracting the tar), archive-cwd (turn the current directory into ../NAME.tar.zst), and split (cut a .tar.zst into N roughly equal parts). Runs on Android/Termux; worker parallelism uses multiprocessing; all outputs are written atomically.
+Four subcommands over one discovery/execution layer: compress (files and/or immediate subdirectories to .zst / .tar.zst), decompress (.zst and .tar.zst, auto-extracting the tar), archive-cwd (turn the current directory into ../NAME.tar.zst), and split (cut a .tar.zst into N roughly equal parts). Runs on Android/linux; worker parallelism uses multiprocessing; all outputs are written atomically.
 
 ## Interface
 

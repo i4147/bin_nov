@@ -20,7 +20,7 @@ argparse: no explicit prog; one positional path, nargs ?, type Path, default Pat
 - The temporary directory (and thus all copies) is removed on exit.
 
 ## Constraints
-Shebang: Termux env python; from __future__ import annotations first. Stdlib: argparse, pathlib, shutil, tempfile, time. External pinned: rmc3 exposing discover, Options (keyword fields as listed), and process_file(file, options) returning an object with an error attribute.
+Shebang: linux env python; from __future__ import annotations first. Stdlib: argparse, pathlib, shutil, tempfile, time. External pinned: rmc3 exposing discover, Options (keyword fields as listed), and process_file(file, options) returning an object with an error attribute.
 
 ## Spec Gaps
 None.

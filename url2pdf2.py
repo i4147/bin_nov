@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement url2pdf2.py, a Termux script that saves a web page as a PDF named after the site.
+"""PROMPT: Implement url2pdf2.py, a linux script that saves a web page as a PDF named after the site.
 
 ## Goal
 Take a URL on the command line, derive a safe file name from the host, and write that name plus ".pdf" in the current directory via pdfkit.

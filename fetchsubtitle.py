@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement fetchsubtitle.py, a Termux CLI that downloads the best English subtitles for an MKV video using subliminal.
+"""PROMPT: Implement fetchsubtitle.py, a CLI that downloads the best English subtitles for an MKV video using subliminal.
 
 ## Goal
 Scan the given MKV, search configured providers for the best English subtitles, save them as an .srt beside the video or in a chosen directory, and exit 0 on success, 1 on failure, 2 on invalid arguments.
@@ -19,7 +19,7 @@ Constants: PROVIDERS = ["opensubtitles", "podnapisi", "addic7ed", "tvsubtitles"]
 - main() reconfigures loguru: remove default sink, add stderr with level DEBUG when verbose else INFO and format "time - level - message"; then call download_subtitle and print a check-mark success or cross-mark failure line; return 0 or 1.
 
 ## Constraints
-Termux shebang; from __future__ import annotations; third-party exactly: babelfish (Language), subliminal (download_best_subtitles, save_subtitles, providers.ProviderError, video.scan_video), loguru; stdlib argparse, pathlib, sys.
+ from __future__ import annotations; third-party exactly: babelfish (Language), subliminal (download_best_subtitles, save_subtitles, providers.ProviderError, video.scan_video), loguru; stdlib argparse, pathlib, sys.
 """
 
 from __future__ import annotations

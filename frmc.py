@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement frmc.py, a Termux CLI that strips comment lines and inline comments from text files in the current directory (or named files), shrinking them in place.
+"""PROMPT: Implement frmc.py, a CLI that strips comment lines and inline comments from text files in the current directory (or named files), shrinking them in place.
 
 ## Goal
 Remove full-line comments and trailing inline comments from every processed file, collapse the resulting blank lines, and rewrite files in place, printing per-file size deltas. Typical use: cleaning downloaded text/config dumps on Android.
@@ -18,7 +18,7 @@ Script entry: call main() and exit 0 when it exits early.
 - Print each processed file name followed by a pipe, no newline, before cleaning.
 
 ## Constraints
-Shebang: Termux env python; from __future__ import annotations. Stdlib: ast, pathlib, sys. External dh names exactly: CODE_EXT, cprint, fsz, get_nobinary, gsz, is_binary, mpf, remove_blank_lines. Keep the two-function split and bare-except tolerance of invalid Python.
+Shebang: linux env python Stdlib: ast, pathlib, sys. External dh names exactly: CODE_EXT, cprint, fsz, get_nobinary, gsz, is_binary, mpf, remove_blank_lines. Keep the two-function split and bare-except tolerance of invalid Python.
 
 ## Known Issues
 The source referenced an undefined name SOURCE_CODE_EXT; the correct behavior uses the imported dh.CODE_EXT for the source-code suffix skip test.

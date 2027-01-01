@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI script that prints a unified diff between two text files.
+"""PROMPT: Implement a CLI script that prints a unified diff between two text files.
 
 ## Goal
 Compare two files line by line and emit a unified diff; exit 1 when they differ, 0 when identical.

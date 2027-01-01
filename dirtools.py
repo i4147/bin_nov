@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement dir_tools, a Termux CLI that analyzes directory contents (reports, charts, du-style listings, tree views) and folderizes files into size- or count-based subdirectories.
+"""PROMPT: Implement dir_tools, a CLI that analyzes directory contents (reports, charts, du-style listings, tree views) and folderizes files into size- or count-based subdirectories.
 
 ## Goal
 prog dir_tools.py; eight required subcommands (dest command): info, subdirs, list, tree, split-range, split-count, split-greedy, split-even. The analysis commands are read-only; the four split commands move files into generated subfolders of the scanned directory, with --dry-run previews. matplotlib is needed only for chart output. Exit codes: 0 success (including nothing to do), 1 bad directory or save failures.

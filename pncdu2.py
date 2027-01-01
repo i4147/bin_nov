@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement ncdu2, a Termux disk-usage analyzer that scans a path (walking inside tar and zip archives, nested up to a depth limit) with parallel worker processes, prints a size-sorted tree with human-readable sizes and bars, and can export ncdu-compatible JSON.
+"""PROMPT: Implement ncdu2, a linux disk-usage analyzer that scans a path (walking inside tar and zip archives, nested up to a depth limit) with parallel worker processes, prints a size-sorted tree with human-readable sizes and bars, and can export ncdu-compatible JSON.
 
 ## Goal
 
-ncdu2 reimplements ncdu for Termux/Android. Given a directory or file path (default "."), it measures disk usage (st_blocks * 512, du style) and apparent size, then renders a sorted, indented tree on stdout. It walks inside tar-family and zip-family archives found in the tree (nested up to a depth limit): uncompressed member sizes count toward apparent size while the archive itself counts as its compressed on-disk size toward disk usage. Independent subtrees are scanned by worker processes. Errors never abort a scan; they appear as inline error rows and a stderr summary. With -e FILE it also writes an ncdu -o compatible JSON export.
+ncdu2 reimplements ncdu for linux/Android. Given a directory or file path (default "."), it measures disk usage (st_blocks * 512, du style) and apparent size, then renders a sorted, indented tree on stdout. It walks inside tar-family and zip-family archives found in the tree (nested up to a depth limit): uncompressed member sizes count toward apparent size while the archive itself counts as its compressed on-disk size toward disk usage. Independent subtrees are scanned by worker processes. Errors never abort a scan; they appear as inline error rows and a stderr summary. With -e FILE it also writes an ncdu -o compatible JSON export.
 
 ## Interface
 

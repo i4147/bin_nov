@@ -2,7 +2,7 @@
 """PROMPT: Implement a parallel CLI tool that strips every line and block comment from Rust source files in place using tree-sitter parsing.
 
 ## Goal
-Remove all Rust comments from .rs files, changing nothing else. Inputs are file and directory paths taken from argv (no argparse; empty input means the current directory, searched recursively). Output is rewritten files plus a console progress and summary report. Target platform: Termux on Android.
+Remove all Rust comments from .rs files, changing nothing else. Inputs are file and directory paths taken from argv (no argparse; empty input means the current directory, searched recursively). Output is rewritten files plus a console progress and summary report. Target platform: linux on Android.
 
 ## Interface
 - rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursively matches pattern (fnmatch, case-sensitive) against every entry name below root, returning Paths for files and directories; never follows or returns symlinks; prunes directories named in skip_dirs (default the module set _RGLIB_SKIP_DIRS: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); unreadable directories yield nothing; patterns containing a slash delegate to pathlib.Path.rglob.

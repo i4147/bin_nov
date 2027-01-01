@@ -15,7 +15,7 @@ argparse: description wired from the module docstring's first content line; -d/-
 Prints "Scanning: {root}" and "Home (exempt from .gitignore removal): {home}" (home is resolved Path.home, falling back to unresolved on OSError/RuntimeError). Per target (vanished entries skipped): size = dh.gsz(target), the recursive byte size of the path; dry-run prints "[would remove] {target}  ({dh.fsz(size)})"; otherwise rmtree for dirs / unlink for files — OSError prints "[skip] {target}: {exc}" to stderr and continues — success prints "[removed] {target}  ({fsz})". Ends with "{Would remove|Removed} {n} item(s)." and "Space freed: {fsz(total)}" after a blank line.
 
 ## Constraints
-Shebang and annotations future import; stdlib: argparse, pathlib, shutil, sys, typing; external dh (fsz: bytes to human-readable; gsz: path to total bytes).
+; stdlib: argparse, pathlib, shutil, sys, typing; external dh (fsz: bytes to human-readable; gsz: path to total bytes).
 """
 
 from __future__ import annotations

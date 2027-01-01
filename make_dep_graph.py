@@ -11,7 +11,7 @@
 - The output JSON is a single object mapping package name to dependency list, insertion order following os.listdir order.
 
 ## Constraints
-Stdlib only: __future__ annotations, json, os, pathlib, re, sys. Termux shebang.
+Stdlib only: __future__ annotations, json, os, pathlib, re, sys. linux shebang.
 """
 
 from __future__ import annotations

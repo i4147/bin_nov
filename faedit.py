@@ -3,7 +3,7 @@
 """PROMPT: Implement a Persian text editor with a live reshaped preview pane and four interchangeable terminal backends (urwid default, curses, prompt_toolkit, textual), saving on Ctrl+Q.
 
 ## Goal
-Termux editing tool for Persian text: open a file, edit it in the chosen backend while a preview pane shows the visually reshaped rendering of the lines around the cursor (via faprint.format_persian), and write the result back on quit.
+linux editing tool for Persian text: open a file, edit it in the chosen backend while a preview pane shows the visually reshaped rendering of the lines around the cursor (via faprint.format_persian), and write the result back on quit.
 
 ## Interface
 Constants: CTX = 2 (context lines); BACKENDS dict mapping "urwid", "curses", "prompt_toolkit" and "textual" to the runner functions. format_persian comes from the faprint package; when that import fails, the script directory is prepended to sys.path and format_persian is taken from a local core module instead.
@@ -21,7 +21,7 @@ CLI: positional file; -b/--backend with choices from BACKENDS, default "urwid".
 The file is read utf-8 when it exists, else the session starts empty and the file is created on save. After the backend returns, the result is written with dh.atomic_write(path, text, encoding utf-8) only when the text changed or the file did not previously exist. Every backend must honor Ctrl+Q as save-and-quit and keep the preview synchronized with the cursor.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, curses, os, pathlib, sys, typing. Third-party: dh (atomic_write(path, text, encoding=...)); faprint (format_persian(str) -> str) with the local core fallback; textual (Binding, App, Static, TextArea imported at module load, therefore required regardless of the chosen backend); urwid, prompt_toolkit and rich.text imported lazily inside their backends.
+ Stdlib: argparse, curses, os, pathlib, sys, typing. Third-party: dh (atomic_write(path, text, encoding=...)); faprint (format_persian(str) -> str) with the local core fallback; textual (Binding, App, Static, TextArea imported at module load, therefore required regardless of the chosen backend); urwid, prompt_toolkit and rich.text imported lazily inside their backends.
 """
 
 from __future__ import annotations

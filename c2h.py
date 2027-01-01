@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux script that turns a list of hex color lines into an HTML color-display page.
+"""PROMPT: Implement a linux script that turns a list of hex color lines into an HTML color-display page.
 
 ## Goal
 Read /sdcard/colors (one color per line, with or without a leading hash), normalize the colors, and generate /sdcard/colors.html displaying them.

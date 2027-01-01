@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement py_refact.py, a Termux CLI that merges a multi-file Python package (a scanned directory tree or a pre-merged sentinel file) into one deduplicated, dependency-ordered Python 3.12 module with Python 2 constructs removed and pathlib, multiprocessing.Pool, and loguru idioms applied.
+"""PROMPT: Implement py_refact.py, a CLI that merges a multi-file Python package (a scanned directory tree or a pre-merged sentinel file) into one deduplicated, dependency-ordered Python 3.12 module with Python 2 constructs removed and pathlib, multiprocessing.Pool, and loguru idioms applied.
 
 ## Goal
 The tool consolidates many small Python modules into a single importable file. Inputs: the current directory scanned recursively for .py files (default), or a merged file containing "File:" sentinel lines when -f is given. Output: one generated .py file (default out.py) containing a generated module docstring, consolidated imports, an __all__ list, and merged constants, classes, and functions in dependency order. It is a migration aid: generated content carries TODO(manual-review) markers the user must review.
@@ -26,7 +26,7 @@ Contracted constants: WORKERS: int = 6; _RGLIB_SKIP_DIRS (heavy directory names:
 - resolve_name_collisions: duplicate names print a stderr note listing origins; the first definition is kept, later ones renamed name_1, name_2, ... with only the first occurrence of the old name rewritten inside the item source.
 - topo_sort_items: Kahn's algorithm over identifier references restricted to known item names; ready nodes emitted in sorted order; a cyclic remainder is appended in sorted order.
 - optimize_imports dedupes and sorts; classifies by top-level module via sys.stdlib_module_names (when present) plus os, sys, pathlib, re, ast, hashlib, argparse; stdlib group then other group, blank-line separated.
-- build_output: iterates sources sorted by key; sets used flags when rewritten text contains mp.Pool, loguru, or Path(; appends import multiprocessing as mp, from pathlib import Path, and from loguru import logger plus import sys as needed; emits WORKERS: int = 6 before the constants when pool rewriting happened; constants sorted by name, then topo-sorted classes, then topo-sorted functions, blocks separated by two blank lines; __all__ lists sorted public names; the body passes through strip_docstrings_and_comments (AST-based: remove leading string expressions from module/class/function bodies, insert pass when a body empties, unparse; unparseable input returned unchanged); build_module_docstring opens with a TODO(manual-review) disclaimer and lists merged filenames, item counts, the target (Python 3.12, Linux/Termux, no Python 2 layer), and the infrastructure features actually used.
+- build_output: iterates sources sorted by key; sets used flags when rewritten text contains mp.Pool, loguru, or Path(; appends import multiprocessing as mp, from pathlib import Path, and from loguru import logger plus import sys as needed; emits WORKERS: int = 6 before the constants when pool rewriting happened; constants sorted by name, then topo-sorted classes, then topo-sorted functions, blocks separated by two blank lines; __all__ lists sorted public names; the body passes through strip_docstrings_and_comments (AST-based: remove leading string expressions from module/class/function bodies, insert pass when a body empties, unparse; unparseable input returned unchanged); build_module_docstring opens with a TODO(manual-review) disclaimer and lists merged filenames, item counts, the target (Python 3.12, Linux/linux, no Python 2 layer), and the infrastructure features actually used.
 - The final text is validated with ast.parse; a SyntaxError prints a warning to stderr and the file is still written.
 - determine_output_path: requested name or out.py; when taken, writes {stem}_{n}{suffix} from n=1 upward with a stderr note.
 - Success prints "wrote {path} ({n} source files merged, {k} manual-review markers)".
@@ -468,7 +468,7 @@ def build_module_docstring(
         "",
         f"Source files merged ({len(filenames)}): {', '.join(filenames)}",
         f"Result: {n_constants} constant(s), {n_classes} class(es), {n_functions} function(s).",
-        f"Target: Python 3.12, Linux/Termux, no Python 2 compatibility layer.",
+        f"Target: Python 3.12, Linux/linux, no Python 2 compatibility layer.",
         f"Infrastructure: {feature_text}.",
     ]
     return '"""\n' + "\n".join(lines) + '\n"""\n'

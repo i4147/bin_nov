@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement xfenced.py, a Termux CLI script that extracts Python fenced code blocks from Markdown files and writes each block to a numbered exNN.py script in the current directory.
+"""PROMPT: Implement xfenced.py, a CLI script that extracts Python fenced code blocks from Markdown files and writes each block to a numbered exNN.py script in the current directory.
 
 ## Interface
 - Module constant CODE_BLOCK_RE: a compiled regex in DOTALL and MULTILINE mode matching an opening fence line that starts with three backticks followed by python or py, capturing the block text up to a closing fence line of three backticks with optional trailing spaces or tabs.
@@ -12,7 +12,7 @@
 For each markdown file: skip non-files with the message "skip (not a file): PATH". Read each file as UTF-8, extract its blocks, and write block number i (a global 1-based counter shared across all input files, zero-padded to two digits) to exNN.py in the current working directory via dh.atomic_write (atomic temp-file-then-replace), never overwriting an earlier exNN.py of this run. Print "MDNAME  ->  EXNN.py" per block (two spaces around the arrow) and finish with an empty line followed by "Done. Extracted N Python code block(s).".
 
 ## Constraints
-Shebang "#!/data/data/com.termux/files/usr/bin/env python"; from __future__ import annotations. Stdlib only (pathlib, re, sys, typing) plus dh.atomic_write.
+Shebang "#!/data/data/com.termux/files/usr/bin/env python" Stdlib only (pathlib, re, sys, typing) plus dh.atomic_write.
 
 ## Spec Gaps
 Whether an existing exNN.py on disk should be preserved is unspecified; within one run the counter guarantees uniqueness.

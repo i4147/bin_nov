@@ -4,7 +4,7 @@
 
 ## Goal
 
-A Termux tool that audits a tree of Python files for main guards and repairs them. check reports the files without a guard (exit 1 when any are missing); fix adds guards via two strategies, with a dry-run preview mode and extra exclusion directories.
+A linux tool that audits a tree of Python files for main guards and repairs them. check reports the files without a guard (exit 1 when any are missing); fix adds guards via two strategies, with a dry-run preview mode and extra exclusion directories.
 
 ## Interface
 
@@ -52,7 +52,7 @@ main: collect files; none -> print "No Python files found." and return 0; otherw
 
 ## Constraints
 
-; from __future__ import annotations. Stdlib: argparse, ast, collections.abc, dataclasses, fnmatch, os, pathlib, re, typing (Literal); dh.atomic_write as above. Keep both fix methods; the AST method must only splice line ranges of parsed nodes so the rewritten file preserves the original program's structure.
+ Stdlib: argparse, ast, collections.abc, dataclasses, fnmatch, os, pathlib, re, typing (Literal); dh.atomic_write as above. Keep both fix methods; the AST method must only splice line ranges of parsed nodes so the rewritten file preserves the original program's structure.
 
 ## Known Issues
 

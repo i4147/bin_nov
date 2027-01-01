@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement vtt2srt.py, a Termux script that converts WebVTT subtitle files to SRT format.
+"""PROMPT: Implement vtt2srt.py, a linux script that converts WebVTT subtitle files to SRT format.
 
 ## Goal
 Given a .vtt file, write an equivalent .srt file next to it with numeric cue counters and comma decimal separators in timestamps.

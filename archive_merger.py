@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI archiver that creates plain tar or gzip-compressed tar.gz archives of a folder and optionally deletes the source afterwards.
+"""PROMPT: Implement a CLI archiver that creates plain tar or gzip-compressed tar.gz archives of a folder and optionally deletes the source afterwards.
 
 ## Goal
-Single-shot Termux/Android command-line tool that archives one folder next to itself. Subcommand "tar" writes an uncompressed tarball via shutil.make_archive; subcommand "tgz" writes a gzip-compressed tarball via tarfile and, by default, deletes the folder's contents with a multiprocessing pool. Exit code 0 on success, 1 on validation failure, unknown mode, or archive failure.
+Single-shot linux/Android command-line tool that archives one folder next to itself. Subcommand "tar" writes an uncompressed tarball via shutil.make_archive; subcommand "tgz" writes a gzip-compressed tarball via tarfile and, by default, deletes the folder's contents with a multiprocessing pool. Exit code 0 on success, 1 on validation failure, unknown mode, or archive failure.
 
 ## Interface
 argparse description "Archive creation and cleanup tool"; prog is the script name; two required subcommands stored in dest "mode".

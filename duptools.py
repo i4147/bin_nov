@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement duptools.py, a duplicate-file CLI for Termux (prog name dupe_tool.py) that finds duplicate files by size-and-hash grouping and can report them, delete all but one per group (optionally via the gio trash), or replace duplicates with symlinks to a stashed master copy, with a restore subcommand that reverses the symlinking from a JSON manifest.
+"""PROMPT: Implement duptools.py, a duplicate-file CLI for linux (prog name dupe_tool.py) that finds duplicate files by size-and-hash grouping and can report them, delete all but one per group (optionally via the gio trash), or replace duplicates with symlinks to a stashed master copy, with a restore subcommand that reverses the symlinking from a JSON manifest.
 
 ## Goal
 

@@ -19,7 +19,7 @@ Constants: POOL_SIZE = 8, CHUNK_SIZE = 10_000, DEFAULT_COMMENT = "#", and COMMEN
 - Invariants: line count and order are preserved; only target-range lines gain a prefix; blank and already-commented lines inside the range stay untouched; a second run on the same range changes nothing.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: collections.abc, pathlib, sys, tempfile (NamedTemporaryFile), typing (Optional), multiprocessing (Pool with processes=POOL_SIZE, imported inside main). Third-party: loguru for all logging (imported inside the functions that use it).
+ Stdlib: collections.abc, pathlib, sys, tempfile (NamedTemporaryFile), typing (Optional), multiprocessing (Pool with processes=POOL_SIZE, imported inside main). Third-party: loguru for all logging (imported inside the functions that use it).
 """
 
 from __future__ import annotations

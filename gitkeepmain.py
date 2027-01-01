@@ -2,7 +2,7 @@
 """PROMPT: Implement an interactive, destructive git repository cleaner that backs up the worktree, deletes every branch except main, and squashes history to a single commit.
 
 ## Goal
-Run inside a git repository: warn, require explicit confirmation, create a backup copy of the worktree, switch to the main branch, force-delete all other branches, then squash history so only the last commit remains. Termux/Android CLI; every git call runs through the shell.
+Run inside a git repository: warn, require explicit confirmation, create a backup copy of the worktree, switch to the main branch, force-delete all other branches, then squash history so only the last commit remains. linux/Android CLI; every git call runs through the shell.
 
 ## Interface
 - run_git_command(cmd: str, check=True, capture_output=True) -> CompletedProcess[str] | None: subprocess.run(cmd, shell=True, text=True); a CalledProcessError prints "Error running command: {cmd}", "Error: {e}" and, when present, "Stderr: {stderr}", then returns None.

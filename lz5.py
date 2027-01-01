@@ -2,7 +2,7 @@
 """PROMPT: Implement an LZ4 folder compressor that packs subfolders into .tar.lz4 archives and restores them.
 
 ## Goal
-Compress each subfolder of the current directory into an in-memory tar stream compressed with LZ4 level 3, saved as {name}.tar.lz4, then delete the folder; decompress .tar.lz4 archives back by extracting the tar in place and removing the archive. Termux-oriented, with a human-readable compression report.
+Compress each subfolder of the current directory into an in-memory tar stream compressed with LZ4 level 3, saved as {name}.tar.lz4, then delete the folder; decompress .tar.lz4 archives back by extracting the tar in place and removing the archive. linux-oriented, with a human-readable compression report.
 
 ## Interface
 - get_folder_size(folder_path): os.walk sum of os.path.getsize over files that still exist.
@@ -16,7 +16,7 @@ Compress each subfolder of the current directory into an in-memory tar stream co
 - Announce "{Compressing|Decompressing} {n} items using {p} processes..." with cpu_count, and run multiprocessing Pool(processes=cpu_count()) with pool.map. Compress results feed the report; decompress results print one message per line followed by "{action} complete!". Exit 0.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, io, os, pathlib, shutil, multiprocessing, with tarfile and lz4 imported lazily inside the worker functions. Third-party: lz4 (lz4.frame.compress/decompress). External: dh.fsz, a human-readable byte-size formatter used for all size columns.
+ Stdlib: argparse, io, os, pathlib, shutil, multiprocessing, with tarfile and lz4 imported lazily inside the worker functions. Third-party: lz4 (lz4.frame.compress/decompress). External: dh.fsz, a human-readable byte-size formatter used for all size columns.
 """
 
 from __future__ import annotations

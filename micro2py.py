@@ -20,7 +20,7 @@ CLI: positionals paths (nargs "*", type Path, default [Path(".")]; files or dire
 - Reporting: each affected file prints "<path>: <tags>" where tags are "content" and/or "rename", comma-space joined, in that order. Summary: "Nothing to do." when nothing changed, otherwise "Refactored <N> file(s)." or, in dry-run mode, "Would refactor <N> file(s).". Always returns 0.
 
 ## Constraints
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib: argparse, fnmatch, os, pathlib, re, sys; importlib.util is needed only for the pre-3.10 stdlib-detection fallback. No third-party dependencies.
 """
 

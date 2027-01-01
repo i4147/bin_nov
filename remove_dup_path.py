@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement remove_dup_path.py, a one-shot Termux script that de-duplicates a fixed PATH string and re-exports it through the user's .bashrc.
+"""PROMPT: Implement remove_dup_path.py, a one-shot linux script that de-duplicates a fixed PATH string and re-exports it through the user's .bashrc.
 
 ## Goal
-Take an embedded PATH value (a colon-separated list of Termux directories: pyenv shims and bin, ~/bin, ~/bashbin, cargo bin, npm-global bin, node_modules .bin, Termux usr/bin, ~/.local/bin, ~/sbin, nvim mason bin, usr/local/bin), remove duplicate entries, report on them, and append an export line to ~/.bashrc.
+Take an embedded PATH value (a colon-separated list of linux directories: pyenv shims and bin, ~/bin, ~/bashbin, cargo bin, npm-global bin, node_modules .bin, linux usr/bin, ~/.local/bin, ~/sbin, nvim mason bin, usr/local/bin), remove duplicate entries, report on them, and append an export line to ~/.bashrc.
 
 ## Interface
 No functions or module constants; all logic lives inside the "__main__" guard. ; from __future__ import annotations; stdlib pathlib only.

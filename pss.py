@@ -2,7 +2,7 @@
 """PROMPT: Implement a PyPI package-name search CLI that queries a prebuilt SQLite database with FTS5 trigram matching when possible and a LIKE fallback otherwise, printing the top results by download count.
 
 ## Goal
-Search /sdcard/data/pip.db (read-only, Termux path) for package names containing a case-insensitive substring; print the top N rows ordered by download count. The table layout is auto-detected at runtime: the first column is the package name, the second the download count.
+Search /sdcard/data/pip.db (read-only, linux path) for package names containing a case-insensitive substring; print the top N rows ordered by download count. The table layout is auto-detected at runtime: the first column is the package name, the second the download count.
 
 ## Interface
 - DB_PATH = Path("/sdcard/data/pip.db"); DEFAULT_LIMIT = 20; TRIGRAM_MIN = 3.

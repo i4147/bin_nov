@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a multi-command Termux cleaning tool with five subcommands: strip real ANSI/control sequences from transcripts, literal-clean log files in parallel, deduplicate shell history, import Midnight Commander history, and trim the tail of an audio file.
+"""PROMPT: Implement a multi-command linux cleaning tool with five subcommands: strip real ANSI/control sequences from transcripts, literal-clean log files in parallel, deduplicate shell history, import Midnight Commander history, and trim the tail of an audio file.
 
 ## Goal
 Merges several older cleaners into one CLI. Transcript mode removes genuine terminal escape/control bytes; logs mode removes literal escape-like text (the visible leftover sequences) from every .log file under a root; history mode deduplicates a shell history while dropping junk lines; mc-import appends Midnight Commander's command-line history to the bash history; trim-audio keeps only the last N minutes of an audio file. All file writes use dh.atomic_write (temp file plus rename) except the history append, which appends in place.

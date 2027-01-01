@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI that translates text files or Python string literals from a source language (default Russian) to a target (default English) via the googletrans library, appending translations as inline trailing comments that preserve the original text, with a persistent SQLite translation cache, chunked line translation, periodic progress saves, and graceful Ctrl-C handling.
+"""PROMPT: Implement a CLI that translates text files or Python string literals from a source language (default Russian) to a target (default English) via the googletrans library, appending translations as inline trailing comments that preserve the original text, with a persistent SQLite translation cache, chunked line translation, periodic progress saves, and graceful Ctrl-C handling.
 
 ## Goal
 

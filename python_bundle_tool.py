@@ -1,10 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI tool that merges a small Python package or script directory into one self-contained file, and reverses text-concatenation merges back into the original file tree.
+"""PROMPT: Implement a CLI tool that merges a small Python package or script directory into one self-contained file, and reverses text-concatenation merges back into the original file tree.
 
 ## Goal
 
-A command-line utility for Android/Termux with two subcommands. `merge` turns a directory of `.py` files into a single file using one of two strategies: `bundle` (default; a runnable single file that embeds every module's source and executes them in dependency order) or `concat` (plain concatenation with per-file headers). `split` undoes a concat merge, recreating the original relative paths under an output directory. Typical use: `merge mypkg/ -o mypkg_single.py`, `merge scripts/ -m concat -o all.py`, `split all.py -o restored/`.
+A command-line utility for Android/linux with two subcommands. `merge` turns a directory of `.py` files into a single file using one of two strategies: `bundle` (default; a runnable single file that embeds every module's source and executes them in dependency order) or `concat` (plain concatenation with per-file headers). `split` undoes a concat merge, recreating the original relative paths under an output directory. Typical use: `merge mypkg/ -o mypkg_single.py`, `merge scripts/ -m concat -o all.py`, `split all.py -o restored/`.
 
 ## Interface
 

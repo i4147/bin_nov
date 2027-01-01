@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement lst.py, a Termux script that prints a compact, mtime-sorted directory listing with colored columns.
+"""PROMPT: Implement lst.py, a linux script that prints a compact, mtime-sorted directory listing with colored columns.
 
 ## Goal
 List every entry of the current directory sorted by modification time, showing the name, a human-readable size (or a symlink marker), and the modification time as HH:MM.

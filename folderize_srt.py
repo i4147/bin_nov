@@ -3,7 +3,7 @@
 
 ## Goal
 
-Scan a directory for .srt files, classify the natural language of each file using the lingua language detector running in a pool of worker processes, pick the most-voted language per file, then move each file into a folder named "{language_name}_{iso_code}" (lowercased) inside the scanned directory. Termux/Android CLI script; importable.
+Scan a directory for .srt files, classify the natural language of each file using the lingua language detector running in a pool of worker processes, pick the most-voted language per file, then move each file into a folder named "{language_name}_{iso_code}" (lowercased) inside the scanned directory. linux/Android CLI script; importable.
 
 ## Interface
 

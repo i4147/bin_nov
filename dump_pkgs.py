@@ -4,7 +4,7 @@
 
 ## Goal
 
-Inventory the current Python environment via importlib.metadata, classify each distribution into three buckets (editable installs, pure-Python wheels, packages containing compiled binaries), and write a commented, sectioned requirements.txt in the current directory that could be replayed with pip. Termux/Android CLI; importable.
+Inventory the current Python environment via importlib.metadata, classify each distribution into three buckets (editable installs, pure-Python wheels, packages containing compiled binaries), and write a commented, sectioned requirements.txt in the current directory that could be replayed with pip. linux/Android CLI; importable.
 
 ## Interface
 
@@ -25,7 +25,7 @@ Inventory the current Python environment via importlib.metadata, classify each d
 
 ## Constraints
 
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib: importlib.metadata, json, pathlib, sysconfig, typing. Third-party: dh (atomic_write(path, text, encoding=...) replacing files atomically).
 - No argparse; no command-line options; output file name fixed to requirements.txt.
 """

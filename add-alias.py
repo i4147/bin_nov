@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement add-alias.py, a Termux CLI that adds one sorted alias to a zsh aliases file.
+"""PROMPT: Implement add-alias.py, a CLI that adds one sorted alias to a zsh aliases file.
 
 ## Goal
 Parse a "name=command" spec and rewrite the aliases file so all aliases stay sorted under fixed section headings. Default file: ~/.config/zsh.d/aliases.zsh. The whole file is regenerated, not appended.
@@ -24,7 +24,7 @@ Module constants: ALIAS_RE matches lines starting alias followed by the name bef
 - Under the main guard: KeyboardInterrupt exits 130 after an interruption log; any other exception is logged with a traceback and exits 1.
 
 ## Constraints
-Termux shebang; no __future__ import; stdlib (argparse, pathlib, re, sys, typing, shlex) plus loguru.
+ stdlib (argparse, pathlib, re, sys, typing, shlex) plus loguru.
 """
 
 import argparse

@@ -3,7 +3,7 @@
 
 ## Goal
 
-Scan the Python environment's installed distributions, ask PyPI for the latest version of each, and record which packages need updating. Termux CLI; results land in ~/.package_updates/updates.txt with resumable state in ~/.package_updates/updates_state.json. Built for slow or interrupted networks: SIGINT saves progress and exits cleanly, and previously processed packages are skipped on the next run. No CLI flags.
+Scan the Python environment's installed distributions, ask PyPI for the latest version of each, and record which packages need updating. CLI; results land in ~/.package_updates/updates.txt with resumable state in ~/.package_updates/updates_state.json. Built for slow or interrupted networks: SIGINT saves progress and exits cleanly, and previously processed packages are skipped on the next run. No CLI flags.
 
 ## Interface
 

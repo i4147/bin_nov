@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement initmat.py, a Termux CLI that scaffolds a maturin mixed Rust/Python project in the current directory and commits it to git.
+"""PROMPT: Implement initmat.py, a CLI that scaffolds a maturin mixed Rust/Python project in the current directory and commits it to git.
 
 ## Goal
 Create the full file set for a pyo3-based Rust extension package (package name from argv[1] or the directory name), then initialize a git repository with an initial commit.
@@ -20,7 +20,7 @@ Files written (f-string templates parameterized by pkgname):
 Then: print the git banner, run git init and git add -A (check=True, cwd=root), and git commit -m initial without check; a failed commit raises SystemExit advising the user to configure git user.name and user.email and re-run the commit. Finish with "Done. Project '<pkgname>' initialized."
 
 ## Constraints
-Termux shebang; from __future__ import annotations; stdlib only (pathlib, re, subprocess, sys).
+ from __future__ import annotations; stdlib only (pathlib, re, subprocess, sys).
 """
 
 from __future__ import annotations

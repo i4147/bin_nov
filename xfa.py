@@ -2,7 +2,7 @@
 """PROMPT: Implement a Persian word extractor that scans a directory or single file with a process pool, filters Persian-script words by length and stopwords, and writes unique words ordered by frequency to an output file.
 
 ## Goal
-Termux CLI: given a source path (directory or file), extract Persian words from text files into DEFAULT_OUTPUT "fa.txt" (one word per line, most frequent first) and optionally print statistics.
+CLI: given a source path (directory or file), extract Persian words from text files into DEFAULT_OUTPUT "fa.txt" (one word per line, most frequent first) and optionally print statistics.
 
 ## Interface
 Constants: DEFAULT_OUTPUT "fa.txt"; DEFAULT_MIN_LENGTH 0; NLTK_OK True; PERSIAN_UNICODE_RANGE (Arabic block plus supplementary marks and ZWNJ); STOPWORDS (a set of common Persian function words); persian_pattern (compiled regex matching strings made solely of characters in that range).
@@ -26,7 +26,7 @@ The input path is expanduser plus resolved; nonexistent logs an error and exits 
 The original declared -v and -s with default=True on store_true actions, so they could never be disabled; the fixed behavior defaults both to False so the flags actually toggle debug logging and statistics.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, collections, fnmatch, functools, os, pathlib, re, sys, typing, multiprocessing. Third-party: dh (MAX_WORKERS int or None; TEXT_EXT suffix collection), loguru (logger.remove/add, opt(exception=True).debug), nltk (FreqDist), persian_tokenizer (PersianTokenizer with preprocess and tokenize_filtered).
+ Stdlib: argparse, collections, fnmatch, functools, os, pathlib, re, sys, typing, multiprocessing. Third-party: dh (MAX_WORKERS int or None; TEXT_EXT suffix collection), loguru (logger.remove/add, opt(exception=True).debug), nltk (FreqDist), persian_tokenizer (PersianTokenizer with preprocess and tokenize_filtered).
 """
 
 from __future__ import annotations

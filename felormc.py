@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a LibCST-based Python source cleaner for Termux that strips comments and function/class docstrings from Python files in place — preserving shebangs, the module docstring and pragma comments — validating each result with compile() before writing, across a spawn-based process pool.
+"""PROMPT: Implement a LibCST-based Python source cleaner for linux that strips comments and function/class docstrings from Python files in place — preserving shebangs, the module docstring and pragma comments — validating each result with compile() before writing, across a spawn-based process pool.
 
 ## Goal
 

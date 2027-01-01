@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement an async Termux CLI downloader that fetches Python packages from a PyPI mirror's simple index, preferring source distributions then pure-Python wheels, skipping arch-specific binaries and oversized files, and validating every downloaded archive.
+"""PROMPT: Implement an async CLI downloader that fetches Python packages from a PyPI mirror's simple index, preferring source distributions then pure-Python wheels, skipping arch-specific binaries and oversized files, and validating every downloaded archive.
 
 ## Goal
 
-pipget.py downloads one or more packages (by name, optionally pinned with ==version) from a selectable PyPI mirror into a directory (default: current directory). For each package it fetches the mirror's package page, picks the best published file, downloads it concurrently with other packages, verifies archive integrity, and prints per-package progress plus a categorized final summary. Designed for Android/Termux where binary wheels are usually unusable, so only portable artifacts (sdists and pure wheels) are accepted; anything else is reported as skipped rather than downloaded.
+pipget.py downloads one or more packages (by name, optionally pinned with ==version) from a selectable PyPI mirror into a directory (default: current directory). For each package it fetches the mirror's package page, picks the best published file, downloads it concurrently with other packages, verifies archive integrity, and prints per-package progress plus a categorized final summary. Designed for Android/linux where binary wheels are usually unusable, so only portable artifacts (sdists and pure wheels) are accepted; anything else is reported as skipped rather than downloaded.
 
 ## Interface
 

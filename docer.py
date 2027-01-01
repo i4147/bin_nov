@@ -2,7 +2,7 @@
 """PROMPT: Move a file into the shared Android documents folder /sdcard/doc.
 
 ## Goal
-Termux CLI utility that acts as a "move to doc folder" command. Input: one path given as the first command-line argument. The file's bytes are placed in /sdcard/doc under the same name and the original is deleted.
+CLI utility that acts as a "move to doc folder" command. Input: one path given as the first command-line argument. The file's bytes are placed in /sdcard/doc under the same name and the original is deleted.
 
 ## Interface
 Single public function:

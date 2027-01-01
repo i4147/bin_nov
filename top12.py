@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI script that reports the ten largest files under a directory tree.
+"""PROMPT: Implement a CLI script that reports the ten largest files under a directory tree.
 
 ## Goal
 Walk a tree and print its ten biggest regular files, largest first, using memory-bounded selection so huge trees are handled cheaply.

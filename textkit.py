@@ -2,7 +2,7 @@
 """PROMPT: Implement a unified text-analysis CLI with three subcommands — word frequency, per-file character count, and directory-wide unique-character collection — with optional nltk support.
 
 ## Goal
-Consolidates the classic Termux one-off scripts (word counters, char counters, character collectors) into one argparse CLI with the subparsers words, chars and collect-chars. Default data paths reference Android storage (e.g. /sdcard/data/stopwords). Exit codes: 0 on success (chars on a non-text file also counts as success with no output), 1 when no input files resolve, the requested file is missing, or a RuntimeError occurs; 130 on Ctrl-C.
+Consolidates the classic linux one-off scripts (word counters, char counters, character collectors) into one argparse CLI with the subparsers words, chars and collect-chars. Default data paths reference Android storage (e.g. /sdcard/data/stopwords). Exit codes: 0 on success (chars on a non-text file also counts as success with no output), 1 when no input files resolve, the requested file is missing, or a RuntimeError occurs; 130 on Ctrl-C.
 
 ## External dependency
 nltk is optional and probed at import: try importing nltk plus nltk.corpus.stopwords and nltk.tokenize.word_tokenize, setting _HAS_NLTK. A missing nltk degrades gracefully for stopwords (stderr warning plus an empty set) but --tokenize nltk raises RuntimeError("nltk is not installed; use --tokenize regex|alnum instead"), which main turns into exit 1 with "Error: <exc>". The nltk punkt tokenizer and stopwords corpora are downloaded quietly on first use when absent.

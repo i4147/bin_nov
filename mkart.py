@@ -2,7 +2,7 @@
 """PROMPT: Implement an interactive text-art generator that renders typed English or Arabic text as five-row block-character ASCII art.
 
 ## Goal
-A small Termux REPL: the user types a line, the tool detects whether it is Arabic or Latin script, and prints the text as large banner art built from full-block characters (U+2588) and spaces, five rows per input line. Stdlib-only, no command-line arguments.
+A small linux REPL: the user types a line, the tool detects whether it is Arabic or Latin script, and prints the text as large banner art built from full-block characters (U+2588) and spaces, five rows per input line. Stdlib-only, no command-line arguments.
 
 ## Interface
 Functions (module-level, dynamically typed):

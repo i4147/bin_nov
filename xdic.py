@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement xdic.py, a Termux OCR script that turns a two-column dictionary page image into an English-to-Persian JSON glossary.
+"""PROMPT: Implement xdic.py, a linux OCR script that turns a two-column dictionary page image into an English-to-Persian JSON glossary.
 
 ## Goal
 Read the configured page image, split it into two columns, OCR both, parse entries, and write a JSON dictionary mapping English words to lists of Persian meanings.
@@ -18,7 +18,7 @@ Module constants: IMAGE_PATH = "dictionary_page.jpg", OUTPUT_JSON = "en_fa.json"
 - main() prints progress messages, drops entries with empty meaning lists, and dumps JSON with ensure_ascii=False and indent=2, ending with "Done!" and the word count.
 
 ## Constraints
-Termux shebang; no __future__ import; stdlib json, re, typing. Third-party: cv2 and pytesseract imported inside the functions that use them (cv2.imread, cvtColor, threshold; pytesseract.image_to_string).
+ stdlib json, re, typing. Third-party: cv2 and pytesseract imported inside the functions that use them (cv2.imread, cvtColor, threshold; pytesseract.image_to_string).
 
 ## Known Issues
 The source has an unused top-level numpy import; the correct behavior does not need numpy, so it may be omitted.

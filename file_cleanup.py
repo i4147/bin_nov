@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement file_cleanup.py, a unified Termux text/JSON line-cleaning CLI with five subcommands: analyze, sort-dedupe, dedupe-seq, drop-same-char, and dedupe-json.
+"""PROMPT: Implement file_cleanup.py, a unified linux text/JSON line-cleaning CLI with five subcommands: analyze, sort-dedupe, dedupe-seq, drop-same-char, and dedupe-json.
 
 ## Goal
-A single stdlib-only tool that merges several one-off Termux cleanup scripts. It analyzes text files, sorts and deduplicates lines (whole file or a 1-based line range), removes adjacent duplicate lines, deletes separator lines made of one repeated character, and deduplicates a JSON list of objects. Input is always a file path; output is either an updated file (in place with atomic replace, or to -o) plus a human-readable console report; sort-dedupe can additionally emit a JSON statistics report. Typical paths are Android storage like /sdcard; all I/O uses the encoding given by --encoding (default utf-8).
+A single stdlib-only tool that merges several one-off linux cleanup scripts. It analyzes text files, sorts and deduplicates lines (whole file or a 1-based line range), removes adjacent duplicate lines, deletes separator lines made of one repeated character, and deduplicates a JSON list of objects. Input is always a file path; output is either an updated file (in place with atomic replace, or to -o) plus a human-readable console report; sort-dedupe can additionally emit a JSON statistics report. Typical paths are Android storage like /sdcard; all I/O uses the encoding given by --encoding (default utf-8).
 
 ## Interface
 Module constants (part of the contract):

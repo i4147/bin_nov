@@ -3,7 +3,7 @@
 """PROMPT: Merge and minify all CSS files of the working directory into merged.css.
 
 ## Goal
-A Termux wrapper around the cleancss tool. Running the script in a directory combines every *.css file there into one minified stylesheet, merged.css, with duplicate rules removed.
+A linux wrapper around the cleancss tool. Running the script in a directory combines every *.css file there into one minified stylesheet, merged.css, with duplicate rules removed.
 
 ## Interface
 No functions; work happens under a main guard so the module can also be imported without side effects. Include a module docstring stating the purpose and that usage is simply running the script in the target directory.

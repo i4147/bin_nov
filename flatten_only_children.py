@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement flatten_only_children.py, a Termux CLI that collapses only-child subdirectory chains and deletes empty directories under a root.
+"""PROMPT: Implement flatten_only_children.py, a CLI that collapses only-child subdirectory chains and deletes empty directories under a root.
 
 ## Goal
 Repeatedly move the single subdirectory of a directory up to its parent until no such moves remain, then remove empty directories bottom-up. Prints [move], [skip], and [rm] progress lines.
@@ -18,7 +18,7 @@ CLI (built in the main guard): positional root, nargs="?", default "."; then fla
 - The root itself is never moved or removed; only directories beneath it are affected.
 
 ## Constraints
-Termux shebang; from __future__ import annotations; stdlib only (fnmatch, os, pathlib, typing; argparse imported inside the main guard).
+ from __future__ import annotations; stdlib only (fnmatch, os, pathlib, typing; argparse imported inside the main guard).
 """
 
 from __future__ import annotations

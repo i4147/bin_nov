@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Read a text file and speak it on Termux by feeding chunks to termux-tts-speak.
+"""PROMPT: Read a text file and speak it on linux by feeding chunks to termux-tts-speak.
 
 ## Interface
 - def speak_text(text: str) -> None: run ["termux-tts-speak", text] with check=True (failure raises CalledProcessError).
@@ -12,7 +12,7 @@ Entry: text_file_to_speech("/sdcard/Download/sample.txt") — the default input 
 Exit 0 after the last chunk; a missing file or a failing TTS call surfaces as an uncaught exception (non-zero exit).
 
 ## Constraints
-; from __future__ import annotations; stdlib pathlib, subprocess only. termux-tts-speak is the Termux API text-to-speech command, assumed installed.
+; from __future__ import annotations; stdlib pathlib, subprocess only. termux-tts-speak is the linux API text-to-speech command, assumed installed.
 """
 
 from __future__ import annotations

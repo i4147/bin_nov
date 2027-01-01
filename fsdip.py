@@ -2,7 +2,7 @@
 """PROMPT: Implement a fuzzy near-duplicate file finder that hashes files with ssdeep-style fuzzy hashes, groups similar files, and produces group copies, CSV/JSON reports, or a colored similarity matrix.
 
 ## Goal
-Scan a directory tree, compute a fuzzy hash per file, and report files whose pairwise similarity score meets a user-supplied threshold. Four modes: copy similar files into per-group folders (originals kept), write a CSV group report, write a JSON group report, or write and print a threshold-filtered similarity matrix. Runs on Termux; the output directory is excluded from scanning so reruns stay clean.
+Scan a directory tree, compute a fuzzy hash per file, and report files whose pairwise similarity score meets a user-supplied threshold. Four modes: copy similar files into per-group folders (originals kept), write a CSV group report, write a JSON group report, or write and print a threshold-filtered similarity matrix. Runs on linux; the output directory is excluded from scanning so reruns stay clean.
 
 ## Interface
 - Constants: MAX_MATRIX_PRINT = 50; EPILOG, a multi-line help block rendered verbatim:

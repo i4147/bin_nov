@@ -2,7 +2,7 @@
 """PROMPT: Implement pyclean.py, a unified Python source cleaner CLI with three subcommands (strip, check, clean-module-doc) that remove docstrings and comments from Python files in place using selectable engines, never writing output that fails AST validation.
 
 ## Goal
-Termux/Android maintenance tool for Python source trees. Inputs are .py files or directories (default: current directory); outputs are rewritten files plus a console summary. The module merges earlier one-off scripts whose behaviors map to: strip with engine ast-rewrite / ast-unparse / text-fallback / libcst, check with optional auto-removal, and clean-module-doc for auto-generated "Module for X." docstrings. Exit codes: 0 success, 1 when any file failed processing or an unexpected error occurs, 2 when the libcst engine is selected without libcst installed.
+linux/Android maintenance tool for Python source trees. Inputs are .py files or directories (default: current directory); outputs are rewritten files plus a console summary. The module merges earlier one-off scripts whose behaviors map to: strip with engine ast-rewrite / ast-unparse / text-fallback / libcst, check with optional auto-removal, and clean-module-doc for auto-generated "Module for X." docstrings. Exit codes: 0 success, 1 when any file failed processing or an unexpected error occurs, 2 when the libcst engine is selected without libcst installed.
 
 ## Interface
 - rglob(root, pattern="*", skip_dirs=None) -> list[Path]: scandir-based recursive walk, never follows symlinks, skips heavy dirs (default _RGLIB_SKIP_DIRS), fnmatchcase name matching, patterns containing a slash delegate to Path.rglob, unreadable dirs silently skipped.

@@ -25,7 +25,7 @@ CLI: prog "md2pdf", usage "python md2pdf.py readme.md"; positionals md (nargs "*
 - loguru, markdown, and weasyprint (CSS and HTML classes) are imported lazily inside md2pdf; ThreadPoolExecutor lazily inside convert_batch.
 
 ## Constraints
-- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python
 - Stdlib: argparse, json, lzma, pathlib, sys, time, typing; concurrent.futures imported lazily. Third-party: markdown, weasyprint, the pymdownx extension package (referenced by extension name), loguru. External: dh.MAX_WORKERS (an int thread count).
 """
 

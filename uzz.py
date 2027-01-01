@@ -16,7 +16,7 @@ Python equivalent of unzipping each wheel and removing it. Iterate the .whl file
 - Always finish with info "Done." Exceptions never propagate.
 
 ## Constraints
-Stdlib: pathlib, zipfile (BadZipFile, ZipFile), sys (CLI only). Third-party: loguru (logger.warning/info/debug/success/exception with brace formatting). This module has NO from __future__ import annotations. Termux shebang.
+Stdlib: pathlib, zipfile (BadZipFile, ZipFile), sys (CLI only). Third-party: loguru (logger.warning/info/debug/success/exception with brace formatting). This module has NO from __future__ import annotations. linux shebang.
 """
 
 from pathlib import Path

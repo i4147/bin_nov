@@ -16,7 +16,7 @@ Script entry: run main() and exit with its return.
 - Write the result JSON with indent 2 to the output path and print Wrote <N> commits to <path>.
 
 ## Constraints
-Shebang: Termux env python. No __future__ import. Stdlib: json, sys. Third-party pinned dependency: dulwich — used only for Repo, get_walker, tree iteration, and object lookup by hash as described. Keep the two-function split and the memoized tree walk.
+Shebang: linux env python. No __future__ import. Stdlib: json, sys. Third-party pinned dependency: dulwich — used only for Repo, get_walker, tree iteration, and object lookup by hash as described. Keep the two-function split and the memoized tree walk.
 
 ## Known Issues
 The original entry wrapped the exit value in a second SystemExit only indirectly is not present here; main exits via its return normally.

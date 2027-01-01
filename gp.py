@@ -2,7 +2,7 @@
 """PROMPT: Implement gp.py, a Git convenience CLI that stages all changes in a repository, commits them with an automatic datetime message (or a user-supplied or prompted one), optionally tags, and pushes, selectable across four interchangeable Git backends (subprocess, GitPython, pygit2, dulwich).
 
 ## Goal
-One-shot commit-and-push for Termux workflows: verify the target looks like a Git repository, pick a commit message (flag override, previous message when amending, or a human-readable local-time datetime string), warn and confirm on non-main branches and empty files, then stage, commit, tag, and push while reporting progress; --dry-run prints the whole plan without side effects.
+One-shot commit-and-push for linux workflows: verify the target looks like a Git repository, pick a commit message (flag override, previous message when amending, or a human-readable local-time datetime string), warn and confirm on non-main branches and empty files, then stage, commit, tag, and push while reporting progress; --dry-run prints the whole plan without side effects.
 
 ## Interface
 Constants and types: BackendName = Literal["subprocess", "gitpython", "pygit2", "dulwich"]; AVAILABLE_BACKENDS list ordered subprocess, gitpython, dulwich, pygit2; WHITE_LIST = {"py.typed", "__init__.py"} (empty-file check exemptions); HAS_DULWICH/HAS_PYGIT2/HAS_GITPYTHON availability flags.

@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI script that lints Python files with pylint and streams parseable output.
+"""PROMPT: Implement a CLI script that lints Python files with pylint and streams parseable output.
 
 ## Goal
 Run pylint once per Python file so results appear live on the terminal, targeting either the current directory tree or the files and directories named on the command line.

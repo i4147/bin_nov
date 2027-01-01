@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement check4update.py, a Termux script that reports outdated installed Python packages and writes a requirements file with the latest versions.
+"""PROMPT: Implement check4update.py, a linux script that reports outdated installed Python packages and writes a requirements file with the latest versions.
 
 ## Goal
 Enumerate installed distributions, query PyPI for each package's latest version in parallel, print an updatable table, and save "name==latest" lines to requirements.txt in the purelib site-packages directory.
@@ -18,7 +18,7 @@ Enumerate installed distributions, query PyPI for each package's latest version 
 - Final summary section prints total checked, updatable, and up-to-date counts between separator lines.
 
 ## Constraints
-Termux shebang; from __future__ import annotations; stdlib (io.BytesIO, json, operator.itemgetter, pathlib, re, sysconfig, importlib.metadata, multiprocessing) plus pycurl as used above.
+ from __future__ import annotations; stdlib (io.BytesIO, json, operator.itemgetter, pathlib, re, sysconfig, importlib.metadata, multiprocessing) plus pycurl as used above.
 """
 
 from __future__ import annotations

@@ -19,7 +19,7 @@ Scan a site-packages tree for .c and .cpp source files whose compiled counterpar
 find_site_packages currently compares the last two sys.path components joined without a separator against "site-packages", which can never match a real nested path, so the cwd fallback triggers in practice. The corrected behavior matches the sys.path entry whose final path component is "site-packages".
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, collections, fnmatch, os, pathlib, sys, typing. External: dh.fsz, a human-readable byte-size formatter used for file and freed-space sizes.
+ Stdlib: argparse, collections, fnmatch, os, pathlib, sys, typing. External: dh.fsz, a human-readable byte-size formatter used for file and freed-space sizes.
 """
 
 from __future__ import annotations

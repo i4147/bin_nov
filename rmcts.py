@@ -3,7 +3,7 @@
 
 ## Goal
 
-Termux CLI. Inputs: files or directories (default "."), scanned recursively for .py files (files must have a .py suffix case-insensitively; directories are walked with the *.py pattern; paths are deduplicated by resolved form; missing paths are skipped silently). Every comment is removed except protected ones, and every docstring (module, function, class) is removed; blocks emptied entirely become "pass".
+CLI. Inputs: files or directories (default "."), scanned recursively for .py files (files must have a .py suffix case-insensitively; directories are walked with the *.py pattern; paths are deduplicated by resolved form; missing paths are skipped silently). Every comment is removed except protected ones, and every docstring (module, function, class) is removed; blocks emptied entirely become "pass".
 
 ## Interface
 

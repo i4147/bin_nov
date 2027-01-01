@@ -1,10 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement rmc3.py, a Termux CLI tool that strips comments and docstrings from Python source files and .whl wheels in place, with a libcst-first backend that falls back to tree-sitter, dry-run and clipboard modes, and a rich-colored per-file report.
+"""PROMPT: Implement rmc3.py, a CLI tool that strips comments and docstrings from Python source files and .whl wheels in place, with a libcst-first backend that falls back to tree-sitter, dry-run and clipboard modes, and a rich-colored per-file report.
 
 ## Goal
 
-The tool discovers Python candidates under given paths (default: current working directory): .py files, extensionless files that look like Python, and .whl wheels. Source files are rewritten atomically with comments and/or docstrings removed, preserving the original encoding. Wheels are rewritten member-by-member for their .py entries. Each processed file prints one colored report line, followed by a summary (file count, changed count, bytes/comments/docstrings removed, errors, backends used). Typical context: Android/Termux, slimming local Python files; output can instead be copied to the Termux clipboard via termux-clipboard-set.
+The tool discovers Python candidates under given paths (default: current working directory): .py files, extensionless files that look like Python, and .whl wheels. Source files are rewritten atomically with comments and/or docstrings removed, preserving the original encoding. Wheels are rewritten member-by-member for their .py entries. Each processed file prints one colored report line, followed by a summary (file count, changed count, bytes/comments/docstrings removed, errors, backends used). Typical context: Android/linux, slimming local Python files; output can instead be copied to the linux clipboard via termux-clipboard-set.
 
 ## Interface
 
@@ -809,7 +809,7 @@ def copy_to_clipboard(code: str) -> None:
     try:
         subprocess.run(["termux-clipboard-set"], input=code, text=True, check=True)
     except FileNotFoundError:
-        logger.error("termux-clipboard-set not found; install Termux:API")
+        logger.error("termux-clipboard-set not found; install linux:API")
     except subprocess.CalledProcessError as exc:
         logger.error("termux-clipboard-set failed: {}", exc)
 

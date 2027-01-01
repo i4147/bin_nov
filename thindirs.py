@@ -13,7 +13,7 @@ Scan one level of the given root (default ".") and classify direct child directo
 description (f-string): "Find (and optionally move) shallow directories: <1 files, or exactly 0 subdir." positional path nargs="?" default "." ("root to scan (default: .)"); -m/--move store_true ("move matches into ./short and ./single"). The resolved root must be a directory else stderr "error: not a directory: {root}" and return 2. Destinations are resolved cwd/short and cwd/single and are excluded from matching. No matches → "No matching directories." and return 0. Report lines: "short   {dir}  (files={n})" and "single  {dir}  (subdirs={n})". Return 0.
 
 ## Constraints
- with the annotations future import; stdlib only: argparse, pathlib, shutil, sys, typing.
+  stdlib only: argparse, pathlib, shutil, sys, typing.
 """
 
 from __future__ import annotations

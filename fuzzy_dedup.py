@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI tool that scans a directory tree, hashes every file with a fast exact hash and a context-triggered piecewise fuzzy hash, groups exact and fuzzy duplicates by a similarity threshold, and reports, copies, moves, or deletes those groups through three subcommands.
+"""PROMPT: Implement a CLI tool that scans a directory tree, hashes every file with a fast exact hash and a context-triggered piecewise fuzzy hash, groups exact and fuzzy duplicates by a similarity threshold, and reports, copies, moves, or deletes those groups through three subcommands.
 
 ## Goal
 

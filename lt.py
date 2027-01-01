@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement lt.py, a Termux script with no functions that lists the entries of the current directory sorted by ctime, newest first, as colored rows: non-directory entries first, then directories.
+"""PROMPT: Implement lt.py, a linux script with no functions that lists the entries of the current directory sorted by ctime, newest first, as colored rows: non-directory entries first, then directories.
 
 ## Behavior and invariants
 Collect cwd.glob("*"), sort by st_ctime descending, and split into files (non-directories) and directories. Each row: the name truncated to 24 characters and space-padded to width 25, wrapped in bright blinking ANSI SGR codes — code 05;95 for symlinks, 05;92 for other files, 05;94 for directories. Then the size, computed as dh.fsz(dh.gsz(path)) (recursive size, human-readable), wrapped in code 05;96, right-aligned to width 9 with leading spaces (file sizes are padded for lengths 3 through 8; directory sizes only for lengths 7 and 8, smaller ones unpadded). Then the ctime formatted as MM/DD/YY-HH:MM via strftime format "%D-%H:%M", wrapped in code 05;93. Every escape is a full ANSI CSI sequence and each row is one print call ending with a newline.

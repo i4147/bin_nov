@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a unified Termux source-cleaner CLI (prog "merged.py") that strips comments, docstrings, strings, and unused top-level code from Python (plus some C/C++/shell) files via five subcommands (libcst, ast, regex, unused, jtc), processing files in spawn-multiprocessing pools with per-file error reporting and AST validation before any in-place write.
+"""PROMPT: Implement a unified linux source-cleaner CLI (prog "merged.py") that strips comments, docstrings, strings, and unused top-level code from Python (plus some C/C++/shell) files via five subcommands (libcst, ast, regex, unused, jtc), processing files in spawn-multiprocessing pools with per-file error reporting and AST validation before any in-place write.
 
 ## Goal
 
-Context: Termux/Android maintenance tool that cleans a corpus of scripts in place. Input: files or directories (default cwd). Output: rewritten files (newlines forced to LF) plus a console report with per-file status lines and totals. Safety invariants: never follow or return symlinks during the walk; skip heavy directories; --dry-run reports without writing; every produced Python payload is re-parsed with ast before it is written; per-file failures are reported and reflected in the exit code instead of aborting the run; the unused command is the only one that backs up (path plus ".bak") before writing.
+Context: linux/Android maintenance tool that cleans a corpus of scripts in place. Input: files or directories (default cwd). Output: rewritten files (newlines forced to LF) plus a console report with per-file status lines and totals. Safety invariants: never follow or return symlinks during the walk; skip heavy directories; --dry-run reports without writing; every produced Python payload is re-parsed with ast before it is written; per-file failures are reported and reflected in the exit code instead of aborting the run; the unused command is the only one that backs up (path plus ".bak") before writing.
 
 ## Interface
 

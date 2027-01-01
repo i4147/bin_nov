@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement py3migrate.py, a Termux Python 2 to 3 migration CLI with five subcommands (detect, refactor, fixprint, run2to3, strip-tag) covering version detection, lib2to3 refactoring, line-based print fixes, the external 2to3 binary, and py2 tag stripping from wheel archives.
+"""PROMPT: Implement py3migrate.py, a linux Python 2 to 3 migration CLI with five subcommands (detect, refactor, fixprint, run2to3, strip-tag) covering version detection, lib2to3 refactoring, line-based print fixes, the external 2to3 binary, and py2 tag stripping from wheel archives.
 
 ## Goal
 
-Classify files as Python 2 or 3, rewrite Python 2 code (dry-run by default), fix print statements line-by-line, shell out to an external 2to3 binary, and remove a tag line (default "Tag:py2-none-any") from WHEEL members inside zip/whl/tar archives. Runs on Android/Termux with a process pool for file work; only the standard library is required, with loguru for logging and an optional ruff/2to3 on PATH.
+Classify files as Python 2 or 3, rewrite Python 2 code (dry-run by default), fix print statements line-by-line, shell out to an external 2to3 binary, and remove a tag line (default "Tag:py2-none-any") from WHEEL members inside zip/whl/tar archives. Runs on Android/linux with a process pool for file work; only the standard library is required, with loguru for logging and an optional ruff/2to3 on PATH.
 
 ## Interface
 

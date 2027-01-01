@@ -2,7 +2,7 @@
 """PROMPT: Implement a paired-line dictionary builder that merges matching English/Persian line files into a JSON dictionary plus a failed-entries list inside a base directory.
 
 ## Goal
-In base_dir (default "."), pair each English file with its "{stem}_fa{suffix}" twin and zip their nonblank stripped lines into dictionary entries; pairs whose two sides are equal case-insensitively count as untranslated failures. Existing dic_en_fa.json and failed-en.txt are loaded first and preserved or updated. No CLI arguments; Termux.
+In base_dir (default "."), pair each English file with its "{stem}_fa{suffix}" twin and zip their nonblank stripped lines into dictionary entries; pairs whose two sides are equal case-insensitively count as untranslated failures. Existing dic_en_fa.json and failed-en.txt are loaded first and preserved or updated. No CLI arguments; linux.
 
 ## Interface
 merge_translation_files(base_dir=".", output_file="dic_en_fa.json", failed_file="failed-en.txt") -> tuple[dict, set]. The entry point calls it with defaults and exits 0.

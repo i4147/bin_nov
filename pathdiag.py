@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux shell diagnostic CLI that reports PATH duplicates, shadowed executables, and alias/function collisions with PATH binaries, and can rewrite the shell rc file with a deduplicated PATH export.
+"""PROMPT: Implement a linux shell diagnostic CLI that reports PATH duplicates, shadowed executables, and alias/function collisions with PATH binaries, and can rewrite the shell rc file with a deduplicated PATH export.
 
 ## Goal
 The module audits the shell environment. With no arguments it prints a stdout report: total PATH entries, how many point to existing directories, duplicate PATH entries with repeat counts, the number of unique commands found, commands whose name exists in several PATH directories (first directory ACTIVE, later ones SHADOWED), and aliases/functions defined in shell config files that collide with a PATH binary. Exit code 1 when any executable, alias, or function conflict exists, else 0.

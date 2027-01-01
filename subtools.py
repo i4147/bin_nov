@@ -1,10 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a unified Termux subtitle toolkit with five subcommands that rename SRT files to episode form, folderize them by detected language, strip SRT to text, convert WebVTT to SRT, and translate an SRT via Google Translate in rate-limited batches.
+"""PROMPT: Implement a unified linux subtitle toolkit with five subcommands that rename SRT files to episode form, folderize them by detected language, strip SRT to text, convert WebVTT to SRT, and translate an SRT via Google Translate in rate-limited batches.
 
 ## Goal
 
-One CLI (prog name "merged.py") grouping common subtitle chores for Android/Termux: safe preview/rename, language-based grouping using either lingua or pycld2, format conversions, and machine translation of subtitle text with batch-size and delay controls.
+One CLI (prog name "merged.py") grouping common subtitle chores for Android/linux: safe preview/rename, language-based grouping using either lingua or pycld2, format conversions, and machine translation of subtitle text with batch-size and delay controls.
 
 ## Interface
 

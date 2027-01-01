@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux CLI tool that bulk-renames HTML files to normalized filenames derived from each file's title tag, with optional tree-sitter parsing, non-Latin transliteration, and an 8-process pool.
+"""PROMPT: Implement a CLI tool that bulk-renames HTML files to normalized filenames derived from each file's title tag, with optional tree-sitter parsing, non-Latin transliteration, and an 8-process pool.
 
 ## Goal
-Given one or more filesystem paths (default: current directory), recursively discover .html/.htm files, extract each file's title, convert the title into a safe lowercase filename, and rename the file in place. Designed for Termux/Android: it never follows symlinks, skips heavy directories (.git, __pycache__, node_modules, venvs, caches, build, dist, IDE dirs), caps file size at 50 MiB, and prints a banner, progress lines, and a final summary to stdout. Output is purely the renames plus console logging via loguru (stderr at INFO, plus a daily rotating file log at DEBUG).
+Given one or more filesystem paths (default: current directory), recursively discover .html/.htm files, extract each file's title, convert the title into a safe lowercase filename, and rename the file in place. Designed for linux/Android: it never follows symlinks, skips heavy directories (.git, __pycache__, node_modules, venvs, caches, build, dist, IDE dirs), caps file size at 50 MiB, and prints a banner, progress lines, and a final summary to stdout. Output is purely the renames plus console logging via loguru (stderr at INFO, plus a daily rotating file log at DEBUG).
 
 ## Interface
 Module-level API:

@@ -4,7 +4,7 @@
 
 ## Goal
 
-Given one or more file and directory paths, tokenize every Python file, find literals that compile with SyntaxWarning for invalid escape sequences, and rewrite them in place so the module compiles clean where possible. --dry-run reports without writing; --quiet hides per-file lines. Termux CLI; a process pool parallelizes over files.
+Given one or more file and directory paths, tokenize every Python file, find literals that compile with SyntaxWarning for invalid escape sequences, and rewrite them in place so the module compiles clean where possible. --dry-run reports without writing; --quiet hides per-file lines. CLI; a process pool parallelizes over files.
 
 ## Interface
 

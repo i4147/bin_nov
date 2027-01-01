@@ -2,7 +2,7 @@
 """PROMPT: Implement a parallel text-file converter that rewrites DOS/Windows CRLF line endings as Unix LF, with quiet and verbose reporting modes.
 
 ## Goal
-Given files or folders (default: current directory), find non-binary text files, convert their line endings in place with the dos2unix library, and report converted, already-Unix and error counts. Built for Termux bulk cleanup sweeps.
+Given files or folders (default: current directory), find non-binary text files, convert their line endings in place with the dos2unix library, and report converted, already-Unix and error counts. Built for linux bulk cleanup sweeps.
 
 ## Interface
 - Constants: _RGLIB_SKIP_DIRS, a heavy-directory prune set (VCS dirs, __pycache__, caches, venvs, node_modules, dist, build, target, IDE dirs, __pypackages__, .gradle); MAX_WORKERS = 8; CHUNK_SIZE = 32768; SKIP_DIRS = {.git, __pycache__, .pytest_cache, .mypy_cache, .coverage, .egg-info, .idea}.

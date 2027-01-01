@@ -2,7 +2,7 @@
 """PROMPT: Implement dupefinder, a duplicate-file scanner that prunes candidates by size, partial hash and full hash across a process pool, then reports or deletes duplicate groups.
 
 ## Goal
-Termux dedup tool: scan the given paths (default: the current directory) recursively, find files with identical content via staged hashing, print groups with the kept file and reclaimable space, and delete duplicates only in write mode.
+linux dedup tool: scan the given paths (default: the current directory) recursively, find files with identical content via staged hashing, print groups with the kept file and reclaimable space, and delete duplicates only in write mode.
 
 ## Interface
 Constants: CHUNK_SIZE 1048576 (1 MiB); PARTIAL_SIZE 65536 (64 KiB); DIGEST_BYTES 16; SKIP_DIRS frozenset of prune names (.git, .hg, .svn, .bzr, node_modules, bower_components, .venv, venv, env, .env, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .cache, .gradle, .idea, .vscode, dist, build, target, .next, .nuxt, Library, AppData, .Trash, .Trashes, $RECYCLE.BIN, System Volume Information).
@@ -22,7 +22,7 @@ A missing path prints "error: path does not exist: <p>" on stderr and exits 2. P
 The original dry-run summary told users to re-run with "-a/--apply", a flag that does not exist; the actual delete flag is -w/--write, so the fixed message must reference -w.
 
 ## Constraints
-; from __future__ import annotations. Stdlib only: argparse, collections, hashlib, os, pathlib, sys, typing, multiprocessing.
+ Stdlib only: argparse, collections, hashlib, os, pathlib, sys, typing, multiprocessing.
 """
 
 from __future__ import annotations

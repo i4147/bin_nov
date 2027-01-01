@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement a Termux CLI script that converts a CSV file into a JSON list of row objects.
+"""PROMPT: Implement a CLI script that converts a CSV file into a JSON list of row objects.
 
 ## Goal
-Given one UTF-8 CSV with a header row, produce a sibling file with the same stem and a .json suffix containing the rows as a JSON array of objects, pretty-printed with a 4-space indent. Typical use: python csvtojson.py table.csv on-device (Termux/Android).
+Given one UTF-8 CSV with a header row, produce a sibling file with the same stem and a .json suffix containing the rows as a JSON array of objects, pretty-printed with a 4-space indent. Typical use: python csvtojson.py table.csv on-device (linux/Android).
 
 ## Interface
 - def convert_csv_to_json(input_path: Path) -> None: reads the CSV and writes the JSON output next to it.

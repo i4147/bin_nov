@@ -3,7 +3,7 @@
 """PROMPT: Implement a PDF text-extraction CLI with four selectable backends, optional per-page output files, space normalization, and password support.
 
 ## Goal
-Extract the text of one or more PDF files on Termux. Default output: all pages printed to stdout joined by newline characters. With --perpage: one UTF-8 text file per page under a folder named after the PDF, written atomically.
+Extract the text of one or more PDF files on linux. Default output: all pages printed to stdout joined by newline characters. With --perpage: one UTF-8 text file per page under a folder named after the PDF, written atomically.
 
 ## Interface
 Extractor class:

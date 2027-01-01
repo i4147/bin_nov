@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement s16.py, a Termux CLI that splits large text files into numbered chunks below a size limit.
+"""PROMPT: Implement s16.py, a CLI that splits large text files into numbered chunks below a size limit.
 
 ## Goal
 Split text files into parts of at most CHUNKSIZE characters, breaking at newlines or whitespace when possible, writing sibling files named "<stem>_<zero-padded index><suffix>". Previously generated parts are never re-split.
@@ -16,7 +16,7 @@ Constants: CHUNKSIZE = 15850.
 - main(): argv paths are used as given (files appended directly, directories expanded through get_files); with no arguments the current directory is expanded; a single file is processed directly then the process exits 0; multiple files are processed through dh.mpf_map(process_file, files) (multiprocessing map); the function returns 0.
 
 ## Constraints
-Termux shebang; from __future__ import annotations; stdlib (fnmatch, os, pathlib, sys) plus dh.mpf_map (applies a function over an iterable in parallel worker processes).
+ from __future__ import annotations; stdlib (fnmatch, os, pathlib, sys) plus dh.mpf_map (applies a function over an iterable in parallel worker processes).
 """
 
 from __future__ import annotations

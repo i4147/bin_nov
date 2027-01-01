@@ -4,7 +4,7 @@
 
 ## Goal
 
-Termux CLI. Inputs: files or directories (default: current directory, recursive os.walk over .py files only, symlinks excluded, heavy directories and *.dist-info skipped, duplicates collapsed by resolved path). Modes: default removes inline comments only; -c removes all comments except protected ones; -d also removes function and class docstrings (module docstring kept); -a removes everything including the module docstring and ignores all comment protections.
+CLI. Inputs: files or directories (default: current directory, recursive os.walk over .py files only, symlinks excluded, heavy directories and *.dist-info skipped, duplicates collapsed by resolved path). Modes: default removes inline comments only; -c removes all comments except protected ones; -d also removes function and class docstrings (module docstring kept); -a removes everything including the module docstring and ignores all comment protections.
 
 ## Interface
 

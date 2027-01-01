@@ -3,7 +3,7 @@
 
 ## Goal
 
-Termux/Android CLI. Inputs: --root (default "."), a directory containing flattened .py files and data files; --clusters N (default 5); --output (default "reconstructed"). The tool never modifies or moves originals: it copies files into output/module_01 .. module_NN and writes output/dependency_report.json. Files with no discoverable owner land in output/_unassigned_data.
+linux/Android CLI. Inputs: --root (default "."), a directory containing flattened .py files and data files; --clusters N (default 5); --output (default "reconstructed"). The tool never modifies or moves originals: it copies files into output/module_01 .. module_NN and writes output/dependency_report.json. Files with no discoverable owner land in output/_unassigned_data.
 
 ## Interface
 
@@ -19,7 +19,7 @@ Functions: rglob(root, pattern="*", skip_dirs=None) — scandir-based recursive 
 
 ## Constraints
 
-Stdlib only: argparse, ast, collections, fnmatch, json, os, pathlib, re, shutil. No third-party dependencies and no future import. Preserve the weight constants (3.0 direct edge, 0.5 shared neighbor, 5.0 exact and 1.0 substring data ownership), the deterministic degree-based seeding, and JSON indent 4.
+Stdlib only: argparse, ast, collections, fnmatch, json, os, pathlib, re, shutil. No third-party dependencies and . Preserve the weight constants (3.0 direct edge, 0.5 shared neighbor, 5.0 exact and 1.0 substring data ownership), the deterministic degree-based seeding, and JSON indent 4.
 """
 
 import argparse

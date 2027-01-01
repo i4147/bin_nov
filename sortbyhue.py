@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement sortbyhue.py, a Termux script that sorts hex color lines in a file by hue.
+"""PROMPT: Implement sortbyhue.py, a linux script that sorts hex color lines in a file by hue.
 
 ## Goal
 Read a file of colors, keep only the lines that are exactly a six-digit hex color, sort them by HSV with hue first, then saturation, then value, and rewrite the file lowercased.

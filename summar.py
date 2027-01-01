@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""PROMPT: Implement summar.py, a Termux script that summarises a text file with TextRank and saves the summary beside it.
+"""PROMPT: Implement summar.py, a linux script that summarises a text file with TextRank and saves the summary beside it.
 
 ## Goal
 Given a text file, run summa's TextRank summarizer at a 70 percent ratio, write the summary to a sibling file named stem plus "_summsry" (that literal suffix, keeping the .txt extension), and print the summary.

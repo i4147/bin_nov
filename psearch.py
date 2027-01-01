@@ -16,7 +16,7 @@ Given a query, fetch PyPI package data over HTTP, keep packages whose name conta
 JSON mode prints the JSON string. Text mode: zero results prints "No packages found for '{query}'" to stderr and exits 1; otherwise prints "Found {n} package(s):", a blank line, then each package followed by a blank line.
 
 ## Constraints
-; from __future__ import annotations. Stdlib: argparse, dataclasses, json, sys. Third-party requests, imported lazily inside search; Response methods used: raise_for_status, .json().
+ Stdlib: argparse, dataclasses, json, sys. Third-party requests, imported lazily inside search; Response methods used: raise_for_status, .json().
 """
 
 from __future__ import annotations

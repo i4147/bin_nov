@@ -2,7 +2,7 @@
 """PROMPT: Implement a parallel CLI that strips all comments from Python files in place using tree-sitter, validating each rewrite with ast.parse before writing.
 
 ## Goal
-Remove every Python comment except the shebang line from .py files under the given paths (default: current directory, recursive), rewriting files in place only when the stripped source still parses, then report per-file results and a summary. Termux/Android.
+Remove every Python comment except the shebang line from .py files under the given paths (default: current directory, recursive), rewriting files in place only when the stripped source still parses, then report per-file results and a summary. linux/Android.
 
 ## Interface
 - loguru configured at import: stderr sink, INFO level, format "<green>{time:YYYY-MM-DD HH:mm:ss}</green> | <level>{level:7}</level> | <level>{message}</level>".

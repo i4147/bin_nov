@@ -2,7 +2,7 @@
 """PROMPT: Implement dupeguru-ng, a Textual TUI duplicate-file finder that groups duplicates by content hash or by exact and fuzzy filename matching.
 
 ## Goal
-An interactive duplicate finder for Termux/Android. The user picks a directory in the TUI (or passes one on the command line), chooses a scan mode and thresholds, and gets a table of duplicate groups with wasted-space statistics. Two strategies: contents mode buckets files by size and then confirms equality with SHA-256; filename mode groups identical lowercase names and additionally links near-identical names with a fuzzy word score.
+An interactive duplicate finder for linux/Android. The user picks a directory in the TUI (or passes one on the command line), chooses a scan mode and thresholds, and gets a table of duplicate groups with wasted-space statistics. Two strategies: contents mode buckets files by size and then confirms equality with SHA-256; filename mode groups identical lowercase names and additionally links near-identical names with a fuzzy word score.
 
 ## Interface
 CLI wrapper: argparse (description "dupeguru-ng: Find duplicate files", epilog with usage examples). Positional path, nargs "?", type Path, default Path.cwd(), help "Directory to scan (default: current directory)". A nonexistent path prints "Error: Path does not exist: <path>" to stderr and exits 1; a non-directory prints "Error: Not a directory: <path>" and exits 1. Otherwise launch the app. main() -> None; entry point raise SystemExit(main()) under the main guard.

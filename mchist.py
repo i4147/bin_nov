@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""PROMPT: Implement a Termux script that harvests command lines from Midnight Commander's history file and appends them to the bash history.
+"""PROMPT: Implement a linux script that harvests command lines from Midnight Commander's history file and appends them to the bash history.
 
 ## Goal
 Extract the commands recorded under the [cmdline] section of ~/.local/share/mc/history and append the unique ones to ~/.bash_history.
