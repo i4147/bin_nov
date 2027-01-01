@@ -36,6 +36,8 @@ import os
 from pathlib import Path
 import re
 
+from typing import Iterable
+
 from dh import is_binary
 
 
@@ -198,7 +200,7 @@ def extract_colors_from_text(text: str) -> list[Color]:
     return colors
 
 
-TEXT_LIKE_EXTS = TXT_EXT
+TEXT_LIKE_EXTS = {".txt", ".md", ".css", ".html", ".htm", ".js", ".json"}
 
 
 def iter_text_files(root: Path) -> Iterable[Path]:

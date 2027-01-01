@@ -36,6 +36,7 @@ from functools import partial
 from pathlib import Path
 import re
 import site
+from typing import Generator, Iterator
 
 
 RED, GREEN, CYAN, RESET = "\033[31m", "\033[32m", "\033[36m", "\033[0m"

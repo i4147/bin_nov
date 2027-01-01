@@ -38,7 +38,7 @@ def process_file(path: Path) -> None:
         return
     removed: int = 0
     inline: int = 0
-    if is_binary(path) or path.suffix in SOURCE_CODE_EXT:
+    if is_binary(path) or path.suffix in CODE_EXT:
         print(f"[skip] {path.name} is binary or source code")
         return
     before: int = gsz(path)

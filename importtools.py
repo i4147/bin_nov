@@ -627,7 +627,7 @@ def cmd_check_missing(ns: argparse.Namespace) -> int:
     if not root.is_dir():
         LOG.error(f"Not a directory: {root}")
         return 1
-    files = list(iter_py_files(root, SKIP_DIRS - set(ns.exclude or set())))
+    files = list(iter_py_files(root, skip_dirs=set(SKIP_DIRS) | set(ns.exclude or set())))
     if not files:
         print("No Python files found.")
         return 0

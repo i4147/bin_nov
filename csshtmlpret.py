@@ -73,6 +73,7 @@ import re
 from subprocess import getoutput
 import sys
 from time import sleep
+from xml.dom import minidom
 
 
 _RGLIB_SKIP_DIRS = {

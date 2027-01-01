@@ -23,6 +23,8 @@ from pathlib import Path
 import re
 import sys
 
+from dh import atomic_write
+
 
 LOCAL_FONT_BASE = Path("/sdcard/_static/fonts")
 FONTEXTS = {".woff", ".woff2", ".ttf", ".otf", ".eot"}

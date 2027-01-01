@@ -257,7 +257,7 @@ def build_parser() -> argparse.ArgumentParser:
     pa.add_argument("-c", "--script", action="store_true", help="Force script mode (shebang+chmod+symlink)")
     pa.add_argument("-n", "--no-symlink", action="store_true", help="Skip the extension-less symlink")
     pa.add_argument(
-        "-h", "--shebang-prefix", default=SHEBANG_PREFIX, help="Interpreter prefix for shebangs (desktop: /usr/bin)"
+        "--shebang-prefix", default=SHEBANG_PREFIX, help="Interpreter prefix for shebangs (desktop: /usr/bin)"
     )
     pa.set_defaults(handler=cmd_paste)
 

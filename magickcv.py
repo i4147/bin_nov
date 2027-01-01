@@ -303,7 +303,7 @@ def emboss_image(image: Image.Image) -> Image.Image:
     import cv2
 
     array = pil_to_array(image)
-    kernel = np.array([[-2, -1, 0], [-1, 1, 1], [0][1][2]], dtype=np.float32)
+    kernel = np.array([[-2, -1, 0], [-1, 1, 1], [0, 1, 2]], dtype=np.float32)
     result = cv2.filter2D(array, -1, kernel) + 128
     return array_to_pil(np.clip(result, 0, 255).astype(np.uint8))
 

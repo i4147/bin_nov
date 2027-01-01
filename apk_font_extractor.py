@@ -43,6 +43,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
+import io
 import os
 from pathlib import Path
 import re
@@ -179,7 +180,7 @@ class APKFontExtractor:
 
         font: TTFont | None = None
         try:
-            font = TTFont(io=None, fontData=font_data)  # type: ignore[arg-type]
+            font = TTFont(io.BytesIO(font_data))
 
             family_name: str = "Unknown"
             style_name: str = "Regular"

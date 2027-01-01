@@ -45,6 +45,7 @@ def process_file(path: Path) -> None:
 def main() -> None:
     cwd = Path.cwd()
     args = sys.argv[1:]
+    files = []
     if args:
         for arg in args:
             p = Path(arg)

@@ -35,7 +35,7 @@ def process_file(path) -> None:
     path = Path(path)
     md_path = path.with_suffix(".md")
     content = path.read_text(encoding="utf8")
-    markdownify(content)
+    md_content = markdownify(content)
     md_path.write_text(md_content, encoding="utf-8")
 
 

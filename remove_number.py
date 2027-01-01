@@ -54,10 +54,7 @@ def unique_target(dst: Path) -> Path:
 
 def collect_targets(root: Path) -> list[Path]:
     """Snapshot matching files first so renames cannot disturb the traversal."""
-    return [
-        p for p in root.rglob("*")
-        if NUM_GROUP.search(p.name) and p.is_file() and not p.is_symlink()
-    ]
+    return [p for p in root.rglob("*") if NUM_GROUP.search(p.name) and p.is_file() and not p.is_symlink()]
 
 
 def process(root: Path, dry_run: bool, verbose: bool) -> tuple[int, int]:
@@ -97,12 +94,9 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=EPILOG,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument("root", nargs="?", default=".",
-                        help="directory to process (default: '.')")
-    parser.add_argument("-n", "--dry-run", action="store_true",
-                        help="print planned renames without modifying files")
-    parser.add_argument("-v", "--verbose", action="store_true",
-                        help="print every rename")
+    parser.add_argument("root", nargs="?", default=".", help="directory to process (default: '.')")
+    parser.add_argument("-n", "--dry-run", action="store_true", help="print planned renames without modifying files")
+    parser.add_argument("-v", "--verbose", action="store_true", help="print every rename")
     return parser
 
 

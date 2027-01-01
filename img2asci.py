@@ -23,6 +23,7 @@ Stdlib: os, pathlib, sys, multiprocessing.Pool. Third-party: dh.get_files(root, 
 
 from __future__ import annotations
 import os
+from multiprocessing import Pool
 from pathlib import Path
 import sys
 
@@ -32,7 +33,6 @@ from dh import get_files
 def process_file(image_path: Path) -> None:
     from ascii_magic import AsciiArt
 
-    Path(path)
     art = AsciiArt.from_image(image_path)
     art.to_terminal(columns=os.get_terminal_size().columns, width_ratio=2, monochrome=False)
 

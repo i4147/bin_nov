@@ -30,7 +30,7 @@ def is_ascii_printable(s: str) -> bool:
 
 
 def clean_filename(s: str) -> str:
-    s = re.sub(r"[^\w\\-\.]", "", s)
+    s = re.sub(r"[^\w\\.\-]", "", s)
     return s.strip("_-.")
 
 
@@ -64,7 +64,6 @@ def get_font_names(path) -> tuple[str, str] | tuple[None, None]:
 
 
 def process_file(fn: Path) -> int:
-    Path(path)
     try:
         family, style = get_font_names(fn)
     except Exception as e:

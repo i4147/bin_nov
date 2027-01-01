@@ -422,7 +422,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     p.add_argument("target")
     p.add_argument("-C", "--common-file", default="common.txt")
     p.add_argument("-Y", "--yes", action="store_true")
-    p.add_argument("-h", "--hash-chunk-size", type=int, default=32768)
+    p.add_argument("--hash-chunk-size", type=int, default=32768)
     p.set_defaults(func=cmd_compare_dirs)
     p = sub.add_parser("compare-dirz")
     p.add_argument("dir1")

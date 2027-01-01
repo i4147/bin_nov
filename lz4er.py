@@ -254,7 +254,7 @@ def _should_skip_file(p: Path, skip_ext: set, min_size: int) -> bool:
 
 def cmd_compress(args: argparse.Namespace) -> int:
 
-    skip_ext = {e.lower() for e in (args.skip_ext or DEFAULT_SKIP_EXT)}
+    skip_ext = {"." + e.lower().lstrip(".") for e in (args.skip_ext or DEFAULT_SKIP_EXT)}
     checksum = not args.no_checksum
     block_size = BLOCK_SIZE_MAX
     stats = {"ok": 0, "skip": 0, "err": 0, "before": 0, "after": 0}

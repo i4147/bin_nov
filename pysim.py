@@ -36,6 +36,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from dh import get_pyfiles
+
 
 def hash_node(node: ast.AST) -> str:
     try:

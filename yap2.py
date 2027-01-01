@@ -594,7 +594,7 @@ def _build_parser() -> argparse.ArgumentParser:
     g.add_argument("-d", "--diff", action="store_true")
     g.add_argument("-D", "--diff-context", type=int, default=3)
     g.add_argument("-y", "--dry-run", action="store_true")
-    g.add_argument("-h", "--check", action="store_true")
+    g.add_argument("--check", action="store_true")
     g.add_argument("-B", "--backup", action="store_true")
     g.add_argument("-T", "--strip-bom", action="store_true")
     g.add_argument("-E", "--encoding", default="utf-8")

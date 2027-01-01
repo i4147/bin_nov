@@ -47,7 +47,7 @@ def with_key(path, key_field):
     return data
 
 
-if __name__I == "__main__":
+if __name__ == "__main__":
     fn = sys.argv[1]
     data = jsonl_to_dict_list(fn)
     print(data)

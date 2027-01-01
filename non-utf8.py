@@ -55,7 +55,7 @@ console = Console()
 # --------------------------------------------------------------------------- #
 class FileResult(NamedTuple):
     path: Path
-    status: str          # ok | not_utf8 | converted | binary | error
+    status: str  # ok | not_utf8 | converted | binary | error
     detail: str = ""
 
 
@@ -118,12 +118,14 @@ def main() -> int:
         description="Report (and optionally convert) text files not in UTF-8.",
     )
     parser.add_argument(
-        "-c", "--convert",
+        "-c",
+        "--convert",
         action="store_true",
         help="Convert non-UTF-8 text files to UTF-8 in place.",
     )
     parser.add_argument(
-        "-j", "--jobs",
+        "-j",
+        "--jobs",
         type=int,
         default=os.cpu_count() or 4,
         help="Number of parallel worker threads (default: CPU count).",
@@ -131,18 +133,17 @@ def main() -> int:
     args = parser.parse_args()
 
     if args.convert and _detect_from_bytes is None:
-        console.print(
-            "[red]charset_normalizer is required for --convert "
-            "(pip install charset-normalizer).[/red]"
-        )
+        console.print("[red]charset_normalizer is required for --convert (pip install charset-normalizer).[/red]")
         return 2
 
     root = Path(".")
     files = [p for p in root.rglob("*") if p.is_file()]
 
-    console.print(f"[bold]Scanning[/bold] {len(files)} files under "
-                  f"[cyan]{root.resolve()}[/cyan] "
-                  f"with [bold]{args.jobs}[/bold] worker(s)…")
+    console.print(
+        f"[bold]Scanning[/bold] {len(files)} files under "
+        f"[cyan]{root.resolve()}[/cyan] "
+        f"with [bold]{args.jobs}[/bold] worker(s)…"
+    )
 
     results: list[FileResult] = []
 
@@ -169,7 +170,11 @@ def main() -> int:
     # Summary
     # ------------------------------------------------------------------ #
     buckets: dict[str, list[FileResult]] = {
-        "ok": [], "not_utf8": [], "converted": [], "binary": [], "error": [],
+        "ok": [],
+        "not_utf8": [],
+        "converted": [],
+        "binary": [],
+        "error": [],
     }
     for r in results:
         buckets.setdefault(r.status, []).append(r)

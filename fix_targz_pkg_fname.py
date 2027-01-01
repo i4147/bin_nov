@@ -41,12 +41,8 @@ def get_metadata_from_tar(tar_path):
                 content = tar.extractfile(member).read().decode("utf-8", errors="ignore")
                 name_match = re.search(r"name\s*=\s*['\"]([^'\"]+)['\"]", content)
                 version_match = re.search(r"version\s*=\s*['\"]([^'\"]+)['\"]", content)
-                if name_match:
-                    name = name_match.group(1)
-                if version_match:
-                    version = version_match.group(1)
-                if name and version:
-                    return name, version
+                if name_match and version_match:
+                    return name_match.group(1), version_match.group(1)
             except KeyError:
                 continue
         match = re.match(r"^(.+)-(\d[^-]*)$", top_dir)

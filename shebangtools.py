@@ -756,7 +756,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sp.set_defaults(func=_cmd_rm)
     sp = sub.add_parser("add", help="add Termux python shebang")
     sp.add_argument("paths", nargs="*")
-    sp.add_argument("-h", "--shebang", default=DEFAULT_SHEBANG_ADD)
+    sp.add_argument("--shebang", default=DEFAULT_SHEBANG_ADD)
     sp.set_defaults(func=_cmd_add)
     sp = sub.add_parser("to-cloud", help="convert Termux shebang -> env")
     sp.add_argument("paths", nargs="*")

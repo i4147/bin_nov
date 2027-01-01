@@ -77,7 +77,7 @@ def scan_hashes(args):
         return path_str, []
     hashes = []
     for i in range(len(lines) - window):
-        block = "\n".join(lines[i:i + window])
+        block = "\n".join(lines[i : i + window])
         hashes.append(hashlib.sha256(block.encode("utf-8", "replace")).hexdigest())
     return path_str, hashes
 
@@ -93,7 +93,7 @@ def scan_blocks(args):
     # collect start offsets per repeated hash in this file
     starts_by_hash = defaultdict(list)
     for i in range(len(lines) - window):
-        block = "\n".join(lines[i:i + window])
+        block = "\n".join(lines[i : i + window])
         h = hashlib.sha256(block.encode("utf-8", "replace")).hexdigest()
         if h in repeated:
             starts_by_hash[h].append(i)
@@ -134,8 +134,7 @@ def main():
         return
 
     max_workers = min(32, (os.cpu_count() or 2) + 4)
-    print(f"Scanning {len(files)} text files (blocks of > {n} lines) "
-          f"with {max_workers} workers...")
+    print(f"Scanning {len(files)} text files (blocks of > {n} lines) with {max_workers} workers...")
 
     # ---- pass 1: count window hashes across all files ----
     counts = Counter()
@@ -149,8 +148,7 @@ def main():
             except Exception as exc:  # keep going on individual failures
                 print(f"\n[warn] scan failed: {exc}", file=sys.stderr)
             done += 1
-            print(f"\rProgress: {done}/{len(files)} files "
-                  f"({done * 100 // len(files)}%)", end="", flush=True)
+            print(f"\rProgress: {done}/{len(files)} files ({done * 100 // len(files)}%)", end="", flush=True)
     print()
 
     repeated = {h for h, c in counts.items() if c >= 2}
@@ -170,8 +168,7 @@ def main():
             except Exception as exc:
                 print(f"\n[warn] extraction failed: {exc}", file=sys.stderr)
             done += 1
-            print(f"\rProgress: {done}/{len(files)} files "
-                  f"({done * 100 // len(files)}%)", end="", flush=True)
+            print(f"\rProgress: {done}/{len(files)} files ({done * 100 // len(files)}%)", end="", flush=True)
     print()
 
     if not records:
@@ -191,10 +188,7 @@ def main():
 
     # ---- write output: blocks separated by 3 blank lines ----
     sep = "\n" * 3
-    parts = [
-        f"--- {path_str} : lines {start}-{end} ---\n{text}"
-        for path_str, start, end, text in kept
-    ]
+    parts = [f"--- {path_str} : lines {start}-{end} ---\n{text}" for path_str, start, end, text in kept]
     out_path.write_text(sep.join(parts) + "\n", encoding="utf-8")
     print(f"Found {len(kept)} repeated text block(s). Saved to: {out_path}")
 

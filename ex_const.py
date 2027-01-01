@@ -30,7 +30,10 @@ import ast
 import operator
 from pathlib import Path
 
+from dh import get_pyfiles
 from loguru import logger
+
+CHUNK_SIZE = 1024 * 1024
 
 
 OUTPUT_DIR = Path("output")

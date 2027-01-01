@@ -47,6 +47,7 @@ CLI (ArgumentParser, prog MYNAME, description "Command-line utility to query dom
 """
 
 from __future__ import annotations
+import argparse
 from argparse import ArgumentParser
 import contextlib
 import datetime

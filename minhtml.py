@@ -598,7 +598,6 @@ def _build_parser() -> argparse.ArgumentParser:
     g = p.add_argument_group("minhtml")
     g.add_argument("-I", "--minhtml-bin", default="min-html", help="minhtml binary name/path (default: min-html)")
     g.add_argument(
-        "-h",
         "--minhtml-arg",
         action="append",
         default=[],

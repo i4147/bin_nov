@@ -53,6 +53,7 @@ def create_github_repo(repo_name: str, github_token: str) -> str | None:
     url = "https://api.github.com/user/repos"
     headers = {"Authorization": f"token {github_token}", "Accept": "application/vnd.github.v3+json"}
     data = {"name": repo_name, "description": f"Repository for {repo_name}", "private": False, "auto_init": False}
+    response = None
     try:
         response = requests.post(url, headers=headers, json=data)
         response.raise_for_status()
@@ -61,10 +62,9 @@ def create_github_repo(repo_name: str, github_token: str) -> str | None:
         print(f"   ✅ GitHub repo created: {clone_url}")
         return clone_url
     except requests.exceptions.RequestException as e:
-        if response.status_code == 422:
+        if response is not None and response.status_code == 422:
             print(f"   ⚠️  Repository '{repo_name}' already exists on GitHub")
             try:
-                f"https://api.github.com/repos/{response.json().get('errors', [{}])[0].get('resource', '')}"
                 username = get_github_username(github_token)
                 if username:
                     existing_url = f"https://github.com/{username}/{repo_name}.git"

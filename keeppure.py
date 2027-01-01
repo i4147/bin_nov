@@ -50,7 +50,7 @@ def check_package_binary(dist_info_path) -> str | None:
 
 
 def get_binary_packages_parallel():
-    from multiprocessing import cpu_count
+    from multiprocessing import Pool, cpu_count
 
     dist_info_dirs = get_all_dist_info_dirs()
     with Pool(processes=cpu_count()) as pool:

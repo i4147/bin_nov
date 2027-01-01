@@ -448,7 +448,7 @@ def main() -> None:
     parser.add_argument(
         "-i", "--uuid3", nargs=2, metavar=("NAMESPACE", "NAME"), help="Generate a human-readable UUIDv3"
     )
-    parser.add_argument("-h", "--humanize", metavar="HEX", help="Humanize a hex digest")
+    parser.add_argument("--humanize", metavar="HEX", help="Humanize a hex digest")
     parser.add_argument("-H", "--humanize-bytes", metavar="TEXT", help="Humanize UTF-8 text")
     parser.add_argument("-v", "--verify", nargs="+", metavar="ARG", help="Verify a phrase against a hex digest")
     parser.add_argument("-d", "--dehumanize", metavar="PHRASE", help="Convert a phrase back to hex")

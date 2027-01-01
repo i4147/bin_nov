@@ -26,6 +26,7 @@ Source referenced pathlib.Path in main without importing it (NameError whenever 
 from __future__ import annotations
 import argparse
 import os
+from pathlib import Path
 
 
 WINDOWS_FILES = {".exe", ".dll", ".bat", ".com", ".msi", ".vbs", ".ps1"}

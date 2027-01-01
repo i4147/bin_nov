@@ -112,7 +112,6 @@ def rglob(root, pattern="*", skip_dirs=None):
 
 IMPORT_RE: re.Pattern[str] = re.compile(
     r"""^(?P<indent>\s*)(?P<stmt>(?:import|from)\s+pkg_resources(?:\s+import\s+(?P<names>[^\n#]+))?)\s*(?P<comment>#.*)?$""",
-    re.VERBOSE,
 )
 
 USAGE_PATTERNS: list[tuple[re.Pattern[str], str, bool, bool]] = [

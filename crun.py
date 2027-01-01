@@ -20,7 +20,7 @@ from __future__ import annotations
 from os import walk as os_walk
 from pathlib import Path
 
-from dh import fsz, gsz, mpf, should_skip
+from dh import fsz, gsz, mpf, runcmd, should_skip
 
 
 def get_filez(root_dir: str | Path):
@@ -49,10 +49,10 @@ def process_file(path):
     if not path.exists():
         return False
     if path.suffix == ".c":
-        cmd = f"clang {path!s} -o {path.with_suffix('')!s}"
+        cmd = ["clang", str(path), "-o", str(path.with_suffix(""))]
     if path.suffix == ".cpp":
-        cmd = f"clang++ {path!s} -o {path.with_suffix('')!s}"
-    ret, txt, _err = run_command(cmd)
+        cmd = ["clang++", str(path), "-o", str(path.with_suffix(""))]
+    ret, txt, _err = runcmd(cmd)
     print(txt)
     return ret
 

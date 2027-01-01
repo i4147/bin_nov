@@ -147,11 +147,11 @@ def main() -> None:
     print("args.summary_path: ", args.summary_path)
     print("args.output_path: ", args.output_path)
     if not Path(args.html_path).exists():
-        raise FileNotFoundError(msg)
+        raise FileNotFoundError(f"file not found: {args.html_path}")
     if not Path(args.pdf_path).exists():
-        raise FileNotFoundError(msg)
+        raise FileNotFoundError(f"file not found: {args.pdf_path}")
     if not Path(args.summary_path).exists():
-        raise FileNotFoundError(msg)
+        raise FileNotFoundError(f"file not found: {args.summary_path}")
     reader = pypdf.PdfReader(args.pdf_path)
     writer = pypdf.PdfWriter()
     writer.append(reader)

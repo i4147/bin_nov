@@ -195,7 +195,7 @@ def clone_pygithub(repo, branch, dest, depth, extra):
     """PyGitHub cannot clone; it downloads a zip archive instead."""
     import tarfile
 
-    gh = _import_pygithub()(os.environ["GITHUB_TOKEN"]) if os.environ.get("GITHUB_TOKEN") else _import_pygithub__()
+    gh = _import_pygithub()(os.environ["GITHUB_TOKEN"]) if os.environ.get("GITHUB_TOKEN") else _import_pygithub()
     gh_repo = gh.get_repo(api_url_for(repo).split("repos/")[-1])
     print("[INFO] PyGitHub backend downloads a tarball (not a git clone).")
 

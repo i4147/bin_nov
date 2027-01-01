@@ -22,7 +22,7 @@ from multiprocessing import get_context
 from pathlib import Path
 import sys
 
-from dh import cprint, get_files
+from dh import cprint, get_files, runcmd
 
 
 c_files = {".c", ".h", ".inc"}
@@ -32,10 +32,10 @@ cpp_files = {".cpp", ".cc", ".cxx", ".hpp", ".hpp11", ".hh", ".hxx"}
 def validate_cpp(path: Path) -> tuple[bool, str]:
     cmd = ""
     if path.suffix in c_files:
-        cmd = "clang -fsyntax-only str(path)"
+        cmd = ["clang", "-fsyntax-only", str(path)]
     if path.suffix in cpp_files:
-        cmd = "clang++ -fsyntax-only str(path)"
-    ret, txt, err = run_command(cmd)
+        cmd = ["clang++", "-fsyntax-only", str(path)]
+    ret, txt, err = runcmd(cmd)
     return (path, ret, txt, err)
 
 

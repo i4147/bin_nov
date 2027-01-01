@@ -51,6 +51,8 @@ import argparse
 import base64
 from fnmatch import fnmatchcase
 import hashlib
+from email.parser import BytesParser
+from email import policy
 from io import BytesIO
 import mimetypes
 import os

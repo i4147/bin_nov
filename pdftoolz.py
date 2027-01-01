@@ -842,7 +842,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("outline", help="Add outline to a PDF using a mdBook SUMMARY.md.")
-    p.add_argument("-h", "--html_path", default="print.html")
+    p.add_argument("--html_path", default="print.html")
     p.add_argument("-p", "--pdf_path", default="output.pdf")
     p.add_argument("-s", "--summary_path", default="src/SUMMARY.md")
     p.add_argument("-O", "--output_path", default="output_with_outline.pdf")

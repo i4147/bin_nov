@@ -39,7 +39,7 @@ def convert_to_readable(filename: str) -> None:
             except ValueError:
                 return m.group(0)
 
-        readable_content = re.sub(r"\x([0-9a-fA-F]{2})", replace_hex, decoded_content)
+        readable_content = re.sub(r"\\x([0-9a-fA-F]{2})", replace_hex, decoded_content)
         outfile.write_text(readable_content, encoding="utf-8")
     except FileNotFoundError:
         print(f"Error: File '{filename}' not found.")

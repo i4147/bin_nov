@@ -26,6 +26,8 @@ from __future__ import annotations
 from pathlib import Path
 import shutil
 
+from dh import is_binary
+
 
 def main() -> None:
     cwd = Path.cwd()

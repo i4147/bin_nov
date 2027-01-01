@@ -360,7 +360,7 @@ def main() -> int:
     parser.add_argument("-X", "--ext", nargs="+", help="File extension filters")
     parser.add_argument("-f", "--files-only", action="store_true", help="Process files only")
     parser.add_argument("-d", "--dirs-only", action="store_true", help="Process directories only")
-    parser.add_argument("-h", "--hidden", action="store_true", default=True, help="Include hidden files")
+    parser.add_argument("--hidden", action="store_true", default=True, help="Include hidden files")
     parser.add_argument("-n", "--no-hidden", dest="hidden", action="store_false", help="Exclude hidden files")
     parser.add_argument("-m", "--max-depth", type=int, help="Maximum recursion depth")
     parser.add_argument("-F", "--follow-symlinks", action="store_true", help="Follow symlinks")

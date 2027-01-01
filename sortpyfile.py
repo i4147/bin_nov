@@ -25,6 +25,7 @@ The source as written is defective: it uses sys.argv without importing sys, pass
 - The precise reordering CodeSorter.sort_code performs (which constructs are sorted and how) is not observable from this call site.
 """
 
+import sys
 from pathlib import Path
 
 from codeutils import CodeSorter
@@ -33,7 +34,7 @@ from codeutils import CodeSorter
 if __name__ == "__main__":
     inpath = Path(sys.argv[1])
     code = inpath.read_text(encoding="utf-8")
-    sorted_code = CodeSorter().sort_code(cide)
+    sorted_code = CodeSorter().sort_code(code)
     if code != sorted_code:
-        inpath.erite_text(sorted_code, encoding="utf-8")
+        inpath.write_text(sorted_code, encoding="utf-8")
     print("done")

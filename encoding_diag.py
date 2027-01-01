@@ -58,6 +58,8 @@ import sys
 import tokenize
 from typing import Any, Callable
 
+from dh import atomic_write
+
 from bs4 import UnicodeDammit
 import cchardet
 import ced as _ced
@@ -113,7 +115,7 @@ def _detect_python_magic(file_path: Path, raw_bytes: bytes) -> dict:
 
 
 def _detect_ced(file_path: Path, raw_bytes: bytes) -> dict:
-    return {"encoding": ced.default_detector.detect(raw_bytes), "confidence": None}
+    return {"encoding": _ced.default_detector.detect(raw_bytes), "confidence": None}
 
 
 # Registry: (report key, is_available callable, detector callable)
@@ -124,7 +126,7 @@ BACKENDS: list[tuple[str, Callable[[], bool], Callable[[Path, bytes], dict]]] = 
     ("cchardet", lambda: cchardet is not None, _detect_cchardet),
     ("bs4_unicode_dammit", lambda: UnicodeDammit is not None, _detect_unicode_dammit),
     ("python_magic", lambda: magic is not None, _detect_python_magic),
-    ("compact_enc_det", lambda: ced is not None, _detect_ced),
+    ("compact_enc_det", lambda: _ced is not None, _detect_ced),
 ]
 
 

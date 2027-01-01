@@ -60,7 +60,7 @@ def setup_logging() -> None:
 def choose_best_py7zr_method():
     comp = getattr(py7zr, "compressor", None)
     if comp is None:
-        raise RuntimeError(msg)
+        raise RuntimeError("py7zr.compressor module not available in this py7zr version")
     for name in PREFERRED_METHODS:
         if hasattr(comp, name):
             return getattr(comp, name)
@@ -124,7 +124,7 @@ def process_directory(src_dir: Path) -> TaskResult:
     tar_path = dir_to_tar_path(src_dir)
     try:
         if tar_path.exists():
-            raise FileExistsError(msg)
+            raise FileExistsError(f"destination already exists: {tar_path}")
         create_tar_from_dir(src_dir, tar_path)
         safe_remove_path(src_dir)
         return TaskResult(str(src_dir), str(tar_path), True)
@@ -135,10 +135,9 @@ def process_directory(src_dir: Path) -> TaskResult:
 
 def process_file(src_file: Path) -> TaskResult:
     out_path = file_to_7z_path(src_file)
-    Path(path)
     try:
         if out_path.exists():
-            raise FileExistsError(msg)
+            raise FileExistsError(f"destination already exists: {out_path}")
         compress_file_to_7z(src_file, out_path)
         safe_remove_path(src_file)
         return TaskResult(str(src_file), str(out_path), True)

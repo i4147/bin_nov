@@ -250,7 +250,7 @@ def process_file_per_line_parallel(path: Path, max_len: int, workers: int) -> li
             for lineno, line in enumerate(lines, start=1)
             if line.strip()
         }
-        for fut in as_completed(futures):
+        for fut in futures:
             try:
                 rec = fut.get()
                 if rec:
@@ -269,7 +269,7 @@ def run_per_file(files: list[Path], workers: int, max_len: int):
 
     with mp.Pool(processes=8) as ex:
         futures = {ex.apply_async(process_file_sequential, args=(f, max_len)): f for f in files}
-        for fut in as_completed(futures):
+        for fut in futures:
             try:
                 res = fut.get()
                 if res:
@@ -284,7 +284,7 @@ def run_per_line(files: list[Path], workers: int, max_len: int):
 
     with mp.Pool(processes=8) as ex_files:
         futures = {ex_files.apply_async(process_file_per_line_parallel, args=(f, max_len, workers)): f for f in files}
-        for fut in as_completed(futures):
+        for fut in futures:
             try:
                 res = fut.get()
                 if res:

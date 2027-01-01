@@ -26,8 +26,9 @@ from pathlib import Path
 def get_github_repos(username: str, output_file=None) -> None:
     import requests
 
+    url = f"https://api.github.com/users/{username}/repos"
     if output_file is None:
-        url = f"https://api.github.com/users/{username}/repos"
+        output_file = f"{username}_repos.txt"
     try:
         response = requests.get(url)
         response.raise_for_status()

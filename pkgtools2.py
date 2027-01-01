@@ -914,7 +914,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.set_defaults(func=cmd_make_deb)
     p = subparsers.add_parser("suggest-removals", help="Suggest unused packages from bash history.")
-    p.add_argument("-h", "--history", default="~/.bash_history")
+    p.add_argument("--history", default="~/.bash_history")
     p.add_argument("-T", "--top", type=int, default=100)
     p.add_argument(
         "-F", "--filter-substrings", default="python,l8b,static", help="Comma-separated substrings to hide from output."

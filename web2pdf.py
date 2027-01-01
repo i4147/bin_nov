@@ -167,7 +167,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-L", "--landscape", action="store_true")
     p.add_argument("-m", "--margin", type=float, default=12.0, help="Margin in mm (default 12)")
     p.add_argument("-n", "--no-background", action="store_true", help="Drop CSS backgrounds")
-    p.add_argument("-h", "--header", help="Header text. Supports {page} and {pages}.")
+    p.add_argument("--header", help="Header text. Supports {page} and {pages}.")
     p.add_argument("-f", "--footer", help="Footer text. Supports {page} and {pages}.")
     p.add_argument("-H", "--header-size", type=float, default=9.0)
     p.add_argument("-F", "--footer-size", type=float, default=9.0)

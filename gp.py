@@ -42,7 +42,7 @@ HAS_GITPYTHON = True
 
 BackendName = Literal["subprocess", "gitpython", "pygit2", "dulwich"]
 WHITE_LIST: set[str] = {"py.typed", "__init__.py"}
-AVAILABLE_BACKENDS: list[BackendName] = ["subprocess","gitpython","dulwich","pygit2"]
+AVAILABLE_BACKENDS: list[BackendName] = ["subprocess", "gitpython", "dulwich", "pygit2"]
 
 
 def format_commit_message(when: datetime | None = None) -> str:

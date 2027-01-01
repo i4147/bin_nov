@@ -157,7 +157,6 @@ def _make_deepl(source: str, target: str) -> Translator:
 
     def translate(text: str) -> str:
 
-        del source
         result = client.translate_text(text, target_lang=target_code)
         return str(result.text if hasattr(result, "text") else result)
 

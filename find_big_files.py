@@ -22,7 +22,7 @@ from os import walk as os_walk
 from pathlib import Path
 import sys
 
-from dh import fsz
+from dh import fsz, should_skip
 
 
 def get_filez(root_dir: str | Path):

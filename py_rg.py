@@ -842,7 +842,7 @@ def build_argparser() -> argparse.ArgumentParser:
     p.add_argument("-c", "--count", action="store_true")
     p.add_argument("-q", "--quiet", action="store_true", help="Suppress output; exit status indicates match")
     p.add_argument("-j", "--json", action="store_true", help="Emit one JSON object per match")
-    p.add_argument("-h", "--heading", action="store_true", default=None)
+    p.add_argument("--heading", action="store_true", default=None)
     p.add_argument("-O", "--no-heading", dest="heading", action="store_false")
     p.add_argument("-s", "--sort", choices=("path", "none"), default="none")
     p.add_argument("--color", choices=("auto", "always", "never"), default="auto")

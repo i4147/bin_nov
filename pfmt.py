@@ -37,6 +37,7 @@ import tokenize
 from typing import Iterable
 
 from codeutils import CodeFormatter
+from dh import atomic_write, get_pyfiles, mpf
 
 
 @dataclass(frozen=True)
@@ -87,7 +88,7 @@ def transform_file(filename: str) -> FileResult:
         verifier.verify(source, str(path))
 
         fmtr = CodeFormatter(collapse_literals=True, one_line_defs=True)
-        new_code = fmtr.fotmat(code)
+        new_code = fmtr.format(source)
 
         verifier.verify(new_code, str(path))
 
@@ -97,7 +98,7 @@ def transform_file(filename: str) -> FileResult:
         return FileResult(str(path), True, "transformed and verified")
 
     except:
-        pads
+        pass
 
 
 def main() -> int:

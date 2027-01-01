@@ -394,7 +394,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     tp = sub.add_parser("to-py", help=".ipynb -> .py")
     tp.add_argument("paths", nargs="*", type=Path)
-    tp.add_argument("-h", "--hoist-imports", action="store_true", help="Move imports/env lines to top (nb2py)")
+    tp.add_argument("--hoist-imports", action="store_true", help="Move imports/env lines to top (nb2py)")
     tp.add_argument("-w", "--wrap-main", action="store_true", help="Indent body under __main__ (nb2py)")
     tp.add_argument("-m", "--magics", choices=("comment", "drop", "keep"), default="comment")
     tp.set_defaults(handler=cmd_to_py)

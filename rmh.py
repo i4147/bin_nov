@@ -126,7 +126,7 @@ class ProcessResult:
 
 
 class CommentRemover:
-    STRING_PATTERN = r"(?:\"(?:\.|[^\"\])*\"|'(?:\.|[^'\])*')"
+    STRING_PATTERN = r"(?:\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*')"
     SINGLE_COMMENT_PATTERN = r"//.*?(?=\n|$)"
     MULTI_COMMENT_PATTERN = r"/\*.*?\*/"
 

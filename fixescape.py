@@ -129,6 +129,7 @@ def check_and_fix_file(args):
     if not has_warning and not has_syntax_error:
         return filepath_str, False, [], None
 
+    tokens = []
     try:
         tokens = list(tokenize.generate_tokens(io.StringIO(source_text).readline))
     except tokenize.TokenError:
