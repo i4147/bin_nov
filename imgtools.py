@@ -1,33 +1,61 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-imgtool.py — merged image/media optimization toolkit.
+"""PROMPT: Implement a merged Termux image/media toolkit (prog "imgtool.py") with seven subcommands (auto-enhance, downscale, embed-optimize, optimize-png, pil-enhance, resize, strip-exif, upscale) that optimize, resize, enhance, and strip metadata from images in place, including base64-embedded resources inside CSS/HTML/JS files, using OpenCV/Pillow pipelines and external optimizer commands.
 
-Original script mapping ----------------------- auto_enhance.py ->
-python imgtool.py auto-enhance [inputs ...] [-v] [--parallel] [-j N]
-downimg.py -> python imgtool.py downscale [scale_factor] [--root .]
-[-j N] embed_optimizer.py -> python imgtool.py embed-optimize [inputs
-...] [-j N] [--dry-run] [-v] opng.py -> python imgtool.py optimize-png
---tool optipng -j 4 [inputs ...] optimpng.py -> python imgtool.py
-optimize-png --tool optipng -j 8 oxip.py -> python imgtool.py
-optimize-png --tool oxipng -j 8 pilenhancer.py -> python imgtool.py
-pil-enhance [inputs ...] [--contrast 1.1 ...] resizeimg.py -> python
-imgtool.py resize [inputs ...] [--scale 0.75] [--quality 85]
-strip_exif.py -> python imgtool.py strip-exif [paths ...] [-b]
-[--no-recursive] [-j 8] upimg.py -> python imgtool.py upscale [inputs
-...]
+## Goal
 
-Third-party dependencies used by the original scripts: -
-opencv-python, numpy - Pillow - tqdm - joblib - loguru - rich
+An offline Android/Termux CLI that processes images found under given paths (default: the current directory, recursive unless stated otherwise). All image commands operate in place and overwrite their inputs. auto-enhance applies an OpenCV denoise/CLAHE/saturation/sharpen pipeline; downscale shrinks images by a factor; embed-optimize rewrites base64 data URIs inside text assets with optimized payloads; optimize-png runs optipng or oxipng; pil-enhance applies Pillow enhancement factors; resize downscales with LANCZOS; strip-exif rebuilds images without metadata; upscale enlarges small images by width-based factors. main(argv=None) parses args and dispatches to the subcommand handler, returning its int (0 in all current flows); invoked under a __main__ guard as raise SystemExit(main()).
 
-External command-line tools used by some subcommands: - optipng -
-oxipng - pngq / pngquant-like command (embed-optimize) - jpegoptim -
-to_jpg - svgo - ter_ser / terser-like command - ccss / clean-css-like
-command
+## Interface
 
-This merged script keeps all original behaviors reachable.
-Where the originals differed only by defaults, the defaults are
-preserved in the matching subcommand and can be overridden by flags.
+Constants: _RGLIB_SKIP_DIRS (set of heavy directories: VCS dirs, __pycache__, caches, venvs, node_modules, site-packages, dist, build, target, IDE dirs, __pypackages__, .gradle); DEFAULT_IMAGE_EXTS = {.jpg, .jpeg, .png, .webp, .bmp, .tiff, .tif}; DEFAULT_PNG_EXTS = {.png}; DEFAULT_EMBED_EXTS = {.css, .html, .htm, .js}; DEFAULT_RESIZE_EXTS = {.jpg, .jpeg, .png, .webp, .bmp, .tiff}; DEFAULT_UPSCALE_EXTS = {.webp, .jpg, .jpeg, .png}; EMBED_MIME_EXT maps MIME types (image/png, image/jpeg, image/jpg, image/webp, image/svg+xml, text/css, application/javascript, text/javascript) to file extensions; EMBED_EXT_KIND maps extensions (.png .jpg .jpeg .webp .svg .css .js) to kinds (png jpg webp svg css js); EMBED_KIND_MIME maps kinds to canonical MIME (png to image/png, jpg to image/jpeg, svg to image/svg+xml, css to text/css, js to application/javascript); EMBED_DATA_RE matches base64 data URIs of those image MIME types plus CSS and JavaScript.
 
+Functions (signatures exact):
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: scandir-based recursive fnmatch walk, never follows symlinks, prunes skip_dirs, silently ignores unreadable directories; patterns containing a slash delegate to Path.rglob.
+- human_size(n: int) -> str: binary units B/KB/MB/GB/TB, fallback PB; whole bytes for B, one decimal otherwise.
+- dir_size(path: Path) -> int: sum of file sizes under path via rglob, ignoring OSError.
+- parse_extensions(value: str | Sequence[str]) -> set[str]: comma-split (or sequence), lowercase irrelevant, each token normalized to start with a dot, empties dropped.
+- iter_files(paths, extensions, recursive=True) -> list[Path]: files are taken when their lowercased suffix is in the extension set; directories are scanned with rglob (recursive) or a single-level glob; invalid paths print "[WARNING] Skipping invalid path: <p>"; results dedupe by resolved path keeping first occurrence.
+- run_command(cmd: list[str], timeout: int | None = None, capture: bool = True) -> tuple[int, str, str]: subprocess.run with text mode; returns (returncode, stdout or empty, stderr or empty); timeouts propagate to the caller.
+- parallel_map(func, items, workers=None, use_threads=False, desc="Processing") -> list[Any]: empty items return []; workers default to CPU count; ProcessPoolExecutor unless use_threads; results collected in completion order, with worker exceptions captured as result objects instead of raising; tqdm progress (unit "item", width 80) when tqdm is installed.
+- _import_cv2() -> (cv2, numpy) and _import_pil() -> (Image, ImageEnhance): dependency guards that exit via SystemExit with a message naming the missing package.
+- Worker one(_task) and cmd_xxx(args) -> int for each subcommand; _run_embed_tool(cmd, name, timeout) -> bool; _optimize_embedded_resource(mime, data, args) -> (bytes | None, str | None); _process_embed_file(path, args) -> dict; _process_embed_file_task(task) -> dict; collect_embed_files(paths) -> list[Path]; _print_embed_result(stats) -> None.
+- build_parser() -> argparse.ArgumentParser; main(argv: Sequence[str] | None = None) -> int.
+
+CLI contract (prog "imgtool.py", RawDescriptionHelpFormatter, epilog is the module docstring, required subcommand stored in "command"):
+- auto-enhance: inputs (nargs "*", default recursive current directory); -v/--verbose; --parallel (store_true); -j/--jobs (int, default None = CPU count).
+- downscale: scale_factor (nargs "?", float, default 0.5); --root (default "."); -j/--workers (int, default None = CPU count).
+- embed-optimize: inputs (nargs "*", type Path); -j/--workers (int, default 4); --dry-run; -v/--verbose; --timeout (int, default 300); --png-command (default pngq), --jpg-command (default jpegoptim), --webp-to-jpg-command (default to_jpg), --svg-command (default svgo), --js-command (default ter_ser), --css-command (default ccss).
+- optimize-png: inputs (nargs "*"); --tool (choices optipng|oxipng, default optipng); -j/--workers (int, default 4); --optipng-args (default "-o7"); --oxipng-args (default "-o max --quiet --strip safe --force"); --recursive (store_true, default True) and --no-recursive (dest recursive, store_false); --show-output.
+- pil-enhance: inputs; --contrast/--brightness/--sharpness/--color (float, each default 1.1); --extensions (default ".jpg,.png,.webp"); --recursive (default True) / --no-recursive; -j/--workers (default None = CPU count).
+- resize: inputs; --scale (float, default 0.75); --quality (int, default 85); --extensions (default ".jpg,.jpeg,.png,.webp,.bmp,.tiff"); --recursive (store_true, default False); -j/--workers (default None = CPU count).
+- strip-exif: paths (nargs "*", default ["."]); -b/--backup; --no-recursive (store_true); --extensions (nargs "+", default the sorted DEFAULT_IMAGE_EXTS); -v/--verbose; --no-size-report; -j/--workers (int, default 8).
+- upscale: inputs; --extensions (default ".webp,.jpg,.jpeg,.png"); --recursive (default True) / --no-recursive.
+
+## Behavior & Invariants
+
+auto-enhance: collect files with DEFAULT_IMAGE_EXTS recursively; none found prints an info line and exits 0. Warn that images are overwritten in place. Sequential by default with optional "[i/N] name" progress when verbose; --parallel uses parallel_map with process workers (worker count from -j or CPU count). Each image: read with OpenCV (unreadable prints "[ERROR] Could not read" and counts as failure); denoise colored (h=3, hColor=3, template 7, search 21); convert BGR to LAB and apply CLAHE (clip 2.0, tile 8x8) to the lightness channel; back to BGR; boost saturation by 1.1 clipped to 0-255 in HSV; unsharp mask via Gaussian blur sigma 2.0 blended 1.5/-0.5; write in place. Any exception prints "[FAILED]" and counts as failure. Final line "[FINISHED] Done. Success: ok/N". Exit 0.
+
+downscale: reject scale outside 0 (exclusive) to 1.0 (inclusive) with an error and exit 1; scale exactly 1.0 prints a warning and continues. Banner prints the resolved root, factor, and CPU count. Scan the root recursively for DEFAULT_IMAGE_EXTS plus .gif. Workers from -j or CPU count, run in a process pool. Per image: read; new size is int(width*scale) by int(height*scale); sizes below 1 pixel fail with a message; INTER_AREA resize; write in place; result message reports old and new dimensions. Results print as OK/FAIL lines with the name padded to 50 characters, pool-level exceptions counted as failures; a summary line reports successes, failures, total. Exit 0.
+
+embed-optimize: collect files by suffix from DEFAULT_EMBED_EXTS (directories scanned for both lowercase and uppercase patterns, deduped by resolved path, missing paths warned); none found prints a message and exits 0. Dry run lists the files and exits 0. Otherwise a ThreadPoolExecutor with -j workers (default 4) processes files; per-file result lines: error, no embedded resources, resources but none optimized, or "optimized X/Y, freed <human size>"; then a boxed summary (files, errors, resources found, optimized, total space freed). File processing: read bytes, decode utf-8 with replacement; find every base64 data-URI match; undecodable base64 keeps the original with a warning. Each payload is written to a temp file (suffix from MIME) and optimized by the mapped external command: png and jpg payloads in place; webp converted to JPEG by the webp command (must produce the expected .jpg output, which is then jpegoptimized) with the result MIME becoming image/jpeg; svg via command with -i and -o pointing at the same temp file; css and js via single-argument commands. Command failures (nonzero exit printing up to 300 characters of stderr, timeout, missing executable, missing output) discard that resource. A replacement is written only when the payload is webp (format conversion) or strictly smaller than the original; otherwise the original URI stays with a debug note. Temp files are always cleaned up. The file is rewritten (utf-8) only when at least one resource was optimized; stats record original and new sizes and space freed.
+
+optimize-png: collect PNGs (recursive per --recursive/--no-recursive); none prints a message, exit 0. Process pool with -j or CPU count. optipng mode: run the optipng command with the split --optipng-args; missing binary, nonzero exit (reporting rc plus up to 200 characters of stderr), or output containing "skipping" (case-insensitive) is a failure; --show-output echoes tool output. oxipng mode: run oxipng with the split --oxipng-args, output discarded, nonzero exit is "oxipng failed". Success reports bytes freed (original minus new size); final lines give the success count and total freed in MB. Exit 0.
+
+pil-enhance: collect files by parsed extensions; apply Contrast, Brightness, Sharpness, Color enhancement factors in that order and save in place; per-image success or error lines print from the worker; the command ends with "All images processed!" regardless of individual failures. resize: same collection; resize with LANCZOS to int(scale) dimensions and save with optimize=True and the JPEG quality setting; workers default to CPU count. Exit 0.
+
+strip-exif: recursive unless --no-recursive; extensions from the nargs "+" list. Unless --no-size-report, snapshot each affected parent directory's total size first. Banner reports counts, worker count, backup mode, recursion. Per file: optional backup copy at "<name>.<ext>.backup" holding the original bytes; rebuild a fresh image of the same mode and size from raw pixel data (dropping all metadata); encode to an in-memory buffer with the original format, passing exif=None when the format supports it and JPEG quality 95 with optimize or PNG optimize; write bytes in place; message reports byte delta and percentage. Verbose prints per-file details; non-verbose prints "[i/N] OK/FAIL" lines. Summary reports totals, byte change with percentage, per-folder size changes (only nonzero deltas), and the number of backups created. Exit 0.
+
+upscale: collect files (recursive by default); sequential loop prints "i/N" per file. Per image: skip unreadable or empty images; choose the upscale factor by width (1 to 200 exclusive: 8; 200 to 500: 6; 500 to 1000: 4; 1000 to 2000: 2; above 2000: skip); resize with INTER_LANCZOS4, apply the 1.5/-0.5 sharpen blend, write in place. Exit 0.
+
+## Constraints
+
+- Shebang "#!/data/data/com.termux/files/usr/bin/env python"; start with "from __future__ import annotations".
+- Stdlib: argparse, base64, fnmatch, io, os, pathlib, re, subprocess, sys, tempfile, typing; concurrent.futures imported inside parallel_map and embed-optimize. Third-party (pinned deps, import at module top): opencv-python (cv2), numpy, Pillow (PIL Image and ImageEnhance); tqdm is optional with a module-level guarded import (None fallback, progress silently skipped). Do not require joblib, loguru, or rich even though the historical docstring lists them.
+- Keep these design decisions: shared scandir rglob with the skip table; iter_files/collect_embed_files dedupe by resolved path; parallel_map as the single fan-out helper (process pools for pixel work, a thread pool only for embed optimization since it shells out); one task-tuple-per-file worker design returning bools, tuples, or stats dicts; tqdm optional everywhere; embedded-resource optimization via temp files with guaranteed cleanup and external commands configured by flags.
+
+## Known Issues
+
+embed-optimize accepts -v/--verbose but the command never reads it, and the no-improvement debug note prints unconditionally. The intended behavior: suppress per-resource debug notes unless verbose is set, and honor the flag as documented.
 """
 
 from __future__ import annotations

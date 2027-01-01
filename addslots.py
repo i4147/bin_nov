@@ -1,13 +1,32 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Rewrite @dataclass decorators below a directory to include slots=True.
+"""PROMPT: Implement a LibCST-based rewriter that adds slots=True to every @dataclass decorator in the Python files below a directory while preserving all formatting.
 
-Recursively scans the Python files under the target directory
-(default: cwd) with libcst and rewrites each @dataclass decorator to
-@dataclass(slots=True), preserving formatting; files are rewritten in
-place.
+## Goal
+Recursively process the Python files under a target directory (default the current directory), rewriting @dataclass decorators to include slots=True and editing files in place. Formatting, comments, and whitespace outside the changed decorators stay byte-identical; unchanged files are not rewritten.
 
+## Interface
+- DataclassSlotsTransformer(cst.CSTTransformer) with leave_ClassDef(self, original_node: cst.ClassDef, updated_node: cst.ClassDef) -> cst.ClassDef. Rules:
+  - A bare @dataclass decorator becomes @dataclass(slots=True); the AssignEqual around the equals sign uses empty whitespace on both sides, so it renders without spaces.
+  - A @dataclass(...) call that has no keyword argument named slots gains slots=True appended as the last argument; the previously last argument receives a trailing Comma with a single space after it.
+  - A call that already passes a slots keyword argument is left untouched. All other decorators pass through. Classes with no modification return unchanged.
+  - The matchers module is imported inside leave_ClassDef from libcst.
+- process_file(file_path: Path) -> None: read UTF-8, parse with cst.parse_module, visit the transformer; when the tree changed, dh.atomic_write(file_path, new_code, encoding="utf-8") and cprint(f"Updated: {file_path.name}"); otherwise print f"No changes: {file_path.name}". Any exception prints f"Error processing {file_path}: {e}" to stderr and never propagates.
+- main(target_dir: str = ".") -> None: resolve the target path, print f"Scanning directory: {root}", discover Python files with dh.get_pyfiles(root) (which avoids virtualenvs and standard hidden junk directories), and process them concurrently via dh.mpf(process_file, py_files).
+
+## CLI contract
+sys.argv[1] is the target directory, defaulting to "." when absent. No argparse. Exit 0 (main returns None); invoked under the main guard.
+
+## Behavior & Invariants
+- Idempotent: running the tool twice produces no further changes.
+- Only decorator nodes change; everything else in the file is preserved because LibCST losslessly round-trips the source.
+- Detection of an existing slots argument looks specifically at keyword arguments named slots; a positional argument (such as @dataclass(True)) is not recognized (see Known Issues).
+
+## Known Issues
+Because only keyword arguments are inspected, a decorator passing slots positionally would incorrectly gain a duplicate keyword argument. The corrected behavior treats any slots argument, positional or keyword, as already present and skips the modification.
+
+## Constraints
+; from __future__ import annotations. Stdlib: pathlib, sys. Third-party exactly: dh (atomic_write(path, text, encoding=...), cprint(message), get_pyfiles(root), mpf(function, files) running the function over the file list), libcst (parse_module, CSTTransformer, matchers, and the Call, Arg, Name, AssignEqual, SimpleWhitespace, Comma node constructors).
 """
 
 from __future__ import annotations

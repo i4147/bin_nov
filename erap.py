@@ -1,4 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a batch code-checker runner that executes static-analysis tools over Python files and appends their findings as comments into the files.
+
+## Goal
+Run selected checker executables (ty, pyright, pylint, pyrefly, mypy) over given .py files or directory trees (default "."), then append each tool's combined stdout and stderr as comment blocks at the end of each file. Files are processed in parallel.
+
+## Interface
+- _RGLIB_SKIP_DIRS and rglob(root, pattern="*", skip_dirs=None): shared contract; recursive fnmatchcase name match via os.scandir, symlinks never followed or yielded, skip_dirs pruning (VCS, caches, virtualenvs, node_modules, build dirs), OSError swallowed, slash patterns delegate to Path.rglob.
+- get_pyfiles_iter(root: Path): yields rglob(root, "*.py").
+- runcmd(cmd: list[str]) -> tuple[int, str]: subprocess.run with capture_output=True, text=True, check=False; returns (returncode, stdout plus stderr concatenated).
+- run_tool(tool: str, path: Path) -> tuple[str, str | None]: commands are ty check {path}, pyright {path}, pylint -E {path}, pyrefly check {path}, mypy {path}; unknown tools return (tool, None). Output is None when the stripped combined output is empty; FileNotFoundError gives (tool, "ERROR: {tool} not found in PATH"); any other exception gives (tool, "ERROR: {e}").
+- append_tool_outputs(path: Path, outputs: dict[str, str | None]) -> None: append, utf-8: two newlines, then per tool a header "# ===== {tool} output =====", each non-blank output line prefixed with "# "; None/empty output writes "# (no issues)".
+- process_file(path: Path, tools: list[str]) -> str: run the tools in order; returns "✓ Skipped (ty: all checks passed): {path}" without appending when ty is the only tool and its output contains "all checks passed" case-insensitively, or when the ty output contains the marker "error[unresolved-import]: Cannot resolve imported module `dh`" (a known false positive); otherwise appends outputs and returns "✓ Updated: {path}".
+- collect_pyfiles(paths: list[str]): per argument, an existing .py file is yielded directly, a directory yields all *.py below it, anything else is skipped silently.
+- main(): argparse with RawDescriptionHelpFormatter and an Examples epilog; positional paths nargs="*", help "Python files or directories to process (default: . recursively)"; -a/--all help "Run all tools: ty, pyright, pylint, pyrefly"; -g/--pyright, -p/--pylint, -r/--pyrefly, -t/--ty, -m/--mypy, all store_true.
+
+## Behavior & Invariants
+- Tool selection: -a selects ty, pyright, pylint, pyrefly, mypy in that order; otherwise the selected flags in order ty, pyright, pylint, pyrefly, mypy; with no flags, ty, pyright, pyrefly.
+- No paths means ["."]. No files found prints "No .py files found." and exits 0.
+- multiprocessing Pool of 4 processes, apply_async per file, results printed in submission order ("✓ ..." lines). Normal runs exit 0.
+
+## Known Issues
+The skip check currently indexes the ty output unconditionally: when ty is not among the selected tools this raises KeyError, and an empty ty output raises AttributeError. Correct behavior: evaluate the skip conditions only when ty ran; in all other cases always append outputs.
+
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, fnmatch, os, pathlib, subprocess, multiprocessing (imported lazily in main). No third-party packages; the checker executables must exist on PATH (their absence is reported per tool, not fatal).
+"""
+
 from __future__ import annotations
 import argparse
 from fnmatch import fnmatchcase

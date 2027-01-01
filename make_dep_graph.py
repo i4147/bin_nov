@@ -1,4 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Build a JSON mapping of every installed distribution to its dependency names by reading site-packages METADATA files.
+
+## Interface
+- get_installed_packages_dependencies(): scans the first sys.path entry containing "site-packages". If none exists, returns the string "Could not find site-packages directory." (not a dict). Otherwise iterates its entries; for each directory ending in ".dist-info" that contains a METADATA file, the package name is the directory name with the ".dist-info" suffix removed, and the dependencies come from that file's "Requires-Dist:" lines: drop everything from ";" onward (environment markers), then strip version-specifier characters <, >, =, ~, then cut at "(" and strip whitespace. Returns dict[str, list[str]] (packages with no Requires-Dist lines map to an empty list).
+- Entry: if __name__ == "__main__": calls the function; a string result is printed as an error message, otherwise it is written to package_dependencies.json with json.dump(indent=4, ensure_ascii=False), utf-8, and "Package dependencies saved to package_dependencies.json" is printed. No SystemExit wrapper; exit code follows normal termination.
+
+## Behavior & Invariants
+- Only .dist-info layouts are considered (no egg-info); METADATA must exist for a package to appear.
+- Dependency entries are bare names (no versions, markers, or extras brackets); duplicates are not deduplicated.
+- The output JSON is a single object mapping package name to dependency list, insertion order following os.listdir order.
+
+## Constraints
+Stdlib only: __future__ annotations, json, os, pathlib, re, sys. Termux shebang.
+"""
+
 from __future__ import annotations
 import json
 import os

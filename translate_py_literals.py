@@ -1,8 +1,32 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Translate non-English string literals in Python scripts in place.
+"""PROMPT: Implement an in-place translator that finds string literals containing non-ASCII characters in Python files, machine-translates them to English, and rewrites each literal while preserving its string prefix and quote style.
 
+## Goal
+Process .py files (explicit paths, directories walked recursively, or the current directory when no arguments are given), locate ast.Constant string nodes whose text contains characters above codepoint 127, translate them to English through one of two translation libraries, and atomically rewrite the file with the translated literals spliced back at exact source offsets.
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None): os.scandir-based recursive matcher; never follows or matches symlinks; prunes skip_dirs names (default _RGLIB_SKIP_DIRS: .git .hg .svn __pycache__ .mypy_cache .pytest_cache .ruff_cache .tox .nox .venv venv env .env node_modules site-packages dist build target .idea .vscode .cache __pypackages__ .gradle); patterns containing a slash delegate to Path.rglob; OSError silently ends a branch.
+- Optional third-party imports: translate.Translator and deep_translator.GoogleTranslator, each defaulting to None when its package is missing.
+- contains_non_english(text: str) -> bool: False for blank text; True when any character has a codepoint above 127.
+- translate_text(text: str, target_lang: str = "en") -> str, decorated with lru_cache(maxsize=1024).
+- get_node_char_offsets(source_code: str, node: ast.stmt | ast.expr) -> tuple[int, int]: converts the node's UTF-8 byte offsets (lineno/col_offset and end_lineno/end_col_offset) into character indices.
+- reformat_literal(orig_slice: str, translated_text: str) -> str
+- process_python_file(file_path: Path) -> bool; resolve_input_paths(inputs: list[str]) -> list[Path]; main() -> None.
+- CLI (description "Translate non-English string literals in Python scripts in-place."): positional files (nargs "*", "One or more .py files or directories to process. If omitted, recursively processes current working folder.").
+
+## Behavior & Invariants
+- translate_text: when the translate package is present, Translator(to_lang=target_lang).translate(text) is tried first, and results beginning with the MYMEMORY WARNING marker are rejected; when that fails or is unavailable, GoogleTranslator(source="auto", target=target_lang).translate(text) is tried, printing "    [Warning] Fallback translation failed for '{first 20 chars}...': {e}" on error; when both fail the original text is returned unchanged. Results are cached across calls.
+- Target selection: every ast.Constant string node with a non-English value and full position info; the original source slice is captured for reformatting. Replacements are applied from the end of the file backwards after sorting targets by start offset descending, so earlier offsets stay valid.
+- reformat_literal: preserves the literal's prefix letters (one or two of f r b u) and its quote style (triple-double, triple-single, double, single). The translated text is escaped for that style: backslashes doubled, newlines, carriage returns, and tabs written as escape sequences, and the active quote character escaped; triple-quoted literals need only escape the triple-quote sequence. An unrecognized or empty slice falls back to a plain double-quoted literal.
+- process_python_file: read failure -> "Error reading {path}: {e}" and False; SyntaxError -> "Skipping {path} (Syntax Error: {e})" and False; no candidates -> "No non-English string literals found in: {path}" and False. It prints "Processing {path} ({n} candidate string(s) found)...", then per change "  - Translated: {orig!r} -> {new!r}" (stripped texts). When at least one literal changed, the file is rewritten through dh.atomic_write (utf-8) and "Updated in-place: {path} ({n} literal(s) updated)" returns True; otherwise "No changes made to: {path}" and False.
+- resolve_input_paths: directories contribute rglob("*.py") files; plain entries must have the .py suffix or print "Warning: Ignored '{item}' (not a valid .py file or directory)"; no inputs means recursively scanning the current directory; the running script itself is always excluded; the result is a sorted list of unique resolved paths.
+- main: when neither translation library is installed, print "Error: Neither 'translate' nor 'deep-translator' is installed." plus install lines recommending pip install translate deep-translator, and exit 1. Empty result -> "No Python files found to process."; otherwise "Found {n} Python file(s) to inspect.", process each, and finish with "Done! Updated {k}/{n} file(s).".
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations required.
+- Stdlib: argparse, ast, fnmatch, functools (lru_cache), os, pathlib, re, sys, typing.
+- Third-party contracts: dh.atomic_write(path, text, encoding="utf-8") replaces file content atomically (temp file plus rename); translate.Translator(to_lang=...) exposes translate(text) -> str (networked, may raise); deep_translator.GoogleTranslator(source=..., target=...) exposes translate(text) -> str.
 """
 
 from __future__ import annotations

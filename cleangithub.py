@@ -1,11 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Recursively scan the current directory and remove: * .gitignore files * .github directories ...but ONLY when the folder containing them is NOT a git repository (i.e. it has no .git entry next to them). The user's home directory is exempt for .gitignore (~/.gitignore is preserved, since it's commonly used as a global gitignore). Prints the total space freed at the end.
+"""PROMPT: Recursively remove .gitignore files and .github directories outside git repositories.
 
-Usage:
-    python clean_gitignore_and_github.py # delete python clean_gitignore_and_github.py --dry-run # preview only
+## Goal
+Scan the resolved current directory and delete every .github directory and .gitignore file whose containing folder is not a git repository (no .git entry beside it; a .git file counts too, for worktrees/submodules). Never descend into .git directories or into .github dirs chosen for removal; the home-level .gitignore is exempt. Per-item lines plus totals are printed; returns 0.
 
+## Interface
+- is_git_repo(folder: Path) -> bool: (folder / ".git").exists().
+- iter_targets(folder: Path, home: Path) -> Iterator[Path]: snapshot listdir (OSError → stop silently); skips entries named ".git"; directories named ".github" are yielded and pruned when the parent is not a repo, otherwise recursed into; files named ".gitignore" are yielded unless the parent resolves to home (resolve failures ignored) or the parent is a repo.
+- main() -> int.
+argparse: description wired from the module docstring's first content line; -d/--dry-run store_true, help "show what would be removed without deleting anything"; no positionals.
+
+## Behavior and output
+Prints "Scanning: {root}" and "Home (exempt from .gitignore removal): {home}" (home is resolved Path.home, falling back to unresolved on OSError/RuntimeError). Per target (vanished entries skipped): size = dh.gsz(target), the recursive byte size of the path; dry-run prints "[would remove] {target}  ({dh.fsz(size)})"; otherwise rmtree for dirs / unlink for files — OSError prints "[skip] {target}: {exc}" to stderr and continues — success prints "[removed] {target}  ({fsz})". Ends with "{Would remove|Removed} {n} item(s)." and "Space freed: {fsz(total)}" after a blank line.
+
+## Constraints
+Shebang and annotations future import; stdlib: argparse, pathlib, shutil, sys, typing; external dh (fsz: bytes to human-readable; gsz: path to total bytes).
 """
 
 from __future__ import annotations

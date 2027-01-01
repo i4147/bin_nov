@@ -1,4 +1,53 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Termux CLI that translates text files or Python string literals from a source language (default Russian) to a target (default English) via the googletrans library, appending translations as inline trailing comments that preserve the original text, with a persistent SQLite translation cache, chunked line translation, periodic progress saves, and graceful Ctrl-C handling.
+
+## Goal
+
+Two input modes. Text mode: read a file of non-empty lines, translate each flagged line, and write an annotated copy named "{stem}_{target}{suffix}" beside the input plus a JSON sidecar "{stem}_{target}.json" mapping every line to its translation. Python mode (.py input): tokenize the source, translate eligible string literals in place, annotating each literal's line with a trailing comment without altering the code. Exit codes: 0 success, 1 I/O or usage failure, 130 when interrupted mid-run (progress already saved).
+
+## Interface
+
+Constants: RETRY_ATTEMPTS = 4, RETRY_DELAY = 0.6, MAX_CHUNK_SIZE = 2000, SAVE_INTERVAL = 10; module-global `interrupted: bool = False` flipped by signal handlers.
+
+TypedDicts: `PairCount` (source, target, count); `CacheStats` (total_entries: int, last_updated: str | None, pairs: list[PairCount]).
+
+- `contains_cyrillic(text: str) -> bool`: true when any character lies in the Unicode range U+0400 through U+04FF.
+- `signal_handler(signum: int, frame: Any) -> None`: sets the interrupted flag and logs a warning about saving progress and exiting gracefully. SIGINT and SIGTERM are wired to it.
+- `create_chunks(lines: list[str], max_chunk_size: int) -> list[list[str]]`: greedy packing where each line costs its length plus one; a single line larger than the limit becomes its own chunk; never splits a line.
+- `TranslationCache` (see Behavior): methods `__init__(db_path: Path)`, `get_many(texts: Sequence[str], source_lang: str, target_lang: str) -> dict[str, str]`, `set_many(translations: dict[str, str], source_lang: str, target_lang: str) -> None`, `stats() -> CacheStats`, `close() -> None`.
+- `translate_text(text: str, source_lang: str, target_lang: str) -> str | None` (see Behavior).
+- `translate_chunk_factory(source_lang: str, target_lang: str) -> Callable[[list[str]], tuple[list[str], str | None]]`: returns a worker that joins the chunk with newlines, translates it as one text, and returns (chunk, translation-or-None).
+- `_flatten_comment(text: str) -> str`: collapse all newlines to single spaces, dropping blank lines, so a translation fits one trailing comment.
+- `save_progress(all_lines, results, output_path, json_path, source_lang, target_lang) -> None` (see Behavior).
+- `_collect_py_string_tokens(source: str, source_lang: str) -> list[tuple[tokenize.TokenInfo, str]]`: tokenize the source and return (token, value) pairs for STRING literals that are plain (not f-strings, not byte strings, whatever the prefix casing), literal-evaluate to a non-blank str, and — when the source language starts with ru, ja, ko, fa, zh, or auto — contain at least one Asian character per dh.contains_asian.
+- `_split_line_ending(line: str) -> tuple[str, str]`: split a line into content plus its CR LF, LF, CR, or empty ending.
+- `_ordered_unique(items: list[str]) -> list[str]`: order-preserving deduplication.
+- `_apply_comment_mode(source, string_tokens, results, comment_prefix) -> tuple[str, int]` (see Behavior).
+- `_write_py_source(input_path: Path, new_source: str) -> None`: atomic_write with UTF-8.
+- `translate_py_inplace(input_path, source_lang, target_lang, cache, max_workers, comment_prefix, dry_run) -> int` (see Behavior).
+- `main() -> int`.
+
+CLI: description explains translations are appended as inline trailing comments preserving original text. Flags: `-i/--input` (file; required unless --cache-stats); `-s/--source` default "ru"; `-t/--target` default "en"; `-d/--db` default "~/.translate/translate.db" (expanded); `-m/--max-chunk-size` int default 2000; `-S/--save-interval` int default 10; `-c/--comment-prefix` default "#"; `-D/--dry-run` store_true; `-C/--cache-stats` store_true. parser.error (exit 2) when: no input and no --cache-stats; --max-chunk-size or --save-interval below 1; the dh-provided MAX_WORKERS below 1. Top-level guard: KeyboardInterrupt logs a warning and exits 1.
+
+## Behavior & Invariants
+
+External dependencies: `dh` (device-side helper) supplies MAX_WORKERS (the thread-pool size), atomic_write(path, text, encoding=...) (temp-plus-replace write used for rewritten .py sources), and contains_asian(text) (Asian-script detector used to filter string literals for CJK-like source languages). `loguru` logs all diagnostics; successful translations also print "original -> translation" to stdout. `googletrans` is imported lazily inside translate_text.
+
+TranslationCache: SQLite at the expanded db path (parent directories created), opened with check_same_thread disabled and every access guarded by a threading.Lock. Table `translations` with columns id (primary key), source_text, source_lang, target_lang, translated_text, updated_at defaulting to the current timestamp, unique on (source_text, source_lang, target_lang). get_many queries in batches of 900 via IN clauses for the language pair. set_many uses INSERT with an ON CONFLICT upsert refreshing translated_text and updated_at; empty input is a no-op. stats reports total entries, the maximum updated_at, and up to 100 language pairs ordered by count descending. close commits and closes under the lock.
+
+translate_text: builds a googletrans Translator lazily and reuses it across attempts; up to RETRY_ATTEMPTS tries, each running the coroutine via asyncio.run; an empty or non-string result raises an "empty result" error. Between attempts it sleeps RETRY_DELAY doubled per attempt (0.6, 1.2, 2.4) plus a random jitter up to a quarter of the delay; when interrupted it returns None immediately. Each success prints "text -> translation". The last failure logs an error with the first 60 characters of the text and returns None. The HTTP client is closed best-effort in a finally block (failures logged at debug level).
+
+Text mode flow: lines are read with trailing newlines stripped, blanks dropped (empty result -> info and 0). When the source language starts with "ru", only lines containing Cyrillic are translated. Lines are deduplicated preserving order; cache hits are fetched first and reported ("Cache hit: n/total"). Output paths are "{stem}_{target}{suffix}" and "{stem}_{target}.json". An initial save happens immediately; when untranslated lines remain, they are chunked to --max-chunk-size and dispatched to a ThreadPoolExecutor of min(MAX_WORKERS, chunk count) workers while a daemon saver thread rewrites the annotated output and JSON every --save-interval seconds (all saves no-ops under --dry-run and take the results lock). Each completed chunk must return exactly one translated line per original line; on a mismatch (or a failed chunk) it falls back to translating the chunk's lines one by one, logging per-line failures. New translations buffer and flush to the cache at 50 entries or at the end; results update under the lock. Interrupts cancel pending futures, stop the saver, flush the cache, save once more, warn that rerunning resumes from the cache, and return 130. Completion logs "Translation complete: {n}/{total} lines annotated" and returns 0. save_progress writes each original line, appending two spaces, the comment prefix, and the flattened translation when a differing translation exists (counting those as annotated), else the bare line; the JSON sidecar records metadata (source and target languages, total, translated and untranslated line counts, the interrupted flag, a "%Y-%m-%d %H:%M:%S" timestamp) and a translations object mapping every line to its translation or itself. Save errors are logged, never fatal. The cache is always closed in a finally.
+
+Python mode flow (translate_py_inplace): unreadable file or tokenizer failure logs an error and returns 1; no eligible literals logs info and returns 0. Unique literal values go through the cache, then the remainder through a ThreadPoolExecutor of max_workers threads running translate_text per value; interrupts cancel pending work, and cache writes batch at 50 with a final flush in a finally. The rewritten source is produced by _apply_comment_mode: each literal with a differing translation annotates the line where the literal ends (multi-line strings annotate their closing line, since a comment inside the literal would corrupt it); multiple comments on one line join with " | " after deduplication; lines whose code ends with a line-continuation backslash are skipped (a trailing comment there would be a SyntaxError), logged at debug; the line becomes "content  {prefix} {joined}{ending}" preserving the original line ending. When nothing was annotated: interrupted returns 130 with a warning, otherwise info and 0. Dry-run logs "[dry-run] Would annotate {n} line(s) in {filename}" and returns 0 without writing. Otherwise the source is written atomically; write failure returns 1; an interrupted run warns that partial progress was saved in-place and returns 130; success logs the annotated line count and returns 0.
+
+Cache-stats mode prints a report block: title, DB path, total entries, last updated, and the top language pairs as "  {source} -> {target}: {count}" or "(no entries)", then returns 0.
+
+## Constraints
+
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`. Stdlib: argparse, ast, asyncio, io, json, pathlib, random, re, signal, sqlite3, sys, threading, time, token, tokenize, typing (TypedDict). Third-party: loguru, googletrans (lazy import), and dh as listed. concurrent.futures imported lazily. Keep: the cache-batch-50 flush discipline, the chunk line-count verification with per-line fallback, the end-line annotation rule for multi-line strings, the line-continuation skip, and atomic in-place writes for .py sources.
+"""
+
 from __future__ import annotations
 import argparse
 import ast

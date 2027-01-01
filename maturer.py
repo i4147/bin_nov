@@ -1,14 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Build a Rust/maturin extension and repackage it as a wheel. Runs cargo build --release, computes the platform wheel tag (cp3XX/free-threaded, normalised for 32-bit ARM) and packs the shared library with the expected .dist-info metadata into <name>-<version>-<tag>.whl.
+"""PROMPT: Implement a cargo-to-wheel packager that compiles a Rust cdylib, derives the platform wheel tag, and assembles a wheel with dist-info metadata and RECORD hashes.
 
-Usage:
-    maturer
+## Goal
+Run from a Rust crate root with a working cargo toolchain: run cargo build --release, locate the built shared library, compute a cp3XX wheel tag (free-threaded aware, normalized for 32-bit ARM), and pack the .so plus a generated .dist-info (WHEEL, METADATA, RECORD) into target/wheels/{name}-{version}-{py}-{abi}-{plat}.whl.
 
-Examples:
-    $ maturer Run from the crate root; it needs Cargo.toml and a working cargo toolchain.
+## Interface
+- get_cargo_metadata() -> (name, version): parse Cargo.toml with tomllib; the package name has dashes replaced by underscores; a missing name prints "[-] Error: Could not parse package name from Cargo.toml" to stderr and sys.exit(1); the version defaults to "0.1.0".
+- get_wheel_tags() -> (py_tag, abi_tag, platform): py_tag is cp{major}{minor} plus "t" when sysconfig reports Py_GIL_DISABLED == 1; abi_tag equals py_tag; the platform comes from sysconfig.get_platform with hyphens and dots replaced by underscores, and on Linux with armv7l or armv8l it normalizes to linux_armv7l.
+- build_cargo() -> None: print "[+] Compiling Rust crate via Cargo..." then run cargo build --release; a failure prints "[-] Cargo compilation failed." to stderr and sys.exit(1) (see Known Issues).
+- create_wheel() -> None: the shared library is sought at target/release/lib{name}.so, then target/release/{name}.so; when neither exists print "[-] Shared library not found at: {path}. Ensure crate-type is ['cdylib']" to stderr and exit 1. The archived name is {pkg}.{py_tag}-{plat_tag}.so. The scratch directory target/wheel_scratch is removed if present and recreated; the dist-info directory {pkg}-{version}.dist-info receives WHEEL (Wheel-Version: 1.0, Generator: custom_cargo_wrapper (1.0.0), Root-Is-Purelib: false, Tag: {py}-{abi}-{plat}), METADATA (Metadata-Version: 2.1, Name: with dashes, Version, Summary: Manually compiled rust extension module.), and RECORD listing the .so, WHEEL, and METADATA as "path,sha256={url-safe base64 of the SHA-256 without padding},{size}" plus the final "{dist-info}/RECORD,," line, all written via dh.atomic_write with a trailing newline. The output target/wheels/{stem}.whl is written with ZIP_DEFLATED; .so entries get external_attr mode 0o755, everything else 0o644. Prints "[+] Packing files into wheel archive: {path}" and "[+] Wheel successfully generated!".
 
+## CLI contract
+No arguments; the main guard runs build_cargo() then create_wheel().
+
+## Known Issues
+build_cargo uses subprocess.run(check=True), so a failed build raises CalledProcessError before the friendly "[-] Cargo compilation failed." message can print. Fixed behavior: run with check=False (or catch the exception), print the message to stderr, and exit 1 cleanly.
+
+## Constraints
+; from __future__ import annotations. Stdlib: base64, hashlib, os, pathlib, shutil, subprocess, sys, sysconfig, tomllib, zipfile (imported inside create_wheel). Third-party: dh (atomic_write(path, text)).
 """
 
 from __future__ import annotations

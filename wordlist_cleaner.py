@@ -1,21 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-wordlist_cleaner.py - A unified CLI tool for cleaning and filtering
-wordlists.
+"""PROMPT: Implement a two-mode wordlist cleaner CLI that removes similar words or repeated-character words in place.
 
-This script merges the functionality of two different wordlist
-cleaning utilities: 1.
-'similar' mode: Finds and isolates words that differ by a single
-character.
-2.
-'repeats' mode: Rapidly streams a file to remove words with repeating
-characters.
+## Goal
+Clean wordlist text files. "similar" mode isolates words that differ from another word in exactly one character position, moving them to a side file. "repeats" mode streams the file and removes words that are a single character repeated, or that match a caller-supplied pattern.
 
-Mappings to original scripts: - original clean_wordlist.py -> python
-wordlist_cleaner.py similar wordlist.txt - original
-clean_wordlist_fast.py -> python wordlist_cleaner.py repeats
-wordlist.txt
+## Interface
+- read_lines_dynamically(file_path: Path, mmap_threshold_mb: float) -> list[str]: when the file size exceeds the threshold in bytes (MB times 1024 times 1024) print "[Info] Large file detected ({mb} MB). Using mmap..." (two decimals) and read via mmap ACCESS_READ decoded as utf-8 with errors="ignore"; otherwise print "[Info] Small file detected. Using standard read..." and read as utf-8 text. Both return stripped non-empty lines in order.
+- process_similar(file_path: Path, mmap_threshold_mb: float, similar_out_file: Path) -> None: a missing file prints "Error: File '{path}' does not exist." to stderr and exits 1. Build wildcard groups: for every word and every index, key = the word with the character at that index replaced by "*"; any group with more than one member marks all its words as similar (single-character words all share the "*" key). None found prints "No similar items found." and leaves the input untouched. Otherwise append the sorted similar words to the out file (utf-8, one per line), then rewrite the input with the remaining words one per line; print "[Success] Moved {n} lines to {out}" and "[Success] Updated {file} in-place ({m} lines remaining)."
+- process_repeats(file_path: Path, pattern: str) -> None: a missing file prints the same error and exits 1. Compile the pattern with re.IGNORECASE; the default pattern means one captured character followed by one or more repeats of that same character, anchored at both ends (full match). Write to a tempfile.mkstemp file (prefix "wordlist_", suffix ".tmp"): copy every line whose content (right-stripped of line terminators only) does not fully match the pattern; count removed and total. Atomically replace the input with the temp file; print "[Success] Filtered {removed} out of {total} lines." and "[Success] Updated {file} in-place." On any exception delete the temp file (suppressing OSError) and re-raise.
+- main() -> int: argparse with ArgumentDefaultsHelpFormatter, description "Clean and filter wordlist files."; subparsers required with dest "command": "similar" (help "Remove and isolate words that differ by a single character.") taking input (type=Path, help "Input wordlist file"), --mmap-threshold (float, default 5.0, help "File size threshold (in MB) to trigger memory-mapped reading."), --out-similar (type=Path, default Path("similar.txt"), help "File to append removed similar words to."); "repeats" (help "Rapidly stream and remove words containing repeated single characters.") taking input (type=Path, help "Input wordlist file") and --pattern (str, default as above, help "Regex pattern to identify words to remove."). Returns 0 after dispatch.
 
+## Behavior & Invariants
+- similar writes the side file before rewriting the input; the side file accumulates across runs (append mode).
+- repeats preserves each kept line byte-for-byte, including its original line ending.
+
+## Constraints
+ (no future import). Stdlib only: argparse, collections, contextlib, mmap, os, pathlib, re, sys, tempfile, typing.
 """
 
 import argparse

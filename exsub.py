@@ -1,4 +1,43 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a video burned-in subtitle extractor that samples frames with OpenCV, OCRs the subtitle band with tesseract across a process pool, merges repeated text, and writes an SRT file with resume support.
+
+## Goal
+
+Input: a video file path (local, Termux). Output: an SRT subtitle file (default extracted_subs.srt) holding the burned-in subtitles OCR'd from the bottom quarter of the frame. The CLI offers start and end times, sample rate, worker count and resume; the time helpers are also part of the importable API.
+
+## Interface
+
+Functions:
+- _ocr_worker(frame_data: tuple, ocr_config: str) -> tuple[float, str]: frame_data is (timestamp, subtitle-region ndarray); grayscale, Otsu binary threshold, pytesseract.image_to_string(config) stripped; print "[{SRT timestamp}] {text}" when text is non-empty; return (timestamp, text or ""); any exception returns (timestamp, "").
+- _frames_are_similar(a: np.ndarray, b: np.ndarray, threshold: float = 0.97) -> bool: resize both to 64 by 32, absolute difference, similarity = 1 - sum(diff) / (pixel count * 255); True at or above the threshold.
+- extract_frames(video_path: str, sample_fps: float = 2.0, subtitle_top_ratio: float = 0.75, start_time: float | None = None, end_time: float | None = None) -> list[tuple[float, np.ndarray]]
+- parse_time(time_str: str) -> float; format_time(seconds: float) -> str
+- parse_srt(path_path: Path) -> list[dict]; dicts with keys start, end, text.
+- _ts_to_seconds(ts: str) -> float; _merge_subtitles(subtitles: list[dict], gap_threshold: float = 1.0) -> list[dict]
+- extract_burned_subs_ocr(video_path: str, output_srt_path: str, lang: str = "fas", sample_fps: float = 2.0, workers: int | None = None, start_time: float | None = None, end_time: float | None = None, resume: bool = False) -> None
+
+CLI (no prog override, description "Extract burned-in subtitles from video using OCR"): positional video; positional output nargs="?" default "extracted_subs.srt"; -s/--start with dest start_time and -e/--end with dest end_time taking HH:MM:SS strings; -r/--resume store_true; --sample_fps float default 2.0; --workers int default 4. Convenience rule: when the output argument looks like an HH:MM:SS time and neither start nor end was given, it is reinterpreted as the end time and the output name falls back to the default. Both times are parsed with parse_time before extraction. Entry: extract_burned_subs_ocr under the main guard.
+
+## Behavior and Invariants
+
+- extract_frames: open with cv2.VideoCapture; an unopenable file raises OSError "Cannot open video: {path}". Native fps is CAP_PROP_FPS or 25.0 when unset; the frame interval is max(1, int(native_fps / sample_fps)). With a positive start_time, seek to that frame index first. Read until EOF or until the timestamp passes end_time; keep every interval-th frame's subtitle region (rows from int(height * subtitle_top_ratio) downward, copied) and skip a frame whose region is similar to the previously kept one. Always release the capture.
+- parse_time requires exactly three colon-separated parts (float seconds allowed) or raises ValueError "Invalid time format: {s}. Expected HH:MM:SS". format_time renders SRT style "HH:MM:SS,mmm".
+- parse_srt returns [] for a missing file; it skips blank lines and pure-digit index lines, matches timestamp lines of the form start --> end (period or comma milliseconds), joins the following non-blank lines with newlines as the text, and drops empty-text entries.
+- _merge_subtitles merges consecutive entries with identical text whose start is within gap_threshold of the previous end by extending the end; one left-to-right pass.
+- extract_burned_subs_ocr: workers default to max(1, cpu_count() - 1). With resume and an existing output file, parse it and, unless a start_time was given, continue from the maximum existing end, announcing the resume point. Stage messages: "[1/3] Extracting frames ({fps} fps sample{range})...", "[2/3] Running OCR with {n} worker(s)...", "[3/3] Writing {n} subtitle(s) -> {path}", where the range text is built from the given bounds. OCR config is "--oem 3 --psm 6 -l {lang}" bound with functools.partial and run through multiprocessing.Pool(workers).map over the frames. New subtitles get start equal to the frame timestamp and end equal to start plus 1 / sample_fps; empty OCR text drops the entry. Resume keeps existing entries ending at or before the resume start and appends the new ones; everything is sorted by start and merged before writing. SRT output: index line, "{start} --> {end}", the text, a blank line; utf-8.
+- OCR workers may print freely; the pool returns results in frame order regardless.
+
+## Known Issues
+
+The shipped time math is wrong: parse_time and _ts_to_seconds multiply minutes by 40 and format_time scales the fractional part by 400. Correct behavior: minutes times 60 in both parsers and milliseconds times 1000 in format_time; implement the corrected math.
+
+## Constraints
+
+
+- Stdlib: argparse, functools, pathlib, re; multiprocessing imported where used.
+- Third-party as used: cv2 (VideoCapture, CAP_PROP_FPS, CAP_PROP_POS_FRAMES, cvtColor with COLOR_BGR2GRAY, threshold with THRESH_BINARY plus THRESH_OTSU, resize, absdiff); numpy arrays; pytesseract.image_to_string(image, config=...).
+"""
+
 from __future__ import annotations
 import argparse
 from functools import partial

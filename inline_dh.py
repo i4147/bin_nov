@@ -1,38 +1,43 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-inline_dh.py — inline names imported from a package (default: dh) into
-a Python file.
+"""PROMPT: Implement a Termux CLI tool that rewrites a Python file by replacing its `from <pkg> import ...` statements with the actual top-level source code of the imported names, pulled transitively from the installed package's source.
 
-USAGE: python inline_dh.py target.py [--pkg dh] [-o out.py]
+## Goal
+Given a target Python file that does `from dh import a, b` (package name configurable, default dh), produce a standalone version of the file: the import statements are removed and the source of each imported name (functions, classes, assignments) is inserted into the file, including any same-package names those definitions reference (transitive closure). Typical use on Android/Termux: turning scripts that depend on a local helper package into single-file scripts. Input: one target file plus flags. Output: the rewritten source written to stdout, or to a file given with -o. The target file itself is never modified.
 
-What it does: 1.
-Parses target.py with `ast`.
-2.
-Finds `from <pkg> import a, b, c` (and `from <pkg>.sub import x`).
-3.
-Locates the installed package via importlib, reads its source.
-4.
-Extracts the top-level defs/classes/assignments for those names.
-5.
-Also pulls any names those defs reference from the same package
-(transitive closure) — recursively, until no new names are needed.
-6.
-Removes the `from <pkg> import ...` lines and inserts the extracted
-source right after the last top-level import (so stdlib imports stay
-on top).
-7.
-Writes result to stdout, or to -o if given.
+## Interface
+Module-level functions (all at top level, no classes):
+- find_pkg_source(pkg_name: str) -> Path - locate the .py source of a top-level package via importlib.util.find_spec.
+- read_module_source(pkg_name: str, submodule: str | None = None) -> tuple[str, Path] - return (source text, path) for pkg or pkg.submodule.
+- index_top_level(source: str) -> dict[str, tuple[str, ast.AST]] - map top-level name to (source segment, AST node) for def/async def/class/Assign/AnnAssign.
+- referenced_names(node: ast.AST) -> set[str] - all bare Name loads inside node.
+- collect_imports(tree: ast.AST, pkg: str) -> list[dict] - find every ImportFrom whose module equals pkg or starts with pkg + "."; each dict has keys node, module_full, names (list of (name, asname) tuples).
+- extract_closure(pkg: str, wanted: list[tuple[str, str | None]]) -> tuple[str, set[str]] - wanted is a list of (name, submodule_or_None); returns (concatenated inlined source, set of emitted top-level names).
+- inline_file(target: Path, pkg: str, out_path: Path | None) -> str - do the full rewrite; write out_path when given; return the rewritten text.
+- main() -> int - CLI entry, returns 0.
+CLI (argparse, default prog name, description is the first line of the module docstring): positional target (type=Path, help "Python file to inline into"); --pkg (default "dh", help "package name to inline from (default: dh)"); -o/--output (type=Path, default None, help "output file (default: stdout)"). Exit code 0 on success; fatal problems raise SystemExit with a message string, so the process exits nonzero with that message on stderr.
 
-Caveats: * Only handles top-level names (no attributes like `from dh
-import a.b`). * Assumes the package source is plain Python (not C
-extensions / __init__ re-exports without source — those fall back to
-inspecting the module file via `inspect.getsource`). * Preserves
-decorators, docstrings, and multi-line signatures. * Does NOT rewrite
-internal references (e.g.
-`dh._helper()`); if a function body references `dh.foo`, it stays
-as-is — you'd need `--rewrite-pkg` for that (not implemented, noted
-below).
+## Behavior & Invariants
+- Package discovery: if find_spec returns None, exit with "error: package '<pkg>' not found on sys.path". For a package, use __init__.py in the first submodule_search_locations entry; if absent, fall back to the first *.py in that directory; if none, exit "error: no source file found for package '<pkg>'". If the spec origin is not a .py file, exit "error: '<pkg>' is a compiled extension; source inlining not supported".
+- read_module_source: for a missing module exit "error: module '<full>' not found"; if origin is missing or not .py (re-export / package init), import the module and use inspect.getsource, falling back to exit "error: cannot read source of '<full>': <exc>" on any failure; otherwise read the file as UTF-8.
+- index_top_level records the segment including decorators (segment starts at the first decorator line) and ends at node.end_lineno; multi-line signatures and docstrings are preserved verbatim.
+- collect_imports walks the whole AST (nested imports included), not just module level.
+- Closure extraction: group wanted names by submodule. For each module, process names in FIFO order; skip a name already processed in this module or already emitted for another submodule. A name missing from the index prints "warning: '<name>' not found as top-level def in <path>" to stderr and is skipped. For each emitted node, every referenced bare name that also exists in the same module's index is queued (transitive, until fixpoint). Each emitted chunk is the line "# --- inlined from <pkg>: <name> (<basename of source path>) ---" followed by the segment with trailing whitespace stripped and one trailing newline. Chunks are joined with newlines between them.
+- Alias limitation: `from pkg import name as alias` emits the stderr warning "warning: 'from <pkg> import <name> as <alias>' - alias not rewritten; inlined def keeps name '<name>'" and the inlined definition keeps its original name; the alias is not rewritten anywhere.
+- Removal: the line ranges of all matched ImportFrom statements (0-based, half-open [lineno-1, end_lineno)) are merged (sorted, overlapping ranges coalesced) and those lines dropped.
+- Insertion point: re-parse the kept lines; if that parse fails, insert at position 0. Otherwise insert after the last of the leading run of consecutive top-level import statements (the scan stops at the first non-import top-level node), so stdlib imports stay above the inlined block.
+- The inserted block is one text element: an empty first line, "# === inlined from <pkg> (auto-generated by inline_dh.py) ===", the inlined chunks, "# === end inlined from <pkg> ===", then an empty line.
+- If no matching imports exist, print "no 'from <pkg> import ...' found in <target>" to stderr and return the source unchanged (nothing is written to out_path).
+- Sanity check: ast.parse the final result; on SyntaxError print two stderr lines ("warning: result failed to parse: <e>" and "        writing anyway; inspect manually.") but still return/write it.
+- When -o is given, write the result as UTF-8 to that path and print "wrote <out_path>" to stderr; otherwise write the result to stdout. Internal attribute references like pkg.foo inside function bodies are left untouched (documented limitation).
+- Empty target file, or a target whose parse fails: ast.parse raises SyntaxError which is not caught in inline_file - it propagates and the process exits with a traceback; this is acceptable.
 
+## Constraints
+- . No `from __future__ import annotations` (the file targets Python 3.10+ where PEP 604 unions in annotations evaluate fine at runtime).
+- Stdlib only: argparse, ast, importlib, importlib.util, pathlib.Path, sys; inspect is imported locally inside read_module_source, not at module top level.
+- Strategy to keep: AST-driven (never regex) for parsing, indexing, and range removal; line-based splitting with keepends for segment extraction; closure via per-module FIFO queue. Single-pass, no concurrency.
+
+## Spec Gaps
+- The exact wording of the module docstring beyond its first line (used as the argparse description) is not contract-critical; any accurate one-line description may be used.
 """
 
 import argparse

@@ -1,26 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Refactor MicroPython .py sources to standard Python.
+"""PROMPT: Implement a MicroPython-to-standard-Python refactoring CLI that strips the u prefix from stdlib-module identifiers and filenames across a file tree.
 
-Two transformations are applied:
+## Interface
+- _U_PREFIX_RE: compiled pattern matching a word-boundary "u" followed by a captured identifier (letter or underscore first, then word characters).
+- is_stdlib(name: str) -> bool: on Python 3.10+ membership in sys.stdlib_module_names; on older interpreters a fallback via importlib.util.find_spec(name) being non-None, with ImportError, ValueError, and AttributeError treated as False.
+- refactor_content(text: str) -> str: every u-prefixed identifier whose captured remainder names a stdlib module is replaced by the bare remainder; all other matches are untouched.
+- _rename_target(path: Path) -> Path | None: when the stem is longer than one character, starts with "u", and the rest is a stdlib module name, the sibling path with the stripped stem and identical suffix; otherwise None.
+- refactor_file(path: Path, dry_run: bool = False) -> tuple[bool, bool]: returns (content_changed, name_changed).
+- _iter_py_files(root): a root that is a file yields it only when its suffix is .py; a directory yields rglob(root, "*.py").
+- main(argv: list[str] | None = None) -> int.
+- rglob(root, pattern="*", skip_dirs=None): corpus-standard scandir glob (never follows symlinks, skips heavy directories such as .git, __pycache__, virtualenvs, node_modules, caches; swallows OSError per subtree; patterns containing a slash delegate to pathlib).
 
-1.
-Filenames Strip a leading 'u' from a .py filename when the remainder
-is a standard-library module name (e.g.
-uos.py -> os.py).
+CLI: positionals paths (nargs "*", type Path, default [Path(".")]; files or directories to refactor recursively); -n/--dry-run (store_true; only report what would change, touch nothing). Description "Refactor MicroPython .py files to standard Python."
 
-2.
-Content Replace identifiers of the form u<name> (word-boundary
-matched) with <name> whenever <name> is a standard-library
-module name (e.g.
-import utime -> import time, uos.path -> os.path).
+## Behavior & Invariants
+- Content: read as UTF-8; when the refactored text differs and it is not a dry run, write it back in place.
+- Rename: when a rename target is identified and it is not a dry run, the file is renamed unless the target already exists, in which case it prints "  ! not renaming <old>: <new> already exists" and skips. name_changed is True whenever a rename target was identified, including dry runs and skipped renames.
+- Roots default to ["."] when no paths are given; each root may be a file or a directory.
+- Reporting: each affected file prints "<path>: <tags>" where tags are "content" and/or "rename", comma-space joined, in that order. Summary: "Nothing to do." when nothing changed, otherwise "Refactored <N> file(s)." or, in dry-run mode, "Would refactor <N> file(s).". Always returns 0.
 
-Usage:
-    python refactor_micropython.py [path ...] [-n] If no path is
-    given, the current directory ('.') is processed recursively.
-    Every path may be a file or a directory; directories are walked
-    recursively for *.py files.
-
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Stdlib: argparse, fnmatch, os, pathlib, re, sys; importlib.util is needed only for the pre-3.10 stdlib-detection fallback. No third-party dependencies.
 """
 
 from __future__ import annotations

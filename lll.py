@@ -1,4 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement an ls-like newest-first listing: print every file under the current directory (recursively, newest modification first) as colored name, size and time fields, skipping directories.
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None): standard scandir recursive matcher (fnmatchcase patterns, never follows symlinks, skips _RGLIB_SKIP_DIRS, ignores unreadable dirs).
+- EXCLUDED = {".mypy_cache", ".ruff_cache", ".git", "__pycache__"}: paths with any of these parts are dropped.
+- Uses dh.gsz(path) for the raw size of a path and dh.fsz(size) for its human-readable rendering.
+- No argparse and no named entry function; the whole program lives in the main guard.
+
+## Behavior & Invariants
+Collect rglob(cwd, "*") and sort by st_mtime descending (newest first). Skip directories entirely, producing no output line for them. Each remaining entry prints one line of three ANSI-colored bold-italic fields: the name truncated to 24 characters and left-justified to 25 (blue for regular files, magenta for symlinks), the size field in cyan, and the modification time as "%H:%M" in yellow, each field followed by an explicit reset. Size field: symlinks render the literal label "symlink"; regular files render str(fsz(gsz(path))) left-padded with spaces to 9 characters (two extra spaces when it is 7 long, one when it is 8). Entries that cannot be stat'd will raise; assume statable paths.
+
+## Constraints
+; from __future__ import annotations; stdlib datetime/fnmatch/os/pathlib only; external dh (fsz, gsz) as described.
+"""
+
 from __future__ import annotations
 import datetime
 from fnmatch import fnmatchcase

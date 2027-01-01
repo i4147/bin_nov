@@ -1,26 +1,48 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Query and move files by age, size and extension with one subcommand CLI. scan-ctime reports files created in the last N minutes, filter/filter-recursive list files by extension, size and age, recent-modified and same-day select by mtime, move relocates matches into a destination directory, and newest/oldest/btime show the extremes (birth time is read through statx where available).
+"""PROMPT: Implement a Termux multi-subcommand file utility that reports and relocates files by age, size and extension, with a multiprocessing scan-ctime scanner, newest/oldest listings and a statx-based birth-time query.
 
-Usage:
-    filetools {scan-ctime,filter,filter-recursive,recent-modified,same-day,move,newest,oldest,btime} [options]
+## Goal
 
-Positional arguments:
-    minutes filename path
+One CLI (prog filetools) with nine subcommands for querying and moving files by timestamps and attributes on Android/Termux, where st_ctime serves as the practical creation-time proxy. Commands operate on the current directory unless a directory option is given, print ANSI-colored or plain tabular output, and never raise on individual unreadable files.
 
-Subcommands:
-    scan-ctime filter filter-recursive recent-modified same-day move newest oldest btime
+## Interface
 
-Options:
-    --dir --minutes --ext --min-size --non-recursive --old --dest -r, --recursive -n, --count
+Constants: SECONDS_PER_MINUTE = 60.0, SECONDS_24H = 86400.0, EXCLUDE_DIRS = frozenset with ".git", EXCLUDED_DIRS = frozenset with ".git" and "__pycache__", AT_FDCWD = -100, STATX_BTIME = 2048, _ANSI mapping the color names yellow, cyan, green, red, reset to their ANSI escape strings. rglob(root, pattern="*", skip_dirs=None): the standard scandir-based recursive walk that skips symlinks and the shared heavy-directory skip table. _cprint(text: str, color: str = "yellow") -> None prints the text wrapped in the color codes with a reset.
 
-Examples:
-    $ filetools recent-modified --minutes 30 $ filetools move --ext .py --dest ../src
+Subcommand CLI (subparsers dest command, required; each binds its handler via set_defaults func):
+- scan-ctime: no options.
+- filter [minutes]: float, nargs="?", default 60.0.
+- filter-recursive [minutes]: float, nargs="?", default 60.0.
+- recent-modified minutes: int, required.
+- same-day filename: required.
+- move: -d/--dir default ".", -m/--minutes int default 8, -e/--ext nargs="+", -M/--min-size int default None, -N/--non-recursive store_true, -o/--old store_true, -D/--dest default "5min".
+- newest: -r/--recursive store_true, -n/--count int default 20.
+- oldest: -r/--recursive store_true, -n/--count int default 10.
+- btime path: required.
+main(argv=None) -> int dispatches args.func and catches KeyboardInterrupt (prints "Operation cancelled by user", returns 130). build_parser() -> argparse.ArgumentParser.
 
-Command-line script:
-    run python filetools.py or the filetools command.
+## Behavior and Invariants
 
+- scan-ctime: walks the cwd with Path.walk (no symlink following), pruning .git; submits one pool task per file to a multiprocessing Pool of MAX_WORKERS processes; each task returns the pair (st_ctime, path) when now minus ctime is within the fixed 24-hour window SECONDS_24H, else None; a tqdm progress bar (desc Scanning, unit file) tracks the async results; matches are sorted ascending by ctime and printed as paths relative to the cwd. Returns 0.
+- filter (cwd, single level via Path.glob("*")): skips any path with ".git" in its parts and any symlink; includes an entry when st_ctime <= cutoff (created at least N minutes ago) or st_mtime >= cutoff (modified within the last N minutes), cutoff = now minus minutes times 60; directories count as entries too; results are sorted ascending by ctime; each line prints the name truncated to 19 characters and padded to the widest name (minimum width 20) in blinking cyan, then the ctime as %Y/%m/%d-%H:%M:%S in blinking yellow. Returns 0.
+- filter-recursive: rglob scan with the same .git and symlink skips; includes entries only when st_ctime <= cutoff; prints the path relative to cwd padded to at least 20 characters, then the ctime string via _cprint in yellow. Returns 0.
+- recent-modified: a negative minutes prints an error and returns 1; collects rglob files excluding symlinks and .git paths; with none found prints a message and returns 0; otherwise a Pool of MAX_WORKERS runs a per-file mtime age check (age in minutes at most N) via functools.partial; matches are sorted newest first and printed as "%Y-%m-%d %H:%M:%S - relative path" with explicit found or none messages. Returns 0.
+- same-day: a missing target prints an error and returns 1; the reference timestamp is st_ctime on win32 else st_mtime; scans the target's parent with os.listdir, skipping directories and the target itself (samefile); keeps regular files whose timestamp date equals the target's date; sorts by (datetime, name) and prints "%H:%M:%S - name"; prints a no-other-files message when empty; a stat failure on the target returns 1. Returns 0 on success.
+- move: start_dir is resolved (a missing directory prints an error and returns 1); the target directory is start_dir joined with dest, created with parents; the threshold is minutes times 60; extensions are normalized to dotted form; the file list comes from rglob when recursive, else single-level iterdir keeping files only; non-files and anything inside the target subtree are skipped; entries are filtered by extension (suffix compared lowercased against the set) and by st_size >= min-size when given; age = now minus st_ctime; a file moves when age > threshold with --old else when age <= threshold; the destination preserves the subpath relative to start_dir, and name collisions get a _1, _2 counter inserted before the extension until unique; each move prints "Moved: name -> relative destination" or "Moved (old): ..."; per-file OSError and PermissionError are printed and counted, never aborting; a final SUMMARY block prints moved, filtered and error counts. Returns 0.
+- newest and oldest: file collection is rglob minus symlinks and EXCLUDED_DIRS parts when recursive, else single-level glob including directories; newest sorts by st_ctime descending, oldest by st_mtime ascending; each prints a header naming the top N (excluding .git and __pycache__) and lines of "%Y-%m-%d %H:%M:%S  -  relative path". Returns 0.
+- btime: Linux-only birth time via ctypes statx: loads the C library, calls statx(AT_FDCWD, path bytes, 0, STATX_BTIME, struct pointer); success requires return code 0 and the btime bit set in stx_mask; the result is a timezone-aware UTC datetime from stx_btime.tv_sec; prints "Creation time: {result}" (so literally None when unavailable); always returns 0. Non-Linux platforms return None.
+
+## Known Issues
+
+The reference docstring advertises that scan-ctime takes an N-minutes argument, but the implementation has a fixed 24-hour window with no CLI knob; the fixed window is the intended contract. In move, the extension set is built without lowercasing while the comparison lowercases each suffix, so uppercase extensions like .PY never match; the intended behavior is case-insensitive matching on both sides.
+
+## Constraints
+
+
+- Stdlib: argparse, ctypes and ctypes.util, datetime (UTC), fnmatch, functools.partial, operator, os, pathlib, shutil, sys, time, typing; multiprocessing and tqdm are imported lazily inside the commands that use them.
+- Third-party exactly: dh (MAX_WORKERS only: an int giving the default process count for the pools; dh is a device-side helper library not present in this repo), tqdm (tqdm(iterable, total=..., desc=..., unit=...) progress wrapper).
+- Keep the ctypes _Statx and _StatxTimestamp structure layouts field-for-field, the pool-based scans, and the unique-filename collision loop.
 """
 
 from __future__ import annotations

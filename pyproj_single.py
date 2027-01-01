@@ -1,11 +1,30 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Initialize a minimal single-module Python project with one CLI entry point.
+"""PROMPT: Implement a project scaffolder that creates a minimal single-module Python CLI project.
 
-Usage:
-    python init_python_project.py myproject --entry myproject python init_python_project.py myproject --entry mycli --author "Your Name" --email you@example.com
+## Goal
+Given a project name and options, create a directory containing pyproject.toml, one importable module exposing a hello-world CLI, a README, a .gitignore, and a pytest test, ready for pip install -e.
 
+## Interface
+PROJECT_NAME_RE: full-match pattern allowing letters, digits, dots, underscores and hyphens.
+
+- safe_identifier(value: str) -> str: replace every character outside A-Za-z0-9_ with an underscore; prepend an underscore when the result is empty or starts with a digit.
+- write_file(path: Path, content: str) -> None: create parent directories, dh.atomic_write(path, content, encoding="utf-8"), print "Created {path}".
+- init_project(project_name, entry_point, author, email, description, python_version) -> Path: validate the name against PROJECT_NAME_RE, raising ValueError "Project name may contain letters, numbers, dots, underscores, and hyphens only."; module_name = safe_identifier(entry_point); project_dir = Path(project_name).resolve(); an existing non-empty directory raises FileExistsError "Directory is not empty: {dir}"; mkdir with parents. Write the five files below and return project_dir.
+- parse_args(argv: list[str] | None = None) -> argparse.Namespace: description "Create a minimal single-module Python CLI project."; positional project_name, help "Distribution/project name, e.g. my-project"; -e/--entry default None, help "CLI command and Python module name (default: derived from project name)"; -a/--author default "Your Name"; -E/--email default "you@example.com"; -d/--description default "A minimal Python command-line application."; -p/--python default "3.8", help "Minimum Python version".
+- main(argv: list[str] | None = None) -> int.
+
+## Behavior & Invariants
+Generated files:
+- pyproject.toml: build-system requires setuptools>=68 with the setuptools.build_meta backend; project metadata name, version 0.1.0, description, readme README.md, requires-python ">= {python_version}", license text MIT, authors with the given name and email, empty dependencies; [project.scripts] maps {entry_point} to "{module_name}:main"; [tool.setuptools] py-modules = [{module_name}].
+- {module_name}.py: future annotations import; __version__ = "0.1.0"; main(argv) -> int with argparse prog {entry_point} and description {description}, a --version action printing the program name and version, and a positional name (nargs="?", default "world") printing "Hello, {name}!" and returning 0; a __main__ guard raising SystemExit(main()).
+- README.md: title, description, Installation section (pip install .), Usage section ({entry_point} --help and {entry_point} world), Development section (python {module_name}.py --help).
+- .gitignore: standard Python entries (bytecode caches, egg-info, .eggs, build, dist, virtualenvs, pytest/mypy/ruff caches, coverage, htmlcov).
+- tests/test_module.py: pytest test asserting module.main(["world"]) returns 0 and captured stdout equals "Hello, world!" followed by a newline.
+- Entry point defaults to safe_identifier(project_name) when -e is omitted. Validation and existence errors print "Error: {msg}" to stderr and exit 1. Success prints a next-steps block: cd {dir}, create a venv, activate it (with the Windows variant), pip install -e ., then {entry_point} --help. Exit 0.
+
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, pathlib, re, sys, textwrap (dedent), typing. External: dh.atomic_write(path, content, encoding=...) performing an atomic text write via a temporary file and rename.
 """
 
 from __future__ import annotations

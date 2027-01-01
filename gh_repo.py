@@ -1,31 +1,57 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-gh_repo.py — create a GitHub repository from a local project and push
-code.
+"""PROMPT: Implement gh_repo.py, a pluggable-back-end Termux CLI that turns the current project directory into a GitHub repository and pushes it, with five workflow subcommands.
 
-Merged from 5 originals, with a pluggable --backend flag.
+## Goal
 
-Original mapping ---------------- mkghrepo.py -> python gh_repo.py api
-<repo_name> [description] -b rest new_repo.py -> python gh_repo.py
-api-push -b rest new_repo2.py -> python gh_repo.py gh-create -b
-pygithub newrepo.py -> python gh_repo.py gh-cli -b subprocess
-pynewrepo.py -> python gh_repo.py gh-managed -b subprocess
+Given a local project directory, create a GitHub repository (public by default) and push the code. The token comes from an env file or the environment. One of seven backends selects both the git plumbing and the GitHub API client. Runs on-device (Termux) using the git and gh CLIs where possible; other backends use Python libraries for git plumbing or the REST API.
 
-Backends (-b / --backend) ------------------------- subprocess git CLI
-+ gh CLI (default) gitpython GitPython + gh CLI rest git CLI +
-requests (GitHub REST API) pygithub git CLI + PyGithub githubpython
-git CLI + github3.py dulwich Dulwich + gh CLI libgit2 pygit2 (libgit2
-bindings) + gh CLI
+## Interface
 
-Usage examples -------------- python gh_repo.py api my-new-project "my
-new repo" -b rest python gh_repo.py gh-create -b pygithub python
-gh_repo.py gh-cli -b dulwich python gh_repo.py gh-managed -b libgit2
+Constants (exact values): DEFAULT_GITHUB_USERNAME "unforgivenii147"; DEFAULT_GIT_EMAIL "adnanonagh@gmail.com"; DEFAULT_GIT_USER "unforgivenii147"; DEFAULT_ENV_FILE Path.home()/".env"; DEFAULT_GLOBAL_GITIGNORE Path.home()/".gitignore"; DEFAULT_DESCRIPTION "created with python"; DEFAULT_BRANCH "main"; DEFAULT_API_PUSH_COMMIT_MESSAGE "Update files"; DEFAULT_GH_CREATE_COMMIT_MESSAGE "initial"; DEFAULT_GH_CLI_COMMIT_MESSAGE "initial"; BACKEND_CHOICES = ["subprocess", "gitpython", "rest", "pygithub", "githubpython", "dulwich", "libgit2"].
 
-Third-party dependencies (only what the chosen backend needs)
--------------------------------------------------------------
-requests, python-dotenv, GitPython, PyGithub, github3.py, dulwich,
-pygit2 External tools: git, gh
+Functions: parse_env_file(path: Path) -> dict[str, str]; get_github_token(env_file: Path | None = None) -> Optional[str]; run_cli(cmd: Sequence[str], cwd: Path | None = None, check: bool = False) -> subprocess.CompletedProcess; make_backend(name: str, token: Optional[str], username: Optional[str]) -> Backend; resolve_backend(args: argparse.Namespace) -> Backend; cmd_api, cmd_api_push, cmd_gh_create, cmd_gh_cli, cmd_gh_managed (each args: argparse.Namespace -> int); add_common_backend_args(p: argparse.ArgumentParser) -> None; build_parser() -> argparse.ArgumentParser; main(argv: Sequence[str] | None = None) -> int.
 
+ABC GitBackend, abstract methods: is_git_repo(path) -> bool; init_repo(path); config_user(path, name, email); add_all(path); commit(path, message) -> bool; is_dirty(path) -> bool; get_remote_url(path, name="origin") -> Optional[str]; add_remote(path, name, url); set_remote_url(path, name, url); remove_remote(path, name); push(path, remote, branch, set_upstream=True); current_branch(path) -> str; rename_branch(path, new_name). Implementations:
+- SubprocessGit: git CLI; commit returns rc == 0; push raises RuntimeError carrying stderr or stdout on failure; current_branch falls back to "main"; config_user and rename tolerate failure.
+- GitPythonGit: GitPython Repo; is_dirty includes untracked files; commit only when dirty (index.commit); push uses refspec branch:branch with optional set_upstream; detached HEAD reports "main"; missing remote reports None.
+- DulwichGit: dulwich porcelain plus dulwich Repo; dirty means any untracked, unstaged, or staged entries; commit only when the status is non-empty; add_remote writes url and a fetch refspec to the repo config; rename_branch copies refs/heads, deletes the old ref, and re-points HEAD symbolically.
+- Pygit2Git: pygit2 Repository; add_all stages via index.add_all plus write; commit writes the tree, uses default_signature and create_commit on HEAD (no parents on an unborn head); push always raises NotImplementedError telling the caller to use the subprocess backend for authenticated pushes.
+
+ABC GitHubBackend: repo_exists(owner, name) -> bool; create_repo(name, description="", private=False, auto_init=False, owner=None) -> Optional[dict]. Implementations:
+- GhCliGitHub(username): shells out to gh; existence via gh repo view owner/name; creation via gh repo create name --source=. --remote=origin --private or --public plus optional --description; on create failure, when the repo exists under owner, returns {"ssh_url": "git@github.com:{owner}/{name}.git"}; success returns {"name", "ssh_url"}.
+- RestGitHub(token, username): requests against api.github.com with header "Authorization: token {token}" and the v3 JSON accept header; existence via GET /repos/{owner}/{name} status 200; creation via POST /user/repos with {"name", "description", "private", "auto_init"}; 201 returns the JSON; 422 with owner returns the ssh_url dict; otherwise prints "REST create failed ({status}): {message}" and returns None.
+- PyGithubGitHub(token, username): Github(auth=Token(token)); existence via get_user(owner).get_repo(name) (authenticated user when owner is None); creation via user.create_repo; returns {"name", "html_url", "clone_url", "ssh_url"}; "already exists" errors with owner yield the ssh_url dict.
+- Github3GitHub(token, username): github3.login(token=token); existence via client.repository(owner, name); creation via client.create_repo; same dict and "already exists" handling.
+
+@dataclass Backend: name: str, git: GitBackend, github: GitHubBackend. make_backend pairs git and GitHub sides: subprocess (SubprocessGit + GhCliGitHub), gitpython (GitPythonGit + GhCliGitHub), rest (SubprocessGit + RestGitHub), pygithub (SubprocessGit + PyGithubGitHub), githubpython (SubprocessGit + Github3GitHub), dulwich (DulwichGit + GhCliGitHub), libgit2 (Pygit2Git + GhCliGitHub). Token-requiring backends raise SystemExit "Backend 'x' requires GITHUB_TOKEN." when the token is falsy; unknown names raise SystemExit "Unknown backend: {name}". resolve_backend expands the env-file path, reads the token, and passes args.github_username when present.
+
+class GitHubRepoManager(backend, repo_name, github_username, git_email, git_user, branch): holds cwd (Path.cwd()), repo_name defaulting to the directory name, repo_url https://github.com/{username}/{repo_name}.git. Methods: _check_gh_cli_installed and _check_gh_authenticated (gh --version, gh auth status); _init_local_repo (init plus config user); _create_github_repo (existence check first); _ensure_content (directory empty apart from .git means write README.md with title and an initialization timestamp, report True); _generate_commit_message ("Auto-commit: %Y-%m-%d %H:%M:%S"); _commit_changes(message=None); _add_remote (set-url when the URL differs, add when absent, no-op when equal); _push_to_github (re-raises NotImplementedError; calls sys.exit(1) on permission denied; otherwise warns); _rename_branch_to_main; handle_existing_repo (interactive loop: 1 keeps the repo and returns True; 2 prompts for a new non-empty name, updates repo_name and repo_url, returns False so the caller removes origin; 3 exits 0; invalid input re-prompts); run(commit_message=None) orchestrating everything, returning 0 or 1.
+
+CLI: prog gh_repo.py, description "Create a GitHub repository from a local project and push code.", RawDescriptionHelpFormatter, epilog from the module docstring; required subparsers with dest "command". add_common_backend_args adds -b/--backend (choices BACKEND_CHOICES, default "subprocess"), --env-file (default the .env path), --github-username (default DEFAULT_GITHUB_USERNAME). api: repo_name positional; description nargs "?" default DEFAULT_DESCRIPTION; --private store_true. api-push: -n/--name; --branch default main; --commit-message default "Update files". gh-create: -n/--name; --global-gitignore default the .gitignore path; --commit-message default "initial". gh-cli: -n/--name; --branch default main fallback; --commit-message default "initial". gh-managed: -n/--name; -m/--message; --git-email; --git-user; --branch default main. main returns args.func(args); the guard raises SystemExit(main()).
+
+## Behavior and Invariants
+
+- parse_env_file skips blank lines and # comments, splits on the first =, strips key and value; a missing file yields an empty dict; other read errors print "Error reading {path}: {exc}" and keep what was parsed. get_github_token prefers the file value of GITHUB_TOKEN, then os.environ, else None.
+- run_cli always captures stdout and stderr as text and never raises on nonzero rc unless check=True.
+- api: creates the repo with auto_init=True, private per flag; prints the created name, URL (fallback https://github.com/{owner}/{name}), clone URL; None data returns 1.
+- api-push: init the repo when absent; when dirty, add_all then commit; when origin is missing, create the repo (public, no auto_init) and add origin using the returned ssh_url or the git@github.com:{username}/{repo}.git fallback; push with set-upstream; push failure prints and returns 1; success prints the confirmation and returns 0.
+- gh-create: copies the global gitignore into the directory only when it exists and no local .gitignore exists; if origin already exists, prints that and returns 0 without staging; otherwise checks repo existence (existing means only add origin), creates when missing, stages all, commits (a False commit result means "No changes to commit"), pushes the current branch, prints success with a view URL.
+- gh-cli: init when needed; with an existing origin it probes with git fetch origin and warns about authentication when that fails; stages, commits when dirty, pushes the current branch or the --branch fallback.
+- gh-managed: for the subprocess backend verify gh is installed and authenticated first, else return 1 with explicit error lines. Then interactive existing-repo handling, ensure content, stage all, commit (failure returns 1), rename the branch to the configured main name, create the GitHub repo (failure returns 1), fix origin, push. KeyboardInterrupt prints "Exiting..." and returns 0; unexpected exceptions print the error and traceback and return 1.
+- All flows are idempotent: init only when not a repo, remotes added only when missing, URLs rewritten only when they differ, existing repos never recreated.
+
+## Constraints
+
+
+- Stdlib: abc, argparse, dataclasses, datetime, os, pathlib, shutil, subprocess, sys, traceback, typing (Any, Optional, Sequence).
+- Third-party per backend: GitPython (git.Repo, InvalidGitRepositoryError), dulwich (porcelain, dulwich.repo.Repo), PyGithub (github.Github, github.Auth.Token), github3.py, pygit2, requests (imported inside the REST methods). Each library loads only when its backend is selected; a missing library aborts with SystemExit naming the pip package (dulwich, pygit2, PyGithub, github3.py). External git and gh CLIs are invoked via subprocess.
+- Keep the ABC shape: every backend implements the same 13 git methods and 2 GitHub methods so backends are freely interchangeable.
+
+## Known Issues
+
+- The source imports dulwich and GitPython unconditionally at module import, so even the default subprocess backend crashes when either package is missing. Correct design: defer these imports into their backend classes (the same lazy pattern as pygit2) so the CLI starts without them.
+- The availability guards in DulwichGit, Pygit2Git, PyGithubGitHub, and Github3GitHub wrap dead try blocks (the import happens outside the try), so a missing library escapes as ImportError instead of the intended SystemExit pip hint. The fixed behavior wraps the actual import in try/except ImportError and raises SystemExit with the install message.
+- gh-create and gh-cli print the success URL as https://github.com/{repo_name}, omitting the username; the corrected URL is https://github.com/{username}/{repo_name}.
 """
 
 from __future__ import annotations

@@ -1,46 +1,47 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Unified file & folder watcher.
+"""PROMPT: Implement a unified watchdog-based file/folder watcher for Termux that prints batched change events, optionally copies changed files to a destination tree, and can exit when a trigger string appears in a watched file's tail.
 
-Merges the behaviour of your previous scripts:
+## Goal
+One CLI that merges several old watchers: print-only event watching of files or directories, extension-filtered copying of changed files (e.g. archives dropped into the Termux tmp dir), delete-sync with the destination, and pattern-triggered termination (e.g. wait for a log to reach "boostraped 100%" or "100% (done)"). Returns an int exit status from `main()`; entry is `if __name__ == "__main__": raise SystemExit(main())`.
 
-dw.py poll-based recursive folder watcher; optional copy to ~/tmp/tmp;
-exits when "boostraped 100%" appears in the tail of a modified file.
-fwatcher.py watches ~/.tor/tor.log; exits on "100% (done)".
-watch_file.py watches a single file; exits on "boostraped 100%".
-watcher.py minimal cwd watcher (just prints change events). where.py
-watchdog-based recursive watcher with copy, extension filtering,
-delete-sync and periodic batching. wtmp.py watchdog-based watcher of
-the termux temp dir; copies archive files (.tar.gz, .whl, .zip, ...)
-to ~/tmp/tgz.
+## Interface
+Module constant `_RGLIB_SKIP_DIRS`: the standard heavy-dir skip set (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle).
 
-Usage examples -------------- Watch the current directory (print
-events only)::
+Functions:
+- `rglob(root, pattern="*", skip_dirs=None)` — pathlib.rglob replacement built on os.scandir. Recursively collects every entry whose name matches the fnmatch pattern, skipping symlinks (never followed) and directories named in skip_dirs (default `_RGLIB_SKIP_DIRS`). Patterns containing a slash are delegated to root.rglob(pattern). Unscannable dirs are silently ignored. Returns a list of Paths (dirs matching the pattern are included too).
+- `tail_file(fname, n: int = 10) -> list[str]` — returns the last n lines of the file; on OSError prints "Error reading file: ..." to stderr and returns an empty list.
+- `parse_exts(spec: str | None) -> tuple[str, ...] | None` — splits on commas, strips, lowercases, drops empties; None/empty yields None; each token gets a leading dot if missing.
+- `path_matches_ext(path: Path, exts: tuple[str, ...] | None) -> bool` — None exts matches everything; else case-insensitive endswith on the file name.
+- `human_size(n: int) -> str` — "123B" below 1024, then one decimal with units K, M, G, T, P (dividing by 1024; P is the final fallback).
+- `build_parser() -> argparse.ArgumentParser` — CLI below; description "Unified recursive file/folder watcher.", RawDescriptionHelpFormatter, epilog is the module docstring.
+- `do_initial_copy(targets: list[Path], allowed, excluded, dest_dir: Path) -> None` — for each target: a file target uses itself with parent as base; a dir target uses rglob files with the dir as base. Skips files failing the allow/exclude checks, copies with shutil.copy2 into dest/rel (mkdir parents), prints "[initial] copied src -> dst"; OSError prints "[initial-copy-error]" to stderr.
+- `class ChangeHandler(FileSystemEventHandler)` with keyword-only constructor args `root, *, display_root, single_file=False, copy_enabled=False, dest_dir=None, allowed_exts=None, excluded_exts=None, interval=1.0, pattern=None, tail_n=10, stop_event=None` (stop_event defaults to a fresh threading.Event). Methods: `_rel(p)` (path relative to display_root as posix, falling back to the file name), `_should_process(src_path)` (single-file mode only accepts the root file itself; directories never processed; allow/exclude filters), `_safe_copy(src, rel)` (copy2 into dest_dir/rel with parent mkdir; OSError recorded in an internal error list with traceback), `_pattern_found(path)` (pattern is a substring of the joined tail_file(path, tail_n)), `_queue(src_path, reason)` (filter then add to a pending dict keyed by path — later events for the same path overwrite earlier reasons — and flush immediately when interval has elapsed), `flush()` (see Behavior), plus watchdog callbacks `on_created`/`on_modified`/`on_deleted`/`on_moved` for non-directory events queuing reasons "create", "change", "delete", and for moves both "moved-out" (src_path) and "moved-in" (dest_path).
+- `main(argv: list[str] | None = None) -> int`.
 
-watch.py
+CLI contract:
+- positional `paths`, nargs="*" (default: current working directory).
+- `-c/--copy` store_true: copy changed/created files to destination.
+- `-d/--dest`: destination folder, default "~/tmp/tgz" when copying without -d.
+- `-e/--extensions`: comma-separated allowlist (e.g. "svg,png" or ".tar.gz,.whl").
+- `-x/--exclude`: comma-separated exclusion list.
+- `-i/--interval` float, default 1.0: batch/flush interval in seconds (clamped to at least 0.1).
+- `-p/--pattern`: exit when this string appears in the tail of a changed file.
+- `-n/--tail` int, default 10: tail line count checked for --pattern.
+- `--no-recursive` store_true: watch only top level.
+- `--initial-copy` store_true: copy matching pre-existing files at startup (only when copy enabled).
 
-Watch a folder recursively and copy changed files to ~/tmp/tgz::
+## Behavior and Invariants
+- Startup: every path is expanduser'd; a nonexistent path prints an error to stderr and returns exit code 2. Paths are resolved. Print a header listing each target as [file] or [dir], copy destination or "Copy disabled (print only).", sorted allowed/excluded extension tuples when set, exit pattern (with tail line count), flush interval, and a Ctrl+C hint.
+- A file target is watched via its parent directory with single_file=True (only that exact path is processed, non-recursive); a directory is watched recursively unless --no-recursive. All targets share one Observer and one stop_event.
+- Event batching: events accumulate in the pending dict; the main loop sleeps interval seconds then calls flush on every handler, so output is batched. flush() also fires opportunistically from _queue when the interval has elapsed.
+- flush(): for each pending path, if it exists and is a file print "-  /rel | reason | size" (size via human_size, "?" on stat failure), then perform copy (if enabled) and pattern check. If the file no longer exists print "-  /rel | reason | deleted" and, when copying is enabled, unlink the stale copy in the destination (printing a removal line; errors recorded). If the pattern is found in the tail, print a success banner and set stop_event. Directory events and events for directories are skipped. Any per-path exception is recorded, never fatal. After processing, the pending dict is cleared, errors are printed in an "[errors]" block followed by a 40-dash separator and cleared, and the last-flush timestamp is refreshed even when nothing was pending.
+- Copies mirror the relative directory structure under the destination; delete events mirror deletions. Pattern detection reads only the last tail_n lines of the current file content.
+- Shutdown: on stop_event or KeyboardInterrupt print "Stopping...", flush each handler once (exceptions suppressed), stop and join the Observer, print "Watcher stopped.", return 0.
 
-watch.py /some/folder -c
-
-Watch a folder, copy only images, batch every 2s::
-
-watch.py /some/folder -c -e png,jpg,svg -i 2
-
-Watch a single file and exit when "boostraped 100%" appears::
-
-watch.py myfile.log -p "boostraped 100%"
-
-Watch the Tor log and exit on "100% (done)"::
-
-watch.py ~/.tor/tor.log -p "100% (done)"
-
-Reproduce wtmp.py (watch termux tmp for archives)::
-
-watch.py /data/data/com.termux/files/usr/tmp \\ -e
-".tar.gz,.whl,.tar.xz,.zip,.tar.bz2,.tgz,.txz,.tbz2" \\ -c -d ~/tmp/tgz
---initial-copy
-
+## Constraints
+- Stdlib: argparse, contextlib, fnmatch (fnmatchcase), os, pathlib, shutil, sys, threading, time, traceback.
+- Third-party: watchdog — use FileSystemEventHandler subclass with on_created/on_modified/on_deleted/on_moved receiving events with is_directory, src_path, dest_path attributes; and watchdog.observers.Observer with schedule(handler, path, recursive=...), start/stop/join (import Observer inside main). No other third parties.
+- Style: shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations` present; module docstring documents the merged watcher lineage and usage examples (used as epilog).
 """
 
 from __future__ import annotations

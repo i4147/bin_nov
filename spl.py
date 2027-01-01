@@ -1,39 +1,54 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-text_toolkit.py — unified text splitting and merging tool.
+"""PROMPT: Implement text_toolkit.py, a Termux subcommand-driven CLI that splits and merges text files six ways (character chunks, equal line parts, delimiter pieces, per-letter buckets, part-file reassembly, and directory merging).
 
-Usage examples: python text_toolkit.py split-chars --min-chars 4900
---max-chars 4990 --algorithm range ... python text_toolkit.py
-split-chars --algorithm target-window --target 5000 --window 500 ...
-python text_toolkit.py split-chars --algorithm sentences --tokenizer
-nltk --max-chars 5000 ... python text_toolkit.py split-lines file.txt
-5 python text_toolkit.py split-delimiter file.txt "---"
---suffix-delimiter python text_toolkit.py split-delimiter file.txt
-"---" -o output --prefix-delimiter python text_toolkit.py
-split-by-letter file.txt -o output python text_toolkit.py merge-parts
-[paths ...] python text_toolkit.py merge-text [-e py cpp ...] [-c]
+## Goal
+Provide one tool, prog name text_toolkit.py, that on Android/Termux splits large text files into parts whose names carry numeric suffixes, and reassembles them later. It never follows symlinks when walking, skips binary and empty files, and falls back to stdlib behavior when optional third-party packages are absent. It consolidates several older one-off scripts (range splitter, chunker, sentence splitter, line splitter, delimiter splitter, letter bucketizer, part merger, text merger) behind one argparse parser with subcommands.
 
-Original script mapping: fspliter.py -> split-chars --algorithm range
---min-chars 4900 --max-chars 4990 --boundary-order sentence,whitespace
---strip right --pad-width 3 --jobs 8 -o split_output ...
-text_chunker.py -> split-chars --algorithm target-window --target 5000
---window 500 --max-chars 4999 --boundary-order sentence,whitespace
---strip both --pad-width 0 -o output ... s16.py -> split-chars
---algorithm range --min-chars 0 --max-chars 15850 --boundary-order
-newline,whitespace --strip none --output-same-dir --pad-width 3 ...
-split5000.py -> split-chars --algorithm sentences --tokenizer nltk
---max-chars 5000 --output-same-dir --pad-width 0 --strip none <file>
-pysplit.py -> split-lines <path> <n> splitby.py -> split-delimiter
-<path> <delim> --strip both --suffix-delimiter splitt.py ->
-split-delimiter <path> <delim> -o output --prefix-delimiter --strip
-none splitbyletter.py -> split-by-letter <path> -o output
-merge_parts.py -> merge-parts [paths ...] merger.py -> merge-text [-e
-...] [-c]
+## Interface
+Module API (all public):
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive match, skips symlinks and skip_dirs (default _RGLIB_SKIP_DIRS: VCS, cache, venv, node_modules, build/dist/target, IDE dirs), silently returns empty on OSError, delegates patterns containing a slash to Path.rglob.
+- setup_logging() -> None: remove default logger handlers and add a stderr sink at INFO with format "level: message".
+- is_binary(path: Path) -> bool: use binaryornot.check.is_binary when installed; else read the first 1024 bytes and treat a NUL byte as binary; unreadable means not binary.
+- read_text(path, encoding="utf-8", errors="ignore") -> Optional[str]: read text; on UnicodeDecodeError retry latin-1; on OSError return None.
+- ensure_dir(path: Path) -> None: mkdir parents exist_ok.
+- collect_files(inputs, recursive=True, extensions=None) -> list[Path]: empty inputs means cwd; files kept if extensions is None or their lowercased suffix minus dot is in the set; directories walked via rglob (recursive) or glob (not); dedupe preserving order.
+- random_filename(ext="txt") -> str: 32-char uuid4 hex dot ext (dot txt when ext empty).
+- _find_boundary(segment, order) -> Optional[int]: for each kind in order return the last sentence-boundary end (punctuation dot/exclamation/question followed by whitespace), else last whitespace-run end, else position after the final newline; None if none.
+- _apply_strip(part, mode) -> str: rstrip for right, lstrip for left, strip for both, unchanged otherwise.
+- split_text_range(text, min_chars, max_chars, boundary_order, strip_mode) -> list[str]; split_text_target_window(text, target, window, max_chars, boundary_order, strip_mode) -> list[str]; split_text_sentences(text, max_chars, tokenizer, strip_mode) -> list[str] (see Behavior).
+- SplitCharsConfig dataclass: algorithm, min_chars, max_chars, boundary_order, strip_mode, target, window, tokenizer, output_dir, output_same_dir, pad_width, recursive, extensions.
+- process_split_chars_file(path: Path, config: SplitCharsConfig) -> tuple[Path, int].
+- cmd_split_chars / cmd_split_lines / cmd_split_delimiter / cmd_split_by_letter / cmd_merge_parts / cmd_merge_text, each taking argparse.Namespace and returning int.
+- collect_part_files(paths) -> list[Path]; should_skip(path: Path) -> bool (dotfile or directory).
+- build_parser() -> argparse.ArgumentParser; main(argv: Optional[Sequence[str]] = None) -> int.
+Regex constants: PART_RE matches stem dot part digits; SENTENCE_RE matches sentence punctuation followed by whitespace; WHITESPACE_RE matches whitespace runs; WORD_RE matches non-whitespace runs with trailing whitespace, dotall.
+CLI contract, prog text_toolkit.py, required subcommand (dest command):
+- split-chars: inputs nargs * (default cwd); -o/--output default split_output; --output-same-dir flag; --no-recursive flag; --min-chars int 4900; --max-chars int 4990; --algorithm choice range/target-window/sentences default range; --target int 5000; --window int 500; --boundary-order string default sentence,whitespace (comma separated kinds: sentence, whitespace, newline); --strip choice none/left/right/both default right; --tokenizer choice nltk/regex/words default nltk; --pad-width int 3 (0 disables zero padding); --jobs int default cpu_count; --extensions nargs + (lowercased, dot stripped).
+- split-lines: positional path, positional n int.
+- split-delimiter: positional path, positional delimiter; -o/--output-dir (in-place when omitted); --prefix-delimiter flag; --suffix-delimiter flag; --strip default both.
+- split-by-letter: positional path; -o/--output-dir default output.
+- merge-parts: paths nargs *.
+- merge-text: -e/--extensions nargs +; -c/--group flag.
+Exit codes: 0 success; 1 for operational failures listed below; argparse errors exit 2; main prints help and returns 1 if no func attribute is set.
 
-Optional third-party packages used by originals: loguru, binaryornot,
-nltk.
-This script falls back to stdlib behaviour if they are not installed.
+## Behavior and Invariants
+split-chars: collect files, error log "No text files found to process" and return 1 when none; print the found count; build the config (boundary order split on commas, whitespace stripped, empties dropped). Per file: skip binary files (print "Skipping binary file: ..."), skip empty or whitespace-only text ("Skipping empty file: ..."), dispatch to the chosen algorithm; unknown algorithm raises ValueError. Output directory is the source file's parent with --output-same-dir else config.output_dir, created if needed; parts are written as stem_INDEX suffix with zero-padded index when pad_width > 0, UTF-8, and the count is printed as "Split NAME into N parts". Files with no parts print "No parts generated for: ...". jobs > 1 uses a ProcessPoolExecutor of that size and sums results as they complete, logging per-file failures without aborting; jobs <= 1 processes serially. Ends printing "Processing complete: X files split into Y parts", return 0.
+range algorithm: validates min_chars >= 0 and max_chars > 0 (ValueError otherwise) and swaps them if reversed; repeatedly cuts a window from position plus min_chars to position plus max_chars, cuts at the last boundary found in that window per boundary_order, else at the hard max; a cut that does not advance falls back to position plus max_chars; the final remainder is emitted when within max_chars; empty stripped parts are dropped.
+target-window algorithm: desired cut is position plus target; search the window desired minus window through desired plus window for the last boundary, else fall back to the nearest space or newline at or before desired; clamp the cut to position plus max_chars, and to at least position plus target when it would not advance; remainder handling as in range.
+sentences algorithm: nltk sent_tokenize when tokenizer is nltk and nltk is installed; the words tokenizer uses WORD_RE findall; otherwise split after sentence punctuation followed by whitespace. Greedily pack sentences up to max_chars; oversize sentences are split by words, and single words longer than max_chars are hard-cut into max_chars slices; parts stripped per strip_mode (only when not none) and empties dropped.
+split-lines: n must be positive, file must exist and not be binary, text read as strict UTF-8 (failures print to stderr and return 1). Split into n nearly equal slices of lines keeping line endings; the last part absorbs the remainder; part names zero-padded to the width of n; each written next to the source and printed as "Created: ...".
+split-delimiter: empty delimiter, missing file, or unreadable file return 1 with stderr messages. Without -o the file is rewritten in place: every piece is stripped per mode and each line becomes piece, delimiter, newline. With -o each piece i goes to out_dir/stem_i suffix, optionally wrapped with the delimiter on the prefix and/or suffix, plus a trailing newline; each output path is printed.
+split-by-letter: missing file returns 1. Create output dir and 26 writers named a.txt through z.txt; stream lines, skip blank-leading lines, route each line by its first character lowercased; always close all writers.
+merge-parts: gather files whose names match stem dot part digits under the given paths (cwd when none); return 1 with "No .part files found" when none; group by resolved parent plus stem prefix, sort numerically, and concatenate in binary using 1 MiB reads into parent/prefix; print each output path.
+merge-text: operate strictly on the current working directory's direct files (skip dotfiles and directories); apply the extension filter when given; skip binary files and files whose text is missing or whitespace-only; with nothing valid print "No files to merge." and return 0. Single output: a random uuid filename with the common extension when exactly one suffix is present and -e was omitted, else txt; write a "# File: relative-path" header before each file's text, append a newline when the text lacks one; print the merged count, byte count, and path. Group mode: create merged/ and write one random-named file per extension with the same header format.
 
+## Constraints
+Stdlib modules: argparse, dataclasses, fnmatch, os, pathlib, re, string, sys, typing, uuid, plus function-local concurrent.futures and multiprocessing imports. Optional third parties with fallbacks as described: binaryornot (binary sniff), nltk (sentence tokenizer), loguru (logging). . No future annotations import. Keep the scandir walk, the 1 MiB binary copy chunking, the dataclass config passed to workers, and keep all progress prints on stdout with operational errors on stderr. Everything streams or reads whole files in memory only when splitting text; part merging must stay binary-safe (no decoding).
+
+## Known Issues
+- The source calls logger.remove, logger.add, and logger.error without ever importing logger; it crashes in setup_logging and cmd_split_chars. Correct behavior: import loguru logger when available and otherwise bind a minimal stdlib-logging shim exposing remove, add, and error so the tool runs stdlib-only, per the module docstring's fallback promise.
+- The random module is imported but never used; it may be dropped.
+- The nargs + --extensions option means at least one value is required when used; with no extension filter all text files are eligible.
 """
 
 import argparse

@@ -1,20 +1,39 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Create a GitHub repository from the current folder and push it. Reads the token from ~/.env, copies ~/.gitignore, initialises the repository if needed, creates it through the REST API (-p for private) and commits and pushes the current branch; -y/-f skip the confirmations.
+"""PROMPT: Implement a Termux CLI that turns the current folder into a GitHub repository: it loads the token from the environment or the home .env file, validates the folder, creates the repo through the GitHub REST API when needed, wires the git remote, commits everything and pushes the main branch.
 
-Usage:
-    nr [-n NAME] [-p] [-d DESCRIPTION] [-m MESSAGE] [-y]
+## Goal
+From any project directory run nr to publish it under your GitHub account: token discovery, repo-name validation, repo creation (public by default, private with -p), ~/.gitignore seeding, git initialization with branch main, initial commit and push. Existing repos are reused; an existing remote pointing at another account triggers a confirmation.
 
-Options:
-    -n, --name Repository name (default: current directory name) -p, --private Create as private repo (default: public) -d, --description Repository description -m, --message -y, --yes Assume yes to prompts (non-interactive). -f, --force Skip confirmation prompts (same as --yes). --no-gitignore Do not copy ~/.gitignore.
+## Interface
+Constants: ENV_FILE is the .env file in the home directory; GITHUB_API_BASE is https://api.github.com; GIT_LOCAL_TIMEOUT 30; GIT_NETWORK_TIMEOUT 600; HTTP_TIMEOUT 15; DEFAULT_BRANCH main; DEFAULT_COMMIT_MSG "Initial commit". SESSION is a module-level requests.Session built by _build_session: a urllib3 Retry with total 3, backoff factor 0.5, status_forcelist (500, 502, 503, 504, 429), allowed methods GET and POST, raise_on_status False, mounted on https via HTTPAdapter. Module-global _CURRENT_USER_CACHE caches the authenticated login. Logging is loguru configured at import time: default sink removed, a stderr sink added with a level-padded format and level taken from the LOG_LEVEL environment variable uppercased, defaulting to INFO.
 
-Examples:
-    $ nr -n myproject -p -y
+Functions:
+- _build_session() -> requests.Session (as above; adapters imported lazily).
+- _gh_headers(token: str) -> dict: Authorization "token X", Accept "application/vnd.github.v3+json", User-Agent "gh-create-repo/1.0".
+- load_github_token() -> str. Non-empty GITHUB_TOKEN environment variable wins; otherwise the .env file must exist (FileNotFoundError explaining how to create it); UTF-8 read failure becomes RuntimeError; scan lines skipping blanks and hash comments, drop a leading export keyword, match lines starting with GITHUB_TOKEN=, strip whitespace and surrounding single or double quotes from the value; empty value raises ValueError; no match raises ValueError "GITHUB_TOKEN not found in ~/.env".
+- get_current_user_login(token: str) -> str. GET /user with a 15 second timeout; connection failure becomes RuntimeError; status 401 raises ValueError about an invalid or expired token; any other non-200 raises requests.RequestException "GitHub API error {code}: {body truncated to 200 chars}"; a missing login raises ValueError; success logs the login, caches it and returns it.
+- create_github_repo(repo_name: str, token: str, user_login: str, private: bool = False, description: Optional[str] = None) -> str. POST /user/repos with name, private and optional description; 201 returns the ssh_url falling back to clone_url; 422 logs a warning that the repo already exists and returns the ssh URL git@github.com:user/repo.git; 401 and 403 raise ValueError with explanatory text (token invalid; rate limit or insufficient scopes); other statuses raise RequestException with the truncated body.
+- run_git_command(cmd: list, cwd: Optional[Path] = None, check: bool = True, timeout: Optional[int] = None) -> tuple[str, int]. subprocess.run capturing text output with GIT_LOCAL_TIMEOUT default; missing git binary raises RuntimeError "Command not found: git (is git installed and on PATH?)"; expiry raises RuntimeError naming the timeout and command; with check enabled a nonzero return code raises RuntimeError embedding the command and stderr (or stdout, or the text "(no output)"); returns stripped stdout and the return code.
+- is_git_repo(cwd: Path) -> bool: a .git entry exists.
+- get_remote_url(cwd: Path, remote: str = "origin") -> Optional[str]: git config --get remote.origin.url without check; None when it fails or is empty.
+- parse_github_url(url: str) -> tuple[str, str]: accepts ssh form git@github.com:owner/repo with optional .git or trailing slash, and http or https form with optional user@ prefix; otherwise ValueError "Not a GitHub remote URL: X".
+- validate_repo_name(name: str) -> None: rejects empty, longer than 100 characters, dot and dotdot, leading dot, trailing .git and anything outside letters, digits, dot, hyphen, underscore, each with a specific ValueError message.
+- copy_gitignore(cwd: Path) -> None: missing ~/.gitignore logs a warning and skips; an existing local .gitignore is preserved; otherwise copy2 and log success; OSError becomes RuntimeError.
+- _warn_if_missing_identity(cwd: Path) -> None: warns with fix instructions when git user.name or user.email is unset.
+- initialize_git_repo(cwd: Path, remote_url: str) -> None: init with -b main when not a repo, falling back to plain init plus symbolic-ref HEAD to refs/heads/main; identity warning; then remote add origin, or remote set-url when a different URL exists, or an already-set notice when identical.
+- commit_and_push(cwd: Path, commit_message: str = DEFAULT_COMMIT_MSG) -> None: seed HEAD to refs/heads/main when unborn; git add -A; porcelain status; an empty status with no HEAD raises RuntimeError about an empty repository; commit only when there are staged changes; rename the current branch to main via branch -M when needed; push -u origin main with the network timeout, logging troubleshoot advice (registered SSH key or gh auth login) and re-raising on failure.
+- _sanity_check_environment(cwd: Path) -> Optional[int]: returns 1 with an error log when git is not on PATH, when cwd is the home directory, when cwd is the filesystem root, or when cwd is not writable; None otherwise.
+- main() -> int.
 
-Command-line script:
-    run python nr.py or the nr command.
+## Behavior & Invariants
+CLI: description "Create and push a new GitHub repo from current folder contents.", RawDescriptionHelpFormatter, epilog listing four example invocations with the literal placeholder for prog. Flags: -n/--name (default None, meaning the current directory name); -p/--private store_true; -d/--description default None; -m/--message default "Initial commit"; -y/--yes store_true; -f/--force store_true (both skip confirmation prompts); -N/--no-gitignore store_true. Non-interactive mode is -y, or -f, or stdin not attached to a tty. Flow: sanity checks first; token and login lookup; name validation; gitignore copy unless -N; if a git repo already exists, its origin decides: a GitHub remote owned by the current user (case-insensitive) proceeds unchanged; a foreign owner warns and, interactively, asks "Remove remote and create a new repo in your account? [y/N]:" where anything other than y aborts with exit 1 (non-interactive keeps the remote); a non-GitHub remote is left alone and no new repo is created. Without a usable remote the repo is created via the API and git is initialized against the returned URL. Finally commit and push, then log the https URL parsed from the remote (falling back to user plus repo name). Exit codes: 0 success, 1 for every handled failure class (configuration, network, runtime, unexpected) with distinct error labels, 130 on KeyboardInterrupt.
 
+## Constraints
+Shebang "#!/data/data/com.termux/files/usr/bin/env python" with from __future__ import annotations. Third-party: loguru (module-level stderr sink, brace formatting with color tags), requests with urllib3 Retry semantics as described. Stdlib: argparse, os, pathlib, re, shutil, subprocess, sys, typing. Keep the session-level retry policy, the module-level user cache, and the timeouts as constants; all git interaction must go through run_git_command.
+
+## Spec Gaps
+The exact wording of every log line is representative, not byte-for-byte; preserve message intent (each failure class prints its own prefix such as Configuration error, Network/GitHub API error, Unexpected error) rather than exact text.
 """
 
 from __future__ import annotations

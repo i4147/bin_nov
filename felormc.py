@@ -1,23 +1,44 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Strip the comments and docstrings of Python files with LibCST. Keeps the shebangs, the module docstrings and the pragma comments (# type:, # fmt:, # noqa), validates every result before writing and offers --dry-run, --verbose and a spawn-based pool over the given paths or the current tree.
+"""PROMPT: Implement a LibCST-based Python source cleaner for Termux that strips comments and function/class docstrings from Python files in place — preserving shebangs, the module docstring and pragma comments — validating each result with compile() before writing, across a spawn-based process pool.
 
-Usage:
-    felormc [--dry-run] [--verbose] [paths ...]
+## Goal
 
-Positional arguments:
-    paths ... Files or directories to process. Defaults to current directory (recursive).
+Given files or directories (default: the current directory, scanned recursively), rewrite every Python file so that all comments and nested docstrings are gone while the code remains byte-for-byte semantically identical and syntactically valid. Dry-run mode reports what would change without touching files; any per-file failure leaves that file untouched and is reported without aborting the batch.
 
-Options:
-    --dry-run Report what would change without writing any files. --verbose Enable verbose (DEBUG-level) logging.
+## Interface
 
-Examples:
-    $ felormc --dry-run src/
+Constants: `PRAGMA_PREFIXES` = the tuple "# type:", "# fmt:", "# fmt: skip", "# noqa"; `SHEBANG_PREFIX = "#!"`; `PY_EXT` = frozenset {".py", ".pyi", ".pyw"}; `PY_SHEBANG_HINTS` = ("python",).
 
-Command-line script:
-    run python felormc.py or the felormc command.
+Dataclass `ProcessResult` (frozen, slots): `path: Path`, `success: bool`, `changed: bool`, `message: str = ""`.
 
+Functions and classes:
+- `configure_logging(verbose: bool = False) -> None`: reset loguru and add one colorized stderr sink at DEBUG (verbose) or INFO, format with date-time, an eight-wide level, the function name and the message, backtrace and diagnose disabled.
+- `_looks_like_python_shebang(first_line: str) -> bool`: starts with "#!" and contains "python" case-insensitively.
+- `_is_extensionless_python_file(path: Path) -> bool`: reads only the first line (utf-8, errors ignored; OSError logged at debug and False) and applies the shebang test.
+- `is_python_file(path: Path) -> bool`: existing files whose suffix is in PY_EXT, or with no suffix whose first line looks like a Python shebang.
+- `iter_target_files(inputs: Iterable[Path]) -> Iterator[Path]`: resolved, de-duplicated stream; file inputs are kept when is_python_file; directory inputs are walked with the scandir-based `rglob` (no symlink following, `_RGLIB_SKIP_DIRS` pruned) skipping any path whose parts contain a name from `dh.SKIP_DIRS`; nonexistent paths log a warning and are skipped.
+- `_is_pragma_comment(comment_value: str) -> bool` (stripped value starts with any pragma prefix), `_is_shebang_comment(comment_value: str) -> bool` (starts with "#!").
+- `CommentDocstringStripper(cst.CSTTransformer)`: tracks module level; in `leave_EmptyLine` it removes standalone comments unless they are shebang or pragma comments; in `leave_TrailingWhitespace` it removes inline (trailing) comments unless pragma; `leave_FunctionDef` and `leave_ClassDef` strip the leading docstring from IndentedBlock bodies via `_strip_docstring_body` (a statement qualifies when it is a simple line holding exactly one expression that is a plain or concatenated string; when the docstring was the only statement the body becomes a single pass statement); `visit_Module`/`leave_Module` leave the module (and its docstring) untouched.
+- `ModuleDocstringPreserver(cst.CSTTransformer)`: a no-op transformer whose leave_Module returns the node unchanged (placeholder kept for API parity).
+- `strip_comments_and_docstrings(source: str) -> str`: parse with cst.parse_module, visit with CommentDocstringStripper, return the generated code.
+- `validate_python_source(source: str, filename: str) -> None`: compile in exec mode with dont_inherit=True; raises SyntaxError on bad output.
+- `process_file(path_str: str, dry_run: bool) -> ProcessResult`: top-level and picklable; ordered failure handling — read error (OSError/UnicodeDecodeError), parse error (cst.ParserSyntaxError), transform error (any other Exception), validation failure ("validation failed, aborting write"), each returning success=False with a prefixed message; unchanged sources report success with "no changes"; dry-run reports "dry-run: would change"; otherwise `dh.atomic_write(path, new_source, encoding="utf-8")` (write error caught) and "stripped".
+- `run(paths: list[Path], workers: int, dry_run: bool) -> int`: discover targets (roots default to cwd); zero targets logs a warning and returns 0; dispatch `(str(path), dry_run)` tasks over a multiprocessing.Pool of `workers` processes with apply_async and collect via .get(), logging each result at error/info/debug by status; a worker crash is logged and does not count as a file failure; prints a final "Done. processed=N changed=N failed=N dry_run=..." and returns 1 only when failures exist.
+- `parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace`: positional `paths` nargs "*"; `-d/--dry-run`; `-v/--verbose`.
+- `main(argv: Optional[list[str]] = None) -> int`: configure logging, workers = max(1, dh.MAX_WORKERS), run and return; KeyboardInterrupt logs a warning and returns 130. Module guard calls mp.set_start_method("spawn", force=False) before entering main; exit status is SystemExit of main's value.
+
+## Behavior and Invariants
+
+Exit codes: 0 when nothing failed (including no files found), 1 when any file failed, 130 on interrupt. Files are only ever replaced when the transformed source compiles; the original is otherwise left byte-identical. Processing is one file per worker at a time; discovery streams via a generator.
+
+## Constraints
+
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`. Third-party: libcst (parse_module, CSTTransformer, node types EmptyLine, TrailingWhitespace, Module, FunctionDef, ClassDef, BaseStatement, SimpleStatementLine, cst.Expr, cst.SimpleString, cst.ConcatenatedString, cst.Pass, cst.IndentedBlock, cst.ParserSyntaxError) and loguru (imported inside functions). Device helpers: `dh.MAX_WORKERS`, `dh.SKIP_DIRS`, `dh.atomic_write(path, text, encoding="utf-8")`. Keep the spawn start method, the two-comment-site stripping model, the compile-before-write validation, and picklable top-level worker functions.
+
+## Known Issues
+
+The original module appended a stray triple-quoted design-notes blob after the main guard (dead module-level text). The reimplementation must not carry any such trailing content.
 """
 
 from __future__ import annotations

@@ -1,23 +1,43 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Generate a requirements.txt offline (local package list) or online (PyPI API). Scans the sources (ast or line-based, notebooks included), normalises the import names through the PyPI mapping, detects the local modules and resolves the versions either from a local package list (offline) or from the PyPI JSON API (online), with a diff and a dry-run option.
+"""PROMPT: Implement imports5, a Termux requirements.txt generator with two subcommands: offline (build the file from a local PyPI package list and pip freeze, no network) and online (resolve versions through the PyPI JSON API or local site-packages metadata), including import scanning, local-module detection, diff, and cleanup modes.
 
-Usage:
-    imports5 {offline,online} -p PROJECT [--ast] [--print]
+## Goal
+Scan a project directory for Python imports (scripts, .pyw files, and optionally Jupyter notebooks), normalize them to PyPI distribution names, filter out stdlib, local, and already-installed modules, and emit a pinned or unpinned requirements.txt. Offline mode relies on a local package list (default /sdcard/data/pip.txt) plus pip freeze; online mode queries a PyPI JSON API (default the official server, proxy supported) and can also match against locally installed distributions. Both mirror four legacy tools behind one CLI (prog name merged.py).
 
-Subcommands:
-    offline Use a local PyPI package list (no network); mirrors imp1/imp2 online Resolve via PyPI JSON API; mirrors pipreqs/pr2
+## Interface
+Constants: STDLIB (set of stdlib module names: sys.stdlib_module_names when available, else a built-in fallback set covering the standard library); IMPORT_MAPPING mapping import names to distributions: bs4 to beautifulsoup4, cv2 to opencv-python, sklearn to scikit-learn, yaml to PyYAML, PIL to Pillow, serial to pyserial, pkg_resources to setuptools, dateutil to python-dateutil, dotenv to python-dotenv, jwt to PyJWT, OpenSSL to pyOpenSSL, Crypto to pycryptodome, git to GitPython, numpy and pandas to themselves; IGNORES_ONLINE (dot hg, dot svn, dot git, dot tox, __pycache__, env, venv, dot ipynb_checkpoints).
+Functions:
+- _norm(name) -> str: lowercase with underscores replaced by hyphens.
+- parse_imports_lines(lines: Iterable[str]) -> Iterator[str]: skip blank and comment lines; import statements yield each comma-separated top-level module (alias suffixes removed); from statements yield the source module top level, skipping relative imports.
+- parse_imports_ast(source: str) -> set[str]: ast.parse (SyntaxError yields empty set); Import aliases contribute top-level names; ImportFrom contributes the module top level only when the import is absolute.
+- read_notebook(path, encoding="utf-8") -> str: load the notebook JSON and join all cell sources (list items or strings) with newlines between cells.
+- scan_project(root, encoding="utf-8", ignore=None, follow_links=True, scan_notebooks=False, use_ast=False, ignore_set=None) -> list[str]: os.walk honoring follow_links; prunes directory names present in the ignore set, names ending in .egg-info, and, only when an ignore_set was supplied, all dot-prefixed directories; extra ignore entries are resolved to their basename. Parses .py and .pyw files (read with the given encoding, errors ignored) and .ipynb notebooks when scan_notebooks is on, via the AST or line parser. OSError and JSON decode errors skip the file. Returns unique imports in first-seen order, printing found messages naming each import and its file.
+- load_offline_list(path) -> set[str]: normalized, nonblank, non-comment lines.
+- get_installed(pip_cmd="pip3") -> (raw lines, normalized name set): run pip freeze with stderr merged into stdout; a missing executable prints a notice and returns empty results; skip comment lines and editable installs; the name is the text before the first == or @.
+- detect_local_modules(root) -> set[str]: walk pruning SKIP_DIRS, .egg-info, and dot directories; add normalized directory names containing __init__.py, normalized stems of .py files except setup.py, conftest.py, and __init__.py, and the normalized project root basename (when not a dot or slash).
+- detect_local_names(root) -> set[str]: unnormalized directory names everywhere plus stems of .py and .pyw files, used by online mode to drop imports that resolve to project-local modules.
+- map_imports_to_pypi(names) -> list[str]: apply IMPORT_MAPPING (identity otherwise), dedupe, sort case-insensitively.
+- get_local_packages(encoding="utf-8") -> dict[lowercased module, {name, version}]: scan every sys.path directory for top_level metadata files; the distribution directory split on hyphens yields the distribution name and version (with dist and egg suffixes stripped); module names inside the skip set (tests, _tests, egg, EGG, info) are ignored.
+- match_local(pkgs, local) -> list of entries preserving order, deduped by name and version pair.
+- resolve_from_pypi(names, server="https://pypi.python.org/pypi/", proxy=None) -> list of {name, version}: fetch server plus name plus /json with a 15 second timeout through an opener built with a ProxyHandler when a proxy is given; statuses of 300 or above are skipped; network, URL, JSON, and OS errors print a package-does-not-exist notice; success prints a resolved message with info.version.
+- parse_requirements_file(path) -> list of {name, version}: OSError prints and re-raises; skip blank lines and lines not starting with a letter; the first of the delimiters less-than, greater-than, equals, exclamation, tilde present in the line splits name from version (equals signs stripped from the version); otherwise version is None; dedupe preserving order.
+- show_diff(req_file, resolved) -> None: print names present in the requirements file but not in the resolved set.
+- clean_file(req_file, resolved) -> None: remove those lines in place (open r-plus, keep non-matching lines, truncate and rewrite); a failed regex-free result prints nothing-to-clean; OSError prints a failure and re-raises.
+- write_requirements(out_path, pkgs, delimiter) -> None: lines are name plus delimiter plus version, or bare name when the version is missing; a dash path writes to stdout, otherwise UTF-8 file; trailing newline only when content exists.
+- run_offline(args) -> int; run_online(args) -> int; build_parser() -> argparse.ArgumentParser; main(argv=None) -> int.
+CLI: description Merged requirements.txt generator (imp1+imp2+pipreqs+pr2), RawDescriptionHelpFormatter, required subcommand (dest mode). offline: -p/--path default None (current dir); -l/--pypi-list default /sdcard/data/pip.txt; -P/--pip-cmd default pip3; -d/--detect-local flag; -a/--ast flag; -e/--encoding default utf-8; -i/--ignore append; -n/--no-follow-links flag; -s/--scan-notebooks flag. online: -p/--path; -S/--savepath; -r/--print (dest print_only) prints instead of writing; -f/--force overwrites; -u/--use-local uses local metadata only; -y/--pypi-server default official PyPI; -R/--proxy; -m/--mode choice compat/gt/no-pin default None; -D/--diff takes a requirements file path; -c/--clean takes a requirements file path; -E/--encoding default utf-8; -I/--ignore append; -N/--no-follow-links flag; -C/--scan-notebooks flag; -b/--debug flag. Exit codes: 0 success (including after Ctrl+C); 1 when the target requirements.txt exists and neither --force, --savepath, nor --print was given; argparse errors exit 2; parse_requirements_file and clean_file re-raise on OS errors.
 
-Options:
-    -p, --path Project directory (default: current dir) -l, --pypi-list Path to the offline PyPI package list --pip-cmd Pip executable used for `pip freeze` --detect-local Enable imp2-style local-module detection --ast Parse imports via AST instead of line-by-line --encoding --ignore Additional directory basenames to ignore --no-follow-links --scan-notebooks --savepath Path for the generated requirements file ... plus 9 more; run imports5 --help for the full list.
+## Behavior and Invariants
+Offline mode: load the package list and report its size; optional local-module detection uses detect_local_modules and, when enabled, the scan prunes the dh SKIP_DIRS set (otherwise the scan receives no ignore set and keeps dot directories); run pip freeze; classify each import in first-seen order: stdlib (normalized against STDLIB), local, already installed, known (kept), else unknown; report each category with counts (local and unknown categories also list names, comma joined, with a dash when empty; the unknown label differs depending on whether local detection ran); write the sorted unique kept names to requirements.txt inside the project path, creating an empty file when nothing qualified; return 0.
+Online mode: always scan with the AST parser and the IGNORES_ONLINE set; drop imports whose names appear in detect_local_names; map through IMPORT_MAPPING; match against locally installed distributions found via top_level metadata; unless --use-local, query PyPI for exactly the names not already matched and append; sort everything by lowercased name. --diff prints the stale entries of the given file and returns 0 without writing; --clean rewrites the given file without stale entries and returns 0; otherwise pick the delimiter: no-pin clears every version and uses an empty delimiter, gt uses greater-than-equals, compat uses tilde-equals, default is double-equals pinning. The output path is --savepath or requirements.txt in the project; an existing file without --force (and without --savepath or --print) aborts with exit 1 and a use-force message. --print writes to stdout; --debug additionally prints the mapped import list. Ctrl+C anywhere returns 0.
 
-Examples:
-    $ imports5 online -p . --ast --print
+## Constraints
+External contract: dh.SKIP_DIRS is a frozenset of directory basenames (VCS, caches, environments) used for local-module detection pruning. Stdlib only otherwise: argparse, ast, json, os, pathlib, re, subprocess, sys, typing, urllib.error, urllib.request. No third-party packages. . Must include from __future__ import annotations. Preserve the first-seen import ordering, the normalized-name comparisons (lowercase, hyphenated), the 15 second PyPI timeout with proxy support, the walk strategies described (os.walk with per-mode ignore sets), and stdout progress messages exactly in the formats given.
 
-Command-line script:
-    run python imports5.py or the imports5 command.
-
+## Known Issues
+- detect_local_names does not normalize names (no lowercasing or hyphenation), so online-mode local filtering is case-sensitive while every other comparison is normalized; keep this behavior, it mirrors the historical output.
+- The module docstring usage block is informational; the actual parser contract above is authoritative.
 """
 
 from __future__ import annotations

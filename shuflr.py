@@ -1,4 +1,33 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a CLI that randomizes the lines of a text file with three shuffle methods, writes one output file per method, and offers a randomness self-test.
+
+## Goal
+Read a UTF-8 text file, shuffle its lines with each of the methods "basic", "crypto" and "shuffle3" for a configurable number of passes, and write the result of each method to its own file. Termux/Android CLI; files over 5 MiB go through an mmap path.
+
+## Interface (argparse, description "Randomize lines in a file")
+- positional input_file: the file to shuffle.
+- -o/--output PREFIX: output prefix; when given and not ending in .txt or .TXT, ".txt" is appended first.
+- -r/--repeats: int, default 3: number of shuffle passes per method.
+- -t/--test: store_true: run the randomness self-test for the "crypto" method instead of shuffling.
+Exit code 0.
+Functions:
+- enhanced_shuffle(input_file, output_file_prefix=None, methods=None, repeats=3) -> None; methods defaults to ["basic", "crypto", "shuffle3"].
+- crypto_shuffle(lst) -> None: in-place Fisher-Yates using secrets.randbelow(i + 1).
+- shuffle3(lst) -> None: in-place Fisher-Yates using random.SystemRandom().randint(0, i).
+- test_randomness(input_file) -> None.
+
+## Behavior & Invariants
+- Reading: over 5 MiB, try mmap: open r+b, map the whole file ACCESS_READ, decode UTF-8 ignoring errors, split with keepends so line endings survive; any exception prints "Error using mmap: {e}. Falling back to standard file reading." and re-reads with plain UTF-8 readlines (strict). Smaller files use plain readlines. Prints "Read {size} bytes from {file}" and "Read {n} lines from {file}".
+- Per method: work on a copy of the original lines, apply the method repeats times, then write. Output name: PREFIX_method.txt when a prefix was given, otherwise the input base plus "_" plus the method plus the original extension. Prints a method banner, then "Shuffled {n} lines using method '{m}' with {r} passes" and "Output written to: {path}".
+- Self-test: read up to the first 100 lines stripped; none gives "No lines found to test."; read errors print an error and return. Five rounds shuffle a fresh copy with crypto_shuffle and print "Shuffle {i}: {changed} out of {n} positions changed".
+- Empty files produce empty outputs without error.
+
+## Constraints
+
+- stdlib only: argparse, mmap, os, pathlib, random, secrets.
+- Entry: raise SystemExit(main()).
+"""
+
 from __future__ import annotations
 import argparse
 import mmap

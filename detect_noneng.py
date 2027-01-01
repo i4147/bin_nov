@@ -1,23 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Detect the Chinese, Persian, Japanese and Korean text in files. Matches the CJK, kana, hangul and Arabic script ranges in the files below a directory (10 MB limit), reports the hits and with -c copies each file into ~/tmp/langs/<lang>; it is a dry run by default.
+"""PROMPT: Implement a dry-run-by-default CLI that scans a directory for files containing Chinese, Japanese, Korean or Persian script and optionally copies matches into per-language folders.
 
-Usage:
-    detect_noneng [-c] [directory]
+## Goal
+Recursively find files (10 MB cap, text-like only) containing CJK, kana, hangul or Arabic script; print a "Matches" report of relative paths and detected languages; with -c copy each match into ~/tmp/langs/{language}/ with collision-avoiding names; always end with a summary line. Termux/Android.
 
-Positional arguments:
-    directory Root directory to scan (default: current dir)
+## Interface
+- Script-range constants: CJK_RE covers U+3400-U+4DBF, U+4E00-U+9FFF and U+F900-U+FAFF; KANA_RE U+3040-U+30FF; HANGUL_RE U+1100-U+11FF, U+3130-U+318F and U+AC00-U+D7AF; ARABIC_RE U+0600-U+06FF, U+0750-U+077F, U+FB50-U+FDFF and U+FE70-U+FEFF. MAX_BYTES = 10 MiB.
+- dh.SKIP_DIRS: a collection of directory names to prune during the walk (VCS, caches, venvs, node_modules and similar).
+- InterpreterPoolExecutor: concurrent.futures.InterpreterPoolExecutor on Python 3.14+, aliased to ProcessPoolExecutor on older interpreters.
+- _looks_like_text(data: bytes) -> bool: empty is False; a NUL byte within the first 8192 bytes is False; otherwise more than 90 percent of the first 8192 bytes must be printable (byte 32 or above, or tab, newline, carriage return).
+- detect(path_str: str) -> tuple[str, list[str]] | None: skip symlinks; skip empty files and files over MAX_BYTES; skip unreadable (OSError) and non-text files; decode UTF-8 ignoring errors; languages in order: any kana means "japanese"; CJK ideographs without kana means "chinese"; hangul means "korean"; Arabic means "persian"; return (path, langs) or None.
+- _walk(root: Path) -> list[str]: iterative stack walk; unreadable directories skipped; symlinks skipped; directories named in SKIP_DIRS pruned; returns file path strings.
+- _unique_dest(dest_dir: Path, name: str) -> Path: the plain name when free, else the first free "{stem}_{n}{suffix}" from n = 1.
+- main() -> int: argparse description "Recursively detect Chinese/Persian/Japanese/Korean text in files. Dry run by default."; -c / --copy, store_true ("copy matched files into ~/tmp/langs/<lang>/ directories"); positional directory, nargs="?", default "." ("root directory to scan (default: current dir)"). The root is expanduser plus resolve; not a directory prints "error: not a directory: {root}" to stderr and returns 2. The walk runs under a rich console.status ("Walking {root} ..." then "Walking done — {n} file(s)"); scanning submits detect per file to an InterpreterPoolExecutor with as_completed, worker exceptions swallowed as non-matches; a rich Progress with spinner, bar, M-of-N column, elapsed, ETA and a "{found} hits" field updates per completion. Matches print under a "[bold green]Matches" rule, sorted by (path, langs), as "{relative path} → {joined langs}" (full path when not relative); copying runs under console.status("[bold cyan]Copying ..."), creates ~/tmp/langs/{lang} with parents, and copy2 each source to a unique destination. Final line: "Scanned {n} file(s); {hits} match(es). {copied | would copy (dry run)} → {dest_root}/<lang>/". Return 0. Entry: raise SystemExit(main()).
 
-Options:
-    -c, --copy Copy matched files into ~/tmp/langs/<lang>/ directories
+## Behavior & Invariants
+- Default is a pure dry run; nothing is copied without -c.
+- File contents are never modified; only files at or under MAX_BYTES are read.
 
-Examples:
-    $ detect_noneng -c ~/downloads
-
-Command-line script:
-    run python detect_noneng.py or the detect_noneng command.
-
+## Constraints
+ Stdlib plus rich (Console and progress columns) and shutil for copy2; external dh (SKIP_DIRS only).
 """
 
 from __future__ import annotations

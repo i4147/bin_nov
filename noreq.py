@@ -1,4 +1,58 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement an archive hygiene tool that strips Requires-Dist lines from packaging metadata files (loose or inside zip/wheel/tar archives) and logs every removed line.
+
+## Goal
+
+Run from the current directory on-device (Android/Termux, log at /sdcard/reqz.txt). Find METADATA / PKGINFO / PKG-INFO files (plus *.metadata) and .zip/.whl/.tar.gz/.tgz/.tar archives below the cwd, remove every line starting with "Requires-Dist:" from the metadata payloads, rewrite archives in place, then print all removed lines and append them to the log file. No command-line arguments.
+
+## Interface
+
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path] (shared walk helper)
+- is_wheel_ok(path: Path) -> bool
+- is_valid_archive(path: str | Path) -> bool
+- _check_tar(path: str | Path, mode: str) -> bool
+- _check_brotli_file(path) / _check_zstd_file(path) / _check_lz4_file(path) / _check_lzma_file(path) -> bool
+- _check_tar_with_brotli(path) / _check_tar_with_lz4(path) / _check_tar_with_lzma(path) -> bool
+- _check_tar_with_zstd(path) -> bool
+- _check_tar_bytes(raw: bytes) -> bool
+- clean_text(text: str) -> tuple[str, list[str]]
+- clean_file(path: Path) -> None
+- process_zip(path: Path) -> None
+- process_tar(path: Path) -> None
+- dispatch_archive(path: Path) -> None
+- find_files_to_process() -> list[Path]
+- main() -> None
+
+Constants: TARGET_FILES = {"METADATA", "PKGINFO", "PKG-INFO"}; PREFIX = "Requires-Dist:"; LOG_FILE = Path("/sdcard/reqz.txt"); a module-level removed_lines_accumulator list.
+
+Third parties (imported lazily inside the validators): brotlicffi.decompress(bytes), zstandard.ZstdDecompressor().decompress(bytes), lz4.frame.decompress(bytes).
+
+## Behavior & Invariants
+
+Validity checks never raise: empty or missing files are invalid. Zip/wheel: zipfile testzip must find no corrupt entry. Plain tar: opened in the mode matching the suffix (r: for .tar, r:gz for .tar.gz/.tgz, r:xz for .tar.xz/.txz, r:bz2 for .tar.bz2 variants) with no bad member and readable members. Single-file .br/.zst/.lz4/.lzma: full decompression must succeed. Compound .tar.br/.tar.lz4/.tar.lzma: decompress fully in memory, then tarfile over those bytes (BytesIO, mode r:) must expose members. .tar.zst validates the same in-memory way, with no side effects on disk. Unknown suffixes are invalid.
+
+Metadata cleaning: clean_text drops lines beginning with PREFIX, preserves one trailing newline when the original text ended with one, and returns the cleaned text plus the removed lines. clean_file reads UTF-8 with errors="ignore", returns silently on read failure, rewrites only when something was removed, and extends the accumulator.
+
+Zip rewrite: write a fresh zip to a NamedTemporaryFile, copying every entry; entries whose basename is in TARGET_FILES are decoded as UTF-8 (errors="ignore"), cleaned, and re-encoded (any decode/clean failure leaves the data untouched); the temp file then replaces the original via shutil.move with temp cleanup in a finally block.
+
+Tar rewrite: extract with filter="data" into a TemporaryDirectory, clean every file whose basename equals a TARGET_FILES name found recursively, repack the whole tree as a gzip tar (empty arcname root; a plain .tar input therefore becomes gzip-compressed), and replace the original.
+
+Dispatch: invalid archives print "{path} is not valid archive"; .whl prints "processing ... {path}" and takes the zip path; .tar.gz/.tgz/.tar take the tar path.
+
+Collection (recursive cwd walk with the shared helper): exact names in TARGET_FILES and names ending .metadata match case-sensitively; archive suffixes .zip/.whl/.tar.gz/.tgz/.tar match case-insensitively.
+
+main: clean loose metadata files, dispatch archives; when the accumulator is non-empty, append each removed line plus a newline to LOG_FILE (a PermissionError is swallowed), print "--- Saved {n} lines to {LOG_FILE} ---", then "Removed Lines:" between dash rules listing every removed line; otherwise print "No matching lines were found or removed."
+
+## Constraints
+
+; from __future__ import annotations. Stdlib: fnmatch, io.BytesIO, lzma, os, pathlib, shutil, tempfile; zipfile and tarfile imported lazily. Third parties exactly brotlicffi, zstandard, lz4. Keep the decompress-then-validate design; bad archives must never raise out of is_valid_archive.
+
+## Known Issues
+
+Two fixes over the observed behavior: (1) the zstd tar validator must validate in memory like the brotli/lz4/lzma variants instead of extracting to a sibling directory derived by string replacement; (2) .zip files pass validation but dispatch silently ignored them — route .zip through the zip rewriting path alongside .whl.
+"""
+
 from __future__ import annotations
 from fnmatch import fnmatchcase
 from io import BytesIO as io_BytesIO

@@ -1,16 +1,36 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Generate a Python CLI tool that scans a directory tree for Python
-files missing an `if __name__ == "__main__":` guard, and optionally
-injects a `main()` function and guard into them.
+"""PROMPT: Implement a Termux CLI tool that scans a directory tree for Python files missing an if-name-equals-main guard, reports them, and optionally injects a stub main() function plus guard into each file, using an 8-worker multiprocessing pool.
 
-The tool uses `multiprocessing.Pool.apply_async` with a fixed pool of
-8 workers, `pathlib` for all filesystem access, `loguru` for logging,
-full type annotations, and `argparse` for the CLI.
-It supports `--add`, `--dry-run`, and `--exclude` flags.
-The script itself must remain runnable via a `if __name__ ==
-"__main__":` guard.
+## Goal
+Audit a Python project on device: find *.py files that never execute a main guard, list them, and (with -a) append a runnable entry point so every script is directly executable. Supports a preview mode (--dry-run) and extra exclude patterns. Logging goes through loguru; progress and summaries print to stdout with emoji-prefixed lines. Exit code 0 in all normal flows (including "no files found").
 
+## Interface
+Module constants: _RGLIB_SKIP_DIRS (set of .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); DEFAULT_EXCLUDES (tuple: .git, __pycache__, venv, .venv, env, dist, build, .pytest_cache, .mypy_cache); POOL_SIZE = 8; MAIN_GUARD_PATTERN, a compiled regex matching a main guard: the text if, whitespace, __name__, optional whitespace, ==, optional whitespace, either single or double quoted __main__, optional whitespace, colon; MAIN_FUNC_TEMPLATE (a stub: two leading newlines, a def main() -> None with docstring "Entry point for the script.", a TODO comment, and a print("Hello from main!") body); MAIN_GUARD_TEMPLATE (a leading blank line, the guard if __name__ == "__main__":, an indented raise SystemExit(main()), one trailing newline); Status = Literal["skipped", "missing", "would_add", "added", "error"].
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path] - os.scandir-based recursive matcher replacing Path.rglob.
+- has_main_guard(content: str) -> bool - regex search over the file text.
+- add_main_function(content: str) -> str - insert MAIN_FUNC_TEMPLATE after the last top-level import line when no "def main(" exists yet; otherwise return content unchanged.
+- add_main_guard(content: str) -> str - append MAIN_GUARD_TEMPLATE to right-stripped content when the guard is absent; otherwise return content unchanged.
+- process_file(path: Path, add: bool = False, dry_run: bool = False) -> ProcessResult - pool worker.
+- find_python_files(directory: Path, exclude_patterns: Sequence[str] = DEFAULT_EXCLUDES) -> list[Path] - all *.py below directory whose path parts avoid the exclude set.
+- build_parser() -> argparse.ArgumentParser; main() -> int.
+ProcessResult is a TypedDict with fields status: Status, message: str, path: Path.
+CLI (description "Find and optionally add main guard to Python files", RawDescriptionHelpFormatter, epilog with four example lines using %(prog)s): positional directory (nargs="?", default ".", "Directory to scan (default: current directory)"); -a/--add (store_true, "Add the main guard to missing files"); --dry-run (store_true, "Show what would be changed without actually modifying files"); --exclude (nargs="+", default [], "Additional directories to exclude").
+
+## Behavior & Invariants
+- Per-file classification (process_file): unreadable file (OSError) logs "Failed to read <path>: <exc>" and yields status error with the exception text as message. A file already containing a guard yields status skipped with message "Already has guard" and is never rewritten. Without -a, a guard-less file yields status missing with message "Missing guard". With -a and --dry-run, the transformed content is computed but not written, yielding would_add with message "Would add guard". With -a and no dry run the transformed text is written back as UTF-8 (OSError logs "Failed to write <path>: <exc>" and yields error); success yields added with message "Added guard successfully".
+- Injection details: when the file has no def main( anywhere, MAIN_FUNC_TEMPLATE is inserted immediately after the last line that starts (stripped) with import or from, so it lands inside the import block with the template's own blank-line padding. The guard is appended to content with trailing whitespace stripped, giving a file that ends with exactly one newline after raise SystemExit(main()). Files that already define a main function get only the guard appended; files with a guard are never touched at all.
+- Discovery: a nonexistent directory logs a warning "Directory does not exist: <dir>" and returns no files. Exclusion is part-based: a path is skipped when any component of its path (directory or file name) appears in the combined exclude set (DEFAULT_EXCLUDES plus --exclude entries). Symlinks are never followed and heavy/cache directories from the skip table are pruned during the walk.
+- Concurrency: multiprocessing.Pool with exactly POOL_SIZE (8) processes; every file is submitted via apply_async up front; results are collected with get() in submission order; every tenth completion and the final one print "Processing: <done>/<total>". The pool is closed and joined in a finally block.
+- Reporting: banner lines "Scanning: <resolved dir>", "Excluding: <comma-joined patterns>", "Using 8 parallel workers"; with no files found log a warning that no Python files were found and return 0. With -a: counts of already-guarded, would-add (dry run) or added (real run), and errors; errors are re-logged per path; a dry run with pending changes prints that it would have modified N files and tells the user to re-run without --dry-run; a real run with additions prints a final success count line. Without -a: print the count of guard-less files with each path listed sorted, shown relative to the scanned directory when possible (falling back to the absolute path), then either a hint naming the exact command to add guards (python <argv0> <directory> -a) or an all-good message.
+- All statuses are bucketed into skipped, missing, added, would_add, and errors (errors store (path, message) tuples). Exit code is always 0 unless the interpreter dies.
+
+## Constraints
+- ; `from __future__ import annotations` required.
+- Stdlib as used: argparse, collections.abc.Sequence, fnmatch.fnmatchcase, os, pathlib.Path, re, sys, typing (Final, Literal, TypedDict). multiprocessing.pool (Pool, AsyncResult) and loguru are imported lazily inside main and the worker functions. No other third-party dependencies; loguru logger is used for error/warning records only.
+- Keep the regex-based guard detection (not AST), the import-block insertion strategy, and the fixed 8-worker apply_async pool.
+
+## Spec Gaps
+- Progress and summary lines in the original carry emoji prefixes; keep the same visible prefixes or a consistent plain-text equivalent, but the wording of each message is contract-relevant as quoted above.
 """
 
 from __future__ import annotations

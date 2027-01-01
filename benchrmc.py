@@ -1,20 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Benchmark the comment/docstring stripper of rmc3 on a tree of Python files. Copies the discovered sources into a temporary directory, runs the rmc3 transform pipeline over the copies with MAX_WORKERS processes and prints files/s, MiB/s and the error count, so the throughput of the cleaner can be measured without touching the originals.
+"""PROMPT: Implement benchrmc.py, a benchmark harness that measures the throughput of the rmc3 comment and docstring stripper on a tree of Python files without touching the originals.
 
-Usage:
-    benchrmc [PATH]
+## Goal
+Discover Python files under a given path, copy them into a temporary directory, run the rmc3 transform pipeline over the copies with multiple workers, and print files processed, bytes, elapsed seconds, and throughput in files per second and MiB per second plus the error count.
 
-Positional arguments:
-    path
+## Interface
+- main() -> int: the whole benchmark; returns 2 when any file errored, else 0.
+Script entry: run main() and exit with its integer return.
+argparse: no explicit prog; one positional path, nargs ?, type Path, default Path.cwd().
 
-Examples:
-    $ benchrmc ~/code/bin
+## Behavior and Invariants
+- Discover sources via rmc3 (imported as sc): sc.discover([path]) returns the file list; an empty result calls parser.error with the message no Python files found (exit 2).
+- Options: sc.Options with strip_comments, strip_docstrings, strip_all, and remove_module_docstring all true and dry_run false.
+- Inside a tempfile.TemporaryDirectory, copy every source with shutil.copyfile to a destination named by its zero-based index plus the original suffix, preserving order.
+- Time only the transform loop with time.perf_counter: results are [sc.process_file(copy, options) for each copy]. A result's error attribute is None on success.
+- Totals: error count from non-None errors; byte total from the copies' read_bytes lengths; rates are totals divided by elapsed time, infinite when elapsed time is zero.
+- Output, exactly two lines: files=<n> bytes=<total> seconds=<elapsed with three decimals>, then throughput=<rate with one decimal> files/s, <mib rate with one decimal> MiB/s, errors=<count>.
+- The temporary directory (and thus all copies) is removed on exit.
 
-Command-line script:
-    run python benchrmc.py or the benchrmc command.
+## Constraints
+Shebang: Termux env python; from __future__ import annotations first. Stdlib: argparse, pathlib, shutil, tempfile, time. External pinned: rmc3 exposing discover, Options (keyword fields as listed), and process_file(file, options) returning an object with an error attribute.
 
+## Spec Gaps
+None.
 """
 
 from __future__ import annotations

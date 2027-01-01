@@ -1,14 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Split PDFs into one file per page, or extract their text page by page. Uses PyMuPDF on the PDFs named on the command line (or below the current directory) and writes the pages concurrently; -t writes the per-page text instead of single-page PDFs.
+"""PROMPT: Implement ppage.py, which splits PDFs into one file per page or extracts per-page text using PyMuPDF, concurrently.
 
-Usage:
-    ppage [pdfs ...] [-t]
+## Goal
+Take PDFs from the command line (or scan the current directory recursively) and, for each, either write single-page PDFs or per-page text files into an output directory, processing PDFs in parallel threads.
 
-Examples:
-    $ ppage book.pdf $ ppage book.pdf -t Runs as a script (python ppage.py) in the directory it should act on; the module can also be imported.
+## Interface
+- _RGLIB_SKIP_DIRS and rglob(root, pattern="*", skip_dirs=None): the shared helper contract.
+- split_pdf_by_page(pdf_path: Path, output_dir: Path) -> None
+- extract_text_by_page(pdf_path: Path, output_dir: Path) -> None
+- process_pdfs(input_paths: list[str] | None = None, output_dir: Path | None = None, text_mode: bool = False) -> None
+Entry: the __main__ block strips a -t flag from raw argv wherever it appears, passes the remaining arguments (or None when empty) as input_paths, and calls process_pdfs(input_paths=..., text_mode=...). No main() function, no argparse.
 
+## Behavior & Invariants
+- output_dir defaults to cwd/output and is created with exist_ok.
+- No input paths: rglob(cwd, "*.pdf"); otherwise each path is appended when it is a file with lowercased suffix .pdf, or expanded via rglob over its *.pdf files when it is a directory.
+- No PDFs found: print "No PDF files found." and return.
+- Worker choice: text mode extracts, the default splits.
+- Split mode: open with pymupdf as a context-managed document; for each page index build a new empty document, insert_pdf(source, from_page=i, to_page=i), and save as "{stem}_{padded}.pdf" where padded is the 1-based page number zero-filled to the width of the decimal page count; close the new document.
+- Text mode: load_page(i).get_text() written as "{stem}_{padded}.txt" via dh.atomic_write (UTF-8, atomic rename).
+- Concurrency: one ThreadPoolExecutor (default worker count) with one submitted task per PDF; the call returns only after all tasks finish; then print "Processing complete. Output files in: {output_dir}".
+- pymupdf is imported inside the split and extract functions; concurrent.futures is imported inside process_pdfs.
+
+## Constraints
+ Stdlib: fnmatch.fnmatchcase, os, pathlib, sys, typing, concurrent.futures. External: dh.atomic_write; third-party pymupdf (open, Document.insert_pdf, Document.page_count, Document.load_page, Page.get_text, Document.save). No argparse.
 """
 
 from __future__ import annotations

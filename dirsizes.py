@@ -1,20 +1,22 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Find the files and directories with the largest footprint. Walks a directory with a bounded depth, keeps the top K entries by recursive size (or by the individual file size with --mode file), honours the --exclude patterns and prints a rich table, optionally reversed.
+"""PROMPT: Implement a CLI that walks a directory with bounded depth and prints the top-K largest folders or files in a rich table.
 
-Usage:
-    dirsizes [--dir DIR] [--topk K] [--mode folder|file] [--exclude NAME]
+## Goal
+Find the biggest footprint items under a required --dir. Two modes: "folder" sums the direct child file sizes of each directory (non-recursive) and "file" ranks individual files. Honors excludes, supports a depth limit, shows a rich spinner while scanning, and prints a ranked table plus total and elapsed time.
 
-Options:
-    --dir, -d The directory to traverse recursively. --topk, -k Display top K largest items (default: 10). --exclude, -e Directories or files to ignore. --wordy, -w Output permission warnings and skip notices. --recur_depth, -r Maximum recursion depth (-1 for unlimited). --mode, -m Mode: 'folder' footprint (non-recursive sum) or individual 'file' size. --reverse Sort results from smallest to largest instead of largest to smallest.
+## Interface
+- argparse, description "Find files/directories with the largest file footprint.": --dir / -d, type=Path, required ("The directory to traverse recursively."); --topk / -k, type=int, default 10 ("Display top K largest items (default: 10)."); --exclude / -e, type=Path, nargs="*", default [] ("Directories or files to ignore.", resolved before comparison); --wordy / -w, store_true ("Output permission warnings and skip notices."); --recur_depth / -r, type=int, default -1 ("Maximum recursion depth (-1 for unlimited)."); --mode / -m, choices ["folder", "file"], default "folder"; -R / --reverse, store_true ("Sort results from smallest to largest instead of largest to smallest.").
+- scan_directory(target_dir: Path, exclude_paths: set[Path], wordy: bool = False, max_depth: int = -1, current_depth: int = 0) -> Generator of (dir, subdirs, [(file, size)]): excluded paths are skipped by resolved Path equality; os.scandir with follow_symlinks=False (symlinks are neither counted nor recursed); per-entry stat errors report "[yellow]Warning:[/yellow] Cannot stat {path}: {err}" when wordy; an unreadable directory reports "[red]Error:[/red] Cannot read directory {dir}: {err}" when wordy and yields nothing; recursion stops once current_depth reaches max_depth.
+- print_results(items: list[tuple[int, Path]], total_bytes: int, elapsed_time: float, reverse: bool = False) -> None: sorts by size, descending unless reverse; prints the "[bold cyan]Largest Footprint Results[/bold cyan]" header over terminal-width dim rules; each row is the "#rank" left-padded, the fsz-formatted size right-aligned in a 12-character column, and the path left-truncated with a leading ellipsis character when longer than max(20, width - rank width - 12 - 6); footer "Total Tracked Size: {fsz(total)} | Scan finished in {elapsed:.2f}s".
+- main() -> None: resolves --dir; a missing path prints "[red]Error:[/red] Path '[bold]{root}[/bold]' does not exist." and exits 1; runs under a rich Status spinner ("Scanning {root}...", updated with the current directory); maintains a min-heap of at most topk (size, path) tuples with heappush and heappushpop so the kept set is the K largest; accumulates total bytes (folder sums in folder mode, every file in file mode); then prints results with args.reverse.
 
-Examples:
-    $ dirsizes -d ~ -k 20
+## Behavior & Invariants
+- Exclusions compare resolved paths; symlinked entries are never followed or counted.
+- The heap keeps exactly min(topk, candidates) entries; equal sizes have no guaranteed display order.
 
-Command-line script:
-    run python dirsizes.py or the dirsizes command.
-
+## Constraints
+ Stdlib plus rich: a module-level console = Console(), Status imported lazily in main. External dh.fsz(n: int) -> str: human-readable byte-size string (e.g. "1.5 MB") used for every displayed size. Entry: main() under the __main__ guard through SystemExit.
 """
 
 from __future__ import annotations

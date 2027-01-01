@@ -1,17 +1,32 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-A unified CLI tool for converting TOML, XML, and YAML to JSON.
+"""PROMPT: Implement a unified Termux CLI with three subcommands that convert TOML, XML, and YAML inputs to JSON, supporting batch directory scanning with a process pool, two XML engines, and stdin/stdout YAML streaming.
 
-This script consolidates four distinct conversion utilities into a
-single interface, allowing for file-based batch processing, stream
-processing, and multiple parsing strategies.
+## Goal
+Consolidates four former converters. toml converts .toml files to sibling .json files; xml converts .xml/.svg files (explicit lists or recursive directory scans) to sibling .json files using a configurable parsing engine; yaml converts a YAML file or stdin stream to JSON on stdout or an output file, with formatting and validation options. Optional third-party parsers degrade gracefully with install hints.
 
-Mappings to original scripts: - original toml2json.py -> python
-merged.py toml <file> - original xml2json.py -> python merged.py xml
-[files...] --engine xmltodict --delete-source --workers 16 - original
-xmltojson.py -> python merged.py xml <file> --engine defusedxml -
-original yaml2json.py -> python merged.py yaml <file> [options...]
+## Interface
+Module-level: the four parser libraries (toml, xmltodict, defusedxml ElementTree parse, yaml) are each imported inside try/except and bound to None when missing; call sites check for None. _RGLIB_SKIP_DIRS is the standard prune-set.
 
+Functions (exact signatures):
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: scandir-based recursive matcher; never follows symlinks; prunes skip_dirs; fnmatchcase on names; slashed patterns delegate to Path.rglob.
+- write_json_file(data: Any, output_path: Path, indent: Optional[int] = 2, ensure_ascii: bool = False, sort_keys: bool = False) -> None: opens the path UTF-8 for writing and json.dumps with those options.
+- get_files_in_dir(directory: Path, extensions: list[str]) -> list[Path]: concatenates rglob results for the pattern star-plus-extension for every extension in order (not globally sorted).
+- process_toml(filepath: Path) -> None: missing toml package prints "Error: 'toml' package is required. Run 'pip install toml'" to stderr and exits 1 immediately; loads with toml.load from a UTF-8 handle, writes sibling .json (indent 2, ensure_ascii False), prints "SRC -> DST"; missing file prints "Error: The file 'X' was not found." to stderr; any other error prints "An error occurred: EXC" to stderr and processing continues with remaining inputs.
+- _element_to_dict_recursive(element) -> dict: manual XML-to-dict mapping used by the defusedxml engine: the tag maps to either None (no attributes, no children), the stripped text, a dict of children where repeated child tags are collected into lists, plus an "@attributes" entry when attributes exist and a "#text" entry when a text-bearing element also has children.
+- process_xml_file(filepath: Path, engine: str, delete_source: bool) -> None: output is the sibling .json path; xmltodict engine reads the file UTF-8 errors ignore and parses via xmltodict.parse, printing "DST created."; defusedxml engine parses via the defused parser and the recursive mapper, printing "Successfully converted 'SRC' to 'DST'"; a missing engine library raises ImportError naming it; with delete_source the source is unlinked only when its lowercased suffix is exactly ".xml"; OSError prints "error EXC" to stderr, any other exception prints "Error parsing XML file 'SRC': EXC" to stderr; never raises to the caller.
+- convert_yaml_to_json_str(yaml_str: str, indent: Optional[int] = None, compact: bool = False, sort_keys: bool = False, ensure_ascii: bool = True, strict: bool = False) -> str: parses with yaml.safe_load, or via SafeLoader when strict; YAMLError re-raises as "YAML parsing error: EXC"; pre-validates JSON-serializability with allow_nan False, raising "Data cannot be serialized to JSON: EXC"; compact output uses separators comma/colon and no indent; final json.dumps with allow_nan False, raising "JSON serialization error: EXC".
+- main() -> int.
+
+CLI: description "Convert configuration and data files to JSON." (RawDescriptionHelpFormatter); required subparsers (dest command). toml: inputs (nargs="+", type=Path). xml: inputs (nargs="*", type=Path), --engine (choices xmltodict, defusedxml; default xmltodict), --delete-source (store_true), --workers (int, default 16), --exts (nargs="+", default [".xml", ".svg"]). yaml, in argument groups: Input/Output (input positional nargs="?" as a readable UTF-8 FileType defaulting to stdin; -o/--output writable UTF-8 FileType defaulting to stdout), Formatting (-i/--indent int default 2, 0 means compact; -c/--compact store_true overriding indent; -s/--sort-keys store_true), Encoding (--no-ensure-ascii store_false into ensure_ascii, default True; -u/--allow-unicode store_true alias), Parsing (--strict store_true; --validate-only store_true). Exit codes: 0 after toml/xml batches (per-file errors are only printed); 1 for xml with no target files, missing PyYAML, unreadable input, empty YAML input, parse/convert errors, and output write failures.
+
+## Behavior & Invariants
+- xml target collection: explicit inputs are used as-is unless they are directories (then scanned by --exts); with no inputs the current directory is scanned; nothing found prints "No XML files found to process." to stderr and returns 1; conversion runs in a ProcessPoolExecutor with max_workers=args.workers, all futures submitted then waited on collectively.
+- yaml: -u sets ensure_ascii False; when stdin is a TTY, prints "Enter YAML content (Ctrl+D to finish):" to stderr before reading; whitespace-only input is rejected; --validate-only skips writing and prints "✓ YAML is valid" to stderr; otherwise the JSON string is written to the output (a trailing newline is appended only when writing to stdout) and flushed.
+- TOML outputs use module defaults (indent 2, ensure_ascii False); XML outputs likewise.
+- Sibling-output rule: TOML and XML outputs always replace the extension with .json via with_suffix.
+
+## Constraints
+Stdlib: argparse, fnmatch, json, os, pathlib, sys, typing, concurrent.futures (imported inside main). Third-party (all optional, guarded): toml, xmltodict, defusedxml, PyYAML. No __future__ import. Shebang: #!/data/data/com.termux/files/usr/bin/env python. Keep the per-file error-tolerant batch semantics for toml/xml (one bad file must not stop the batch) and the streaming yaml path. Entry point under a __main__ guard calling SystemExit(main()).
 """
 
 import argparse

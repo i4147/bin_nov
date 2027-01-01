@@ -1,4 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement merge_json.py, a Termux CLI that merges JSON files from given paths or directories into one array-valued output file.
+
+## Goal
+Collect .json files (explicitly or by walking directories), parse them in parallel, concatenate their contents into a single list, and dump it to merged.json (or a unique variant when that name exists).
+
+## Interface
+argparse (Russian help text; description "Объединение JSON-файлов."): positional input_paths, nargs="*", help describing that omitted paths mean the current directory; --output/-o, default "merged.json", help "output file name".
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive fnmatch walk; never follows symlinks; skips the fixed set of VCS/cache/venv/node_modules/build dirs; slashed patterns delegate to Path.rglob.
+- load_json_file(path) -> list: parses UTF-8 JSON; a top-level list passes through, any other value is wrapped in a single-element list; a JSONDecodeError or any other exception yields an empty list.
+- merge_json_files(input_paths) -> list; main() (no annotations); entry under the main guard via raise SystemExit(main()).
+
+## Behavior & Invariants
+- Collection: an input path that is a file with a .json suffix is taken directly; a directory contributes every walked *.json file; anything else prints "no json file".
+- With no collected files, merge returns an empty list.
+- Parsing runs in a multiprocessing Pool of 8 workers mapping load_json_file; the result lists are concatenated in input order.
+- main() defaults input_paths to ["."] when none were given. With merged data, the output path is written with json.dump(merged, ensure_ascii=False, indent=4); when it already exists, dh.unique_path(out_path) supplies a fresh non-colliding name; write failures print "error". With no data, print "There is no data to write to the output file."
+
+## Constraints
+Termux shebang; from __future__ import annotations; stdlib (argparse, fnmatch, json, os, pathlib, multiprocessing imported inside merge_json_files) plus dh.unique_path (returns a non-existent variant of a taken path, e.g. name_1.ext).
+"""
+
 from __future__ import annotations
 import argparse
 from fnmatch import fnmatchcase

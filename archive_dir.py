@@ -1,26 +1,36 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Archive a directory into .tar or .tar.gz and optionally delete what was archived. The tar and tgz subcommands both take a folder and write an archive next to it (or to --output). --keep keeps the sources, while --cleanup-scope decides whether the folder itself or only its contents are removed afterwards.
+"""PROMPT: Implement a folder archiving CLI with tar and tgz subcommands that writes an archive next to the source folder and optionally deletes the archived data.
 
-Usage:
-    archive_dir {tar,tgz} FOLDER [options]
+## Goal
+A Termux CLI. The tar subcommand packs a folder uncompressed; the tgz subcommand packs it gzip-compressed. Each subcommand takes a folder and writes the archive beside it (or to a given output path); --keep preserves the source, and for tgz a --cleanup-scope option controls whether the folder itself or only its contents are removed afterwards.
 
-Positional arguments:
-    folder
+## Interface
+argparse with prog "folder_archiver.py"; subparsers dest "command", required:
+- tar: positional folder (type Path, required); -o/--output (type Path, default None); -k/--keep (store_true); -q/--quiet (store_true); handler run_tar.
+- tgz: positional folder (type Path, nargs "?", default Path.cwd()); -O/--output (type Path, default None); -K/--keep (store_true); -c/--cleanup-scope (choices "contents", "folder", "none"; default "contents"); handler run_tgz.
+- main(argv: Sequence[str] | None = None) -> int.
 
-Subcommands:
-    tar tgz
+Helpers:
+- positive_int(value: str) -> int: argparse type; values below 1 raise argparse.ArgumentTypeError("value must be >= 1").
+- resolve_directory(path: Path) -> Path: expanduser plus resolve; FileNotFoundError("Error: Folder '<p>' not found.") when missing; NotADirectoryError("Error: '<p>' is not a directory.") otherwise.
+- default_tar_output(source) -> source.parent with name plus ".tar"; default_tgz_output -> ".tar.gz".
+- create_archive(source: Path, output: Path, mode: str) -> None: tarfile.open(output, mode) then tar.add(source, arcname=source.name).
+- remove_path(path: Path, *, safe_symlinks: bool = False, quiet: bool = False) -> None: files are unlinked with message "Removed file:<p>"; symlinks are unlinked when safe_symlinks is set ("Removed symlink:<p>"); directories are removed with shutil.rmtree ("Removed directory:<p>"); messages are suppressed when quiet; any exception prints "Error removing '<p>':<e>" to stderr.
+- _remove_path_worker(path_str: str) -> None: remove_path with safe_symlinks True and quiet True.
+- cleanup_entries_parallel(entries: Sequence[Path], workers: int) -> None: a multiprocessing Pool of the given size, one apply_async per stringified entry, all results collected.
+- cleanup_contents(source: Path, output: Path, workers: int) -> None: every child of source except the one whose resolved path equals the resolved archive path.
+- run_tar(args) -> int; run_tgz(args) -> int; build_parser() -> argparse.ArgumentParser.
 
-Options:
-    --output --keep --quiet --cleanup-scope
+## Behavior & Invariants
+- tar: prints "Creating archive:<output>" then "Archive created."; without --keep it prints "Removing original folder..." and removes the source folder itself.
+- tgz: mode "w:gz"; prints "Archive created. Removing original files..."; without --keep: scope "folder" removes the folder quietly; scope "contents" removes the children in parallel using dh.MAX_WORKERS workers (the archive file itself is never a removal candidate); scope "none" does nothing; "Cleanup complete." is printed afterwards in all cases.
+- Output paths are expanduser'd and resolved before use. Both handlers return 0.
+- main catches any exception from the handler, prints "Error:<e>" to stderr and returns 1.
 
-Examples:
-    $ archive_dir tgz photos --output photos.tar.gz
-
-Command-line script:
-    run python archive_dir.py or the archive_dir command.
-
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Stdlib: argparse, pathlib, shutil, sys, typing (Sequence); tarfile and multiprocessing are imported inside the functions that use them. External: dh.MAX_WORKERS (an int worker count) used as the tgz contents-cleanup pool size.
 """
 
 from __future__ import annotations

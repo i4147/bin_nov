@@ -1,4 +1,52 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Termux face-detection image organizer that scans the current directory for images, detects faces with OpenCV Haar cascades, and moves face-less images into a noface folder while preserving their relative paths.
+
+## Goal
+
+Running from any directory on Android/Termux, find all image files below the working directory (excluding the destination folder itself), run Haar-cascade face detection on each, keep images that contain a face where they are, and move images without faces to /sdcard/DCIM/noface under their relative subpath. Console shows progress (tqdm) and a summary block; a loguru log captures per-image warnings and errors to a home-directory log file and stderr. The process exits 0 only when a full scan completed.
+
+## Interface
+
+Constants (part of the contract):
+- IMAGE_EXTENSIONS: {".jpg", ".jpeg", ".png", ".bmp", ".tiff", ".webp"}; matched against path.suffix.lower().
+- MAX_DIMENSION: 640
+- CASCADE_DIR: "/data/data/com.termux/files/home/.local/share/opencv4/haarcascades/"
+- cascade_path: ordered list of Haar cascade filenames starting with "frontalface_default.xml" (then frontalface_alt.xml, frontalface_alt2.xml, frontalface_alt_tree.xml); the first entry is the one loaded.
+- FACE_DETECTION_AVAILABLE: bool set at import time by a guarded cv2 import.
+
+Logging setup at import: remove the default loguru sink, then add a file sink at Path.home() / "face_detection.log" and a stderr sink, both level INFO with format "{time:YYYY-MM-DD HH:mm:ss,SSS} - {level} - {message}".
+
+Functions:
+- rglob(root, pattern: str = "*", skip_dirs=None) -> list[Path]: recursive fnmatch walker built on os.scandir; never follows or returns symlinks; prunes directory names found in skip_dirs (defaulting to the corpus skip table: .git, __pycache__, node_modules, venvs, caches, and similar); OSError while listing a directory silently ends that branch; patterns containing a slash delegate to pathlib rglob.
+- is_image_file(path: Path) -> bool
+- create_face_detector(cascade_path) -> callable or None: loads cv2.CascadeClassifier(CASCADE_DIR + cascade_path[0]); if the classifier is empty, log an error and return None; otherwise return a detect_face(image_path: Path) -> bool closure.
+- process_image_batch(args) -> tuple: args = (image_path, current_dir, noface_dir, cascade_path); returns a 4-tuple (image_path, destination or None, moved: bool, has_face: bool).
+- collect_images(directory: Path, exclude_dir: Path) -> list
+- process_images(num_workers: int | None = None) -> bool
+- main() -> None (terminates via sys.exit)
+
+## Behavior & Invariants
+
+- detect_face: read with cv2.imread; an unreadable image logs a warning and returns True (treated as having a face). If the larger of width or height exceeds MAX_DIMENSION, downscale proportionally with cv2.resize and INTER_AREA. Convert BGR to grayscale, apply cv2.equalizeHist, then detectMultiScale with scaleFactor=1.1, minNeighbors=5, minSize=(30, 30), flags=cv2.CASCADE_SCALE_IMAGE. Return True iff at least one face was found. Any exception logs an error and returns True. Conservative invariant: unreadable or failing images always stay in place.
+- Batch: builds a fresh detector per item (never shares classifier state across items or processes). If the detector is unavailable or the image no longer exists, return (path, None, False, True). For a no-face image, compute its path relative to the current directory (bare filename if outside it), move it with shutil.move to noface_dir / relative path after creating the destination parent (parents=True, exist_ok=True), and return (path, destination, True, False). Face images return (path, None, False, True). Any processing exception logs and returns (path, None, False, True).
+- collect_images: enumerate rglob(directory, "*"), drop anything inside exclude_dir (direct child or deeper via a parents check), keep only existing files with a recognized image suffix; a scan error logs and returns the list gathered so far.
+- process_images: scan root is Path.cwd(); destination is the fixed /sdcard/DCIM/noface, created with exist_ok=True (failure prints an ERROR line and returns False). An empty scan prints "No images found!" and returns False. Worker count: None means min(cpu_count(), len(images), 4), then always clamped to the range 1 through 4. With more than one worker, use a multiprocessing Pool with imap_unordered and a tqdm progress bar (desc "Processing images", unit "img"); otherwise process sequentially under tqdm. Print a summary: total images, with faces, without faces, moved count, elapsed seconds (2 decimals), speed in images/second (1 decimal), and, when anything moved, the destination line. Return True when the run completes.
+- CLI: no argparse; if sys.argv has a first argument it is parsed as an int worker count, and a non-numeric value prints "Invalid worker count: {arg}, using auto-detection" and falls back to auto. main prints a cascade-check line and a banner describing the with-faces-stay / without-faces-move policy, runs process_images, and exits 0 on success, 1 otherwise. Entry point: raise SystemExit(main()) under the __main__ guard.
+- Import-time cv2 guard: if cv2 cannot be imported, print "OpenCV not installed. Install with: pkg install opencv" and exit 1 before any other work.
+
+## Constraints
+
+- ; from __future__ import annotations first.
+- Stdlib: fnmatch.fnmatchcase, os, pathlib.Path, shutil, sys, time; multiprocessing Pool and cpu_count plus tqdm are imported inside process_images.
+- Third-party: loguru (file and stderr sinks as specified), opencv-python cv2 (only the calls listed above), tqdm (progress display). cv2 and tqdm are pinned dependencies.
+- Keep the scandir-based walker, per-item detector construction, and the 4-worker cap.
+
+## Known Issues
+
+- main validates cascades by testing the truthiness of the hardcoded non-empty filename list, which can never fail, so a missing cascade file goes undetected until the classifier loads empty. Intended behavior: before starting, verify the cascade file actually exists on disk under CASCADE_DIR; when it does not, print "Cascade file not found!" plus the pkg install hint and exit 1.
+- The FACE_DETECTION_AVAILABLE re-check inside main is unreachable because the import-time guard already exits the process. Keep the import-time guard as the authoritative OpenCV availability check.
+"""
+
 from __future__ import annotations
 from fnmatch import fnmatchcase
 import os

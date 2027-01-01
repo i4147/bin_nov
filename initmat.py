@@ -1,12 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Initialize a maturin mixed Rust/Python project in the current
-directory.
+"""PROMPT: Implement initmat.py, a Termux CLI that scaffolds a maturin mixed Rust/Python project in the current directory and commits it to git.
 
-Usage:
-    python init_maturin_project.py [pkgname] If pkgname is omitted,
-    the current directory name is used.
+## Goal
+Create the full file set for a pyo3-based Rust extension package (package name from argv[1] or the directory name), then initialize a git repository with an initial commit.
 
+## Interface
+- get_pkgname() -> str: argv[1] when present, else the current directory's name; every character outside 0-9, A-Z, a-z, underscore becomes an underscore; the result must be a valid identifier, else raise SystemExit("Invalid package name derived: <name>").
+- write(path: Path, content: str) -> None: creates parent directories, writes the text, prints "  wrote <path relative to cwd>".
+- main() -> None; entry under the main guard via raise SystemExit(main()).
+
+## Behavior & Invariants
+Files written (f-string templates parameterized by pkgname):
+- Cargo.toml: package name/version 0.1.0/edition 2021; lib named "_<pkgname>" with crate-type cdylib and rlib; dependency pyo3 version 0.22 with the extension-module feature.
+- src/lib.rs: a sum_as_string pyfunction returning (a + b).to_string() and a pymodule named _<pkgname> registering it.
+- pyproject.toml: maturin build backend requiring maturin >=1.5,<2.0; project name/version/description/readme/requires-python >=3.8 and Rust classifiers; tool.maturin with python-source "python", module-name "<pkgname>._<pkgname>", features pyo3/extension-module.
+- python/<pkgname>/__init__.py re-exporting sum_as_string in __all__; python/<pkgname>/py.typed empty.
+- README.md with a one-line project blurb; .gitignore covering target, *.so, caches, venvs, egg-info, dist, build.
+- tests/test_pkgname.py asserting sum_as_string(1, 2) == "3"; benchmarks/bench.py timing sum_as_string with timeit.
+Then: print the git banner, run git init and git add -A (check=True, cwd=root), and git commit -m initial without check; a failed commit raises SystemExit advising the user to configure git user.name and user.email and re-run the commit. Finish with "Done. Project '<pkgname>' initialized."
+
+## Constraints
+Termux shebang; from __future__ import annotations; stdlib only (pathlib, re, subprocess, sys).
 """
 
 from __future__ import annotations

@@ -1,16 +1,35 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-HTML Asset Extractor - Extract inline CSS and JavaScript to separate
-files.
+"""PROMPT: Implement an HTML asset extractor that rewrites inline style and script blocks out of HTML files into css/js files under an assets directory and replaces the inline blocks with link/script tags referencing them, using a multiprocessing pool.
 
-This script processes HTML files to extract inline <style> and
-<script> tags, saves them as separate files in an assets directory,
-and updates the HTML to reference these external files.
+## Goal
+Slim down HTML pages: `python htmlcleaner.py [files/dirs...] [-w N] [-q] [--min-size N]`. With no arguments, all .html/.htm files under the current directory are processed recursively. Each processed file gets its inline CSS moved to <file dir>/assets/css/<stem>_<hash12>.css and inline JS to assets/js/<stem>_<hash12>.js, with the HTML rewritten to reference them, saved via temp-file-then-replace. `main() -> int` returns 1 when any file errored, else 0 (130 on interrupt); entry `raise SystemExit(main())`.
 
-Usage:
-    python extract_assets.py [files/dirs...] If no arguments provided,
-    processes all HTML files in current directory recursively.
+## Interface
+Constants: NUM_WORKERS = 8; ASSETS_DIR_NAME = "assets"; CSS_SUBDIR = "css"; JS_SUBDIR = "js"; HTML_EXTENSIONS = {".html", ".htm"}; MIN_INLINE_SIZE = 0 (module-level minimum inline content size, set from --min-size before processing). `_RGLIB_SKIP_DIRS` is the standard heavy-dir skip set (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle).
 
+Functions and classes:
+- `rglob(root, pattern="*", skip_dirs=None)` — os.scandir-based recursive fnmatch walker; skips symlinks (never followed) and skip_dirs (default the constant); unscannable dirs ignored; slashed patterns delegate to pathlib rglob.
+- `@dataclass ExtractionResult` with fields path: Path, success: bool, css_count: int = 0, js_count: int = 0, error: str | None = None.
+- `class HTMLExtractor(html.parser.HTMLParser)` — constructed with convert_charrefs=False so entity and character references arrive raw. State: in-style/in-script flags, current attrs dict, accumulated content list, extractions list of (asset type, content, attrs) tuples; `reset_state()` clears all of it. `handle_starttag` starts capture for a style tag, and for a script tag only when it has no src attribute (scripts with src are marked and skipped). `handle_endtag` on the matching close tag appends ("css", stripped content, attrs) or ("js", stripped content, attrs) when the content is non-empty and at least MIN_INLINE_SIZE characters, then resets the capture state. `handle_data` appends text while capturing; `handle_entityref` and `handle_charref` re-emit the raw reference text (ampersand, name, semicolon) while inside a script; `error` is a no-op override.
+- `compute_content_hash(content: str) -> str` — SHA-256 of the UTF-8 content, first 12 hex characters.
+- `get_unique_filename(base_name: str, extension: str, assets_dir: Path) -> str` — base_name plus extension, then base_name_1.ext, _2, ... while the target exists.
+- `extract_assets_from_html(html_content: str, html_path: Path, assets_base_dir: Path) -> tuple[str, int, int]` — parse; a parser exception or zero extractions returns the original content with counts 0, 0. Creates assets/css and assets/js. The relative asset path from the HTML's directory is computed (falling back to a constructed upward-relative path when the assets dir is not below it). Per extraction: file name is html stem, underscore, 12-char content hash, plus .css/.js, made unique in the target dir; content written as UTF-8 (a write failure decrements the count for that asset and skips the tag replacement). The href is the relative path with platform separators converted to forward slashes. Replacement tags preserve the original tag's other attributes (for link: everything except href and rel; for script: everything except src), rendered as key="value" or bare key: link becomes a link tag with rel="stylesheet" and the href, script becomes a script tag with src and closing tag. Each replacement is spliced into the HTML by locating the original content between the opening and closing style or script tags with a regex that allows surrounding whitespace and matches across lines case-insensitively; regex compile or search failures skip that replacement. Returns (modified html, css count, js count).
+- `process_html_file(path: Path) -> ExtractionResult` — non-files fail with "Not a file"; files above 50 MiB fail with "File too large (<MB, one decimal>)"; empty files succeed with error text "Empty file". Content read as UTF-8 with errors="replace"; extraction runs against parent/assets; when anything was extracted the modified HTML is written to a sibling temp file (original suffix plus .tmp) and atomically replaces the original, removing the temp file on failure and re-raising. UnicodeDecodeError, PermissionError and any other exception become failed results with descriptive error strings ("Encoding error: ...", "Permission denied: ...", "TypeName: ...").
+- `find_html_files(paths: list[Path]) -> Iterator[Path]` — resolves paths, deduplicates via a seen set; file inputs are yielded when their lowercase suffix is in HTML_EXTENSIONS; directories are walked with rglob and matching files yielded resolved; nonexistent paths print a warning to stderr.
+- `get_default_paths() -> list[Path]` — [current working directory].
+- `parse_arguments() -> argparse.Namespace` — description "Extract inline CSS and JavaScript from HTML files.", RawDescriptionHelpFormatter, epilog with four usage examples (recursive cwd run, single file, multiple directories, shell-globbed files). Flags: positional `paths` nargs="*" type=Path; `-w/--workers` int default NUM_WORKERS; `-q/--quiet` store_true (suppress progress output); `--min-size` int default MIN_INLINE_SIZE.
+- `main() -> int` — imports multiprocessing; sets the global MIN_INLINE_SIZE from --min-size; progress messages go to stderr unless --quiet ("Scanning for HTML files...", "Found N HTML file(s) to process.", "Using N worker(s)..."); no files -> "No HTML files found." and 0. Worker count is min(workers, file count, twice the CPU count), clamped to at least 1. Results stream from a multiprocessing pool with imap_unordered and chunksize 4; per result count processed, accumulate successful CSS/JS counts, print a check line for files with extractions, a circle line for successful no-extraction files that carry an error note, and a cross line for failures. KeyboardInterrupt terminates the pool and returns 130. Final summary line to stderr: processed count, CSS and JS extracted totals, error count. Exit 1 when any errors, else 0.
+
+## Behavior and Invariants
+- Original files are never left half-written: the rewritten HTML is fully written to a temp file and atomically renamed over the original.
+- Asset extraction is content-addressed: identical inline blocks within one HTML file hash identically, and collisions are resolved by _1, _2 suffixes rather than overwrites.
+- Scripts that already reference external files (src attribute) are untouched; empty inline blocks are never extracted.
+- Worker processes get the file list via pickling of a top-level function; per-file exceptions are captured into ExtractionResult and never crash the run.
+- All user-facing progress and the summary go to stderr; stdout stays clean.
+
+## Constraints
+- Stdlib only: argparse, collections.abc (Iterator), dataclasses, fnmatch (fnmatchcase), hashlib, html.parser, os, pathlib, re, sys, typing (List, Tuple), multiprocessing imported inside main.
+- Style: shebang `#!/data/data/com.termux/files/usr/bin/env python`; NO `from __future__ import annotations` (source has none); module docstring describing the extraction purpose and usage.
 """
 
 import argparse

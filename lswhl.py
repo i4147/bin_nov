@@ -1,12 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-List the .whl files in the current directory and flag entry points.
+"""PROMPT: Implement a wheel inspector for Termux: list the .whl files in the current directory, highlight those that declare entry points, and optionally folderize them by entry-point presence and by purity.
 
-Prints each wheel highlighted when it declares console entry points,
-and can folderize copies into with/without (and pure/nonpure)
-directories via CLI flags.
+## Interface
+- has_entry_point(whl_path: Path) -> bool: open the wheel as a zip; for every member ending in .dist-info/entry_points.txt decode utf-8 errors=replace and scan lines; the wheel has an entry point when any line is non-blank, is not a comment starting with # or a group header starting with [, and contains an equals sign.
+- is_pure(whl_path: Path) -> bool: in the wheel filename the last two dash-separated fields of the stem are the abi and platform tags; pure means abi tag "none" and platform tag "any".
+- parse_args(): argparse, description "List and sort wheels."; flags -f/--folderize and -p/--pure, both store_true.
+- main() -> None. Constants HIGHLIGHT = (206, 236, 132) and DIM = (90, 90, 90) as RGB tuples for dh.cprint.
 
+## Behavior & Invariants
+Wheels are sorted Path().glob("*.whl") in the cwd. None found: cprint "No .whl files found in the current directory." in DIM and return. Per wheel compute has_entry_point and is_pure; zipfile.BadZipFile prints "<name> (invalid wheel)" in DIM and skips. Otherwise cprint the name in HIGHLIGHT when it has an entry point, DIM when not. With -f move into with/ or without/; with -p into pure/ or nonpure/; both flags nest (for example with/pure/). Targets are created with mkdir(parents=True, exist_ok=True), then shutil.move. zipfile and typing.TYPE_CHECKING may be imported lazily.
+
+## Constraints
+; from __future__ import annotations; stdlib argparse/pathlib/shutil/typing/zipfile; external dh.cprint(text, color=(r, g, b)) prints colorized text.
 """
 
 from __future__ import annotations

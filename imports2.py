@@ -1,17 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-scan_imports.py: list third-party top-level imports used by Python
-files.
+"""PROMPT: Implement a requirements scanner that collects the third-party top-level imports used by Python files under a folder and writes them, one per line, to an output file.
 
-Scans a folder recursively for .py files and extensionless files whose
-first line mentions "python".
-Standard-library modules, local modules and local packages are
-excluded.
-Results are written to requirements.txt (or a custom file) with one
-import name per line.
+## Goal
+Scan a root folder (default: current directory) recursively for Python sources — .py files and extensionless files whose first line mentions python — parse their imports with ast, exclude standard-library, local and __future__ names, and write the sorted remainder to requirements.txt (or a custom path). Requires Python 3.10+ for sys.stdlib_module_names.
 
-Requires Python 3.10+ for sys.stdlib_module_names.
+## Interface
+- SKIP_DIRS = {.git, .hg, .svn, .tox, .venv, venv, env, __pycache__, node_modules, site-packages}; STDLIB = frozenset(sys.stdlib_module_names) when available, else empty; EXCLUDED = {__future__}.
+- is_python_file(path: Path) -> bool: .py suffix; or empty suffix plus a first UTF-8 line containing the substring python; IO and decode failures yield False.
+- iter_python_files(root: Path, skip_name: str): os.walk pruning directory names in SKIP_DIRS and any dotted name; yields is_python_file paths except the file named skip_name (the output file itself).
+- get_imports(path: Path) -> set[str]: ast.walk collecting the first dotted component of every import and of every absolute from-import (relative imports, level > 0, excluded); unreadable or unparsable files yield an empty set; defined at module level so worker processes can pickle it.
+- scan_all(files: list[Path], workers: int) -> list[set[str]]: serial when workers <= 1; otherwise ProcessPoolExecutor.map with chunksize 16; on OSError, ImportError or NotImplementedError print a warning to stderr that multiprocessing is unavailable and scan serially (some Termux setups lack semaphore support).
+- local_names(root: Path) -> set[str]: stems of root/*.py plus the names of direct subdirectories containing __init__.py.
+- unique_path(path: Path) -> Path: inserts _1, _2, ... before the suffix until the name is unused.
+- build_parser() -> argparse.ArgumentParser: description "Find third-party imports used by Python files."; RawDescriptionHelpFormatter epilog with five example lines; --root default "."; -o/--output default "requirements.txt"; --overwrite store_true (replace instead of creating name_1, name_2, ...); --workers int default os.cpu_count() or 1.
+- main(argv: list[str] | None = None) -> int. Entry raises SystemExit(main()).
 
+## Behavior & Invariants
+- A non-directory root prints "Error: {root} is not a directory." to stderr and returns 1; an empty STDLIB prints a warning that Python 3.10+ is needed and results may include stdlib names.
+- No Python files prints an info line and returns 0; no third-party imports prints an info line and returns 0.
+- The output file's own name is excluded from scanning; an existing output is replaced only with --overwrite, otherwise unique_path picks a fresh name.
+- Output is the sorted names joined by newline with a trailing newline; the success line reports the output name, the package count and the scanned file count; returns 0.
+
+## Constraints
+Shebang line: #!/data/data/com.termux/files/usr/bin/env python. Must include from __future__ import annotations. Stdlib: argparse, ast, os, pathlib, sys; concurrent.futures imported lazily in scan_all. Stdlib-only module (no third-party imports).
 """
 
 from __future__ import annotations

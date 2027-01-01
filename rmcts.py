@@ -1,13 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Strip Python comments and docstrings in-place.
+"""PROMPT: Implement a CLI that removes non-essential comments and docstrings from .py files in place using a tree-sitter parse, validates each rewritten source with ast.parse, and processes files with a bounded pool of eight workers.
 
-Prompt: Write a Python CLI that recursively removes non-essential
-comments and docstrings from .py files in-place using tree-sitter,
-validates the result with ast.parse, processes files concurrently with
-multiprocessing.Pool(8), logs via loguru, uses pathlib throughout, and
-prints a final summary of changed files, removed nodes, and errors.
+## Goal
 
+Termux CLI. Inputs: files or directories (default "."), scanned recursively for .py files (files must have a .py suffix case-insensitively; directories are walked with the *.py pattern; paths are deduplicated by resolved form; missing paths are skipped silently). Every comment is removed except protected ones, and every docstring (module, function, class) is removed; blocks emptied entirely become "pass".
+
+## Interface
+
+Constants: PY_EXTS {".py"}; MAX_WORKERS 8; _PARSER module-level cache (initially None). Functions: rglob(root, pattern="*", skip_dirs=None) — the shared scandir walker (no symlinks followed, heavy-directory table skipped, fnmatchcase on names, slashed patterns delegated to pathlib). get_parser() -> Parser: tspack.get_parser("python") or Parser(Language(tree_sitter_python.language())), built once and cached. line_start(content, offset) is the byte after the last newline before offset; line_end(content, offset) is the byte after the next newline (or the end of content); node_line_start / node_line_end apply these to a node's byte span. is_keep_comment(comment bytes, start_byte) -> bool: true for a shebang (byte 0 starting with #!) and for comments whose text after the hash starts with "type:" or "fmt:" (case-insensitive) or contains "coding" and ":". first_named_child(node); is_string_expression(node) (string or concatenated_string node, or an expression_statement whose first named child is one); first_real_statement(container) (first named non-comment child); is_docstring(node) (a string expression whose parent is the module or a block owned by function_definition or class_definition and which is that container's first real statement); indent_for_block(block, content) (the first named child's indent, else the owning statement's indent plus four spaces, else four spaces); block_named_children(block); collect_actions(root, content) -> list of (start, end, replacement) byte actions; apply_actions(content, actions) -> bytes; strip_comments_and_docstrings(content) -> (new bytes, removed count), raising ValueError "Generated invalid Python source: <detail>" when ast.parse rejects the result; process_file(path, base) -> (relative path str, removed count, error str), writing with write_bytes only when the content changed (no temp file); iter_py_files(paths) -> Path iterator; _walker(root_dir) (alternate Path.walk-based iterator); main() -> int.
+
+CLI: positional paths nargs="*" type=Path ("Files or directories. Defaults to the current directory recursively."). No other flags. Exit 1 when any error occurred, else 0.
+
+## Behavior & Invariants
+
+- Comment removal takes exactly the comment span; when nothing but whitespace precedes and follows it on the line, the whole line through its newline is removed. Docstring removal always takes the whole line span.
+- Block emptying: when every named child of a block would be removed, the first child's action is replaced by one span from its line start to the last child's removal end containing the block indent plus "pass" and a newline, and the other children's actions are dropped.
+- Actions are sorted by (start, end) and actions beginning before the previous end are discarded.
+- Main flow: dh.gsz(cwd) is measured before and after the run and dh.rrs(cwd, before, after) reports the change; a multiprocessing Pool of 8 workers receives apply_async jobs with a bounded pending window (fewer than MAX_WORKERS in flight, refilled as results drain, in submission order). Per-file errors are logged through loguru and counted; changed files print "<relative path>: <N> comment(s)/docstring(s) removed"; the final line reads "Summary: <changed>/<total> file(s) changed, <N> comment(s)/docstring(s) removed, <M> error(s)." where N is the total removed action count.
+- Worker exceptions and per-file error strings both count as errors.
+
+## Constraints
+
+Stdlib: argparse, ast, collections.abc, fnmatch, os, pathlib, multiprocessing. Third-party exactly: dh (gsz(root) -> int tree-size metric, rrs(root, before, after) -> prints the size comparison), tree_sitter (Language, Parser, Node), tspack (get_parser), tree_sitter_python, loguru (error logging). Keep the byte-offset action model, the ast validation gate, and the bounded-window pool submission.
+
+## Spec Gaps
+
+The module defines _walker (a Path.walk-based iterator skipping symlinks and .git paths) but the main flow never calls it; it is not part of the observable contract and may be omitted.
 """
 
 from __future__ import annotations

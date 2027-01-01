@@ -1,5 +1,20 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Remove _<number> groups from file names, recursively, in place."""
+"""PROMPT: Strip underscore-number groups from file names recursively, in place.
+
+## Goal
+Below a root directory (default "."), every regular non-symlink file whose name contains an underscore followed by digits loses all such groups: track_3_1.mp3 becomes track.mp3, report_2024.pdf becomes report.pdf, a_9_1_b.txt becomes ab.txt; other names untouched. Name collisions get "stem (n).suffix" names. Final line "done: {renamed|would rename} {n} file(s), skipped {k}".
+
+## Interface
+- unique_target(dst: Path) -> Path: dst when free, otherwise the first free "{stem} ({n}){suffix}" sibling counting from 1.
+- collect_targets(root: Path) -> list[Path]: a snapshot taken before any rename via root.rglob("*") of regular non-symlink files whose name matches NUM_GROUP (an underscore followed by one or more digits).
+- process(root: Path, dry_run: bool, verbose: bool) -> tuple[int, int]: per target the new name drops every matching group; empty or unchanged names are skipped; a result starting with "." when the source did not → stderr "skip (would produce hidden/empty name): {src}" and skipped; an existing destination gets unique_target; dry-run or verbose prints "{src} -> {dst}"; unless dry-run the rename runs, with OSError → stderr "error: {src}: {exc}" and skipped. Returns (renamed, skipped).
+- build_parser() -> argparse.ArgumentParser: description "Remove _<number> groups from file names recursively.", epilog EPILOG (usage examples, transformation samples, collision rules) with RawDescriptionHelpFormatter; positional root nargs="?" default "."; -n/--dry-run and -v/--verbose store_true.
+- main() -> int: root = Path(args.root).expanduser().resolve(); not a directory → stderr "error: not a directory: {root}" and exit 2, else 0.
+Constant: NUM_GROUP, the compiled pattern above. Entry sys.exit(main()).
+
+## Constraints
+ required; NO annotations future import; stdlib only: argparse, re, sys, pathlib.
+"""
 
 import argparse
 import re

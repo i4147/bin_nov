@@ -1,4 +1,62 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement pyrefactor, a Termux CLI that consolidates a small Python package's source files by merging every top-level function, class, and uppercase constant into generated category modules (or one merged module) with deduplicated imports, an __all__ export list, optional .bak backups, optional ruff formatting, and an undo path.
+
+## Goal
+
+Given a package root (default the current directory), the tool AST-parses every .py file (recursively except in "small" mode), regroups the collected top-level items into fewer files per the chosen mode, rewrites __init__.py to re-export everything, and can restore the previous contents from backups. All output is UTF-8 text written with parent directories created as needed; --undo copies backups back.
+
+## Interface
+
+Constants: `WORKERS: int = 6` (multiprocessing pool size), `BACKUP_SUFFIX: str = ".bak"`, and the shared heavy-directory skip set `_RGLIB_SKIP_DIRS` (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle).
+
+- `rglob(root, pattern="*", skip_dirs=None) -> list[Path]`: scandir-based recursive fnmatch walk; never follows symlinks, silently skips unreadable dirs and the skip set; patterns containing a slash delegate to Path.rglob.
+- `list_py_files(root: str, recursive: bool = True) -> list[Path]`: sorted .py files; recursive uses rglob, otherwise iterdir of the root only; excludes names ending ".bak.py".
+- `ensure_backups(paths: Iterable[Path]) -> None`: copy2 each existing path to sibling "{name}.bak" (overwrites).
+- `restore_backups(paths: Iterable[Path]) -> list[Path]`: copy2 each existing "{name}.bak" back over the path; returns the restored paths.
+- `overwrite_file(path: Path, content: str, dry_run: bool) -> None`: mkdir parents, write_text UTF-8; no-op when dry_run.
+- `try_format(path: Path) -> None`: run `ruff format <path>` unchecked, swallowing all exceptions.
+- `parse_name_from_block(block: str) -> str | None`: name of a def (text after "def " up to "("), class (after "class " up to "(" or ":"), or an ALL-UPPERCASE single-target assignment; else None.
+- `extract_referenced_names(block: str) -> set[str]`: all identifier-like tokens in the block.
+- `topological_sort(blocks: list[str], known_names: set[str]) -> list[str]`: Kahn topological order of def/class blocks by identifier references restricted to known_names (self excluded); falls back to the input order when names are unparseable or a cycle exists.
+- `_optimize_imports(import_lines: list[str]) -> str` (see Behavior); `_parse_import_names(line: str) -> tuple[str, ...]` (lru_cache 256): for plain imports the first token of each comma-separated module, for from-imports the module name; empty tuple otherwise.
+- `_extract_block(lines: list[str], node: ast.AST) -> str`: source lines from node.lineno through node.end_lineno joined with newlines plus a trailing newline.
+- `parse_top_level_items(path: Path) -> tuple[list[str], list[str], list[str], list[str]]`: (funcs, consts, classes, imports) as source blocks of top-level FunctionDef, uppercase single-Name Assigns, ClassDef, and Import/ImportFrom; unreadable or unparseable file yields four empty lists.
+- `collect_from_files(paths: list[Path]) -> tuple[list[str], list[str], list[str], list[str], dict[Path, dict]]`: parses via a multiprocessing.Pool of WORKERS workers (imap, preserving order); also returns per-file dict of the four block lists.
+- `make_all_list(names: list[str]) -> str`: a __all__ literal with the unique sorted names, one double-quoted name per indented line, comma-separated, trailing newline.
+- `build_merged_module(file_map: dict[Path, dict]) -> str`, `build_top_level_modules(file_map: dict[Path, dict]) -> tuple[str, str, str]` (funcs, consts, classes text), `build_subpkg_modules(root: str, file_map: dict[Path, dict]) -> dict[str, tuple[str, str, str, dict]]` keyed by relative parent dir ("" for the root level).
+- `get_merged_module_path(opts: Options) -> Path`: root / "{resolved root basename}.py"; `get_category_paths(opts: Options) -> dict[str, Path]` mapping "funcs"/"consts"/"classes" to root / the target filenames.
+- `write_init_with_reexport(imports: list[str], root: str, dry_run: bool, opts: Options) -> None`: __init__.py gets optimized imports followed by "from .{package} import *"; formatted when requested.
+- Mode runners `run_single_file_mode`, `run_legacy_single_mode`, `run_small_package_mode`, `run_merge_mode`, `run_subpkg_mode` (each taking opts), `run(opts: Options) -> None`, `parse_cli_args() -> argparse.Namespace`, `main() -> None`.
+- `Options` frozen dataclass fields, in order: mode: str = "single", root: str = ".", backup: bool = True, format: bool = False, verbose: bool = True, undo: bool = False, single: bool = False, target_consts: str = "", target_funcs: str = "", target_classes: str = ""; __post_init__ substitutes "funcs.py", "consts.py", "classes.py" for empty target fields.
+
+CLI: prog "pyrefactor", description "Refactor small python packages"; optional positional `run` (nargs "?", default "run", accepted but not used); `--mode` choices small, merge, subpkg, dry-run, single, single_file (default single); `--root` (default "."); flags --single, --no-backup, --no-format, --quiet, --undo (all store_true). main maps: backup = not --no-backup, format = not --no-format (so formatting is on by default from the CLI), verbose = not --quiet, single = --single or mode in (single, single_file), and target filenames "{cwd basename}_func.py", "{cwd basename}_const.py", "{cwd basename}_class.py" (overriding any dataclass defaults). It prints "Running pyrefactor mode={mode} root={root}" then runs. Entry guard raises SystemExit(main()); exit code 0.
+
+## Behavior & Invariants
+
+Import optimization (_optimize_imports): strip and deduplicate lines; drop relative imports (lines beginning with "from ." or "import ."); accumulate from-import names per module and record plain imports per module; output two sorted groups — single-dot modules first, then dotted (package-path) modules — each module's names deduplicated and sorted; a from-line longer than 79 characters is wrapped as a parenthesized import with four-space indentation and a trailing comma; plain imports with no usable names degrade to "import {module}"; the result ends with a blank line, or is empty when no imports.
+
+Merged-module construction (build_merged_module): items are deduplicated by parsed name in traversal order — the first definition wins and later duplicates are skipped with a "WARNING: {kind} \\"{name}\\" defined in both {first path} and {dup path}" line on stdout; relative imports are filtered out; function and class blocks are topologically sorted against all known names (constants are not reordered); the body is constants, then functions, then classes, separated by blank lines; the optimized import block and the __all__ list bracket the body; parts are joined with two blank lines and the text ends with one newline.
+
+Mode runners (all honor backup-before-write via ensure_backups on the files they will overwrite, and dry-run via mode == "dry-run", which suppresses all writes and formatting):
+
+- single_file: recursive scan; the root __init__.py is parsed for imports and excluded from merging; everything else merges into "{package}.py" at the root with the init imports optimized and prepended; __init__.py becomes a single "from .{package} import *" line; on success (non-dry-run, verbose) it reparses the merged file and prints "Successfully merged {n} functions, {m} classes, and {k} constants into {package}.py".
+- single (legacy): identical merge without prepending init imports and without the summary line.
+- small: non-recursive scan; merged module path and init reexport as in single_file; formatting runs through the WORKERS pool.
+- merge: recursive scan excluding the three category target files and __init__.py; writes funcs.py/consts.py/classes.py (the Options target names) containing the merged categories with the __init__.py's own defs/constants/classes appended; __init__.py is rebuilt from its original imports plus "from .{package} import *"; verbose prints counts of found imports, functions, constants, and classes (init included).
+- subpkg: recursive scan excluding the root __init__.py; files are grouped by their parent directory relative to root; each group's category files are written inside that directory and its __init__.py is generated as one "from .{module stem} import name,name2" line per non-empty category (module stems from the target filenames) followed by the __all__ list of every collected name.
+- dry-run mode dispatches to merge-mode logic with writing suppressed.
+- --undo restores backups of the merged module, __init__.py, and the three category targets in root, printing "Restored {n} files from backups" when verbose.
+- Unknown mode raises ValueError("Unknown mode: {mode}").
+
+## Constraints
+
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`. Stdlib only: argparse, ast, collections, dataclasses, fnmatch, functools, os, pathlib, re, shutil, subprocess, sys, typing, multiprocessing (imported inside the functions that use pools). The ruff formatter is invoked as an external binary and its absence must be harmless. Keep AST-based extraction (never regex-parsing full files), the multiprocessing pools at WORKERS for parsing and formatting, the .bak copy2 backup scheme, and deterministic sorted/deduplicated outputs so reruns are idempotent.
+
+## Spec Gaps
+
+`parse_top_level_items` treats only synchronous top-level FunctionDef as a function; async functions are neither collected nor preserved in merged output. Treat that as intended scoping, and note that decorators and comments between statements are preserved only within captured blocks.
+"""
+
 from __future__ import annotations
 import argparse
 import ast

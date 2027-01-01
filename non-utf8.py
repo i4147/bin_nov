@@ -1,18 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Recursively scan '.' for text-based files not in UTF-8 encoding.
+"""PROMPT: Implement a CLI that scans the current directory recursively for text files that are not UTF-8 and optionally converts them in place using detected encodings.
 
-Uses:
-  * pathlib               – recursive file discovery
-  * binaryornot           – binary-file detection
-  * ThreadPoolExecutor    – parallel processing
-  * rich.progress         – progress reporting
-  * charset_normalizer    – encoding detection (only needed with --convert)
+## Goal
+Classify every file under "." as UTF-8 OK, non-UTF-8, converted, binary, or error, with rich progress and a color-coded summary; -c converts non-UTF-8 text files to UTF-8 in place; -j sets the worker-thread count. Exit 1 when any non-UTF-8 or error results exist (a scan signal), 0 when clean.
 
-Example:
-    python scan_utf8.py              # report only
-    python scan_utf8.py --convert    # report + convert in place
-    python scan_utf8.py -c -j 8      # 8 workers
+## Interface
+- Module-level console = Console(); rich Progress with description, bar, M-of-N complete column, elapsed and ETA columns.
+- class FileResult(NamedTuple): path: Path, status: str ("ok", "not_utf8", "converted", "binary", or "error"), detail: str = "".
+- binaryornot.check.is_binary(str_path) -> bool gates everything: binary files are never decoded or converted.
+- _is_utf8(path: Path) -> bool: the bytes decode strictly as UTF-8.
+- _detect_encoding(data: bytes) -> str | None: charset_normalizer.from_bytes(data).best().encoding, or None when no guess exists or the optional import failed.
+- process_file(path: Path, convert: bool) -> FileResult: binary returns ("binary"); clean UTF-8 returns "ok"; non-UTF-8 without convert returns "not_utf8"; with convert: an undetectable encoding returns ("error", "encoding could not be detected"); a decode failure returns ("error", "decode failed ({encoding}): {exc}"); otherwise the decoded text is written back as UTF-8 and ("converted", "from {encoding}") returned; any OSError returns ("error", str(exc)).
+- main() -> int: argparse description "Report (and optionally convert) text files not in UTF-8."; -c / --convert, store_true ("Convert non-UTF-8 text files to UTF-8 in place."); -j / --jobs, type=int, default os.cpu_count() or 4 ("Number of parallel worker threads (default: CPU count)."). --convert without charset_normalizer prints the red console message "charset_normalizer is required for --convert (pip install charset-normalizer)." and returns 2. Files come from Path(".").rglob("*") keeping only files; announce "Scanning {n} files under {resolved root} with {jobs} worker(s)…" in bold with a cyan root; run a ThreadPoolExecutor(max_workers=jobs) with as_completed, future exceptions becoming ("error", str(exc)) results; advance the progress bar per file. Summary: a blank line, "Scanned: {n} files", then five labeled counts — UTF-8 OK (green), Non-UTF-8 (yellow), Converted (cyan), Binary skipped (magenta), Errors (red); then listings under "Non-UTF-8 files" (yellow), "Converted files" (cyan) and "Errors" (red), each sorted by path string with an optional dim "(detail)" suffix, empty sections omitted. Return 1 if any not_utf8 or error results exist else 0. Entry: sys.exit(main()).
+
+## Behavior & Invariants
+- Conversion is decode-then-rewrite: a file is rewritten only after its encoding is confidently detected and the decode succeeds; binary files are never touched.
+- Scanning runs concurrently in threads; a failed conversion leaves the file untouched.
+
+## Constraints
+ Third parties as used: binaryornot (check.is_binary), rich (Console, Progress), charset_normalizer (from_bytes; optional, guarded import). Stdlib: argparse, os, sys, concurrent.futures, pathlib, typing.
 """
 
 from __future__ import annotations

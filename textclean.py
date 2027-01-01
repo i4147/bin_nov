@@ -1,37 +1,58 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-textclean.py — unified text-file cleaning toolkit.
+"""PROMPT: Implement textclean.py, a stdlib-only text-file cleaning CLI with subcommands empty-lines, invisible, pattern, lines, header, and json-fields.
 
-Merges the behaviour of ten small scripts into one CLI.
-Standard library only.
+## Goal
+One tool merging ten small Termux cleanup scripts: strip blank lines across file trees, strip non-printable characters from one file, remove a multi-line pattern from many files, delete lines matching substrings or regexes, remove header comment blocks by regex, and rename JSON object keys to positional field_N names. Every mutating subcommand honors --dry-run where documented, and directory walks share one traversal strategy.
 
-Sub-commands ------------ empty-lines Remove blank / whitespace-only
-lines from text files. invisible Strip non-printable characters from a
-single file. pattern Remove a multi-line text pattern from many files.
-lines Remove lines matching one or more substrings (or regexes).
-header Remove a header block (e.g.
-Author/Email/Time) via regex. json-fields Rewrite a JSON list of
-objects so every object uses `field_1`, `field_2`, ... keys.
+## Interface
+Constants:
+- _RGLIB_SKIP_DIRS: the standard 23-entry heavy-directory set (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle).
+- DEFAULT_PATTERN_FILE = Path("/sdcard/lic"); DEFAULT_JOBS = 8; DEFAULT_SKIP_DIRS = frozenset({".git", "__pycache__", ".mypy_cache", ".ruff_cache", ".pytest_cache"}).
+- DEFAULT_HEADER_REGEX: a multiline regex matching a three-line comment header of the form "# Author: ...", "# Email: ...", "# Time: ..." on consecutive lines, each matched from line start, optionally consuming one following blank line.
+- HISTORICAL_LINE_PATTERNS = ("dist-info", ".so", ".py", ".pth", "__", ".zip").
+- PRINTABLE_CHARS = frozenset(string.printable) plus carriage return, newline, and tab.
+- _ANSI: blue, green, grey, red, reset mapped to their ANSI escape codes.
 
-Mapping to original scripts ---------------------------
-del_empty_lines.py -> textclean.py empty-lines [paths...] delinvis.py
--> textclean.py invisible <file> detect_multiline_text.py ->
-textclean.py pattern [paths...] --apply todel.py -> textclean.py
-pattern --apply remove_lines_containing_str_from_files.py ->
-textclean.py lines -p dist-info -p .so -p .py -p .pth -p __ -p .zip
-[paths...] rm_lines_that_contains.py -> textclean.py lines -p STR
---dry-run <file> rm_skipdirs.py -> textclean.py lines -p 'SKIP_DIRS:
-frozenset = ...' [paths...] rmlines_with.py -> textclean.py lines -p
-STR <file> rminfo.py -> textclean.py header --ext .py [paths...]
-remove_header.py -> textclean.py json-fields <file>
+rglob(root, pattern="*", skip_dirs=None): recursive scandir walk returning list[Path]; skips symlinks and skip_dirs names, matches with fnmatchcase, silently ignores unreadable directories, delegates to Path.rglob for slashed patterns.
 
-Examples -------- python textclean.py empty-lines --dry-run python
-textclean.py invisible build.log python textclean.py pattern
---pattern-file /sdcard/lic --apply -j 8 python textclean.py lines -p
-TODO -p FIXME src/ --dry-run python textclean.py header --ext .py
---dry-run python textclean.py json-fields data.json
+- cprint(msg, color=None, *, end set to a newline) -> None: writes to stdout; ANSI coloring applies only for a known color and when stdout is a tty.
+- is_binary(path, chunk=8192) -> bool: a NUL byte in the first chunk marks binary; OSError counts as binary.
+- iter_files(roots, *, recursive=True, skip_dirs=DEFAULT_SKIP_DIRS) -> Iterator[Path]: per root, a non-symlink file yields itself, a non-directory warns to stderr and is skipped; recursive walks use rglob else glob("*"); yields real non-symlink files with no path component in skip_dirs.
+- iter_text_files(...): iter_files filtered through is_binary.
+- read_text(path, *, errors="ignore") -> str and write_text(path, text) -> None: UTF-8 text IO helpers.
+- human_size(n) -> str: divide by 1024 through B, KB, MB, GB, TB, values past that fall through to a PB label; integers for B, one decimal otherwise.
+- _find_unprintable(text) -> list[tuple[int, int, str, int]]: 1-based row and column tracked across newlines; returns (row, col, char, code).
+- _build_line_predicate(patterns, *, regex, multiline, ignore_case): returns a line predicate; regex mode compiles every pattern with the requested flags and searches; otherwise substring containment, lowercasing both sides in ignore-case mode.
+- cmd_empty_lines, cmd_invisible, cmd_pattern, cmd_lines, cmd_header, cmd_json_fields (Namespace -> int), _add_common_walk_args(sp), build_parser(), main(argv=None) -> int.
 
+CLI: prog "textclean.py", description equals the module docstring, RawDescriptionHelpFormatter; subcommand required (dest command, metavar COMMAND). Common walk args (paths positional nargs "*", type Path; --dry-run; --no-recursive) are added to empty-lines, pattern, lines, and header.
+- empty-lines: plus -v/--verbose.
+- invisible: positional path (type Path); --no-backup; --dry-run.
+- pattern: --pattern-file (Path, default DEFAULT_PATTERN_FILE); --inline (default None); --write/--auto-remove (dest apply, store_true); -j/--jobs int default 8.
+- lines: -p/--pattern append default []; -r/--regex; --multiline; -i/--ignore-case; --skip-name append default []; -v/--verbose.
+- header: -p/--pattern default DEFAULT_HEADER_REGEX; --ext append default []; --count int default 1.
+- json-fields: positional path; --dry-run.
+
+Exit codes: 0 on success including no-ops; 1 for a missing or unreadable target file, missing pattern file, empty pattern, or JSON errors; 2 when lines gets no -p (the error message must hint the historical pattern list) or when the header regex is invalid. main catches KeyboardInterrupt, prints a cancellation note to stderr, and returns 130.
+
+## Behavior & Invariants
+empty-lines: roots default to the current directory. Files are read with errors "strict"; OSError or UnicodeDecodeError prints "name: skipped (reason)" and continues. Blank and whitespace-only lines are removed; the file is rewritten as the kept lines joined with newlines (no trailing newline is added). No-change files print "NO CHANGE" in grey only when verbose; per-file counts print the count in blue, prefixed with "would remove" under dry run. Dry run ends with the total that would be removed.
+
+invisible: non-file -> stderr error, return 1. Unless --no-backup, a metadata-preserving copy "<path>.bak" is made before any reading. Unprintable characters are listed with 1-based line and column plus decimal and hex codes; "No unprintable characters found." covers the clean case. Dry run stops after listing; otherwise the file is rewritten with every character not in PRINTABLE_CHARS removed.
+
+pattern: the pattern comes from --inline, else from --pattern-file (missing file -> stderr error, return 1; whitespace-only pattern -> stderr error, return 1). Prints the source, character count, and line count. Applying requires --write and no --dry-run. Without applying, it lists every text file containing the pattern (substring test, read errors skipped) plus a hint to use --apply. When applying: a thread pool of max(1, jobs) workers processes files, counting exact substring occurrences and rewriting each affected file with all occurrences removed; per-file lines report occurrences and bytes removed; read failures go to stderr and increment an error counter; a final PROCESSING REPORT block shows files processed, modified, total occurrences, bytes removed, and errors.
+
+lines: at least one -p is mandatory (return 2 with the historical-pattern hint otherwise). Matching operates line by line with line terminators retained; regex mode searches each line with IGNORECASE and/or MULTILINE per the flags given. --skip-name skips files whose name contains any given substring before reading. Read errors skip with a stderr note. Matching lines are dropped and the file rewritten as the join of kept lines, preserving their terminators. Verbose prints NO CHANGE; dry-run prints the count plus sample dropped lines (right-stripped) per file; the summary line states removed-or-would-remove totals across modified files.
+
+header: compiles -p with MULTILINE (invalid regex -> stderr, return 2). --ext filters by exact suffix. Strict reads skip OSError and UnicodeDecodeError with a "Skipped" note. The regex substitutes up to --count occurrences per file; unchanged files are skipped; dry-run prints "Would clean: <path>", otherwise writes and prints "Cleaned: <path>". A final line reports how many files were or would be modified.
+
+json-fields: non-file -> return 1; JSON or read errors -> return 1; a non-list top level -> return 1. Every dict item with at least two entries is rewritten to {field_1: v1, field_2: v2, ...} preserving value order; other items pass through. Dry run prints the transformed JSON (indent 2, ensure_ascii False) without writing; a real run rewrites the file in place the same way and prints a success line.
+
+## Constraints
+- stdlib only: argparse, fnmatch, json, os, pathlib, re, shutil, string, sys, typing; concurrent.futures imported lazily inside pattern.
+-  and from __future__ import annotations are required.
+- Keep the shared scandir walker with skip tables, the thread-pool parallel pattern removal, and UTF-8 IO with the documented error modes.
 """
 
 from __future__ import annotations

@@ -1,9 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/env python
 # -*- coding: utf-8 -*-
 
-"""
-Report the size of videos behind direct links, web pages and HLS playlists.
+"""PROMPT: Implement a Termux CLI that reports the byte size of videos behind direct media links, HTML pages and HLS playlists, resolving HEAD or Range probes, walking page links to a configurable depth, probing HLS segments in parallel and writing JSON reports per source and per quality.
 
+## Goal
+Given one or more URLs (direct video file, web page, or m3u8 playlist), produce a human and machine-readable size report: per-video entries with quality guesses, HLS segment counts and durations, estimates when segments are skipped, totals, and JSON files under an output directory. Built for spotty mobile networks: per-request failures degrade to unknown sizes instead of aborting the run.
+
+## Interface
+Constants: UA, a desktop Chrome user-agent string; HEADERS with that UA, Accept "*/*" and Accept-Language "en-US,en;q=0.9"; QUALITY_ORDER ranking 2160p down to 240p with unknown last; MEDIA_EXT, a case-insensitive alternation of video extensions (mp4, m3u8, mkv, webm, mov, m4v, ts, avi, flv); ABS_LINK_RE matching absolute http(s) URLs whose path ends in a media extension with an optional query string, excluding whitespace, quotes and angle brackets; REL_LINK_RE matching quoted values of src, href, data-src, data-video, data-file, file or url attributes ending in a media extension; _thread_local for per-thread sessions.
+
+Functions:
+- session() -> requests.Session. One session per thread, headers preloaded with HEADERS.
+- quality_rank(q: str) -> int. Position in QUALITY_ORDER; anything unrecognized ranks worst.
+- guess_quality(*texts) -> str. Joins the truthy arguments, prefers a number followed by p (2160 down to 240, guarded against neighboring digits or letters), then a bare resolution number from a slightly smaller set, else "unknown".
+- sanitize(name: str, maxlen: int = 90) -> str. Runs of characters outside word chars, dot and hyphen become underscores, edges trimmed, empty becomes "report", truncated to maxlen.
+- get_size(url: str, timeout: float). HEAD with redirects first: a sub-400 status with a positive digit Content-Length yields that size, the content type and the final URL. On request failure or missing length, a GET with Range bytes 0-0 streamed and closed immediately: the Content-Range total after the slash wins when numeric, else a 200 or 206 with a valid Content-Length; otherwise the size is None (content type and final URL still returned).
+- fetch_text(url: str, timeout: float, limit: int = 8000000) -> str. Streaming GET, raise_for_status, decodes using the response encoding defaulting to utf-8 with errors replaced, stops after limit bytes across 64 KiB chunks.
+- parse_attr_list(s: str) -> dict. HLS attribute-list parser: keys uppercased, quoted values unquoted.
+- parse_master_playlist(text: str, base_url: str) -> list. For each EXT-X-STREAM-INF line takes the next non-comment non-blank line as the variant URI, joins it with base_url, deduplicates, and extracts RESOLUTION height (int from the part after x), bandwidth (int when digits) and codecs.
+- human_size(n) -> str. dh.fsz(float(n)) when n is not None else "unknown".
+- parse_media_playlist(text: str, base_url: str) -> tuple[list[str], float, bool]. Collects urljoined segment URLs, sums EXTINF durations, flags EXT-X-BYTERANGE presence.
+- sum_sizes(urls: list, timeout: float, workers: int = 16). ThreadPoolExecutor with max(1, workers) probing get_size concurrently; failures count as unknown; returns total bytes, ok count, unknown count.
+- hls_entry(url: str, quality: str, args, extra: dict | None = None) -> dict. Fetches and parses the media playlist, builds an entry with kind hls, segment count and duration rounded to two decimals; with --skip-segments it estimates size as bandwidth times duration divided by 8 (None when either is missing), marks size_is_estimate True and adds the corresponding note; otherwise sums all segment sizes with dh.MAX_WORKERS threads, records sized and unknown segment counts, and notes that byte-range playlists may sum incorrectly. The extra dict is merged in first.
+- extract_links(html: str, base_url: str) -> list. Unescapes escaped slashes, harvests absolute then relative matches, trims trailing punctuation and quotes, urljoins and deduplicates preserving first-seen order.
+- analyze(url, args, depth: int = 0, entries=None, seen=None) -> list. Recursive walker with a shared seen set; stops when the URL was visited or depth exceeds max-depth. Classifies the response: m3u8 when the path ends with .m3u8 or the content type mentions mpegurl; HTML when the content type is text/html or the path ends with html, htm or php. Master playlists fan out to one hls_entry per variant (quality from RESOLUTION height else guessed) with resolution, bandwidth and codecs attached, turning fetch failures into error entries; media playlists become one hls_entry; pages fetch, report the link count to stdout and recurse; anything else is a file entry with content type, probed size and guessed quality from the final URL and its file name.
+- build_report(source: str, entries: list) -> dict. Entries sorted by quality rank then URL; totals over known sizes; total_is_complete only when every entry has a size and the list is nonempty; generated_at is the local timezone ISO timestamp with seconds precision.
+- write_json(path, data) -> path: indent 2, ensure_ascii False.
+- save_reports(report: dict, outdir: str) -> list. Creates outdir; base name from the source netloc plus last path segment or index, sanitized; always writes base_all.json; when videos span more than one quality, writes one base_quality.json per group ordered by quality rank, each carrying source, generated_at, quality, counts and its own totals.
+- print_report(report) -> None: a 100-character rule, SOURCE, a VIDEOS and TOTAL line suffixed with (partial) when incomplete, one line per video (quality right-aligned to 7, size right-aligned to 11, URL, bracketed flags: estimate, ERROR, N segs), closing rule.
+- main(argv: list[str] | None = None) -> int.
+
+## Behavior & Invariants
+CLI: description matching the docstring; positional urls (nargs plus); -o/--outdir default "reports"; -t/--timeout float default 25.0; -m/--max-depth int default 2; -s/--skip-segments store_true; -n/--no-print-json store_true. Each URL prints an analyzing banner; an unexpected exception prints "! failed: reason" to stderr and sets exit 1; zero entries prints "! no video found" to stderr and sets exit 1; otherwise the report prints, the JSON dumps to the console unless -n, and every saved path prints as "-> saved path". Exit code is 0 only when every URL yielded videos.
+
+## Constraints
+Shebang "#!/data/data/com.termux/files/usr/bin/env python" plus a utf-8 coding declaration, with from __future__ import annotations. External dh as used: MAX_WORKERS, the default thread-pool width for segment probing, and fsz(value) formatting a byte count as a human-readable string. Third-party requests with a thread-local session pattern. Stdlib: argparse, contextlib, datetime, json, os, pathlib, re, sys, threading, typing, urllib.parse; concurrent.futures imported where used. Keep the HEAD-then-Range probe ladder, the streaming page fetch with byte limit, and the depth-limited recursive page walk with a shared seen set.
 """
 
 from __future__ import annotations

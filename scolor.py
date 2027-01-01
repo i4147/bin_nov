@@ -1,4 +1,38 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Termux terminal color-swatch tool that displays random 24-bit RGB swatches, renders a single color from hex, RGB, or xterm-cube arguments, and interactively pages through hex colors loaded from a file.
+
+## Goal
+A CLI for previewing terminal truecolor backgrounds. Three modes, chosen by arguments: (1) no color arguments prints batches of random swatches with continue prompts; (2) color tokens on the command line print one labeled swatch; (3) -f FILE loads hex colors from a text file and browses them in a built-in pager or via less. Designed for Android/Termux terminals supporting 24-bit color.
+
+## Interface
+Constants: PAGE_SIZE = 25, DEFAULT_COUNT = 50, DEFAULT_BATCHES = 3, RESET (ANSI reset: ESC [ 0 m), CLEAR_SCREEN (ANSI clear plus cursor home: ESC [ 2 J ESC [ H).
+
+Functions (exact signatures):
+- _bg(r: int, g: int, b: int) -> str: the ANSI truecolor background escape sequence for the RGB triplet (ESC, bracket, 48;2;R;G;B, m).
+- cube_index_to_rgb(index: int) -> tuple[int, int, int]: xterm 6x6x6 cube index 0..215 to RGB using step levels (0, 95, 135, 175, 215, 255); R = index // 36, G = (index % 36) // 6, B = index % 6; out-of-range raises ValueError "Cube index out of range (0..215): N".
+- cube_coords_to_rgb(r_idx: int, g_idx: int, b_idx: int) -> tuple[int, int, int]: validates each coordinate 0..5 (ValueError naming the offending axis R/G/B), maps through index r*36 + g*6 + b.
+- hex_to_rgb(hex_str: str) -> tuple[int, int, int]: strips whitespace and leading hash; 3-digit input expands each digit doubled; 6-digit passes through; other lengths raise ValueError "Invalid hex color: 'X'"; non-hex digits raise "Invalid hex digits in color: 'X'".
+- _parse_int_strict(token: str) -> int | None: strict base-10 integer parse; blank or non-integer yields None.
+- parse_color_tokens(tokens: list[str], *, force_cube: bool = False) -> tuple[tuple[int, int, int], str | None]: returns RGB plus an optional label. One token: "cube:r,g,b" or any comma form not starting with a hash is cube coordinates 0..5 (exactly three comma parts required), labeled "cube(R,G,B)"; a single integer is a cube index only when force_cube (label "cube#N"), otherwise raises an ambiguity error telling the caller to pass --cube or three RGB values; force_cube with a non-integer raises; anything else is hex (labels "#hex", lowercase, 3-digit expanded to 6). Three tokens: force_cube parses them as cube coordinates; otherwise each must be an integer 0..255 (ValueError "RGB value out of range (0..255): X"), label None. Any other token count raises ValueError "Expected 1 color token (hex/cube) or 3 RGB integers, got N tokens."; empty list raises "No color tokens provided."
+- format_swatch(r: int, g: int, b: int, label_text: str | None = None) -> str: background-colored block of seven spaces, then RESET, then the three channel values each right-aligned in three columns separated by spaces, then " (LABEL)" when a label is given.
+- load_swatches_from_file(filepath: str) -> list[str]: reads UTF-8; skips blank lines and lines starting with two slashes or a semicolon; a hash-led line is treated as a comment unless its first whitespace-token is a valid 3- or 6-digit hex (so "#1e1f20" and "#abc" are colors); invalid hex lines print "Warning: Skipping invalid hex on line N: 'LINE'" to stderr and are skipped; each valid color becomes a swatch labeled "#cleanhex" (lowercase, 3-digit expanded).
+- browse_with_less(swatches: list[str]) -> int: uses shutil.which("less"); when absent prints "Warning: 'less' not found on PATH; falling back to built-in pager." to stderr and calls browse_swatches(swatches); otherwise feeds lines numbered right-aligned in five columns ("N: swatch") through subprocess.run of less -R and returns its exit code; OSError launching less prints "Error launching less: EXC" and returns 1.
+- browse_swatches(swatches: list[str], page_size: int = PAGE_SIZE, *, clear_screen: bool = True) -> int: interactive pager using readchar (imported lazily). Empty list prints "No valid colors to display." and returns 0. Each page shows numbered swatches, a 45-dash ruler, and a status line "Showing A-B of T | [PgDn/Down/Space] Next | [PgUp/Up] Prev | [Home/End] Jump | [q/Esc] Quit". Keys: PageDown/Down/Right/space next page, PageUp/Up/Left previous page (offset never below 0), Home first page, End start of last page, q/Q/Escape/Ctrl-C quit; KeyboardInterrupt during read exits the loop. Returns 0.
+- showcolor(n: int = DEFAULT_COUNT) -> int: prints n random swatches (each channel from secrets.randbelow(256)); n below 1 does nothing; returns 0.
+- build_parser() -> argparse.ArgumentParser; main(argv: list[str] | None = None) -> int.
+
+CLI: positional color (nargs="*", str). Flags: -f/--file (str); -c/--cube (store_true); -n/--count (int, default 50); -b/--batches (int, default 3); -p/--page-size (int, default 25); -N/--no-clear (store_true); -l/--less (store_true). Exit codes: 0 on success; 1 for a missing/unreadable file or invalid color arguments (message prefixed "Error: " on stderr).
+
+## Behavior & Invariants
+- Mode precedence: a -f file wins over color tokens; color tokens win over random mode.
+- Random mode: runs max(1, batches) batches of max(1, count) swatches; after each batch prompts "continue ? " and continues only when the answer (stripped, lowercased) is exactly "y"; Ctrl-C or EOF prints a blank line and stops; returns 0.
+- File mode: missing file prints "Error: File 'X' not found." to stderr and returns 1; read errors print "Error reading file 'X': EXC" and return 1; page size clamped to at least 1; screen clearing skipped with -N.
+- Color mode: parse errors print "Error: MESSAGE" to stderr and return 1; success prints exactly one swatch line and returns 0.
+
+## Constraints
+Stdlib: argparse, os, secrets, shutil, subprocess, sys, typing. Third-party: readchar, imported lazily inside the pager function only (import failure there is not caught). from __future__ import annotations required. Shebang: #!/data/data/com.termux/files/usr/bin/env python. Keep the pure-function color converters side-effect free and the swatch/pager output formats exactly as specified. Entry point under a __main__ guard calling SystemExit(main()).
+"""
+
 from __future__ import annotations
 import argparse
 import os

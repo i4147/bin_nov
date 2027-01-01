@@ -1,4 +1,45 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Termux CLI tool that scans Python files (including those inside archives) for repeated top-level functions, classes and constants, reports duplicate groups, and optionally moves the canonical copies into a generated utils module, rewriting sources to import from it.
+
+## Goal
+Starting from the current working directory, the tool collects every .py file, extracting nested ones from supported archives (.zip, .tar and its compressed variants .tar.gz/.tgz/.tar.bz2/.tbz2/.tar.xz/.txz, plus single-file .gz, .bz2, .xz, .zst, .br). Each file is parsed into top-level objects (functions, classes, plain-name assignments treated as constants); objects are fingerprinted by the SHA-256 of their stripped source, grouped, and duplicates reported. Report mode (no flag) prints each duplicate hash with its locations. Copy mode (-c) writes the canonical objects to a generated utils module without touching sources. Move mode (-m) additionally deletes every duplicate occurrence from its source file, validates the result still parses, and inserts an import of the moved names. Exit code 0 normally, 1 on conflicting flags or utils-file failure.
+
+## Interface
+Constants: _RGLIB_SKIP_DIRS (standard prune set: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); SUPPORTED_ARCHIVES tuple listing the thirteen archive suffixes above; TREE_SITTER_AVAILABLE flag; optional zstd and brotli modules (None when the packages are missing).
+
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursive scandir glob, never follows symlinks, prunes skip_dirs (default _RGLIB_SKIP_DIRS); patterns containing a slash delegate to Path.rglob; returns entries whose names match the fnmatch pattern.
+- sha256(content: str) -> str (UTF-8 hex digest); normalize_newlines(s: str) -> str (CRLF and CR to LF).
+- safe_read_text(path: Path) -> str | None and safe_write_text(path: Path, content: str) -> bool: UTF-8 text I/O that log all failures and return None/False instead of raising.
+- extract_with_tree_sitter(code) and extract_with_ast(code) -> list of object dicts; extract_objects(code) dispatches on TREE_SITTER_AVAILABLE. Object dicts carry name, kind ("function", "class" or "constant"), snippet, and location data: byte spans (start_byte, end_byte) for tree-sitter results, or lineno/end_lineno (byte fields None) for AST results.
+- is_supported_archive(path: Path) -> bool (case-insensitive suffix check); extract_archive(path: Path) -> str (path of a fresh temp directory with the contents extracted).
+- should_skip_dir(path: Path) -> bool: name in {.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .tox, .nox, .venv, venv, env, .eggs, site-packages}.
+- collect_python_files(base: Path) -> list[Path].
+- process_file(path_str: str) -> list[dict] (pool worker).
+- get_utils_path(base: Path) -> Path (utils.py, then utils_1.py, utils_2.py, ... first unused); build_import_line(utils_module_name: str, names) -> str; write_utils_file(path: Path, objects) -> bool; insert_import_after_shebang(code: str, import_line: str) -> str; remove_snippets_from_code(code: str, objects) -> str; update_file_for_move(path: Path, objects_to_remove, utils_module_name: str) -> bool.
+- main() -> None.
+
+CLI contract (description "Find repeated top-level Python objects and optionally move/copy them to utils.py"): -m/--move store_true (move duplicate objects to utils.py and add imports); -c/--copy store_true (copy duplicates to utils.py without changing source files); -j/--jobs type int default multiprocessing.cpu_count() (worker processes). No positionals; the scan root is always the current directory.
+
+## Behavior & Invariants
+Object extraction: with tree-sitter available, a Python parser is obtained from tspack.get_parser (falling back to a Parser configured with the tree_sitter_python language when tspack cannot supply one) and the code is parsed as UTF-8 bytes; top-level function_definition and class_definition nodes yield their name field, full snippet and byte span; top-level expression_statement nodes are re-parsed with ast and yield a constant entry only when the statement is a single assignment whose targets are all plain names. Any tree-sitter failure logs a warning and falls back to the AST extractor, which walks ast.parse output for FunctionDef, ClassDef and all-Name-target Assign nodes, using ast.get_source_segment for snippets (skipping any object whose segment is unavailable). Both extractors swallow per-file errors and return whatever was collected.
+
+Fingerprinting: process_file reads a file (unreadable or empty yields no objects), normalizes newlines, extracts objects, and emits one record per object whose stripped snippet is non-empty: the record stores the file path string, name, kind, the unstripped snippet, and the hash computed over the stripped snippet, so deduplication ignores leading and trailing whitespace differences.
+
+Reporting and modes: records are grouped by hash; groups with more than one member are duplicates. Move/copy mode takes the first record of each duplicate group as the canonical object. With neither flag, every group prints its 12-character hash prefix followed by one line per occurrence ("file :: name (kind)") and the program returns without writing anything. The utils file name resolves to the first unused name among utils.py, utils_1.py, utils_2.py in the scan root; its content is the canonical snippets joined by blank lines and validated with ast.parse before writing (a syntax error aborts with status 1 and no source edits). Copy mode stops after writing the utils file with an explanatory line.
+
+Move mode: candidate source edits are grouped per file and include only duplicate occurrences that live under the scan root, carry a .py suffix, and still exist (files extracted from archives into temp directories are therefore never edited). The tool's own utils file is skipped. For each file: snippets are removed (byte-span splicing on UTF-8 bytes when every object in the file has byte spans, processing spans from the end backwards; otherwise 1-based inclusive line ranges deleted from the end backwards); the result must ast.parse cleanly or the file is skipped with an error; an import line "from utils_module import (name1, name2)" (names deduplicated and sorted, single trailing newline, always parenthesized) is inserted after a shebang line if present, or at the top, and skipped entirely when the identical import already exists; the final code must parse again or the file is skipped with an error; success rewrites the file and prints "Updated path".
+
+Parallelism: file extraction runs in a multiprocessing.Pool sized max(1, jobs) mapping the top-level picklable process_file over path strings; results are flattened in submission order.
+
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, ast, bz2, collections, fnmatch, gzip, hashlib, lzma, os, pathlib, sys, tempfile, tarfile and zipfile (imported where used), multiprocessing (imported in main). Third-party: tspack (get_parser(language) parser factory) is imported at module load and is a hard requirement; tree_sitter plus tree_sitter_python are optional (guarded by try/except setting TREE_SITTER_AVAILABLE); loguru is the logging sink (imported inside functions); zstandard and brotli are optional and only needed to extract .zst and .br archives, with a clear error when absent. All destructive edits are guarded by parse validation before and after; nothing is ever modified in report or copy mode.
+
+## Known Issues
+- Archive extraction creates a fresh mkdtemp directory per archive and never deletes it; extracted duplicates are analyzed but their temp copies are excluded from move-mode editing by the under-root filter. Keep the exclusion (it is a safety property) and note the temp directories are intentionally left for inspection.
+- tspack is imported unconditionally even when tree_sitter is present, making it effectively a required dependency; the spec keeps this import structure.
+"""
+
 from __future__ import annotations
 import argparse
 import ast

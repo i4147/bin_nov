@@ -1,10 +1,30 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Format JS/TS/CSS/HTML/JSON files with Prettier: discover matching
-files under the current directory, run `prettier --write` on each in a
-multiprocessing pool of 8 workers, move failures into a sibling
-`error/` folder, and log progress via loguru.
+"""PROMPT: Implement a Prettier batch formatter that discovers web-source files under the current directory, formats them in an 8-process pool, and moves failures into a sibling error folder.
 
+## Interface
+Constants:
+- MAX_WORKERS = 8; PRETTIER_TIMEOUT_SECONDS = 900; ERROR_DIR_NAME = "error".
+- EXTENSIONS = (".js", ".css", ".html", ".json", ".mjs", ".cjs", ".ts", ".jsx", ".tsx", ".tsm", ".jsm").
+- EXCLUDE_PATTERNS = (".min.js", ".min.css", ".d.ts") — file-name suffix exclusions.
+- FormatResult(NamedTuple): path: Path; success: bool; error_msg: str | None.
+
+Functions:
+- should_format(path: Path) -> bool: the suffix is in EXTENSIONS and the file name does not end with any exclusion pattern.
+- get_files_to_format(cwd: Path) -> list[Path]: rglob(cwd, "*") restricted to files; any path containing an "error" directory component is skipped; then the should_format filter.
+- unique_path(path: Path) -> Path: returns the path when it does not exist, else the first unused "<stem>_<n><suffix>" with n starting at 1.
+- move_to_error_folder(path: Path) -> Path | None: creates "<parent>/error" (exist_ok), picks a unique destination, moves the file with shutil.move; any failure logs via loguru ("Failed to move {} to {}: {}") and returns None.
+- format_file(path: Path) -> FormatResult: runs prettier --write on the path with captured text output, a 900-second timeout, and check disabled; returncode 0 means success; a nonzero code yields failure with the stderr text, else the stdout text, else "Unknown error"; any exception (timeout, missing executable) yields failure with str(e).
+- process_file_wrapper(path: Path) -> FormatResult: formats the file, and on failure moves it into the error folder before returning; the result still names the ORIGINAL path.
+- main() -> None.
+
+## Behavior & Invariants
+- Scanning uses the corpus-standard rglob (scandir-based recursive fnmatch, no symlink following, heavy-directory skip list, per-subtree OSError tolerance).
+- main: scan Path.cwd(); when nothing is found, log "No files found to format." (info) and return; otherwise log "<N> files found"; a multiprocessing.pool.Pool with exactly 8 processes iterates process_file_wrapper via imap_unordered; each success logs "✅ Formatted: <file name>"; each failure logs "❌ Error: <file name> | Reason: <message>"; the run ends with "Summary: <x> success, <y> errors."
+- loguru and multiprocessing.pool.Pool are imported lazily inside functions/main.
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python. NOTE: this module has NO from __future__ import annotations; keep it absent.
+- Stdlib: fnmatch, os, pathlib, shutil, subprocess, typing (Final, NamedTuple). Third-party: loguru (imported lazily). External executable: prettier must be available on PATH.
 """
 
 from fnmatch import fnmatchcase

@@ -1,4 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: List paths of files added in the last N git commits of the current repository.
+
+## Goal
+Query git for files with Added status in the most recent N commits and print each path. Symlinks among them are excluded.
+
+## Interface
+- get_created_files(n_commits: int) -> list: runs git log -n {n_commits} --pretty=format: --name-status --diff-filter=A with subprocess.run(capture_output=True, text=True, check=True). Parses stdout lines as tab-separated status and path rows; blank lines are skipped; parts[1] is the path, wrapped as Path; paths that are symlinks are skipped; returns the list of Path objects. On subprocess.CalledProcessError prints "✗ Git command failed: {stderr}" to stderr and exits 1; on any other exception prints "✗ Error: {e}" to stderr and exits 1.
+- main(): argv handling and printing. Entry: if __name__ == "__main__": raise SystemExit(main()) with exit code 0 on success paths.
+
+## Behavior & Invariants
+- CLI (plain sys.argv): first positional argument is N, the number of commits. Missing argument prints a usage block with examples and exits 1. Non-integer N prints "✗ Error: '{arg}' is not a valid integer" to stderr, exit 1. N of zero or less prints "✗ Error: Number of commits must be positive" to stderr, exit 1.
+- Files found: print each Path one per line to stdout. None found: print "No files created in the last {N} commit(s)" to stderr but still exit 0.
+
+## Constraints
+Stdlib only: __future__ annotations, pathlib, subprocess, sys. Requires the git binary on PATH and cwd inside a git work tree. Termux shebang.
+"""
+
 from __future__ import annotations
 from pathlib import Path
 import subprocess

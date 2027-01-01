@@ -1,5 +1,45 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
+"""PROMPT: Implement a Termux CLI tool that detects Python import statements that are not at the head of a file (nested inside functions or classes, or appearing after other module-level code) and can optionally move them to the top, showing diffs and rewriting files, with libcst as the parsing engine.
+
+## Goal
+Scan .py files or directory trees for misplaced imports, report each one with its line number and surrounding context, and optionally restructure the file so imports sit at the top (after the module docstring and after the contiguous top-level import block). Useful as a lint/fix pass over a script corpus.
+
+## Interface
+Module constant _RGLIB_SKIP_DIRS: set of heavy directory names to prune (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle).
+
+- rglob(root, pattern="*", skip_dirs=None): recursive scandir walk collecting paths matching an fnmatch pattern, never following symlinks, pruning skip_dirs names (defaults to _RGLIB_SKIP_DIRS), silently skipping unreadable directories; patterns containing a slash delegate to Path.rglob; returns list[Path].
+- _color(text, code) -> str: wrap text in the ANSI escape for the given SGR code and reset. YELLOW = "33", BOLD = "1".
+- find_misplaced_imports(module) -> list: given a libcst module, return Import and ImportFrom nodes that are misplaced. An import is at head only when it is at module level and every preceding module-level statement is also an import. Misplaced means: a module-level import appearing after non-import code, or any import nested inside a function or class body. Duplicates by line number are reported once.
+- move_imports(module, misplaced_nodes) -> tuple[str, int]: return (new_source, moved_count). Only whole simple-statement lines in which every statement is a misplaced import to move are removed; the removed import statements are re-inserted at the head: immediately after the module docstring when present (a leading expression statement that is a simple or concatenated string) and after the last contiguous top-level import line (skipping blank lines in between). moved_count is the number of statements actually moved and can be smaller than len(misplaced_nodes).
+- report_file(filename, source, misplaced_nodes) -> None: for each misplaced node print a bold "filename:startline" header, the source line before the import, the import lines colored yellow, and the line after, as context.
+- show_diff(filename, old, new) -> None: write a difflib.unified_diff with fromfile "a/<filename>" and tofile "b/<filename>" to stdout.
+- confirm(filename) -> bool: prompt "Move misplaced imports in <filename> to top? [y/N] " and loop until the answer is empty, n, no (False) or y, yes (True), case-insensitive and stripped.
+- collect_files(paths) -> list[Path]: directories expand to sorted rglob "*.py"; a path that is a .py file is appended as-is; other paths are silently ignored.
+- main() -> None: argparse driver (exit codes below).
+
+libcst contracts used: cst.parse_module(source) yields a module whose body holds SimpleStatementLine wrappers; Import and ImportFrom nodes; a CSTVisitor subclass with visit/leave FunctionDef and ClassDef hooks plus visit_Import and visit_ImportFrom, and module.visit(visitor); a CSTTransformer with leave_SimpleStatementLine (may return cst.RemoveFromParent()) and leave_Module (updated_node.with_changes(body=...)), where cst.SimpleStatementLine(body=[imp]) builds replacement lines and module.code renders the source.
+
+CLI: positional files, nargs "+", "Files or directories to scan"; -i/--interactive store_true, ask before moving each import; --check store_true, exit code 1 if any issues found; --diff store_true, show a diff of proposed changes; --write store_true, write changes back to files. All flags are store_true with default False.
+
+## Behavior and Invariants
+- Per file: read as UTF-8 (read errors go to stderr as "Error reading <f>: <e>" and the file is skipped); parse with libcst and detect (parse errors go to stderr as "Error parsing <f>: <e>", skipped). Files without misplaced imports produce no output.
+- When misplaced imports exist: report them, compute the transformed source (transformation errors go to stderr as "Error moving imports in <f>: <e>" and are skipped), and if fewer imports were moved than detected print to stderr a note of the form "(note: only N of M detected imports are movable automatically)".
+- Modes: interactive (-i) always shows the diff and asks for confirmation, writing only on confirmation and printing "  Updated <f>" (with a leading arrow glyph) after a successful write; non-interactive shows the diff when --diff is set and writes when --write is set; with no flags the tool is report-only and never modifies files.
+- Unknown or unreadable paths never abort the run; the scan continues with the remaining files.
+- Exit codes: 0 normally; with --check, 1 when at least one file had misplaced imports.
+- Color output is unconditional (no TTY detection, no color toggle flag).
+
+## Constraints
+- . No __future__ import.
+- Stdlib: argparse, difflib, fnmatch (fnmatchcase), os, pathlib, sys. Third-party pinned: libcst (parse, visitors, transformers, code generation) imported lazily inside functions is acceptable.
+- Keep the design: statement-line granularity for moves (a line is moved only when all its statements are misplaced imports), docstring-preserving insertion point, dedup of detections by line number, context-aware reporting with ANSI color.
+- Entrypoint: under if __name__ == "__main__", raise SystemExit(main()).
+
+## Spec Gaps
+- libcst node line numbers are read via a lineno attribute; the implementation must obtain each import node's 1-based line number in the original source by whatever libcst mechanism is available in the installed version (for example metadata-based code positions), since raw lineno access is version-dependent.
+"""
+
 import argparse
 import difflib
 from fnmatch import fnmatchcase

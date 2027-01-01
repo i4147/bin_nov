@@ -1,4 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement an __init__.py generator that parses sibling Python modules for public names and writes or refreshes the package __init__ with relative imports and an __all__ list.
+
+## Goal
+Run in a package directory: parse every sibling .py module (excluding dunder and private files), collect public function, async-function and class names, and create __init__.py from scratch or merge the new names into the existing file, backing it up first. Parsing runs in a pool of 8 processes.
+
+## Interface
+- get_public_names(path: Path) -> list[str]: parse UTF-8 with ast; SyntaxError prints "Warning: Could not parse {path}: {e}" to stderr and returns []; names are collected with a full-tree walk: every FunctionDef, AsyncFunctionDef and ClassDef whose name does not start with an underscore (public methods nested inside classes are included); the result is the sorted set.
+- get_python_modules(directory: Path) -> list[Path]: glob *.py excluding __init__.py and any name starting with an underscore, sorted.
+- process_module(module_path: Path) -> tuple[str, list[str]]: (module stem, public names).
+- parse_existing_init(init_file: Path) -> tuple[set[str], set[str], list[str]]: reads the lines and parses; on SyntaxError returns two empty sets plus the original lines; otherwise collects the imported names of level-1 relative imports and the string elements of any module-level __all__ assignment (list or tuple of constants); returns (existing imports, existing __all__ entries, original lines).
+- main(); entry raises SystemExit(main()).
+
+## Behavior & Invariants
+- main prints the scanned directory, gathers the modules, and aborts with "No Python modules found in the current directory." when there are none; parsing uses a multiprocessing Pool of 8 via pool.map and prints one line per module with its public-name count; modules without public names are skipped.
+- Existing __init__.py: copy it to __init__.py.bak (shutil.copy2) and announce the backup; strip trailing blank lines; append the per-module import lines "from .{module} import {names}" for public names not already imported (updating the seen set as it goes); remove the old __all__ assignment (single-line, or multi-line until its closing bracket); append a blank line and, when non-empty, an "__all__ = [...]" line with the sorted union of the parsed __all__ entries and every collected import name, repr-quoted; end with one blank line; write the joined content and print whether new imports were appended or only __all__ was refreshed, then echo the generated content between 40-dash rules.
+- Fresh creation: one "from .{module} import {all public names}" line per module in sorted module order, then a blank line and the __all__ line (module order, not globally sorted) when any exports exist, then a trailing blank line; an empty result writes an empty file; print "Created {path}" and echo the content between dash rules.
+
+## Known Issues
+parse_existing_init only records names from "from . import X" style statements (module is None, level 1), but this tool generates "from .module import name" lines; on re-runs those are not recognized and the same imports are appended again. The fixed implementation must collect the imported names of all level-1 relative imports regardless of the module part, making regeneration idempotent.
+
+## Constraints
+Shebang line: #!/data/data/com.termux/files/usr/bin/env python. No from __future__ import (the source predates it). Stdlib only: ast, pathlib, shutil, sys; multiprocessing imported inside main.
+"""
+
 import ast
 from pathlib import Path
 import shutil

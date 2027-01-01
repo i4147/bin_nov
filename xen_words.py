@@ -1,11 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Extract English words from files with NLTK.
+"""PROMPT: Implement a vocabulary harvester that tokenizes text-like files under the current directory with NLTK, keeps tokens that are real English words, and writes the sorted unique set to en.txt behind a rich progress bar.
 
-Tokenizes each file with word_tokenize, keeps tokens present in the
-NLTK words corpus and aggregates per-file sets with a process pool.
+## Goal
+Recursively scan the cwd for .txt, .md, .py, .json, .csv, .html and .xml files, word-tokenize each lowercased, intersect with the NLTK words corpus, and save one word per line (sorted) to en.txt. Termux CLI.
 
+## Interface
+- _RGLIB_SKIP_DIRS: the standard prune set: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle.
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: scandir-based recursive fnmatch walker; never follows or returns symlinks; prunes skip dirs; unreadable directories contribute nothing; patterns containing a slash delegate to Path.rglob.
+- ENGLISH_WORDS: set built from the NLTK words corpus at import time, after nltk.download("punkt") and nltk.download("words"), both quiet.
+- FileProcessor: dataclass with slots and no fields; process_file(self, file_path: Path) -> set[str]; must remain picklable for process pools.
+- get_text_files(root: Path) -> list[Path]: rglob "*", existing files whose lowercased suffix is in {.txt, .md, .py, .json, .csv, .html, .xml}.
+- main() -> None, exit 0.
+
+## Behavior & Invariants
+- process_file reads UTF-8 ignoring decode errors, tokenizes text.lower() with nltk.tokenize.word_tokenize (lazy import), and returns alphabetic tokens present in ENGLISH_WORDS; OSError or UnicodeDecodeError logs a loguru warning "Skipping {path}" and returns an empty set.
+- No candidate files: logs "No text files found" and returns without writing anything.
+- Progress: rich Progress with percentage, bar, M-of-N, bullet separators, elapsed and remaining columns; a ProcessPoolExecutor submits FileProcessor().process_file for every file and the word union accumulates as futures complete while the bar advances.
+- Output: sorted words joined by newlines are written first to tempfile.gettempdir()/en_unique_words.txt, then copied to en.txt in the cwd, then the temp file is removed (missing_ok). Logs "Saved {n} unique English words to en.txt".
+
+## Constraints
+ Third-party: nltk (download, corpus.words, tokenize.word_tokenize), loguru (lazy in functions), rich.progress (lazy in main); concurrent.futures lazy in main.
+- Entry: raise SystemExit(main()).
 """
 
 from __future__ import annotations

@@ -1,4 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a recursive Python-source scanner that finds the two-token sequence "is not" and can rewrite it to the "!=" operator in place.
+
+## Goal
+Scan every *.py file below the current directory (excluding the script itself) for a NAME token "is" immediately followed by a NAME token "not", report each occurrence with its line number, and optionally auto-fix by replacing the pair with a single "!=" operator token using a tokenize round trip. Exits 0.
+
+## Interface
+_RGLIB_SKIP_DIRS: set of heavy directory names: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle.
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive walk matching names with fnmatchcase; skips symlinks and skip_dirs (defaulting to the constant above); a pattern containing a slash delegates to Path.rglob; directories as well as files can match; an OSError while scanning a directory silently drops that subtree.
+- process_file(path: Path, auto_fix: bool = False) -> dict with keys path, found_count, lines (1-based line number of each hit), fixed (bool), error (str or None). Tokenize in binary mode; each "is"+"not" pair increments found_count and records its line; with auto_fix the pair is replaced by one OP token "!=", and if any replacement happened the modified token stream is untokenized and written back as bytes. Read, tokenize, or write failures land in error, never raised.
+- main() -> None. Entry: raise SystemExit(main()).
+
+## CLI contract
+argparse: -a/--auto-fix (store_true): automatically replace "is not" with "!=" across files. Output: when no files match, a magnifying-glass emoji line "No Python files found to scan." and return. Otherwise "Found N Python files.", a lightning-emoji line announcing processing across cpu_count parallel workers (os.cpu_count() or 1), and with -a a wrench-emoji line that auto-fix mode is active, then a 40-dash rule. Per file, via concurrent.futures.ProcessPoolExecutor with max_workers equal to the CPU count and as_completed: errors print a cross-mark "[ERROR] {path}: {error}"; hits print a "[FIXED]" (wrench) or "[FOUND]" (warning sign) status with the path and "Found N time(s) on line(s):" plus comma-joined line numbers. Footer: another 40-dash rule, "Summary:", "   Files containing 'is not': N", "   Total instances found: N".
+
+## Behavior & Invariants
+- The script's own path is excluded by resolved-path comparison.
+- found_count counts every hit whether or not it was fixed.
+- Auto-fix changes only the token stream, so untokenize reconstructs all other formatting.
+
+## Constraints
+; from __future__ import annotations; stdlib only: argparse, fnmatch (fnmatchcase), os, pathlib, tokenize, concurrent.futures (imported inside main).
+"""
+
 from __future__ import annotations
 import argparse
 from fnmatch import fnmatchcase

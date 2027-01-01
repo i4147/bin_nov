@@ -1,4 +1,41 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Termux universal comment remover that strips comments from dozens of file types via tree-sitter grammars (regex fallback for JSON), processing a file tree in parallel with per-file atomic replacement and a summary report.
+
+## Goal
+
+A CLI without argparse (inputs are sys.argv[1:], default ["."]) titled Universal Comment Remover: it collects supported source files under the given paths, removes their comments, rewrites the files in place, prints per-file progress lines and a final summary. Runs on Termux; language grammars come from separately installed tree-sitter language packages.
+
+## Interface
+
+- PathLike = str | Path (module-level union; the module targets Python 3.10+ and has no __future__ import).
+- ProcessResult dataclass: path: Path, success: bool, comments_removed: int = 0, error_message: str = "", processing_time: float = 0.0, file_size: int = 0, file_type: str = "".
+- EXTENSION_TO_LANGUAGE: dict mapping lowercase extensions to tree-sitter module names, and the implementer must reproduce the full mapping: .js and .jsx to tree_sitter_javascript; .ts to tree_sitter_typescript; .tsx to tree_sitter_tsx; .rb to tree_sitter_ruby; .php to tree_sitter_php; .java to tree_sitter_java; .c and .h to tree_sitter_c; .cpp, .hpp and .cc to tree_sitter_cpp; .cs to tree_sitter_c_sharp; .go to tree_sitter_go; .rs to tree_sitter_rust; .swift, .kt, .scala, .lua, .r, .jl, .dart each to their language module; .ex and .exs to tree_sitter_elixir; .erl, .hs, .clj, .cljs, .fs, .fsx, .nim, .zig, .v, .sol likewise; .html and .htm to tree_sitter_html; .xml, .css, .scss, .sass, .less, .vue, .svelte likewise; .sh, .bash and .zsh to tree_sitter_bash; .fish to tree_sitter_fish; .ps1 to tree_sitter_powershell; .vim, .json and .jsonc (json), .yaml and .yml (yaml), .toml, .ini, .cfg and .conf (ini), .sql, .graphql and .gql, .md and .markdown, .rst, .tex, .org, .proto, .cmake, .dockerfile (dockerfile), .make (make), .nix, .elm, .pug, .wasm, .wgsl likewise.
+- UniversalCommentRemover: __init__ creates empty parser and language caches. _load_language(module_name) -> Language | None: first tries tspack.get_language with the module name minus the tree_sitter_ prefix; on ImportError or LookupError falls back to importlib.import_module and wraps module.language() in Language; successes are cached; unavailable or broken modules print a warning and return None. get_parser_for_file(path) -> tuple[Parser, str] | None: uses the lowercased suffix, with the file names dockerfile and makefile mapping to the .dockerfile and .make suffixes; returns a cached Parser with parser.language set plus the suffix, or None. _get_comment_ranges(root_node) -> list[tuple[int, int]]: depth-first collection of nodes typed comment, line_comment, block_comment, comment_block, comment_line or doc_comment, then merging of overlapping ranges. _cleanup_empty_lines(content: bytes) -> bytes: collapses every run of three or more consecutive newline bytes to two. remove_comments(content: bytes, file_extension: str) -> tuple[bytes, int]: .json and .jsonc go through _remove_json_comments (regex removal of slash-slash line comments and slash-star block comments, counted, then cleanup); all other types parse with the grammar and splice out comment byte ranges, counting removed comments; when a comment is alone on its line (only whitespace before it, only whitespace or nothing after it through the end of that line) the whole line including its trailing newline disappears, otherwise only the comment bytes are cut; returns the input unchanged with count 0 when no parser is available or no comments exist.
+- collect_supported_files(inputs: list[str]) -> list[Path]: keeps files whose lowercased suffix is in the mapping or whose lowercased name is dockerfile or makefile; warns about unsupported file arguments and missing paths; directories are scanned with rglob; dedups by resolved path and returns resolved paths.
+- process_file(path: Path) -> ProcessResult: builds a fresh remover per call (worker-process safe); empty files succeed with 0 removed; when comments were removed and the bytes changed, writes via a sibling temp file named with the original name plus a .tmp suffix, flush and os.fsync, chmod to the original mode, then Path.replace, removing the temp file on failure; every exception becomes an unsuccessful result carrying the message and never propagates.
+- process_files_parallel(files: list[Path], num_workers: int = 8) -> list[ProcessResult]: a multiprocessing Pool with one apply_async per file, each result fetched with a 30-second timeout; a timeout produces a failure result with path "unknown" and message "Timeout exceeded 30 seconds"; per-file progress lines (check mark plus removed count, size in KB, seconds; a dot marker for comment-free files; an x marker for errors) and a progress banner every 25 completed files.
+- print_summary(results, total_files, start_time): totals of processed, successful, failed, files with and without comments, total comments removed, total size in MB, total and average processing time, a per-extension table of files and comments, and a list of failed files with messages.
+- main(): banner with the supported-type count, collection, early exit with a message when nothing is found, found count plus a sorted list of extensions present, a fixed 8 worker processes, then the summary.
+
+## Behavior and Invariants
+
+- Comments are removed at byte level preserving every other byte; only line collapsing may alter surrounding newlines.
+- Files are replaced atomically (temp file in the same directory plus rename) with original permissions preserved.
+- Failures are isolated per file and reported; the process exit code is 0 regardless of failures (main returns None, so raising SystemExit with it exits 0). The entry guard calls multiprocessing freeze_support first.
+- A collected file whose grammar package is unavailable is processed as comment-free (0 removed), not as an error.
+
+## Known Issues
+
+Files named dockerfile or makefile (no extension) are collected but never actually parsed: process_file passes only the lowercased suffix to remove_comments, and with an empty suffix get_parser_for_file receives a dummy path whose name cannot hit the dockerfile or makefile special case, leaving that special case dead code. Intended behavior: name-based files must route to the tree_sitter_dockerfile and tree_sitter_make parsers and have comments removed like any other supported type.
+
+## Constraints
+
+- ; no from __future__ import.
+- Stdlib: dataclasses, fnmatch, importlib, multiprocessing, os, pathlib, re, sys, time.
+- Third-party exactly: tree_sitter (Language, Node, Parser; Parser() with .language attribute assignment, .parse(bytes) returning a tree with .root_node, Node fields .type, .start_byte, .end_byte, .children) and tspack (tspack.get_language(name without the tree_sitter_ prefix) -> Language; raises ImportError or LookupError when unavailable). tree-sitter grammar packages are installed separately.
+- Keep the scandir-based rglob walker with the standard skip table, the per-file fresh remover instances (required for multiprocessing safety), and the fixed 8-worker pool.
+"""
+
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
 import importlib

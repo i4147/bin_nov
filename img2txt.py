@@ -1,4 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement img2txt.py, a Termux CLI tool that OCRs images with pytesseract and saves the recognized text next to each image.
+
+## Goal
+Either OCR the image files passed as arguments or scan the current directory for common image extensions, then for each image write the recognized text to a sibling .txt file. Exit 0 in all normal cases; per-file failures print status lines instead of raising.
+
+## Interface
+- mpf(process_function: Callable, files: list[Path], **kwargs): lazily imports joblib Parallel and delayed, converts paths to strings, and runs the function over the file list with n_jobs=2, returning the collected results.
+- get_files(path: str | Path, ext: list[str] | None = None) -> list[Path]: breadth-first walk using a deque; skips symlinks; queues subdirectories except the skip set (".git", "__pycache__", "node_modules"); unreadable or missing directories are silently skipped (PermissionError, OSError, FileNotFoundError); collects regular files, filtered by lowercase suffix membership in ext when ext is given.
+- extract_text(image_path: Path) -> str: lazily imports PIL Image and pytesseract.image_to_string; opens the image, converting to RGB unless the mode is already L or RGB; OCR with lang "eng" and config "--oem 1 --psm 6"; prints a 40-dash rule and the stripped result (or "[No text detected]" when empty) and returns the stripped text; any exception prints "Error processing {name}: {error}" and returns the empty string.
+- process_file(path: Path) -> None: target is path.with_suffix(".txt"); an existing target prints a check-mark "already processed" line; otherwise print an arrow "Processing {name}" line, extract, and when text is longer than 5 characters write it as utf-8 (print "Saved {txtfile.name}" on success, "Failed to write {txtfile.name}: {error}" on failure), else print a warning "No significant text in {name}".
+- main() -> None. Entry: raise SystemExit(main()) under the main guard.
+
+## Behavior and Invariants
+With command-line arguments, files are the argument paths that exist as regular files (missing ones silently dropped); without arguments print "Scanning directory for images..." and scan with extensions .jpg, .jpeg, .png, .tiff, .bmp, .webp. No files prints "No image files found." Otherwise print "Found {n} image(s). Starting OCR..." and a blank line; a single file is processed directly, multiple files print "Using 2 worker(s) for memory safety..." and run through mpf.
+
+## Constraints
+; from __future__ import annotations. Stdlib: collections (deque), collections.abc (Callable), pathlib, sys. Third-party, lazily imported: joblib (Parallel, delayed), PIL (Image), pytesseract (image_to_string).
+"""
+
 from __future__ import annotations
 from collections import deque
 from collections.abc import Callable

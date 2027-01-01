@@ -1,14 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Make Python string literals escape-safe so they stop warning. Scans string tokens for invalid escapes and rewrites the literal either as a raw string or with the backslashes doubled, then writes the module back when something changed. Files are collected recursively from the current directory.
+"""PROMPT: Implement a source-tree fixer that rewrites invalid escape sequences in Python string literals.
 
-Usage:
-    fixcape
+## Goal
+Scan every .py file under the current working directory, find string literals containing invalid escape sequences (the source of SyntaxWarning "invalid escape sequence"), and rewrite the offending literals either as raw strings or by doubling the offending backslash characters. Write files back only when something changed. Runs as a script in the directory it should act on; also importable.
 
-Examples:
-    $ fixcape Runs as a script (python fixcape.py) in the directory it should act on; the module can also be imported.
+## Interface
+- _RGLIB_SKIP_DIRS: shared prune set (VCS dirs, caches, virtualenvs, node_modules, build dirs, IDE dirs).
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursive fnmatchcase name match on os.scandir; never follows or yields symlinks; no traversal into skip_dirs names (default above) though they are still listed; OSError swallowed; patterns containing a slash delegate to Path.rglob; scandir order, root excluded.
+- get_python_files(root_dir: Path) -> Iterator[Path]: yields rglob(root_dir, "*.py") entries that are files.
+- fix_source_code(source_bytes: bytes) -> tuple[bytes, bool]: pure byte transformation. Tokenize the input; on TokenError return it unchanged with False. For each STRING token, parse an optional prefix (r/u/b/f, any case, any combination) and quoting style; leave raw strings untouched. Scan escapes: every backslash-plus-one-character occurrence. The valid escape set is: n r t b f v a, a literal backslash, single and double quote, x, u, U, N, octal digits 0 through 7, and literal newline and carriage return. When the literal contains at least one invalid escape: if it has no valid escapes and is not an f-string, convert it to a raw string by appending r to the prefix (R when the prefix is all-uppercase); otherwise keep the prefix and double the backslash of only the invalid escapes. Rebuild via untokenize, encode to utf-8 when untokenize returns str, and return (new_bytes, True) only when a change occurred.
+- main() -> None.
 
+## Behavior & Invariants
+- Scan the current working directory recursively for .py files.
+- Validation gate: after rewriting, ast.parse the new bytes; if the rewrite introduced a SyntaxError, print a warning line (warning emoji, relative path, error) and record the file as an error; the original stays untouched.
+- Successful fix: print a check-mark line with the relative path and record it. Any other per-file exception: print an error line with the relative path and record it.
+- Summary block: a separator, "Execution Summary", "Successfully fixed: N files."; when errors occurred also "Encountered errors: M files." and exit 1, otherwise exit 0.
+- Unreadable or untokenizable files are skipped without modification.
+
+## Constraints
+; from __future__ import annotations. Stdlib: ast, fnmatch, io, os, pathlib, re, sys, tokenize, typing. External: dh.atomic_write(path, data) writes data to a temporary file and atomically replaces the target; used for writing fixed files.
 """
 
 from __future__ import annotations

@@ -1,19 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Text file translator using the `translate` library.
+"""PROMPT: Implement a file translator that sends chunked or line-by-line text through the translate library with retries, progress sidecars, and resumable output files.
 
-Modes: default : translate the input file in CHUNKS (~450 chars, split
-at line boundaries), save to <input>.<target> -l : line-by-line
-interactive mode — prints each translation immediately and saves
-{"<src>": ..., "<tgt>": ...} pairs to JSON.
-Lines longer than the query limit are split and re-joined.
+## Goal
+Termux CLI (python tco.py INPUT [OUTPUT]) translating a UTF-8 text file. Default mode translates chunks of whole lines into a plain translated text file; -l switches to line-by-line mode printing each translation immediately and storing source/target pairs as JSON. Both modes save progress sidecars so interrupted runs resume.
 
-Common features: - Respects the translator's ~500 char query limit
-(MAX_CHARS) - Saves progress every 50 chunks/lines to a .progress
-sidecar - Resumes from previous progress if the sidecar exists -
-Sleeps between requests and retries with exponential backoff - Uses
-pathlib for all file operations - Python 3.12 compatible
+## Interface
+argparse, default prog, description "Translate a text file between languages." Positionals: input (UTF-8 path); output nargs "?" with mode-dependent defaults. Flags: -s/--source default "zh"; -t/--target default "en"; -l/--line store_true (line-by-line mode printing each translation and saving pairs to JSON); -c/--chunk-size int default CHUNK_SIZE.
+Constants: SAVE_EVERY = 50, SLEEP_BETWEEN = 0.5, MAX_RETRIES = 5, BACKOFF_BASE = 1.5, DEFAULT_SOURCE = "zh", DEFAULT_TARGET = "en", MAX_CHARS = 450, CHUNK_SIZE = MAX_CHARS.
+Functions: progress_path(target: Path) -> Path (the target with ".progress" appended after its suffix, e.g. out.en.txt.progress); make_translator(source: str, target: str) -> Translator; translate_text(translator: Translator, text: str) -> str; split_long_line(line: str, max_chars: int = MAX_CHARS) -> list[str]; chunk_lines(lines: list[str], max_chars: int = CHUNK_SIZE) -> list[list[str]]; parse_args() -> argparse.Namespace; run_chunked(in_path: Path, out_path: Path, chunk_size: int, source: str, target: str) -> int; load_pairs(json_path: Path, src_key: str, tgt_key: str) -> list[dict[str, str]]; run_line_mode(in_path: Path, out_path: Path, source: str, target: str) -> int; main() -> int.
+External: translate.Translator(from_lang=source, to_lang=target); on TypeError fall back to Translator(to_lang=target).
 
+## Behavior and Invariants
+- translate_text returns whitespace-only text unchanged; else up to MAX_RETRIES attempts, each failure printing "  ! attempt {n}/{MAX_RETRIES} failed: {err}" to stderr, sleeping a delay starting at BACKOFF_BASE and multiplied by BACKOFF_BASE after each failure; exhaustion raises RuntimeError "Translation failed after {MAX_RETRIES} retries: {last_err}".
+- split_long_line never returns a piece longer than max_chars; within each max_chars window cut after the last soft separator (CJK full stop, exclamation and question marks, semicolon, Latin equivalents, or a newline), else the last hard separator (CJK comma, enumeration comma, Latin comma, colons, or space), else hard-cut at max_chars.
+- chunk_lines greedily packs whole lines into chunks whose summed character lengths stay within max_chars; a single oversized line forms its own chunk.
+- Chunked mode: a chunk-size above MAX_CHARS is capped with a stderr warning. The sidecar stores the completed-chunk count; an unreadable one warns and restarts; resuming prints a notice and opens the output in append mode (write mode from scratch). Each piece prints "[chunk {i}/{total}, {length} chars] {first 60 characters with newlines shown as spaces}" plus an ellipsis; SLEEP_BETWEEN passes after every piece. Each chunk writes its pieces joined with newlines, always newline-terminated, then flushes. The sidecar is rewritten every SAVE_EVERY chunks and at completion. A translation failure writes the sidecar with the current chunk index so the failed chunk retries, prints an abort notice to stderr and returns 2. A start index at or beyond the chunk total prints a nothing-to-do notice, return 0. Success prints the output path, return 0.
+- Line mode: reads every line; the pairs JSON is a list of dicts keyed by language code ({source code: original line, target code: translation}); load_pairs tolerates missing or corrupt files and mismatched keys by starting fresh with a stderr warning. The resume point is the larger of the pairs length and the sidecar value. Each line is split into MAX_CHARS pieces, translated, and rejoined from stripped pieces with single spaces; preview output shows "[{i}/{total}]", up to 120 characters of source and target (longer ones truncated with an ellipsis), and a note when a line was split. The JSON (indent 2, ensure_ascii False) and sidecar are saved every SAVE_EVERY lines and at the end; a failure persists the pairs and the sidecar first, then aborts with exit code 2.
+- main: expands and resolves the input path; a missing file prints a stderr notice and returns 1. Output default: line mode replaces the input suffix with .json; chunked mode writes a sibling named stem.target.suffix. Dispatch returns the chosen mode's exit code.
+
+## Constraints
+Stdlib: argparse, json, pathlib, sys, time. Third-party: translate (Translator with translate(text) -> str that may raise generic exceptions). Shebang and the annotations future import required. All file I/O through pathlib; keep the sidecar naming and the constants above exact.
 """
 
 from __future__ import annotations

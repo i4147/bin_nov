@@ -1,39 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Read-only similarity scan over root-level .py files (Phase 2 helper).
+"""PROMPT: Implement a read-only similarity scanner over the root-level Python files of the current directory that reports exact byte duplicates, structural twins and the most shingle-similar pairs, and dumps the raw data as JSON.
 
-Method
-------
-1. For each root *.py file, produce a normalized token stream with the
-stdlib `tokenize` module: COMMENT/NL/NEWLINE/INDENT/DEDENT/ENCODING/
-ENDMARKER dropped; string literals -> STR, numbers -> NUM, other
-NAME/OP tokens kept verbatim.
-This measures *structural* similarity rather than literal/string
-similarity.
+## Goal
+A diagnostic helper run as python similarity_scan.py in a flat repo root: tokenize every *.py file at the root (no recursion), compare normalized token streams, and print a ranked similarity report. Raw results are written to the home directory as similarity_raw.json.
 
-2. Build 6-gram shingles of the token stream, hash them, and index them
-inverted (shingle -> files).
-Candidate pairs are those sharing >= 12 shingles (cheap pre-filter;
-the ~267k-pair space is mostly noise).
+## Interface
+main() only; no arguments, no argparse. Constants are local to main: ROOT = resolved current directory, SHINGLE = 6, MIN_SHARED_SHINGLES = 12. Entry: the main guard calls main() directly (it returns None; exit status 0).
 
-3.For each candidate pair compute exact Jaccard |A&B|/|A|B| over shingle
-sets, plus containment |A&B|/min(|A|,|B|).
-Shingle Jaccard is an estimate of token-level similarity, not a
-difflib ratio; we say so in the report.
+## Behavior & Invariants
+- Tokenization per file, in sorted name order: read bytes, SHA256 of the raw bytes for duplicate detection, decode UTF-8 replacing errors, tokenize with tokenize.generate_tokens; drop COMMENT, NL, NEWLINE, INDENT, DEDENT, ENCODING and ENDMARKER tokens; replace STRING with STR and NUMBER with NUM, keep every other token verbatim. Files that fail are counted as errors, each reported with an ERR line; a summary line reports the tokenized and error counts.
+- Exact byte duplicates: group by SHA256; print each group of more than one file under the header EXACT_BYTE_DUPLICATES (names comma-space separated, sorted).
+- Structural twins: the same grouping but hashing the space-joined normalized token stream; printed under STRUCTURAL_TWINS.
+- Shingles: sets of hashes of 6 consecutive tokens; streams shorter than 6 tokens contribute one shingle of the whole stream (an empty set when there are no tokens). An inverted index maps shingle to files; shingles occurring in more than 40 files are excluded from pair counting. Candidate pairs share at least 12 shingles; for each pair compute Jaccard = intersection over union and containment = intersection over the smaller set (0.0 when a denominator is zero); pairs are sorted by descending Jaccard then descending containment; the header line is TOP_PAIRS jaccard containment a b shared; the top 40 pairs print with three decimals.
+- JSON dump (indent 2) to Path.home() / similarity_raw.json with keys exact_byte_duplicates (list of name lists), structural_twins (same shape), pairs (objects with jaccard and containment rounded to 4 decimals plus a, b, shared), token_counts (name to token count) and errors; followed by the printed line "wrote arena/similarity_raw.json".
+- The tool never modifies the scanned files.
 
-4.Near-exact duplicates: identical SHA256 of the byte content (exact)
-and identical sha256 of the normalized token stream (structural
-twins).
+## Known Issues
+The final message names arena/similarity_raw.json although the file is written to the home directory; the fixed implementation should print the actual output path.
 
-5.Names are clustered by shared alphabetic prefix families purely for
-presentation; the numbers always come from the shingle comparison.
-
-Excluded: no recursion needed (repo root is flat; only root *.py
-files).
-No vendored/build/cache dirs exist at root. .git excluded by
-construction.
-
+## Constraints
+Shebang line: #!/data/data/com.termux/files/usr/bin/env python. Must include from __future__ import annotations. Stdlib only: collections, hashlib, io, json, pathlib, re, sys, tokenize, typing. Shingle hashing uses the builtin hash of token tuples, which is stable only within one process run; that is acceptable because everything happens in a single run.
 """
 
 from __future__ import annotations

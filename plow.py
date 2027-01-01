@@ -1,8 +1,41 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Render Markdown or text (file, URL, stdin) in the terminal with rich and a pager.
+"""PROMPT: Implement a terminal viewer that renders Markdown or plain text from a file path, URL or stdin with rich, optionally paging the output, printing only code blocks, and writing rendered output to a file.
 
+## Goal
+
+plow reads Markdown or plain text (a file path, an http or https URL, or stdin when the source is "-", empty or omitted), renders it in the terminal using rich, and can pipe long output through a pager or save it to a file. Termux/Android CLI; typical use is reading README-style Markdown with highlighted code fences.
+
+## Interface
+
+Functions:
+- _read_source(source: str) -> str
+- _parse_blocks(content: str) -> list[tuple[str, str]]; (fence tag, code body) pairs for every fenced block.
+- _render(console: rich.console.Console, content: str, syntax_theme: str, line_numbers: bool, highlight: bool, default_language: str, code_only: bool, soft_wrap: bool, strip: bool) -> None
+- build_parser() -> argparse.ArgumentParser
+- _run(source: str | None = None, pager: bool = False, pager_cmd: str | None = None, syntax_theme: str = "monokai", line_numbers: bool = True, highlight: bool = True, code_only: bool = False, default_language: str = "python", width: int | None = None, color: bool = True, hyperlinks: bool = True, soft_wrap: bool = False, tab_size: int = 4, strip: bool = False, output: Path | None = None, list_syntax_themes: bool = False, verbose: bool = False) -> None
+- main(argv: list[str] | None = None) -> None; parse argv (default sys.argv) and call _run with every namespace field as a keyword argument.
+
+CLI (no explicit prog; the description matches the Goal): positional source nargs="?" default None; BooleanOptionalAction flags (each also accepting a --no- counterpart): --pager default False, --line-numbers default True, --highlight default True, --color default True, --hyperlinks default True; store_true flags --code-only, --soft-wrap, --strip, --list-syntax-themes, --verbose; value flags --pager-cmd (metavar CMD, default None), --syntax-theme default monokai, --default-language default python, --width int default None, --tab-size int default 4, --output Path default None. Flag names map onto the _run parameters of the same name.
+
+## Behavior and Invariants
+
+- Input: "" or "-" (or None, normalized to "-") reads sys.stdin; a source starting with http:// or https:// is fetched with urllib.request.urlopen and decoded utf-8; otherwise it is read as a utf-8 file. Any read failure logs the traceback through loguru at error level and exits with SystemExit(1).
+- --list-syntax-themes prints every Pygments style name, sorted, one per line, and returns without rendering.
+- --verbose reconfigures loguru to emit DEBUG and above to stderr.
+- The console is built with the width override, no_color when color is off, color system "auto" when on, soft_wrap, tab_size, and rich's automatic text highlighting disabled, so only code blocks receive Pygments styling.
+- Fences: a line beginning with three backticks toggles code mode; the language is the rest of that line stripped, falling back to default_language when empty; text between fences accumulates as prose; an unterminated fence is flushed as a code block at the end. Fence detection is by line prefix only.
+- Prose chunks render with rich Markdown, or as plain text with markup and highlighting disabled when --strip is given; empty chunks print nothing.
+- Code bodies render through rich Syntax with the chosen theme, line numbers per flag, and word wrap equal to soft_wrap; with highlighting disabled the raw body prints unstyled.
+- --code-only renders only fenced blocks and never prints prose.
+- Output routing by precedence: --output opens the file (utf-8, newline translation disabled) as the console sink and closes it in a finally block; --pager wraps rendering in console.pager(styles=True, links=hyperlinks); --pager-cmd alone (even without --pager) renders into an in-memory console with identical settings and feeds the captured text to a pager spawned via shlex.split and subprocess with a text stdin pipe; otherwise render to the console directly. Pager paths are skipped when --output is set.
+- Rendering failures log the traceback through loguru and exit with SystemExit(1).
+
+## Constraints
+
+
+- Third-party pinned: rich (Console, Markdown, Syntax as used above), loguru (logger, logger.opt(exception=True).error), pygments.styles.get_all_styles. Stdlib: argparse, io, pathlib, shlex, subprocess, sys, typing, urllib.request.
+- The input is read into memory once; rendering proceeds block by block.
 """
 
 from __future__ import annotations

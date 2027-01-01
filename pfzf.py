@@ -1,4 +1,34 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a self-contained terminal fuzzy finder library for Termux (an fzf-style interactive picker plus a non-interactive filter), with a raw-mode key reader, case-insensitive subsequence scoring, and ANSI-rendered match highlighting.
+
+## Goal
+Provides two ways to pick from a list: fzf(items, ...) runs a full-screen interactive fuzzy search with live filtering, scrolling, and optional multi-select; fzf_filter(query, items) scores a static list and returns ranked matches. A demo __main__ block turns it into a CLI: list items come from argv defaults or stdin when piped; --filter QUERY prints ranked matches; otherwise the interactive picker prints the selection.
+
+## Interface
+Functions (module-level; typing is loose, annotations per from __future__ import annotations):
+- fuzzy_score(query, text) -> tuple[float, list[int]]: empty query returns (0, []). Greedy case-insensitive subsequence match left to right; a character that cannot be found returns (negative infinity, []). Score for a full match: ten points per matched character; consecutive-run bonuses of twenty times the current streak length for adjacent matches; fifteen bonus points when a match sits at position zero or right after any of the separators space, slash, dot, dash, underscore, backslash; ten for a camelCase boundary (uppercase after lowercase); five per character matching with identical case; minus two points per skipped character in each gap; minus half a point per character of the whole text. Returns the float score and the matched indices.
+- render_match(text, positions, width, selected=False) -> str: ANSI line. Truncates to fit (keeping room for an ellipsis character appended to the cut). Selected lines are wrapped in reverse video (ESC [ 7 m); within them matched characters switch to bold white on magenta; unselected matched characters use bold yellow with reset afterward. The line is padded with spaces to roughly the requested width.
+- get_terminal_size(): shutil.get_terminal_size, falling back to an 80x24 os.terminal_size on any error.
+- read_key(): puts stdin in raw mode (termios/tty, TCSADRAIN restore in a finally), reads one byte and translates: ESC followed (within a 0.01 s select window) by bracket sequences UP DOWN RIGHT LEFT DELETE HOME END, any other bracket sequence consumed until a letter or tilde and returned as an ESC[... string, else ESC plus the bytes, else plain ESC on timeout; ENTER (CR or LF), TAB, BACKSPACE (0x7f), CTRL_C, CTRL_D, CTRL_U, CTRL_W, CTRL_K, CTRL_SLASH (0x1c), HOME (0x01), END (0x05); NUL and 0xe0 return None; other bytes decode as UTF-8 (undecodable gives None).
+- clear_screen() (ESC [ 2 J then ESC [ H), move_cursor(row, col=0) (1-based CSI positioning), clear_line() (ESC [ 2 K plus carriage return); each writes and flushes immediately.
+- fzf(items, prompt="> ", multi=False, preview=None, preview_window="right:50%") -> item, list of items, or None/empty list: interactive finder (see behavior). Hides the cursor at start and always restores it and clears the screen in a finally.
+- fzf_filter(query, items) -> list: scores every item, drops non-matches, sorts by descending score with a stable sort, returns the items.
+
+## Behavior & Invariants
+- Matching: with an empty query all items match with score zero in original order; otherwise only positive-score subsequences are kept, sorted by score descending with original order as tie-break.
+- Screen layout: viewport height is terminal rows minus two; the header shows matched/total counts, " [K selected] " in multi mode, and the hint "(Ctrl-C to cancel, Enter to select" plus ", Tab to multi-select" in multi, truncated to the terminal width and drawn in grey; each visible row gets a "[+] " or "[ ] " prefix in multi mode (cyan prefix when it is both the cursor row and multi-selected); remaining viewport rows are cleared; the bold prompt plus current query sit on the last row with the cursor column reflecting the in-query cursor position; the whole screen is redrawn after every key.
+- Key handling: Ctrl-C, Ctrl-D, and plain ESC cancel (None, or empty list in multi); Enter selects (multi: toggles the current item and returns the selected items in original input order, or empty list when nothing remains selected); Tab toggles in multi; Up/Down move the selection clamped to the match list; Left/Right/Home/End (and Ctrl-A/Ctrl-E) move the query cursor; Backspace and Delete edit the query; Ctrl-U deletes from start to cursor, Ctrl-K from cursor to end, Ctrl-W deletes the word before the cursor; unhandled keys (including Ctrl-SLASH) are ignored; any printable single character inserts at the cursor and resets selection and scroll; editing the query resets the selected index and scroll offset to the top.
+- Scrolling keeps the selected row visible; the selection index is clamped to the current match count.
+- __main__ demo: items default to a fixed list of sample paths, replaced by stdin lines when stdin is not a TTY; --filter with an optional query prints fzf_filter results line by line; otherwise runs fzf (multi-select enabled by a --multi argument), printing each chosen item, or exiting with status 1 on cancel.
+
+## Constraints
+Stdlib only: os, select, shutil, sys, termios, tty. No argparse; no third-party imports. from __future__ import annotations required. Shebang: #!/data/data/com.termux/files/usr/bin/env python. Unix-terminal specifics (termios raw mode, ANSI CSI output) are part of the design and must be kept; the scoring formula, tie-break ordering, and exact key names (UP, DOWN, ENTER, CTRL_W, ESC[... and so on) are contract for other scripts that may import read_key. Entry under a __main__ guard.
+
+## Spec Gaps
+- fzf accepts preview and preview_window parameters but ignores them; keep the parameters (for API compatibility) without implementing preview rendering.
+- A lone-word edge: the trailing-padding width in render_match can leave the line one column short; reproduce the arithmetic exactly (width minus visible length minus one, floored at zero).
+"""
+
 from __future__ import annotations
 import os
 import select

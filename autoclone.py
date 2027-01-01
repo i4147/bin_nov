@@ -1,4 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a bulk GitHub cloner that reads repository slugs from repos.txt, skips blacklisted or oversized repos using the GitHub API with a 7-day size cache, and shallow-clones the rest.
+
+## Goal
+Termux helper for mass-cloning small repositories: one pass over repos.txt in the current directory; per repo, decide skip or clone from a name blacklist and the GitHub-reported size in MB; persist sizes in repo_sizes.json for a week.
+
+## Interface
+Module-level behavior: on import, ~/.env is loaded with dotenv.load_dotenv when it exists, printing a confirmation, or a warning that the file is missing. Constants: SIZE_CACHE_FILE = "repo_sizes.json"; CACHE_EXPIRY_DAYS = 7. No argparse; the guard runs raise SystemExit(main()).
+
+- get_github_token(): returns the GITHUB_TOKEN environment variable when set (printing a found message), else prints a warning about unauthenticated 60-per-hour limits and returns None.
+- load_size_cache(): repo_sizes.json parsed as JSON when present; valid only when the _cache_date ISO timestamp is younger than CACHE_EXPIRY_DAYS (otherwise {} with an expiry message); JSON, key or value errors give {} with a warning; a missing file gives {}.
+- save_size_cache(cache_data): stamps _cache_date (isoformat now) and _cache_version "1.0", writes indent-2 JSON, prints the saved repository count; write errors print a warning.
+- get_repo_size(repo, token=None, cache_data=None): a cached entry with size_mb returns immediately (with a message showing the size and fetch date). Otherwise GET https://api.github.com/repos/<repo> with timeout 10 and an Authorization "token <t>" header when a token exists. Status 200 reads size_kb from the payload, computes size_mb = size_kb / 1024, and when cache_data is given stores an entry with size_mb, size_kb, fetched_at, repo_name, full_name, description and private. Status 403 mentioning a rate limit warns and returns None; other statuses warn with the code and return None; requests.exceptions.RequestException warns and returns None.
+- clone_repo(repo): clone URL https://github.com/<repo>.git; when a directory named after the last slug component already exists, print a skip message and return True. Run git clone --depth 1 with captured output and timeout 120: success prints a message and returns True; failure prints the captured stderr and returns False; TimeoutExpired or any other exception prints a message and returns False.
+- display_cached_stats(cache_data): skipped when the cache holds at most the metadata entries; otherwise prints the total repos, total, average, largest and smallest size in MB (two decimals) and the cache date.
+- main(): returns no value.
+
+## Behavior & Invariants
+repos.txt must exist in the current directory (error message and sys.exit(1)); slugs are stripped lines with blanks dropped; an empty list errors and exits 1. Per repo, with numbered progress output: a lowercase slug containing django, flask, torch, tensor, llm or mcp increments the skipped counter. A failed size fetch increments the no-size counter. A size above the hardcoded limit of 1 MB increments the skipped counter. Otherwise the clone is attempted and counted as cloned or failed, and successful sizes accumulate into the total. After the loop the cache is saved and stats displayed when non-empty, then a final summary block prints cloned, failed, skipped and no-size counts, the total cloned size, the repo count, and an authenticated (5000 per hour) versus unauthenticated (60 per hour) hint recommending GITHUB_TOKEN in ~/.env.
+
+## Constraints
+; from __future__ import annotations. Stdlib: datetime, json, os, pathlib, subprocess, sys. Third-party: dotenv (load_dotenv(path)); requests (requests.get with headers and timeout; response.status_code, .json(), .text; requests.exceptions.RequestException), imported lazily inside get_repo_size.
+"""
+
 from __future__ import annotations
 from datetime import datetime, timedelta
 import json

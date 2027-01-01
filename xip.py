@@ -1,14 +1,22 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Print the public IP address and its country and city via ipinfo. Loads the IPINFO_TOKEN from ~/.env with python-dotenv, queries the ipinfo service and prints the address, the country and the city in colour.
+"""PROMPT: Implement a Termux CLI script that prints the machine's public IP address, country, and city via the ipinfo service.
 
-Usage:
-    xip
+## Goal
+Load an IPINFO_TOKEN from ~/.env, query ipinfo, and print three colored lines: ip, country, city.
 
-Examples:
-    $ xip Runs at import time and needs IPINFO_TOKEN in ~/.env.
+## Interface
+- No functions or classes; the whole flow runs under the if __name__ == "__main__" guard at invocation time.
+- env_path = Path.home() / ".env"; token = os.environ.get("IPINFO_TOKEN") after loading that file.
 
+## Behavior & Invariants
+- Load environment variables from ~/.env with python-dotenv's load_dotenv(env_path) before reading IPINFO_TOKEN; the token may be absent, in which case None is handed to ipinfo.
+- handler = ipinfo.getHandler(token); details = handler.getDetails() (network access required; failures propagate uncaught).
+- Print exactly three lines via dh.cprint: "ip: <details.ip>" in cyan; "country: <details.country>" in RGB color (189, 239, 67); "city: <details.city>" in the hex color "#c7a8fa".
+- No CLI arguments and no usage guard; the only output is these three lines.
+
+## Constraints
+Stdlib: os, pathlib. Third-party: dh.cprint(text, color=...) supporting named, RGB-tuple, and hex colors; python-dotenv load_dotenv(path); ipinfo getHandler(token).getDetails().  and from __future__ import annotations required.
 """
 
 from __future__ import annotations

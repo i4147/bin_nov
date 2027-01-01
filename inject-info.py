@@ -1,16 +1,48 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Inject personal metadata from ~/.myinfo into Python project files.
+"""PROMPT: Implement myinfo, a Termux CLI that injects personal metadata (name, email, GitHub username) from a validated JSON info file into Python project files, offering a format-aware structured engine for pyproject.toml/setup.cfg/setup.py and a regex-based scan engine that rewrites every matching file in a project tree.
 
-Two engines are bundled:
+## Goal
 
-* structured — edits pyproject.toml/setup.cfg/setup.py
-in a single project using format-aware parsers (tomlkit/ast).
-* scan — walks a directory tree and rewrites setup.py,
-setup.cfg, pyproject.toml, MANIFEST.in, tox.ini and
-Pipfile with regular-expression based transformations.
+Read personal metadata from a JSON file (default the dot-myinfo file in the home directory) and stamp it into packaging files. Engine 1 (structured) edits one project's pyproject.toml, setup.cfg, and setup.py with format-aware parsers so unrelated formatting survives. Engine 2 (scan) walks a directory tree and regex-rewrites every setup.py, setup.cfg, pyproject.toml, MANIFEST.in, tox.ini, and Pipfile found. The CLI is prog "myinfo" with two required subparsers (dest "command"): structured and scan. Both share a parent parser: -i/--info type Path default the home dot-myinfo path; -d/--dry-run store_true (report without writing); -D/--diff store_true (print a unified diff of every change); -c/--check store_true (implies dry-run semantics and exits 1 when any file would change); -q/--quiet store_true (suppress per-file status lines). structured adds -p/--pyproject (default pyproject.toml), -s/--setupcfg (default setup.cfg), -S/--setuppy (default setup.py), -f/--force-setuppy store_true (inject into setup.py even when pyproject.toml exists). scan adds positional project_dir (type Path) and repeatable -I/--include (metavar NAME, append, default empty list) naming extra filenames to scan. -v/--version prints the program name and version. main(argv: Sequence[str] | None = None) -> int dispatches to the subcommand handler stored on the namespace and returns its value as int.
 
+## Interface
+
+Module constants: __version__ = "1.0.0"; INFO_PATH = Path.home() / ".myinfo"; DEFAULT_PYPROJECT / DEFAULT_SETUPCFG / DEFAULT_SETUPPY = pyproject.toml / setup.cfg / setup.py; REQUIRED_KEYS = ("name", "email", "github_username"); TARGET_FILENAMES = frozenset of setup.py, setup.cfg, pyproject.toml, MANIFEST.in, tox.ini, Pipfile; GITHUB_USER_RE matching one or more letters, digits, underscores, dots, or hyphens; _HEADER_RE recognizing an INI section header line; _KEY_RE recognizing an INI key assignment at line start; Edit = tuple of (start offset, end offset, replacement string); Transform = tuple of (compiled regex, match-to-string callable).
+
+Types: Info (TypedDict with keys name, email, github_username, all str); Plan (NamedTuple with original: str and new: str).
+
+Functions (signatures are the contract):
+- load_info(path: Path) -> Info: exits via sys.exit with a message when the file is missing ("Missing info file: <path>"), is not valid JSON, is not a JSON object, is missing or has empty values for any required key (listing the missing keys), or has a github_username that does not fully match the allowed username pattern; values are coerced to str.
+- _emit(path: Path, plan: Plan, *, dry_run: bool, show_diff: bool, check: bool, quiet: bool) -> bool: no-op returning False when the text is unchanged; with diff enabled print a unified diff (fromfile the path, tofile the path plus " (new)") followed by a blank line; under dry-run or check print "would update: <path>" (unless quiet or the diff already showed) and return True; otherwise write atomically (UTF-8) and print "updated: <path>" unless quiet, returning True.
+- plan_pyproject(info: Info, path: Path) -> Plan | None; plan_setupcfg(info: Info, path: Path) -> Plan | None; plan_setuppy(info: Info, path: Path) -> Plan | None.
+- run_structured(args: argparse.Namespace) -> int; run_scan(args: argparse.Namespace) -> int.
+- build_transformations(info: Info) -> dict[str, list[Transform]]; find_target_files(root: Path, extra: Iterable[str] = ()) -> Iterator[Path]; plan_scan_file(path: Path, transforms: Iterable[Transform]) -> Plan | None.
+- Internal helpers to keep: _pyproject_slug(doc), _update_ini_section(text, section, updates), _offset(src, lineno, col), _node_end_offset(src, node), _find_setup_call(src), _guess_indent(src, call), _setup_slug(src, call), _apply_edits(src, edits).
+
+## Behavior & Invariants
+
+Structured engine. pyproject.toml: parse with tomlkit (format-preserving); create the project table when absent; replace authors with an array of tables containing exactly one table with name and email from the info; compute base URL as the GitHub URL of the username plus a slug taken from project.name, falling back to the current directory name; set urls table keys Homepage and Repository to the base and Issues to base plus the issues path. setup.cfg: use the INI section rewriter on section metadata with updates author, author_email, and url (the GitHub profile URL of the username); the rewriter replaces matching key lines inside the section with "key = value" lines, appends any update keys missing at the end of the section (or end of file), and when the whole section is absent appends it after ensuring the file ends with a newline and a blank separator line.
+
+setup.py: locate the setup call by AST walk (a call whose function is a bare name setup or an attribute ending in setup); a syntax error or missing call prints "Warning: <path>: <reason>; skipping" to stderr and yields no plan; a call using keyword-unpacking (star-star kwargs) is skipped with a warning to avoid conflicts. For each of author, author_email, and url: when the keyword exists, replace exactly the value node's source span with repr of the new value (url uses the username plus the project slug taken from the setup call's name keyword, else the current directory name); when a keyword is missing, insert it before the call's closing parenthesis: verify the byte before the call's end offset is a closing paren (else warn and skip); for a single-line call, insert with a separator depending on the preceding character (nothing right after an open paren, a space after a comma, comma-and-space otherwise); for a multi-line call whose closing paren sits alone on its line, add a comma to the previous entry line when it does not already end with a comma or open paren, then insert one "key = value," line per missing key at the guessed indentation (derived from the first keyword's own indentation, defaulting to four spaces); for a multi-line call with trailing content on the last line, insert after a comma (omitted when the previous character is an open paren or comma) a newline-prefixed, indentation-guessed run of "key = value," lines. Edits are applied from the highest offset backwards so earlier spans stay valid.
+
+run_structured: load the info once; process pyproject.toml and setup.cfg in order, printing "Skipping <path> (not found)" to stderr when absent; then setup.py, which is skipped with the message "Skipping <path> (pyproject.toml present; pass --force-setuppy to override)" whenever pyproject.toml exists and --force-setuppy was not passed, or "Skipping <path> (not found)" when the file is absent. Count changed files, print "<n> file(s) changed" with a " (dry-run)" suffix when dry-run or check applied, and exit 1 only under --check when something would have changed.
+
+Scan engine. build_transformations returns a suffix-keyed table of ordered transformations; common rules applied to every supported suffix rewrite GitHub repository URLs (http or https, optionally prefixed www, not preceded by a git-plus editable-install prefix) whose username segment differs from the info username, plus bare github.com slash URLs, and rewrite any "<user>.github.io" domain whose user differs to the info username. Python-file rules rewrite author, author_email, maintainer, and maintainer_email assignments preserving the original quote character. Config rules (suffixes .cfg and .ini) rewrite the same four keys as line-anchored bare values. TOML rules rewrite author and author_email quoted values, the name and email fields inside authors or maintainers tables, and, as a final fallback, replace a non-empty inline authors or maintainers list with a single quoted "Name <email>" entry (leaving empty lists and table-style entries to the earlier rules). The suffix map is: .py gets the Python rules plus common; .cfg and .ini get the config rules plus common; .toml gets the TOML rules plus common; all other suffixes get nothing.
+
+find_target_files: os.walk the root, pruning any directory listed in the device helper's skip set and walking directories in sorted order, yielding files whose exact name is in the target set (extended by extras), also in sorted order. plan_scan_file reads the file as UTF-8, printing "  skipped <path>: <reason>" to stderr on decode or OS errors; applies every transformation pattern in order via substitution; returns a plan only when the text changed.
+
+run_scan: exits via sys.exit when project_dir is not a directory; loads the info; builds the transformation table once; walks the tree counting scanned files, applying suffix-specific transforms, and emitting plans through the shared emit path; finishes with a blank line then "Scanned <n> file(s), <m> changed" plus the dry-run suffix, exiting 1 only under --check when changes would occur.
+
+## Constraints
+
+Required stdlib: argparse, ast, collections.abc (Callable, Iterable, Iterator, Sequence), difflib, json, os, pathlib, re, sys, typing (TYPE_CHECKING, Any, NamedTuple, TypedDict). Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations` at top.
+
+External dependencies: tomlkit is mandatory (an import failure exits with a pip install hint) and is used for format-preserving TOML parse, table and array-of-table construction, and dump; dh (device-side helper lib) supplies atomic_write(path, text, encoding="utf-8") for every write and SKIP_DIRS (directory-name collection pruned during tree walks). Design decisions to keep: plans are pure (original/new string pairs) so dry-run, diff, and check share one code path; structured edits are span-based AST edits applied back-to-front; scan edits are ordered regex substitutions; walk order is deterministic (sorted). Script entry: `if __name__ == "__main__": raise SystemExit(main())`.
+
+## Known Issues
+
+The scan engine matches filenames exactly, so Pipfile (no suffix) is counted as scanned but never transformed, and MANIFEST.in gets no transformations; keep this behavior. The structured engine's setup.py inserter assumes the closing parenthesis ends the call; calls with trailing comments after the paren are handled by the span replacement only for existing keywords, which is intentional.
 """
 
 from __future__ import annotations

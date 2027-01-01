@@ -1,39 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-pdf_text_extractor.py
+"""PROMPT: Implement a PDF text extractor CLI with concat and split subcommands backed by PyPDF2 or pdfplumber.
 
-Merge of the original scripts:
+## Interface
+- extract_pages(pdf_path: Path, engine: str, encoding: str) -> iterator of str (one entry per page, empty string for pageless text): "pypdf2" -> PyPDF2.PdfReader over the file opened in binary mode, page.extract_text(); "pdfplumber" -> pdfplumber.open(...), page.extract_text(encoding=encoding) falling back to the no-argument call on TypeError; anything else -> ValueError("Unsupported engine: {engine}").
+- write_text(path: Path, text: str, encoding: str) -> None: Path.write_text.
+- default_concat_output(pdf_path: Path) -> Path: the path string with ".pdf" replaced by ".txt".
+- default_split_output_dir(pdf_path: Path) -> Path: Path(pdf_path.stem).
+- concat_text(pdf_path, output: Optional[Path], engine, encoding, quiet) -> int: joins all page texts, writes the file, prints "Text extracted and saved to {output}" unless quiet; returns 0.
+- split_text(pdf_path, output_dir: Optional[Path], engine, encoding, pad_width, parents, quiet) -> int: pad_width < 1 -> ValueError("--pad-width must be at least 1"); creates the directory with parents=parents exist_ok=True; for each 1-based page writes {output_dir}/{stem}{page number zero-padded to pad_width}.txt and prints "{path} created" unless quiet; returns 0.
+- run_concat(args: argparse.Namespace) -> int and run_split(args) -> int: field-to-parameter dispatch.
+- build_parser() -> argparse.ArgumentParser: prog "pdf_text_extractor.py", description "Extract text from PDF files using PyPDF2 or pdfplumber."; subparsers dest command REQUIRED, help "Extraction mode". Shared parent parser: positional pdf (Path); --encoding default "utf-8"; --quiet store_true; --engine choices ("pypdf2", "pdfplumber") with no default of its own. concat subcommand: -o/--output type=Path default None (default: input path with .pdf replaced by .txt); set_defaults(func=run_concat, engine="pypdf2"). split subcommand: -d/--output-dir type=Path default None (default: directory named after the PDF stem), --pad-width int default 3, --parents store_true; set_defaults(func=run_split, engine="pdfplumber").
+- main(argv: Optional[list of str] = None) -> int.
 
-pdf2text.py -> python pdf_text_extractor.py concat input.pdf
-pdftotxt.py -> python pdf_text_extractor.py split input.pdf
+## Behavior & Invariants
+- args.pdf not an existing file -> parser.error("PDF file not found: {args.pdf}") (exit 2).
+- Execution errors: ImportError -> stderr "Missing dependency: {exc}. Install with: pip install PyPDF2 pdfplumber", return 1; any other Exception -> stderr "Error: {exc}", return 1.
+- Engine packages are imported lazily inside the page iterators; per-page numbers are zero-padded to at least pad-width digits.
 
-Third-party dependencies used by the original scripts:
-
-PyPDF2 pdfplumber
-
-Install them with:
-
-pip install PyPDF2 pdfplumber
-
-Usage examples:
-
-# Concatenate all pages into one text file, using PyPDF2 (original
-pdf2text.py behavior) python pdf_text_extractor.py concat input.pdf
-
-# Concatenate all pages into one text file, using pdfplumber python
-pdf_text_extractor.py concat input.pdf --engine pdfplumber -o
-output.txt
-
-# Split each page into its own text file, using pdfplumber (original
-pdftotxt.py behavior) python pdf_text_extractor.py split input.pdf
-
-# Split each page, choosing a different output directory and engine
-python pdf_text_extractor.py split input.pdf --output-dir out --engine
-pypdf2
-
-# Split each page, allowing nested output directories python
-pdf_text_extractor.py split input.pdf --output-dir out/book --parents
-
+## Constraints
+Stdlib: argparse, pathlib, sys, typing (Iterator, List, Optional). Third-party: PyPDF2 (PdfReader) and pdfplumber (open, extract_text), both optional at runtime. Shebang + from __future__ import annotations.
 """
 
 from __future__ import annotations

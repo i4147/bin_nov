@@ -1,18 +1,47 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Generate a Python script that moves Python test files (files whose
-stem contains "_test" or "test_") from a base directory into
-~/tmp/tests while preserving their relative directory structure,
-logging moved files to ~/tmp/moved_files.json and supporting a
---reverse flag to undo the operation.
-The script must use pathlib for all filesystem paths,
-multiprocessing.Pool.apply_async with a fixed pool of 8 workers for
-concurrency, loguru for logging, complete strict type annotations
-(mypy/pyright clean), docstrings on all functions and the module, and
-argparse for a --reverse flag, --dir base directory, and --log log
-path.
-Clean up empty directories under the destination after a reverse.
+"""PROMPT: Implement a Termux CLI tool that finds Python test files under a base directory, moves them into a central staging tree while preserving relative directory structure, saves a JSON undo log, and can reverse the move from that log.
 
+## Goal
+
+On Android/Termux, collect every Python file whose stem marks it as a test (contains "_test" or "test_") below a base directory, move it to TESTS_DIR/<relative-path>, and record a JSON mapping of original path to new path so the operation can be undone later. Forward mode fills the staging tree and writes the log; reverse mode reads the log, moves files back to their original locations, and prunes empty directories under the staging tree. Stdout shows progress and summary lines (emoji-prefixed); loguru emits per-file success/error/warning records. Exit code 0 on success, including the "no test files found" case; 1 on any failure.
+
+## Interface
+
+Module constants (part of the contract):
+- TESTS_DIR: Path = Path.home() / "tmp" / "tests"
+- MOVED_FILES_LOG: Path = Path.home() / "tmp" / "moved_files.json"
+- POOL_WORKERS: int = 8
+- MoveResult = tuple[str, bool, str] (source path string, success flag, human message)
+- _RGLIB_SKIP_DIRS: set of heavy directory names: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle
+
+Functions:
+- rglob(root, pattern: str = "*", skip_dirs=None) -> list[Path]: recursive fnmatch-pattern matcher built on os.scandir; never follows or returns symlinks; prunes skip_dirs by name; when the pattern contains a slash it delegates to pathlib rglob for equivalent semantics.
+- is_test_file(path: Path) -> bool: True iff path.stem contains "_test" or "test_".
+- get_relative_path(path: Path, base_dir: Path) -> Path: path relative to base_dir; if path is not below base_dir, return it unchanged.
+- move_file(source: Path, dest: Path) -> MoveResult: create dest.parent (parents=True, exist_ok=True), then shutil.move; returns (str(source), True, "Moved to {dest}") or (str(source), False, "Error: {exception}"); never raises.
+- find_test_files(base_dir: Path) -> list[Path]: all "*.py" files under base_dir passing is_test_file.
+- move_files_parallel(test_files: list[Path], base_dir: Path) -> tuple[dict[str, str], list[tuple[str, str]]]
+- reverse_move(moved_files_log: Path) -> tuple[dict[str, str], list[tuple[str, str]]]
+- save_log(file_mapping: dict[str, str], log_path: Path) -> None
+- cleanup_empty_dirs(root: Path) -> None
+- main() -> int
+
+## Behavior & Invariants
+
+- Walking: rglob recurses via os.scandir; symlinks (files and directories) are always skipped; a directory whose name is in skip_dirs is not descended into but the directory entry itself can still match the pattern; an OSError while listing a directory silently ends that branch. Returned order is scan order, not sorted.
+- Parallel move: a multiprocessing.Pool of POOL_WORKERS workers; one apply_async(move_file, ...) per file with dest = TESTS_DIR / get_relative_path(source, base_dir). Results are consumed in submission order; each success adds str(source) -> str(dest) to the mapping and logs via logger.success; each failure is logged via logger.error and excluded from the mapping. pool.close() and pool.join() always run in a finally block. multiprocessing.Pool and loguru logger are imported inside the functions that use them.
+- Reverse: if the log file is missing, raise FileNotFoundError naming the path. Load the JSON mapping; for each entry whose moved path currently exists, submit a move back to the original path through the same pool; entries whose moved path is missing are skipped without error. Returns the full mapping as loaded plus per-file result tuples in submission order.
+- save_log: create the log parent directory, dump JSON with indent=2, print a "Log saved to: {path}" line.
+- cleanup_empty_dirs: take rglob(root, "*"), sort in reverse string order so deeper paths come first, and rmdir each directory found empty; per-directory OSError is skipped and any top-level OSError is swallowed.
+- main flow: forward mode prints the search directory, then either a "no test files" warning (return 0) or the found count and destination; it moves in parallel, saves the log, and prints the moved count. Reverse mode prints the log path, runs reverse_move, prints the reversed count, then cleans empty dirs under TESTS_DIR. FileNotFoundError logs via logger.error and returns 1; any other exception logs an "unexpected error" message and returns 1.
+- CLI: argparse with description "Move Python test files to ~/tmp/tests with directory structure preservation."; flags: --reverse (store_true), --dir (type Path, default Path.cwd()), --log (type Path, default MOVED_FILES_LOG). No positionals. Entry: raise SystemExit(main()) under the __main__ guard.
+
+## Constraints
+
+- ; from __future__ import annotations first.
+- Stdlib: argparse, fnmatch.fnmatchcase, json, os, pathlib.Path, shutil, typing.Any, multiprocessing.Pool. Third-party: loguru only (logger.success, logger.error, logger.warning).
+- Keep the scandir-based walker (do not swap for os.walk; pathlib rglob only for slashed patterns), the fixed 8-worker pool, and pathlib for all path handling (shutil.move receives str() forms).
+- Complete type annotations; docstrings on the module and every function.
 """
 
 from __future__ import annotations

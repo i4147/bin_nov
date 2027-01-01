@@ -1,8 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Download English subtitles for movies or videos.
+"""PROMPT: Implement subtitle_cli.py, a CLI that downloads the best subtitles for a video file with subliminal and saves them next to it.
 
+## CLI contract
+argparse with description "A lightweight CLI tool to download English subtitles for movies or videos." and exactly these arguments:
+- path (positional): help "Path to the video file (e.g., movie.mp4)".
+- -l / --language: string, default "eng", help "Language code for the subtitle (default: 'en' for English)".
+- -v / --verbose: action store_true, help "Enable verbose logging to see provider search details".
+
+## Behavior and invariants
+Print "Scanning video file: PATH...", then scan_video(path); on failure print "Error scanning video file: MESSAGE" to stderr and exit 1. Build a babelfish Language from the language argument and print "Searching for 'LANGUAGE NAME' subtitles...", then download_best_subtitles({video}, {language}). When the subtitle list for the video is non-empty, save_subtitles(video, subtitles) and print "Success! Downloaded N subtitle file(s) for 'PATH'."; otherwise print "No matching subtitles found across providers." to stderr and exit 0. All third-party imports happen inside main.
+
+## Constraints
+Shebang "#!/data/data/com.termux/files/usr/bin/env python"; from __future__ import annotations; stdlib argparse, sys; third-party subliminal (scan_video, download_best_subtitles, save_subtitles) and babelfish (Language).
+
+## Known Issues
+The -v/--verbose flag is parsed but both branches of the check are empty (dead flag). The fixed behavior enables verbose provider logging when it is set (for example raising the logging level) and keeps quiet output otherwise.
 """
 
 from __future__ import annotations

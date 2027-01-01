@@ -1,21 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Generate a Python CLI script that comments out a range of lines in a
-source file.
+"""PROMPT: Implement a CLI that comments out a 1-based inclusive line range of a source file in place, choosing a per-language comment prefix and streaming work through a multiprocessing pool.
 
-The generated script should: - Accept `<filename> <start_line>
-[end_line]` as positional CLI arguments. - Choose the comment prefix
-based on the file extension using a COMMENT_MAP, defaulting to `#` and
-warning for unknown extensions. - Stream the input file in chunks of
-10,000 lines, comment out only lines between start_line and end_line
-(inclusive, 1-based), and write output to a temporary file that
-atomically replaces the original. - Preserve blank lines and lines
-that already begin with the comment prefix. - Use
-multiprocessing.Pool.apply_async with a fixed pool of 8 workers (no
-CLI flag controls parallelism). - Use loguru for all logging and
-pathlib for all filesystem operations. - Include complete type hints,
-docstrings on every function, and this module-level docstring.
+## Goal
+Given a file, a start line, and an optional end line (1-based, inclusive), prepend the language's comment prefix to exactly that range and atomically replace the file. Blank lines and lines already starting with the comment prefix are preserved as-is. Large files are handled by streaming 10,000-line chunks through a fixed worker pool. Every function carries a docstring and complete type hints.
 
+## Interface
+Constants: POOL_SIZE = 8, CHUNK_SIZE = 10_000, DEFAULT_COMMENT = "#", and COMMENT_MAP keyed by lowercased extension: .vim to a double quote, .lua and .sql to --, .py/.sh/.toml/.yml/.yaml/.rb to #, .js/.ts/.cpp/.c/.cs/.java to //.
+- process_chunk(lines: Sequence[str], comment_char: str) -> list[str]: keep a line unchanged when its left-stripped form is empty or already starts with comment_char; otherwise prepend comment_char to the original line, preserving indentation.
+- _parse_args(argv: Sequence[str]) -> tuple[Path, int, int | None]: argv is sys.argv-style with the program name first; length must be 3 or 4, else loguru error "Usage: python commentout.py <filename> <start_line> [end_line]" and SystemExit(1); argv[1] must exist, else "File {} not found." and exit 1; argv[2] and the optional argv[3] must parse as ints, else "Line numbers must be integers." and exit 1.
+- _resolve_comment_char(file_path: Path) -> str: suffix lowercased and looked up in COMMENT_MAP; unknown extensions log a warning naming the extension and the default, then use DEFAULT_COMMENT.
+- main(argv: Iterable[str] | None = None) -> int. Entry: raise SystemExit(main()).
+
+## Behavior & Invariants
+- The target end defaults to sys.maxsize when no end line is given.
+- Open the input as UTF-8 with errors=ignore; write to a NamedTemporaryFile(delete=False) created in the file's own directory with UTF-8 encoding.
+- Read CHUNK_SIZE lines per round with a readline loop, dropping the empty EOF markers. A chunk whose 1-based first-to-last indices intersect the target range is split into a prefix (lines before start), the target block, and a suffix; the block is commented by pool.apply_async(process_chunk, ...) whose result is fetched immediately, and prefix, commented block, and suffix are written in order. Non-intersecting chunks pass through unchanged.
+- After the loop, os-replace the temp file onto the original, log info "Successfully processed {file} using '{comment}'", and return 0.
+- Invariants: line count and order are preserved; only target-range lines gain a prefix; blank and already-commented lines inside the range stay untouched; a second run on the same range changes nothing.
+
+## Constraints
+; from __future__ import annotations. Stdlib: collections.abc, pathlib, sys, tempfile (NamedTemporaryFile), typing (Optional), multiprocessing (Pool with processes=POOL_SIZE, imported inside main). Third-party: loguru for all logging (imported inside the functions that use it).
 """
 
 from __future__ import annotations

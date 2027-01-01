@@ -1,8 +1,32 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-File/text ciphers: AES files, Morse code, and a ZIP password tester. Analysis / deduplication ------------------------ - decryptor.py and encryptor.py are the same AES-CBC program (one walks files with the author's fastwalk package, the other Path.glob; both dangerously rewrote *every* file in the CWD). They are now explicit aes-encrypt / aes-decrypt commands over the files you actually name. AES_BLOCK_SIZE=128 in one original was a bug (AES-CBC IVs are 16 bytes); the on-disk format is unchanged, so old files still decrypt. Keys are derived from the passphrase string directly (must be 16/24/32 bytes as before; a generated key is printed once when encrypting without --key). - morseconverter.py -> morse (text or files). - zip_crack.py (which did not parse: an f-string was split across lines and the dataclass fields were never annotated) -> zip-crack, stdlib-only, sequential-with-optional-process-pool. AES needs the third-party cryptography package; import is lazy. Examples -------- python3 crypto_text_tool.py aes-encrypt secret.txt python3 crypto_text_tool.py aes-decrypt secret.txt.enc --key <KEY> python3 crypto_text_tool.py morse encode "SOS" python3 crypto_text_tool.py morse decode "... --- ..." python3 crypto_text_tool.py zip-crack secret.zip -w wordlist.txt
+"""PROMPT: Implement a cryptography utility with AES-CBC file encryption/decryption subcommands, Morse code encode/decode, and a dictionary-based ZIP password cracker.
 
+## Goal
+Termux CLI (python crypto_text_tool.py). aes-encrypt / aes-decrypt transform exactly the named files (never a whole directory), morse converts text or files between text and Morse, zip-crack tests a wordlist against a password-protected zip with optional parallelism.
+
+## Interface
+argparse, default prog, description "AES files, Morse code, ZIP password tester."; subparsers dest command required, each setting handler; main returns int(handler(args)).
+aes-encrypt/aes-decrypt (same arguments): files positional nargs "+" type Path; -k/--key default None; -I/--in-place store_true (overwrite inputs; default adds or drops the .enc suffix).
+morse: mode positional choices encode,decode; text positional nargs "?" default "" (or use -i FILE); -i/--input type Path default None; -o/--output type Path default None.
+zip-crack: zip_file positional type Path; -w/--wordlist type Path default wordlist.txt; -j/--workers type int default os.cpu_count() or 1; -b/--batch-size type int default DEFAULT_BATCH.
+Constants: AES_BLOCK_SIZE = 16 (AES-CBC IV byte length); KEY_ALPHABET = ASCII letters plus digits; DEFAULT_BATCH = 2000; MORSE maps A-Z, digits and space (space becomes the slash word separator) to standard Morse; MORSE_REVERSE inverts it.
+Functions: random_key(length: int = 32) -> str (secrets.choice over KEY_ALPHABET); aes_key_bytes(key: str) -> bytes; load_crypto() -> tuple[Any, Any, Any] returning (Cipher, algorithms, modes), the padding module, modes; aes_encrypt_blob(data: bytes, key: str) -> bytes; aes_decrypt_blob(blob: bytes, key: str) -> bytes; text_to_morse(text: str) -> str; morse_to_text(morse: str) -> str; cmd_aes/cmd_morse/cmd_zip_crack(args: argparse.Namespace) -> int; try_batch(job: tuple[Path, list[str]]) -> tuple[str | None, int]; wordlist_batches(path: Path, batch_size: int) -> Iterator[list[str]]; build_parser() -> argparse.ArgumentParser; main(argv: Sequence[str] | None = None) -> int.
+Third-party contracts: cryptography.hazmat.primitives.ciphers (Cipher, algorithms.AES, modes.CBC) and padding.PKCS7; dh.atomic_write (bytes or text).
+
+## Behavior and Invariants
+Keys are the raw UTF-8 bytes of the passphrase; lengths other than 16, 24 or 32 raise SystemExit "Error: key must be 16, 24 or 32 bytes (got {n}); omit --key to generate one". Encrypting without -k generates a 32-character key, printing "Generated key (save it!): {key}" once.
+Blob format: 16 random IV bytes (os.urandom) then AES-CBC ciphertext of PKCS7(128)-padded plaintext; decryption takes the first 16 bytes as IV and unpads, so wrong keys or corruption surface as ValueError.
+cmd_aes: decrypting without a key prints "Error: --key is required for decryption." to stderr, return 2. A non-file named on the command line prints "skip (not a file): {path}" and continues. Outputs: encryption appends ".enc" to the suffix; decryption strips a trailing ".enc" or appends ".dec" otherwise; -I overwrites the input. Writes via atomic_write; success prints "{path} -> {output}"; failures print "failed: {path}: {exc}" to stderr, counted. Returns 1 when any file failed, else 0.
+Morse: encoding upper-cases, maps known characters, joins codes with single spaces, passing unknowns through; decoding splits on spaces, drops empty tokens, maps codes back, passes unknowns through, strips the result. -i reads the file as UTF-8 replacing the text argument; -o writes via atomic_write and prints "Wrote {output}", else the result prints to stdout. Returns 0.
+zip-crack: zip and wordlist must both exist (stderr "Error: zip file and wordlist must both exist.", return 1); warn when no member carries the encrypted flag bit. The wordlist is read UTF-8 errors ignored, stripped, blanks dropped, yielded in batch_size batches. try_batch opens the archive's first member with each candidate password and reads one byte; success returns (password, tested count); wrong-password failures (RuntimeError, BadZipFile, NotImplementedError, OSError) advance to the next candidate; an unreadable archive ends the batch. ProcessPoolExecutor with -j workers, one future per batch; results consumed as completed, counting tested passwords; on success remaining futures are cancelled, loop breaks. Reports "Tested {n:,} passwords in {elapsed:.1f}s ({rate:.0f}/s)"; success prints "SUCCESS: password is {found!r}", return 0, else "FAILED: password not in wordlist.", return 1.
+try_batch and the batch iterator must be module-level for worker pickling.
+
+## Known Issues
+The original imported the cryptography primitives at module top level while load_crypto wrapped only a no-op try block, so the missing-dependency message never triggered (import-time traceback instead). The cryptography imports must live inside load_crypto so a missing package raises SystemExit "Missing optional dependency 'cryptography'. Install: pip install cryptography".
+
+## Constraints
+Stdlib: argparse, collections.abc, itertools, os, pathlib, secrets, string, sys, time, typing, zipfile, concurrent.futures. Third-party: cryptography as above (imported lazily); dh.atomic_write. Shebang and annotations future import required.
 """
 
 from __future__ import annotations

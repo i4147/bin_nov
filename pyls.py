@@ -1,4 +1,39 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement an ls-style directory lister for Termux with color, long format, classification and sort flags.
+
+## Goal
+A Python re-implementation of ls for Termux/Android. It lists files and directory entries for the given paths with optional colors, inode/block columns, classification suffixes, long metadata and several sort orders.
+
+## Interface
+Constants: COLORS maps keys to ANSI SGR escape codes: dir blue (34), link cyan (36), exec green (32), reset (0).
+
+Functions:
+- use_color(mode: str) -> bool: "always" true, "never" false, otherwise stdout isatty.
+- colorize(name, st, enabled): wrap the name in dir/link/exec color per stat mode (directory, symlink, owner-executable); unchanged when disabled.
+- indicator(path, st) -> str: "/" directory, "@" symlink, "*" executable, "" otherwise.
+- format_time(ts, full) -> str: local time as month-day-hour-minute (abbreviated month), or year-month-day hour:minute:second when full.
+- format_entry(entry, args: Namespace, color_enabled: bool) -> str: stat with follow_symlinks=args.L; FileNotFoundError returns "". Optional inode column (-i) and blocks column (-s) prefixes; -p appends "/" to directories; -F appends indicator(). Without -l the line is inode, blocks, name. Long line field order: inode, blocks, permission string (stat.filemode), link count, owner name (numeric uid with -n), group name (numeric gid with -n), size right-aligned in 6 columns (human-readable via dh.fsz when -h), chosen timestamp (-lc ctime, -lu atime, else mtime; --full-time selects the long format), entry name, trailing space.
+- scan_dir(path: Path, args) -> list[Path]: iterdir; PermissionError prints "ls: cannot open directory '{path}'" to stderr and returns []; hidden entries hidden unless -a; -A additionally excludes only "." and ".." entries; sort key: -S size, -t mtime, -tc ctime, -tu atime, -X suffix, else name (numeric keys negated for descending); -r reverses; --group-directories-first stable-resorts directories first.
+- print_columns(items: list[str], width, by_row) -> None: column width is the longest item plus 2, column count max(1, width // column_width); by_row fills across the row, otherwise down each column; items left-justified to the column width.
+- main() -> None.
+
+CLI (argparse with add_help=False; all flags store_true unless noted): -1 (dest one), -a, -A, -x, -d, -L, -H, -R, -p, -F, -l, -i, -n, -s, -h (human-readable sizes), -lc, -lu, --full-time, -S, -X, -v, -t, -tc, -tu, -r, -w (int, default 80), --group-directories-first, --color (nargs="?", const "auto", default "auto"); positional paths nargs="*" default ["."].
+
+## Behavior & Invariants
+- Per path: a non-directory (or -d) prints one formatted entry line; a directory is scanned and printed. Color mode "auto" enables colors only on a TTY.
+- Normal runs exit 0.
+
+## Known Issues
+The current implementation has defects the re-implementation must fix:
+- The branch choosing long output tests a condition that is always true, making -1 and column output unreachable. Correct behavior: without -l/-1, print via print_columns with width -w and layout per -x; -1 prints one entry per line.
+- The -1 branch reads a nonexistent attribute; use the registered dest "one".
+- -R must recurse into subdirectories, printing a "{path}:" header followed by that listing; currently it re-invokes the CLI on unchanged argv, causing infinite recursion. Implement recursion without re-parsing argv.
+- -A is intended to show everything except "." and ".." (including other dotfiles); current code hides all dotfiles like the default.
+
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, datetime, grp, pathlib, pwd, stat, sys (pwd/grp are Unix-only, acceptable on Termux). External: dh.fsz(size: int) -> str, human-readable byte size, used for -h output.
+"""
+
 from __future__ import annotations
 import argparse
 from argparse import Namespace

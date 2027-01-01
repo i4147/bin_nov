@@ -1,14 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Download helpers built on requests. get_resource fetches a URL (or a local path/file: URI) and returns its bytes, save_file stores it under the name derived from the URL (with a checksum for the duplicates) and the SaveToDisk stream wrapper adds a progress report while writing.
+"""PROMPT: Implement urldownloader.py, an import-only download helper library built on requests, for fetching URLs and saving them with resume support.
 
-Usage:
-    from urldownloader import get_resource, save_file
+## Goal
+get_resource fetches a URL (or anything requests can read) and returns its text; save_file stores a URL's payload under a name derived from the URL; SaveToDisk streams the body to a temp file with HTTP range resume and moves it into place. Importing the module has no side effects.
 
-Examples:
-    import urldownloader path = urldownloader.save_file('https://example.com/a.zip') Library module without a __main__ entry point; importing it does nothing.
+## Interface
+__all__ = ["SaveToDisk", "get_resource", "save_file"]; __version__ = "1.0.5".
+- get_resource(url: str, timeout: int = 4, wait: int = 2, tries: int = 10, get_function: Callable[..., Response] = get) -> Optional[str]: response text, or None when every attempt failed.
+- save_file(url: str, file_path: str, file_name: str = "", timeout: int = 4, wait: int = 2, tries: int = 10, save_class: Callable[..., SaveToDisk] = SaveToDisk) -> bool: True when the file exists or was downloaded; an empty file_name is derived from the URL (prefer a trailing word-dot-word token before a query or fragment; else the last path segment after stripping trailing slashes).
+- SaveToDisk(file_path: Path, url: str) with get(self, url: str, headers: dict[str, str], timeout: int) -> bool.
+- Internal retry helper shared by both: loops attempts sleeping i seconds on try i (i from wait to tries-1), calls get_function(url, headers={"User-agent": "Chrome"}, timeout=timeout), returns the first truthy result; ConnectionError is logged (a "Read timed out" message logs info, anything else logs error plus exception) and the loop continues; exhaustion returns None.
 
+## Behavior & Invariants
+- SaveToDisk temp path: system temp dir plus the sha224 hex digest of the URL plus the target suffix.
+- get() resumes from the temp file size via a Range header, accepts only status 200 or 206, appends 256-byte chunks, then moves the temp file to the destination (skipping the move with an info log when the destination already exists); non-2xx/206 logs the status and returns False.
+- All logging uses loguru, imported inside the methods.
+
+## Constraints
+Termux shebang; from __future__ import annotations; third-party exactly: requests (Response, get) and loguru; stdlib hashlib.sha224, pathlib, re, shutil.move, tempfile.gettempdir, time.sleep, typing. Main guard just raises SystemExit(0).
 """
 
 from __future__ import annotations

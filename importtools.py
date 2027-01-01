@@ -1,29 +1,41 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-import_tools.py — unified Python import hygiene toolkit.
+"""PROMPT: Implement importtools.py, a Termux import-hygiene CLI with six subcommands (check-missing, check-position, add-import, check-load, find-py2, transform) that detect and repair missing or misplaced imports, prepend imports, smoke-load files, flag Python-2-era imports, and rewrite attribute-style imports.
 
-Merges these original scripts into one CLI:
+## Goal
 
-addimport.py -> check-missing? no -> add-import
-check4missing_imports.py -> check-missing --strategy spec
-find_missing_imports.py -> check-missing --strategy stdlib
-fix_stdlib_imports.py -> check-missing --strategy mapped
-chk_imports.py -> check-position --deep [--autofix] [-o FILE]
-imdetector.py -> check-position check_imports.py -> check-load
-find_py2_imports.py -> find-py2 transformimports.py -> transform
+Operate on a directory of Python files (default cwd) under Termux/Android. check-missing finds names used but never imported/defined and can insert the imports; check-position finds imports appearing after code and can move them to the top; add-import prepends an import to every .py file; check-load executes each given file to surface runtime errors; find-py2 flags imports whose names look like Python-2 modules; transform rewrites bare "import m" plus "m.x" attribute usage into "from m import x". Each subcommand returns 0 on success, 1 on findings/failures (find-py2 returns 2 when its parser dependencies are missing).
 
-Usage ----- python import_tools.py check-missing # spec strategy, no
-fix python import_tools.py check-missing --strategy stdlib --autofix
--d src python import_tools.py check-missing --strategy mapped -j 8
-python import_tools.py check-position --deep --autofix -o report.txt
-python import_tools.py add-import pathlib -d . python import_tools.py
-check-load file1.py file2.py python import_tools.py find-py2 -d .
-python import_tools.py transform some_file.py
+## Interface
 
-Optional third-party packages (only used by specific subcommands): pip
-install loguru # nicer logs (fallback to logging) pip install
-tspack (or tree_sitter + tree_sitter_python) rapidfuzz # for find-py2
+argparse: prog "import_tools.py", description "Unified Python import hygiene toolkit.", RawDescriptionHelpFormatter, an epilog mapping each legacy script to its subcommand, required subparsers (dest "cmd"). `main(argv: list[str] | None = None) -> int` parses and returns ns.func(ns). Also expose `build_parser() -> argparse.ArgumentParser`, `iter_py_files(root: Path, *, skip_dirs: Iterable[str] = SKIP_DIRS) -> Iterator[Path]`, `parse_file(path) -> ast.Module | None`, `read_source(path) -> str | None`, `write_lines(path, lines) -> None`, `collect_names_from_tree(tree) -> tuple[set[str], set[str], set[str]]` (imported, assigned, used), `top_import_block_end(lines: list[str]) -> int`, `insert_imports(path, imports) -> bool`, `rel(path, root) -> str`, `_parse`-family helpers, `_cprint(text, color="cyan", *, enabled=True) -> None` (ANSI colors cyan/yellow/green/red, plain print when disabled), `_extract_module_name(text) -> str`.
 
+Constants: DEFAULT_SHEBANG (the Termux python shebang line, newline-terminated), DEFAULT_JOBS=8, DEFAULT_PY2_THRESHOLD=85, SKIP_DIRS (frozenset: .git, __pycache__, .venv, venv, env, .env, build, dist, egg-info, .tox, .eggs), STDLIB_MODULES (large frozenset of stdlib module names), BUILTIN_NAMES (builtins, common exception names, dunder globals, self/cls), IGNORED_AUTOFIX ({"imp", "cmd", "keyword", "token"}), STDLIB_MEMBER_MAP (stdlib module to common member names, e.g. os.path/environ/getenv..., sys.argv/path/exit..., math.sqrt..., datetime.datetime/date/time/timedelta..., pathlib.Path...).
+
+Subcommands:
+- `check-missing [-d DIR] [-j JOBS] [--strategy spec|stdlib|mapped] [-a] [-e NAME]`: -d default cwd, -j default cpu_count(), -e appendable extra excluded directory names. Scans via multiprocessing Pool of ns.jobs mapping over files; per file with findings prints the relative path and "  - import X" (or "  - from M import x" for mapped) lines; with -a inserts them and prints a fixed/failed marker; footer totals. Exit 1 when any missing import was found and -a was not given.
+- `check-position [-d DIR] [--deep] [-a] [-o FILE]`: without --deep, flags top-level imports that appear after any non-import, non-docstring top-level statement ("Line N: import after code"). With --deep, flags top-level import statements located after the initial header block (comments, docstrings, leading imports) that are not nested inside try/if/with/class/function/lambda/loop scopes; -a (deep only) deletes the offending lines and reinserts them after the header block followed by one blank line, printing a moved-count marker. -o writes a "File: relpath" plus details report (or "No misplaced imports found!"). Exit 1 when offender files exist and no autofix.
+- `add-import NAME [-d DIR] [--shebang S]`: for every .py file (skipping symlinks and unreadable files) prints "processing path" and inserts "import NAME" as the first line after the shebang; when no shebang exists, inserts the configured shebang line first.
+- `check-load FILES...`: loads each file as a module under a random 20-letter alias (SourceFileLoader-based load); any exception prints the path plus the traceback and marks failure; exit 1 if any file failed.
+- `find-py2 [-d DIR] [--threshold 85] [--no-color]`: requires a python tree-sitter parser (tspack preferred, else tree_sitter with tree_sitter_python) and rapidfuzz; missing dependencies log an error and return 2. For each .py file, top-level import statements are parsed for their root module name (relative imports ignored); a name in the stdlib set (excluding io, os, pathlib, ast, urllib) prints the relative path in cyan; otherwise the first fuzzy match (rapidfuzz ratio above --threshold, both names longer than 3 chars, name outside a small exclusion set) prints the path in yellow and "name / candidate / score" in green.
+- `transform FILE`: file must exist and end .py; parse errors reported to stderr with exit 1. Rewrites bare `import m` statements whose module is attribute-accessed into `from m import (sorted member names)` and rewrites those `m.x` attribute references to bare `x` (AST NodeTransformer, fix_missing_locations, ast.unparse rewrite of the whole file); prints a success line, or "No transformations needed" when nothing changed.
+
+## Behavior and Invariants
+
+- Name collection treats Import top-level names, ImportFrom modules and imported names (star excluded) as imported; assignment targets (including tuple/list unpacking, annotated and augmented), function/class definitions and all parameter names as assigned; Load-context Names and the base of attribute chains as used. Candidates are sorted used names that are not imported/assigned, not builtins/ignored, not underscore-prefixed. Strategy spec uses importlib.util.find_spec (swallowing import errors); stdlib uses the fixed set; mapped additionally maps member names to "from MODULE import NAME" via STDLIB_MEMBER_MAP.
+- File iteration: file root yields only .py files; directory roots are walked pruning SKIP_DIRS; .py files that are symlinks are skipped in the walk.
+- Reading is utf-8 with errors ignored; unparseable files yield no findings and are never rewritten by checks. All rewrites write utf-8 text.
+- The header-block scanner skips blank lines, comment lines, triple-quoted docstrings (single-line and multi-line), and import statements, returning the line index where code begins.
+- Deduplication: suggestion lists are unique in first-seen order; find-py2 dedupes names per file.
+
+## Constraints
+
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`.
+- Stdlib: argparse, ast, importlib.machinery (SourceFileLoader), importlib.util (find_spec), keyword, multiprocessing, os, pathlib, random, string, sys, textwrap, traceback, typing.
+- Third parties as used: loguru (module logger: remove handler, add stderr sink at INFO with message-only format; must degrade to a stdlib-logging or print fallback when absent), tspack (get_parser("python"), lazily needed by find-py2 only), tree_sitter + tree_sitter_python (Parser/Language fallback for find-py2), rapidfuzz (fuzz.ratio for find-py2). All other subcommands must run stdlib-only.
+
+## Known Issues
+
+Three source defects with the corrected contract: (1) check-missing calls iter_py_files passing the skip set positionally even though skip_dirs is keyword-only, which raises TypeError on every run; the call must pass skip_dirs by keyword. (2) The same call computes SKIP_DIRS minus the -e names, contradicting the flag's "extra directories to exclude" help; the fixed behavior unions the extra names into the skip set. (3) tspack and loguru are imported unconditionally at module import time although the docstring declares them optional; the fixed module imports tspack lazily (only find-py2 uses it) and falls back gracefully when loguru is absent. Additionally insert_imports builds an unused block variable (dead code, omit it), and check-load relies on the deprecated SourceFileLoader.load_module; the contract is "load and execute the file, catching any exception", so an equivalent exec-based implementation is acceptable.
 """
 
 from __future__ import annotations

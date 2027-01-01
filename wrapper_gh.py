@@ -1,4 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Transparent logging wrapper around the GitHub CLI (gh).
+
+## Goal
+Locate the real gh binary, run it with all arguments passed to this script, tee the child's combined output to stdout and a timestamped log under ~/tmp/log/apps, record header/footer metadata, and exit with the child's exit code.
+
+## Interface
+Constants: LOG_DIR = Path.home() / "tmp" / "log" / "apps"; REAL_GH = "/data/data/com.termux/files/usr/bin/gh".
+- find_real_gh(): returns REAL_GH when it is an executable file and not this script (realpath comparison); otherwise the first executable "gh" on the PATH that is not this script; None otherwise.
+- create_log_file(): creates LOG_DIR (parents allowed); name gh_{YYYYmmdd_HHMMSS}_{pseudo-ms padded to 3 digits}.log with pseudo-ms = int(time.time() * 400) % 1000; taken names get an underscore counter from 1.
+- write_log_header(log_file, command_args): appends "=== GH Command Log ===", "Timestamp: {now formatted %Y-%m-%d %H:%M:%S.%f}", "Command: gh {args joined}", a separator line and a blank line.
+- write_log_footer(log_file, exit_code): separator, "Exit Code: {n}", "Completed: {timestamp}", separator.
+- main().
+
+## Behavior
+Missing binary → stderr "Error: Could not find the real gh binary" and "Please install gh first: pkg install gh", exit 1. Child: Popen([real_gh, plus argv[1:]], stdout piped, stderr merged into stdout, text mode, line buffered); each line is flushed to stdout and the log; exit code = returncode. KeyboardInterrupt → 130 with stderr "Interrupted by user"; other exceptions → 1 with "Error running command: {e}" to stderr and the log. The footer is always written, then stderr "Log saved to: {log_file}".
+
+## Constraints
+ with the annotations future import; stdlib only: datetime, os, pathlib, subprocess, sys, time.
+"""
+
 from __future__ import annotations
 import datetime
 import os

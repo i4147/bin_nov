@@ -1,23 +1,64 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Advanced file renamer with regex, filters and an undo log. Extends :doc:`pnr` with --regex, case-insensitive matching, include/exclude globs, extension, file/dir and hidden filters, a depth limit and a JSON log of the performed renames.
+"""PROMPT: Implement pnr2, an advanced Termux file and directory renamer that batch-renames targets by string or regex replace, templates with numbering, case and unicode transforms, with include/exclude filters, collision strategies (overwrite, backup, interactive, unique alternatives), sort orders, dry-run mode, a JSON rename log, and log-based undo.
 
-Usage:
-    pnr2 [paths ...] [-r STR | -s OLD NEW | -t TEMPLATE] [-E] [--dry-run]
+## Goal
+Runs on Termux/Android. Input: zero or more target paths (default the current directory) plus a set of rename transforms and filters. Every matching file (and, in directories-only or template mode, directory) under each root has its name transformed in place via os rename; nothing outside the target names changes. A JSON log of performed renames can be written with -l and replayed in reverse with -u to restore original names. Exit 0 on success (including "no files matched"); exit 1 for missing or corrupt undo log, user cancellation (KeyboardInterrupt), or any unexpected error.
 
-Positional arguments:
-    paths ... Target paths
+## Interface
+Class PathRenamer, constructor __init__(self, args: argparse.Namespace) -> None; instance state: args, paths (list[Path] built from args.paths, or [Path.cwd()] when empty or absent), log_entries (list of dicts, reserved for rename records). Methods:
+- should_skip(self, path: Path, root: Path) -> bool: True when the entry must not be renamed. Rules: symlinks are skipped unless follow_symlinks; when hidden is False any relative path part starting with a dot (other than "." or "..") skips; exclude_dir patterns are matched with pathlib match against every ancestor part; an entry whose name equals the running script's own filename is always skipped; when include patterns exist, a file not matching any is skipped (directories never fail the include test, so traversal still descends); a name matching any exclude pattern is skipped; when ext filters exist and the path is a file, its suffix must match one (both sides normalized by stripping leading dots and lowercasing).
+- walk_files(self) -> Generator[Path, None, None]: iterates roots in order; nonexistent roots are silently skipped; a file root is yielded unless should_skip; directory roots are walked with os.walk honoring follow_symlinks. Depth control: when max_depth is set, bases deeper than that level have their dir list cleared and are skipped. Directory pruning: exclude_dir patterns and (when hidden is False) dot-directories are removed in place. Emission order per base: files first (unless dirs_only), then directories when dirs_only is set or a template is configured (template mode renames directories too). Every candidate passes should_skip against its walk root.
+- clean_unique_stem(self, stem: str) -> str: returns the stem with any run of trailing underscore-plus-digits groups removed (the suffixes produced by unique_path); public utility.
+- transliterate_text(self, text: str) -> str: NFKD-normalizes, drops non-ASCII; if nothing survives (empty or whitespace-only result) returns the original text unchanged, otherwise the ASCII text.
+- transform_name(self, name: str, original_path: Path, index: int = 0) -> str: applies the configured transforms to the stem (extension handled separately) in the fixed order given under Behavior, and returns stem plus the original extension when original_path is a file, or bare stem for directories.
+- run(self) -> int: orchestrates undo, collection, sorting, collision handling, renames, logging; returns 0.
+- perform_undo(self) -> int: replays a rename log in reverse; returns 0 or 1.
+Module-level main() -> int: builds the parser, constructs PathRenamer(args), calls run(); KeyboardInterrupt prints "Operation cancelled by user." (after a newline) and returns 1; any other Exception prints "Error: {e}" and returns 1. Entry: if __name__ == "__main__": raise SystemExit(main()).
 
-Options:
-    -r, --remove Remove string -s, --replace Replace STR1 with STR2 -t, --template Rename using template -E, --regex Treat patterns as regex -i, --ignore-case Case-insensitive matching --include Include glob pattern --exclude Exclude glob pattern --exclude-dir Exclude directory pattern --ext File extension filters --files-only Process files only ... plus 40 more; run pnr2 --help for the full list.
+CLI (argparse.ArgumentParser, description "Advanced File Renamer", prog defaults to the script name):
+- positional paths (nargs "*", default ["."]): target paths.
+- -r/--remove STRING: remove a string; -s/--replace STR1 STR2 (nargs 2): replace; -E/--regex (store_true): treat patterns as regex; -i/--ignore-case (store_true).
+- -I/--include (append), -e/--exclude (append), -x/--exclude-dir (append): glob filters; -X/--ext (nargs "+"): extension filters.
+- -f/--files-only and -d/--dirs-only (store_true): select files or directories only.
+- -h/--hidden (store_true, default True): include hidden files; -n/--no-hidden (dest hidden, store_false): exclude hidden files.
+- -m/--max-depth (int): maximum recursion depth; -F/--follow-symlinks (store_true).
+- Collision handling: -o/--overwrite (store_true), -b/--backup (store_true), -N/--interactive (store_true); default is a unique alternative name.
+- -l/--log PATH: write rename log JSON; -u/--undo PATH: undo from JSON log.
+- Name transforms: -p/--prefix, -S/--suffix (strings); -L/--lower, -U/--upper, -T/--title, -a/--snake, -k/--kebab, -c/--camel, -R/--trim, -C/--collapse-spaces, -P/--spaces-to-underscores, -O/--normalize-unicode, -M/--remove-diacritics, -A/--ascii, --transliterate, -z/--sanitize (all store_true); -g/--max-length (int) truncation; -D/--random and --uuid (store_true) random names.
+- Date naming: --date-format STRING; -B/--rename-by-mtime (store_true).
+- Template numbering: --start (int, default 1), --step (int, default 1), -G/--padding (int, default 3), --format STRING (custom template format).
+- Ordering and mode: --sort choices name, mtime, size, random, natural (default name); -V/--reverse (store_true); -y/--dry-run (store_true); -v/--verbose (store_true); -q/--quiet (store_true).
 
-Examples:
-    $ pnr2 ~/photos -E -s '^IMG_(\\d+)' 'pic_'
+## Behavior & Invariants
+transform_name applies transforms to the stem in exactly this order, each only when its option is set: remove; replace; template; prefix; suffix; lower; upper; title; snake; kebab; camel; trim; collapse_spaces; spaces_to_underscores; normalize_unicode (NFC); remove_diacritics (NFD then strip combining-mark characters); ascii; transliterate; sanitize; random; uuid; rename_by_mtime; max_length truncation; finally an empty or whitespace-only stem becomes "file".
+- remove and replace each support three modes: with --regex the pattern is a regular expression (with re.IGNORECASE when --ignore-case); with --ignore-case alone the literal pattern is escaped and matched case-insensitively; otherwise a plain substring replace.
+- template mode: number = start + index * step (index is the sort position), zero-padded to padding digits (default 3); stem becomes template + padded number, or, when --format is given, that format string filled with the fields template, number, number_str, original (previous stem), ext.
+- snake collapses runs of whitespace and hyphens to underscores and lowercases; kebab collapses whitespace and underscores to hyphens and lowercases; camel splits on whitespace, hyphens, and underscores, lowercases the first word and capitalizes the rest.
+- sanitize replaces each of the characters less-than, greater-than, colon, double quote, slash, backslash, pipe, question mark, and asterisk with an underscore.
+- random stems are 8 lowercase alphanumerics (random.choices); uuid stems are str(uuid.uuid4()); rename_by_mtime stems are the file's mtime formatted with --date-format or the default year-month-day_hour-minute-second pattern. max_length truncates the stem from the right.
+run:
+- If --undo is set, only perform_undo runs.
+- Collect candidates via walk_files; if none, print "No files matched criteria." (unless quiet) and return 0. Sort: mtime by st_mtime; size by st_size (directories count 0); random shuffles; natural splits digit runs so they compare numerically with other chunks lowercased; default sorts by lowercased name. All honor --reverse except random.
+- For each item in order: compute the new name; skip when unchanged (no count, no log). On target collision: --overwrite renames straight through; --backup renames the existing target to stem + ".bak" + original suffix in the same directory (made unique via dh.unique_path if that backup exists; the backup rename is skipped in dry-run); --interactive prompts "Target {path} exists. Overwrite? [y/N]: " and continues without renaming unless the answer is exactly "y"; with none of these the target becomes dh.unique_path(new_path), a non-existing sibling path.
+- Dry run prints "[DRY RUN] {old} -> {new name}" (unless quiet) and counts, but never renames or logs. Real renames print "{old} -> {new name}" (unless quiet), append {"old": path string, "new": path string} to the operation list, and count; OSError prints "Error renaming {old}: {e}" (unless quiet) and the loop continues.
+- After the loop, when at least one real rename happened and --log is set, the operation list is dumped as JSON (indent 2, utf-8, truncating any previous log content); a write failure prints "Failed to write log: {e}" (unless quiet). Finally print a blank line then "Operation completed. {count} items processed." (unless quiet) and return 0.
+perform_undo:
+- Missing log file prints "Undo log file not found: {path}" and returns 1; unreadable or invalid JSON prints "Failed to read undo log: {e}" and returns 1.
+- Replays operations in reverse order: when the "new" path exists it is renamed back to "old", printing "Restored: {new} -> {old name}" (unless quiet) per success and "Failed to restore {new}: {e}" on OSError (not gated by quiet). Always finishes with "Undo completed. Restored {n} items." and returns 0.
+Output discipline: every informational print above is suppressed by --quiet except the undo failure/completion lines, which always print.
 
-Command-line script:
-    run python pnr2.py or the pnr2 command.
+## Constraints
 
+- Stdlib: argparse, datetime (fromtimestamp, strftime), json, os, pathlib.Path, random (choices, shuffle), re, typing (TYPE_CHECKING, Any, Generator), unicodedata, uuid.
+- Third-party as used: dh.unique_path(path) returning a sibling path that does not exist (appends underscore-number suffixes as needed).
+- Keep the class-based design (PathRenamer holding the parsed Namespace), os.walk-based traversal with in-place dir pruning, and pathlib Path.match for glob filters. Renames must happen per-item inside the same loop that logs them, so undo order is exact.
+
+## Known Issues
+- -h/--hidden uses store_true with default True, so the flag can never change anything: hidden entries are always included unless -n/--no-hidden is passed. Intended behavior: hidden included by default with -n as the effective switch (keep the flag accepted for compatibility, but it is a no-op).
+- -v/--verbose is parsed but never consulted; intended behavior is extra per-item output; currently a dead flag.
+- With --template set, directories are renamed as well as files (template mode intentionally covers both), which matters when combining -f with a template: -f suppresses the directory branch.
+- --random sort ignores --reverse (shuffling is orderless by nature).
 """
 
 from __future__ import annotations

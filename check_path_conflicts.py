@@ -1,4 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a bash-oriented conflict checker that reports aliases and shell functions shadowing PATH binaries, duplicate PATH commands, and suggested fixes, exiting 1 when conflicts exist.
+
+## Goal
+Scan the live PATH (existing directories only), the aliases file ~/.config/bash.d/aliases.sh and the functions file ~/.config/bash.d/functions.sh, and print an emoji-headed report: commands found, duplicate commands across PATH dirs, alias and function totals plus their conflicts with PATH commands (the first PATH hit is the conflicting binary), a summary count, and - with --verbose or -v anywhere in argv - a suggestions section. Exit 1 when any alias or function conflicts; otherwise print "No conflicts detected! Your aliases and functions are safe." and exit 0. Module constant prefix "/data/data/com.termux/files" is stripped from displayed paths.
+
+## Interface
+- get_path_dirs() -> list[str]: PATH split on colons, keeping only non-empty existing entries.
+- get_commands_from_path(path_dirs: list[str]) -> tuple[dict, dict]: maps each executable file name (os.access X_OK) to (full path string, directory), later directories overwriting earlier ones, plus a name-to-directories map kept only for names found in more than one directory; per-entry and per-directory OSError and PermissionError are skipped.
+- extract_aliases(aliases_file: Path) -> dict[str, bool]: multiline regex for "alias NAME=" lines (NAME starts with a letter or underscore, then word or hyphen characters) after joining backslash-newline continuations; missing file -> empty dict; read errors print "Warning: Could not read aliases file: {e}".
+- extract_functions(functions_file: Path) -> dict[str, bool]: the three shell function forms (NAME with parens and brace, "function NAME" with brace, "function NAME" with parens and brace) over stripped non-comment lines; same missing and error policy with its own warning text.
+- check_conflicts(names, path_commands, name_type: str): the subset of path_commands restricted to the given names (name_type is informational only).
+- display_results(alias_conflicts, func_conflicts, path_duplicates, path_dirs: list[str]) -> None: banner "PATH CONFLICT ANALYSIS" framed by 40-dash rules; the first 10 scanned dirs then "... and {n} more"; a duplicate warning block limited to 10 entries with blinking-cyan ANSI-wrapped names and prefix-stripped paths; "ALIASES ({n} total)" and "FUNCTIONS ({n} total)" sections listing conflicts with either per-kind suggestions ("Rename these aliases or remove the conflicting binaries" and "Rename these functions or use 'command' prefix") or a "No conflicts with PATH commands" check line; a summary "{n} total conflict(s) found" with advice that bash prefers aliases and functions and that the "command" prefix or a leading backslash bypasses them, closed by a dash rule.
+- suggest_fixes(alias_conflicts, func_conflicts) -> None: no-op without conflicts; otherwise "SUGGESTED FIXES:" with up to 5 sorted examples per kind (rename alias, backslash escape for aliases; rename function, "command" prefix for functions) and a closing line about the --verbose flag.
+- main() -> None, exiting via sys.exit.
+
+## Behavior & Invariants
+- No argparse: verbose detection is a membership test on sys.argv.
+- ANSI escape sequences are embedded directly in the report strings.
+
+## Constraints
+Stdlib collections, os, pathlib, re, sys. No third-party modules.  and from __future__ import annotations required. Entrypoint raises SystemExit(main()).
+"""
+
 from __future__ import annotations
 from collections import defaultdict
 import os

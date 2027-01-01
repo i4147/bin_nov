@@ -1,14 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Find fonts that share the same PostScript name and keep only one copy. Groups the .ttf/.woff/.woff2 files below the current directory by the PostScript name read from their name table with fontTools and reports (or with DRY_RUN = False deletes) the duplicates.
+"""PROMPT: Find fonts sharing a PostScript name and keep only the largest copy.
 
-Usage:
-    font_deduper
+## Goal
+Walk "." recursively (os.walk), group .ttf/.woff/.woff2 files (FONT_EXT = (".ttf", ".woff2", ".woff")) by the PostScript name from their name table, keep the larger file of each duplicate pair, and delete the losers with os.remove unless DRY_RUN is set; summary "--- Scan Complete: Processed {n} fonts. Found {d} duplicates ---".
 
-Examples:
-    $ font_deduper Runs as a script (python font_deduper.py) in the directory it should act on; the module can also be imported.
+## Interface
+Constants: DRY_RUN: bool (must default True — see Known Issues); FONT_EXT: the three extensions.
+- get_font_ps_name(file_path: Path) -> str | None: lazily imports fontTools.ttLib.TTFont; opens TTFont(path, fontNumber=0, lazy=True); the PostScript name is name-table getDebugName(6), falling back to getDebugName(4) then getDebugName(1); closes the font; returns the stripped name or None; any exception → None.
+- main() -> None.
 
+## Behavior
+Per candidate: unreadable metadata → "⚠️ Skipped (could not read metadata): {path}" and skip; size = st_size. The first sighting records (path, size). For a repeated PostScript name the larger file wins: the loser joins the duplicate list and "🏷️ Duplicate '{ps}': Keeping {winner} ({bytes} bytes) over {loser} ({bytes} bytes)" prints. Afterward DRY_RUN prints "[DRY-RUN] No files were deleted. Files marked for removal:" with "  - {dup}" lines plus a hint about flipping DRY_RUN; otherwise "Deleting duplicate fonts..." then "❌ Deleted: {dup}" per removal or "📁 Error deleting {dup}: {e}".
+
+## Constraints
+Shebang and annotations future import; stdlib: os, pathlib, typing; third-party fontTools.ttLib only (TTFont; name-table getDebugName ids 6, 4, 1).
+
+## Known Issues
+The source ships DRY_RUN = False, deleting duplicates by default even though its own hint assumes a True default; the correct default is True (preview, no deletion).
 """
 
 from __future__ import annotations

@@ -1,4 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a CLI that converts HTML files to Markdown siblings (.md next to each source), stripping page boilerplate and parallelizing directory conversions.
+
+## Goal
+Convert .html and .htm files — a single file or recursively under a directory (default ".") — into .md files alongside them: remove script, style, comments, nav, footer, aside, iframe, noscript and form elements, convert the rest to GitHub-flavored Markdown via html-to-markdown, collapse excess blank lines, and report per-file success. Multi-file runs dispatch through a worker pool.
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursive fnmatch over entry names below root returning Paths for files and directories; skips symlinks; prunes the default _RGLIB_SKIP_DIRS set (VCS, caches, venvs, node_modules, build/dist/target, IDE dirs); unreadable directories yield nothing; slashed patterns delegate to pathlib.Path.rglob.
+- clean_html(html_content: str) -> str: BeautifulSoup(html, "html.parser"); decompose script, style, nav, footer, aside, iframe and noscript; remove comments; decompose form elements unless forms are being kept (see --keep-forms); return str(soup).
+- convert_html_to_md(html_file: Path, options: Options | None = None) -> tuple[Path, bool]: a non-HTML suffix prints "Warning: {path} doesn't have .html/.htm extension, skipping." and returns (file, False); read UTF-8, clean, convert with the given options or the default Options(extract_headers=True, extract_links=True, extract_images=True, extract_structured_data=False, github_flavored=True); drop whitespace-only lines while keeping truly empty ones, then collapse runs of 3 or more newlines to 2; write html_file.with_suffix(".md") in UTF-8; print "✓ Converted: {name} -> {md name}"; return (md_file, True); any failure prints "✗ Error converting {name}: {e}" to stderr and returns (html_file, False).
+- find_html_files(directory: Path, recursive: bool = True) -> list[Path]: rglob "*.html" plus "*.htm" when recursive, else directory.glob for both patterns; sorted result.
+- process_file_wrapper(args: tuple) -> tuple[Path, bool]: unpacks (file, options) and delegates to convert_html_to_md.
+- main() -> None: argparse description "Enhanced HTML to Markdown converter with better HTML5/JS/form handling", RawDescriptionHelpFormatter, epilog with example invocations; positional path, nargs="?", default "." ("HTML file or directory to process (default: current directory)"); -r / --recursive, store_true, default True; --no-recursive, store_false, dest "recursive"; --workers, type=int, default cpu_count(); --keep-forms, store_true ("Keep form elements (default: remove them)"); --github-flavored, store_true, default True. The path resolves; missing prints "Error: Path '{p}' does not exist." to stderr and exits 1; a directory with no matches prints "No HTML files found in {p}" and exits 0, otherwise prints "Found {n} HTML file(s) to process"; a single file converts directly; multiple files print "Using {workers} worker process(es)" and dispatch through a multiprocessing Pool of that size mapping process_file_wrapper over (file, options) pairs, then print a 40-character equals rule and "Conversion complete: {ok}/{total} files converted successfully".
+
+## Behavior & Invariants
+- Conversions never abort the batch; failures are reported per file and counted.
+- The Markdown file replaces the extension, so "page.htm" becomes "page.md".
+
+## Known Issues
+- The source calls Pool without importing it, so multi-file runs raise NameError; the fixed module imports multiprocessing (or Pool) explicitly.
+- --keep-forms is parsed but never used, so forms were always removed; the fixed behavior threads the flag through: when set, clean_html skips form removal.
+
+## Constraints
+ Third parties as used: bs4.BeautifulSoup (html.parser; decompose, extract, string search) and html_to_markdown (convert(html: str, options: Options) -> str; Options with extract_headers, extract_links, extract_images, extract_structured_data, github_flavored). multiprocessing.cpu_count imported lazily in main. Entry: main() under the __main__ guard through SystemExit.
+"""
+
 from __future__ import annotations
 import argparse
 from fnmatch import fnmatchcase

@@ -1,11 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Apply line-by-line translations from a sidecar JSON file to a Python file in place.
+"""PROMPT: Implement imfertrans.py, a Termux CLI that applies line-by-line translations from a sidecar JSON file to a Python file in place.
 
-Usage:
-    python apply_translations.py path/to/file.py Expects a JSON file beside the .py file (same stem, .json extension), of the form: { "translations": { "original line (with indentation)": "translated line", ... } } Leading indentation of the original line is preserved even if the translation value has had its leading whitespace stripped (as in your example).
+## Goal
+Given a .py path, read the sibling JSON (same stem, .json extension) containing a "translations" object keyed by original source lines, replace matching lines, and rewrite the file. Key matching includes the line's indentation; the original indentation is preserved on output even when the translation value carries different or no indentation.
 
+## Interface
+- split_into_lines(text: str) -> list[str]: splits on newline characters; each line keeps its trailing newline; a final segment without a newline is included as-is; empty input yields an empty list.
+- split_line_ending(line: str) -> tuple[str, str]: returns (content, ending) where ending is a carriage return plus newline, a bare newline, or an empty string.
+- apply_translations(py_path: Path, json_path: Path) -> None
+- main() -> int; entry under the main guard via raise SystemExit(main()).
+
+## Behavior & Invariants
+- The JSON must contain a dict under "translations"; anything else raises ValueError stating that.
+- The .py file is read and written with newline preservation enabled so original line endings survive; unchanged lines are appended verbatim including their ending.
+- A line whose exact content matches a key is replaced: when the translation's own indentation equals the original's, use it verbatim; otherwise use the original indentation followed by the translation stripped of leading whitespace. Non-string translation values leave the line unchanged. Every successful replacement counts.
+- After writing, print "Updated <path>", "Translated: <n>/<total> lines", and for unmatched non-blank lines their count plus a sample of up to 10 as "line <n>: <repr>" (with an "and N more" overflow line).
+- main(): exactly one argument required (usage message to stderr, exit 1); the path must be a file; the sidecar JSON must exist (message to stderr, exit 1); JSON decode errors, ValueErrors, and OSErrors print "Error: <message>" and exit 1; success exits 0.
+
+## Constraints
+Termux shebang; from __future__ import annotations; stdlib only (json, pathlib, sys, typing).
 """
 
 from __future__ import annotations

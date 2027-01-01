@@ -1,14 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Collect the words missing from the dictionary into ~/.personal_dict. Extracts the words from the text files below the current directory in a process pool, keeps the ones the spellchecker does not know and appends them to the personal dictionary used by the spelling checks.
+"""PROMPT: Implement a personal-dictionary builder that harvests words from text files under the current directory in a process pool, keeps the ones pyspellchecker does not know, and merges them into ~/.personal_dict.
 
-Usage:
-    wfreq [paths ...]
+## Goal
+Run as python wfreq.py inside the tree to act on. Words missing from the spelling dictionary are appended, sorted and one per line, to the user's personal dictionary so later spell checks accept them. The module is also importable.
 
-Examples:
-    $ wfreq ~/notes Runs as a script (python wfreq.py) in the directory it should act on; the module can also be imported.
+## Interface
+- WORD_RE: a Unicode regex matching runs of letters (word characters excluding digits and underscore), optionally joined into multi-part words by an ASCII apostrophe or the right single quotation mark U+2019 followed by more letters (so don't and French elisions match as one word).
+- _TEXT_CHARS: the byte set considered textual: 0x07 through 0x0D except 0x0B, plus 0x1B, plus 0x20 through 0xFF except 0x7F.
+- _OUTPUT_PATH = Path.home() / .personal_dict; SKIP_FILE_SUFFIXES: a set of binary, archive, media, font, office and lock suffixes (.pyc, .so, .zip, .png, .mp4, .pdf, .ttf, .lock and similar).
+- _is_binary(file_path: Path, chunk_size: int = 1024, threshold: float = 0.30) -> bool: unreadable files count as binary; an empty chunk does not; a NUL byte does; otherwise True when the share of non-textual bytes in the first chunk exceeds the threshold.
+- _extract_words(file_path: Path) -> set[str]: read UTF-8 ignoring errors; every regex match stripped of surrounding apostrophes and lowercased, kept when longer than one character; unreadable files yield whatever was collected so far.
+- _process_file(file_path_str: str) -> set[str]: skip symlinks, non-files, skipped suffixes (lowercased) and binary files; otherwise extract.
+- _iter_candidate_files(root: Path, skip: Path) -> Iterator[Path]: Path.walk without following symlinks; prune directories named in dh.SKIP_DIRS and symlinked directories; skip the output path itself, symlinks, non-files and skipped suffixes.
+- collect_words(root_dir: Path, output_path: Path, workers: int | None = None) -> set[str]: multiprocessing Pool (workers default the CPU count, minimum 1; chunksize max(1, len(files) divided by workers times 8, floor)); imap_unordered union of the per-file sets; KeyboardInterrupt terminates and joins the pool, then re-raises.
+- filter_unknown_words(words: set[str]) -> set[str]: SpellChecker().unknown(words); on any exception fall back to a per-word membership test, skipping words whose check raises.
+- _load_existing(path: Path) -> set[str]: stripped non-empty lines; missing or unreadable yields empty.
+- save_words(words: Iterable[str], output_path: Path) -> int: merge with the existing content, return the number added, write the sorted union newline-joined (plus a trailing newline when non-empty) through dh.atomic_write.
+- main() -> int; entry raises SystemExit(main()).
 
+## Behavior & Invariants
+- The root is always the current directory; the output is _OUTPUT_PATH.
+- Stage failures print to stderr ("error while collecting words: ...", "error while filtering words: ...", "error while writing output: ...") and return 1; success prints four lines: total unique words found, words not in the pyspellchecker dictionary, new words added, and the output path; returns 0.
+- dh helpers: SKIP_DIRS is the standard prune set of heavy directories; atomic_write(path, text) replaces the file content atomically as UTF-8 text.
+
+## Constraints
+Shebang line: #!/data/data/com.termux/files/usr/bin/env python. Must include from __future__ import annotations. Stdlib: pathlib, re, sys, typing; multiprocessing imported lazily. Third-party: dh (SKIP_DIRS, atomic_write) and spellchecker (SpellChecker, imported lazily).
 """
 
 from __future__ import annotations

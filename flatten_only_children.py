@@ -1,20 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Flatten the only-child subdirectory chains and remove the empty directories. Repeatedly moves the single subdirectory of a directory up to its parent, then deletes the empty directories bottom-up under the given root.
+"""PROMPT: Implement flatten_only_children.py, a Termux CLI that collapses only-child subdirectory chains and deletes empty directories under a root.
 
-Usage:
-    flatten_only_children [ROOT]
+## Goal
+Repeatedly move the single subdirectory of a directory up to its parent until no such moves remain, then remove empty directories bottom-up. Prints [move], [skip], and [rm] progress lines.
 
-Positional arguments:
-    root Root directory (default: .)
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive fnmatch walk; never follows symlinks; skips the fixed set of VCS/cache/venv/node_modules/build dirs; slashed patterns delegate to Path.rglob.
+- flatten_only_children(root_dir: str | Path) -> list[tuple[Path, Path]]: returns the (source, destination) move pairs.
+- remove_empty_subdirs(root_dir: str | Path) -> list[Path]: returns the removed paths.
+CLI (built in the main guard): positional root, nargs="?", default "."; then flatten_only_children(root) followed by remove_empty_subdirs(root).
 
-Examples:
-    $ flatten_only_children ~/downloads
+## Behavior & Invariants
+- Both functions resolve the root and require an existing directory; flatten raises NotADirectoryError otherwise.
+- Flatten runs in passes: for each direct child directory of the root whose sole content is exactly one child directory, move that grandchild to root under its own name. A destination that already exists prints "[skip] <dst> already exists" and is not overwritten. Each move prints "[move] <src>  ->  <dst>". Passes repeat until one pass performs no move. A PermissionError while listing a directory skips that directory.
+- Empty-dir removal sorts all walked paths by decreasing depth; each empty directory is removed with rmdir, printing "[rm]   <path>"; PermissionError is swallowed; symlinks are never followed.
+- The root itself is never moved or removed; only directories beneath it are affected.
 
-Command-line script:
-    run python flatten_only_children.py or the flatten_only_children command.
-
+## Constraints
+Termux shebang; from __future__ import annotations; stdlib only (fnmatch, os, pathlib, typing; argparse imported inside the main guard).
 """
 
 from __future__ import annotations

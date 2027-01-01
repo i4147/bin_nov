@@ -1,15 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Download URLs from a file (one per line) using pycurl with a
-multiprocessing pool of fixed 8 workers.
+"""PROMPT: Implement a parallel URL downloader that removes succeeded URLs from the input file and keeps failures.
 
-On success, the URL is removed from the input file.
-On failure, the URL stays in the input file.
-Per-URL timeout: 50 seconds.
+## Goal
+Read a URL list (one per line, blank lines and #-comments ignored), download each with pycurl into ./downloads using 8 worker processes, print per-URL results, then rewrite the input file to contain only the URLs that failed (empty when all succeeded).
 
-Usage:
-    python download.py urls.txt
+## Interface
+Constants: WORKERS = 8; OUTPUT_DIR = Path("downloads"); TIMEOUT = 30; CONNECT_TIMEOUT = 5; USER_AGENT = "Mozilla/5.0 (compatible; PyCurlDownloader/1.0)".
 
+- filename_from_url(url: str) -> str: urlparse; percent-decode the path; take the basename or "index"; when a query string exists append an underscore plus the query with every character outside alphanumerics, dash, underscore and dot replaced by an underscore; sanitize the whole name the same way; fall back to "index" when empty.
+- unique_path(directory: Path, name: str) -> Path: directory/name when free, otherwise {stem}_{i}{suffix} with i increasing from 1.
+- download_one(url: str) -> tuple[str, bool, str]: strip the URL; an empty one gives (url, False, "empty url"). Ensure OUTPUT_DIR exists. The temp file is the target name with ".part" appended after its suffix. pycurl options: URL, WRITEDATA bound to the temp file handle, FOLLOWLOCATION True, MAXREDIRS 10, TIMEOUT, CONNECTTIMEOUT, USERAGENT, NOSIGNAL 1, FAILONERROR False, SSL_VERIFYPEER and SSL_VERIFYHOST False. On pycurl.error: close the handle, delete the temp file, return (url, False, "curl error: {e}"). An HTTP status of 400 or more: delete the temp file, (url, False, "HTTP {status}"). Success: replace the temp file with the final path and return (url, True, "{name} ({size} bytes)"). Any other exception: delete the temp file, (url, False, "exception: {e}").
+- worker_init(): ignore SIGINT in workers so only the parent handles Ctrl-C.
+- load_urls(path: Path) -> list[str]: read as utf-8 with errors="ignore"; return stripped, non-empty lines not starting with #.
+- save_failed(path: Path, failed_urls: list[str]) -> None: overwrite the file with the URLs joined by newlines plus one trailing newline, or an empty file when the list is empty.
+- main(): manual sys.argv handling, no argparse.
+
+## Behavior & Invariants
+- No argument: "Usage: {argv0} <urls_file>" and exit 1. Missing input: "Input file not found: {path}" and exit 1. No URLs: "No URLs found in input file." and exit 0.
+- Announce "Downloading {n} URLs with 8 workers (timeout 30s each)..."; Pool(WORKERS, initializer=worker_init) with apply_async per URL; each result is fetched with get(timeout=TIMEOUT + 5); mp.TimeoutError gives (url, False, "timeout waiting for worker"), other fetch errors give "pool error: {e}". Results print in submission order as "[{done}/{total}] OK or ERR {url} -> {message}".
+- Ctrl-C in the parent prints an interruption note and marks every URL that did not succeed as failed.
+- Final: failed URLs are written back to the input file in first-appearance order (duplicates collapse to one entry); then "Done. Success: {x}, Failed: {y}", "Remaining URLs saved back to: {input}", "Files saved in: {downloads resolved}". Exit 0 except the explicit sys.exit paths above.
+
+## Known Issues
+The module docstring claims a 50 second per-URL timeout while the code uses 30; the constant TIMEOUT = 30 is authoritative.
+
+## Constraints
+ (no future import). Stdlib: pathlib, signal, sys, urllib.parse, multiprocessing (imported lazily in main). Third-party: pycurl, imported lazily inside download_one (Curl handle, the setopt constants as named above, getinfo(pycurl.RESPONSE_CODE), the pycurl.error exception).
 """
 
 from pathlib import Path

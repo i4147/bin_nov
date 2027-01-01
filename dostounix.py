@@ -1,4 +1,37 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement dostounix.py, a parallel in-place converter that rewrites DOS/Windows CRLF line endings as Unix LF in Termux.
+
+## Goal
+Convert every eligible text file named as an argument, or — with no arguments — every eligible file under the current directory recursively, replacing CRLF byte sequences with LF in place.
+
+## Interface
+Constants:
+- _RGLIB_SKIP_DIRS: directory names never descended into: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle.
+- WORKERS = 8; CHUNK_SIZE = 64 (currently unused; keep declared).
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive walk matching pattern against each entry name with fnmatchcase; never follows symlinks (files or directories); unreadable directories are silently ignored; patterns containing a slash delegate to Path.rglob.
+- _iter_files(paths): each argument is expanduser().resolve(); a directory yields every regular file from rglob that dh.is_binary reports as text and dh.should_skip does not veto; a file argument passes the same two filters.
+- _collect_files(args: list[str]) -> list[Path]: an empty argument list means the current directory.
+- _convert_file(path_str: str) -> tuple[Path, bool, str]: pool worker returning (path, changed, error string).
+- _run_parallel(files: list[Path]) -> tuple[int, int, list[str]]: multiprocessing.Pool of 8 processes, one apply_async per file; returns (changed, unchanged, errors) where unchanged is total minus changed minus errors.
+- main(argv: list[str] | None = None) -> int.
+Argparse: description "Convert DOS/Windows (CRLF) files to Unix (LF) format in-place."; epilog noting recursive processing of the current directory by default; positional paths, nargs="*", metavar FILE_OR_DIR; -q/--quiet store_true; -n/--dry-run store_true. Entry: raise SystemExit(main()).
+
+## Behavior & Invariants
+- A file is converted only when its bytes contain a CRLF sequence; LF-only and empty files are left untouched and count as unchanged.
+- Conversion writes the fixed bytes to a sibling temp file named originalname.dos2unix.tmp, then atomically replaces the original; OSError and PermissionError become that file's error string, never a crash.
+- Dry run: print "Would convert: {path}" per file, then a blank line and "{count} file(s) would be processed."; exit 0 with nothing written.
+- No eligible files: print "No files to process." to stderr, exit 0.
+- Normal run prints "Converted: {n} file(s)" and "Unchanged: {n} file(s)".
+- Errors: print "Errors: {n}" to stderr with the first 10 messages indented two spaces, then "... and N more" when truncated; exit 1 when any error occurred, else 0. Dry-run and no-files paths exit 0.
+
+## Known Issues
+- -q/--quiet currently suppresses nothing because no per-file lines are printed; keep the flag and its documented meaning (suppress per-file reporting) without inventing output.
+
+## Constraints
+ Stdlib: argparse, fnmatch.fnmatchcase, os, pathlib, sys, multiprocessing.Pool. External dh: is_binary(path) -> bool (binary-content detector) and should_skip(path) -> bool (veto for cache or generated files). No other third-party code.
+"""
+
 from __future__ import annotations
 import argparse
 from fnmatch import fnmatchcase

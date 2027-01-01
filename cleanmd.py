@@ -1,4 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Markdown image stripper that removes image syntax from .md/.markdown/.txt files in parallel and prints ANSI-styled per-file and summary reports.
+
+## Goal
+Termux CLI (python cleanmd.py [paths...]). With no arguments it processes the CWD recursively; each argument is a file or a directory to scan. Matching files are rewritten in place with image markup removed, optionally backed up as .bak, and every file is reported with counts and size deltas; exit 1 on per-file failures or Ctrl-C, 0 on success.
+
+## Interface
+No argparse: sys.argv[1:] holds the paths. Shared walker rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive fnmatch walk that never follows symlinks, prunes the module-level _RGLIB_SKIP_DIRS set (VCS metadata, caches, venvs, node_modules, build/dist, IDE dirs and similar heavy trees), and delegates patterns containing a slash to pathlib rglob.
+Color: Enum whose values are ANSI SGR escape sequences (the ESC [ code m form) covering reset, bold, dim, the eight base colors and their bright variants. Styling static methods: style(text, color, bold=False) wraps text with an optional bold prefix and a reset suffix; success/error/warning/info/dim wrap style with bright green, bright red, bright yellow, bright cyan and dim.
+ImageStats NamedTuple fields in order: path: Path, rel_path: str, images_removed: int, references_removed: int, original_size: int, final_size: int, error: str | None.
+ProcessingConfig dataclass: workers=4, chunk_size=8192, encoding="utf-8", backup=False.
+MarkdownPatterns class attributes, compiled once: inline image (exclamation mark, bracketed alt text without nested brackets, parenthesized URL), HTML img tags (case-insensitive), reference-style images, image-definition lines (optional indent, bracketed label, colon, URL optionally ending in an image extension, optional quoted title, case-insensitive), picture and figure element blocks (DOTALL, case-insensitive), and empty links (empty brackets followed by a parenthesized URL).
+MarkdownImageRemover(config) with remove_images(content: str) -> tuple[str, int] and _remove_pattern(content: str, pattern: re.Pattern) -> tuple[str, int]. Functions get_markdown_files(path: Path) -> list[Path], process_file(path: Path, config: ProcessingConfig) -> ImageStats, worker_process_file(args: tuple[Path, ProcessingConfig]) -> ImageStats, class Reporter with static print_header(), print_file_result(stats), print_summary(results), _format_size(size: int) -> str, and main() -> None which exits via sys.exit.
+
+## Behavior and Invariants
+- Discovery: a file argument qualifies when its lowercased suffix is .md, .markdown or .txt; a directory is scanned for all three patterns; nothing found prints a warning and exits 0.
+- Removal order: inline, reference-style, definitions, HTML img, picture, figure, empty links; matches are excised by slicing from the last match backwards so earlier spans stay valid; the returned count is the total removed, and references_removed always equals images_removed. After removal, runs of two or more newlines collapse to one blank line, leading newlines are dropped, and the text ends with exactly one newline.
+- process_file reads with config.encoding; sizes are the byte lengths of the original and cleaned text; when the text changed, a backup (the original written beside the file with ".bak" appended after its suffix) is made first when config.backup, then the cleaned text is written in place; rel_path is the path relative to the CWD; any exception yields zeroed stats with error set to the exception text.
+- main: prints the banner "Markdown Image Remover v1.3" between divider rules; runs multiprocessing Pool with 4 workers, one apply_async per file, collecting results in order with a 30 second get timeout; a worker failure or timeout prints an error line and processing continues; each file prints a check mark when images were removed or a dim mark otherwise, the styled rel_path, the removal count, and sizes with a one-decimal reduction percentage; the summary section counts processed files, failed files, total removals and total byte reduction; _format_size renders B/KB/MB/GB/TB with one decimal. Ctrl-C prints an interruption warning and exits 1; otherwise exit 1 when any per-file error occurred, else 0.
+
+## Constraints
+Stdlib only: dataclasses, enum, fnmatch, os, pathlib, re, sys, typing, multiprocessing. Regex flags limited to MULTILINE, DOTALL and IGNORECASE as described. Shebang and the annotations future import required. ANSI sequences are printed verbatim without terminal capability detection.
+"""
+
 from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum

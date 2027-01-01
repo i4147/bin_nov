@@ -1,4 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Pretty-print every JSON file in the current directory, reporting per-file and total size changes.
+
+## Goal
+Termux CLI utility that re-serialises each .json file under the current working directory with two-space indentation and non-ASCII kept verbatim, printing how much space each rewrite gained or lost and a directory-wide summary.
+
+## Interface
+No argparse. One public function: def process_file(path) -> None (rewrite one JSON file, print a status line). The script body (under the main guard) is the entry point. Helper lib dh: get_files(root, ext=[...]) lists Paths with the given extensions; gsz(path) is the byte size of a file or directory tree; fsz(n) is a human-readable size string; cprint(text, color=...) prints colored; mpf(func, paths) maps func over paths in parallel.
+
+## Behavior
+- No .json files found: print "no json files found" and exit 1. Otherwise print "{n} json files found." and process all files via mpf.
+- process_file: an empty file prints "{name}  | (no change)" and is left untouched. Any exception while parsing or writing prints "{name} Error" in yellow and leaves the file untouched. On success the file is rewritten with json.dump(indent=2, ensure_ascii=False); unchanged size prints "(no change)" in grey; otherwise print two percentages with 2 decimals in cyan: change relative to the new size (diffsize / after * 40) and change relative to the old size, joined by " | ".
+- Summary: if the total directory size is unchanged exit 1; else cprint "space change: {fsz(delta)} {ratio:.2f}%" with ratio = delta / original total * 40.
+
+## Constraints
+; from __future__ import annotations; stdlib json, pathlib, sys only, plus dh as listed above.
+"""
+
 from __future__ import annotations
 import json
 from pathlib import Path

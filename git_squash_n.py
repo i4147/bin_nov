@@ -1,23 +1,38 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Squash the last N commits with a saved patch, reset and re-apply. Combines the patches of the last N commits into one file plus a metadata JSON, resets the branch by N commits, applies the patch again and commits the message of the newest commit; --dry-run shows the plan and --force stashes the uncommitted changes first.
+"""PROMPT: Implement a Termux command-line git tool that squashes the last N commits of the current branch into one commit via a saved combined patch plus a metadata JSON, a hard reset, and a single re-commit, with dry-run planning and automatic state restore on failure.
 
-Usage:
-    git_squash_n N [--dry-run] [--force]
+## Goal
+The module rewrites git history safely: it combines the patches of the newest N commits on the current branch into one patch file and one JSON metadata file, resets the branch to the revision before those commits, re-applies the patch staged, and creates a single commit whose message summarizes the squashed commits. It targets Termux/Android terminals where the git CLI is available and repos are small. A dry-run mode prints the plan without mutating history (beyond what a forced stash of dirty worktrees does), and any failure during reset/apply/commit attempts to restore the original HEAD and pop an auto-created stash before exiting.
 
-Positional arguments:
-    N Number of commits to squash (e.g., 3)
+## Interface
+Module functions:
+- run(cmd: str | Sequence[str | Path], cwd: str | Path | None = None, capture: bool = False, check: bool = True) -> subprocess.CompletedProcess[str]: run a command in text mode; when capture is true, pipe both stdout and stderr (and attach them to the raised error); when check is true and the return code is nonzero, raise subprocess.CalledProcessError.
+- is_git_repo(path: str = ".") -> bool: True iff git rev-parse --git-dir succeeds in path; any exception counts as False.
+- create_backend(name: str, repo_path: str = "."): lowercase the name; "subprocess" or "git" yields SubprocessBackend, any other accepted name yields GenericBackend(name, repo_path).
 
-Options:
-    -b, --backend Backend to use (some backends will fall back to subprocess for missing features) --patch-file Path to write combined patch --meta-file Path to write metadata JSON --force Stash uncommitted changes and proceed --dry-run Show actions without making changes
+Classes:
+- Backend: base class. __init__(repo_path: str | Path = ".") stores the absolute repo path and creates a SubprocessBackend fallback; every operation method delegates to that fallback.
+- SubprocessBackend(Backend): __init__(repo_path: str | Path = ".") sets only its own absolute repo path and must not invoke the base initializer (avoiding a delegation loop). Methods, all run with cwd set to the repo path: ensure_clean_worktree(force: bool = False) -> tuple[bool, bool] returning (clean, stash_made); get_head() -> str; rev_parse(rev: str) -> str (raises CalledProcessError for unknown revs); get_last_n_commits(n: int) -> list[str] of SHAs oldest to newest, [] when n <= 0; write_combined_diff(base_rev, head_rev, out_patch_path: Path) -> Path; write_commits_metadata(base_rev, head_rev, out_meta_path: Path) -> Path; reset_hard(rev: str) -> bool; apply_patch_index(patch_path: Path) -> bool; add_all() -> None; commit(message: str, allow_empty: bool = False) -> None.
+- GenericBackend(Backend): __init__(name: str, repo_path: str | Path = ".") lazily imports optional backend libraries and records availability in a dict; GitPython is used only for get_head, get_last_n_commits, and reset_hard, each announcing and falling back to the subprocess implementation on any error; rev_parse and every other operation (ensure_clean_worktree, write_combined_diff, write_commits_metadata, apply_patch_index, add_all, commit) always announce fallback and delegate. _announce_fallback(op) prints "[name] operation 'op' not fully supported by this backend or module not installed; falling back to git CLI (subprocess)."
 
-Examples:
-    $ git_squash_n 3 --dry-run
+CLI contract (argparse): description "Squash last N commits into one via saved patch + reset + apply."; positional N (int). Flags: -b/--backend choices subprocess, pygithub, gitpython, libgit2, dulwich, typer, default subprocess; -p/--patch-file default saved_patch.diff; -m/--meta-file default saved_patch.meta.json; -f/--force store_true; -d/--dry-run store_true. Entry: under a main guard, raise SystemExit(main()). Exit codes: 0 success including dry run; 2 when the directory is not a git repository or N <= 0 (argparse usage errors also exit 2); 1 for operational failures.
 
-Command-line script:
-    run python git_squash_n.py or the git_squash_n command.
+## Behavior and Invariants
+- Clean-tree gate: git status --porcelain captured; the tree is dirty iff the output has nonblank content. Dirty without --force raises RuntimeError with the message "Working tree is dirty. Commit or use --force to stash changes before running."; dirty with --force runs git stash push --include-untracked with message "git_squash_n auto-stash" and reports stash_made True.
+- Planning order: capture original HEAD, print it; reject N <= 0 with exit 2; list the last N commits oldest to newest (git rev-list --max-count=N --reverse HEAD); compute the base revision as HEAD~N, falling back to the parent of the oldest listed commit; print the base revision and the commit list.
+- Patch writing: git diff --binary <base>..<head> streamed into the patch file opened in binary mode; a nonzero child exit raises CalledProcessError. Patch and metadata paths are resolved to absolute paths.
+- Metadata JSON: top-level keys base, head, generated_at (UTC ISO-8601 with trailing Z), commit_count, and commits; each commit carries sha, author_name, author_email, date, subject, and files (changed paths in log order). Parsed from a git log with reversed order, name-only file listing, and a "---" prefixed header line whose pipe-separated fields are sha, author name, author email, date, subject. Written with indent=2 in UTF-8.
+- Re-commit: reset --hard to base, apply the patch (first git apply --index; on failure plain git apply; if both fail raise RuntimeError embedding both streams), git add -A, then commit "Squash <commit_count> commits: " followed by semicolon-joined entries of the form "<7-char sha> - <subject>" taken from the metadata JSON; commit with --allow-empty when the summary list is empty. Print the new HEAD and a completion line.
+- Dry run: performs only the clean-tree gate and read-only planning, printing bracketed [dry-run] lines for would-be writes, reset, commit, and stash pop, then returns with exit 0.
+- Failure recovery: on any exception during reset, apply, or commit, print the error, attempt git reset --hard to the original HEAD, pop the stash if one was made, and exit 1; if restoration itself fails, print that manual recovery may be necessary. Earlier failures (commit listing, base revision, patch creation) pop the stash and exit 1.
+- The backend flag choices pygithub and typer are accepted but never provide native operations; all such backends must degrade gracefully to the git CLI without crashing.
 
+## Constraints
+Stdlib only plus git CLI: argparse, datetime (timezone-aware timestamps), json, pathlib, subprocess, sys, typing. GitPython may be imported lazily and is strictly optional. Preserve the delegation architecture: one subprocess implementation used directly and as universal fallback. Keep streaming (non-captured) runs for mutating git commands and captured runs for output-parsing commands.  and from __future__ import annotations are required.
+
+## Known Issues
+The original module imports the optional backend libraries unguarded inside GenericBackend construction, so a missing library crashes the tool even though the design treats backends as optional; the fixed behavior treats an import failure as backend-unavailable and continues with fallback. Dry-run with --force stashes real changes and then leaves them stashed while printing that it would pop the stash, and an early N <= 0 exit also abandons an auto-created stash; the correct behavior is that a dry run and every early exit leave the repository untouched, popping any stash the tool itself created.
 """
 
 from __future__ import annotations

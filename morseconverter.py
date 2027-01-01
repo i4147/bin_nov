@@ -1,4 +1,20 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Morse code file converter CLI: encrypt a text file into Morse code, or decrypt a Morse file back to text.
+
+## Interface
+- MORSE_CODE_DICT: standard International Morse mapping for A-Z and 0-9 plus space mapping to "/". REVERSE_MORSE_DICT is its exact inverse.
+- text_to_morse(text: str) -> str: uppercase the input; map every known character through the dict; unknown characters pass through unchanged; join the tokens with single spaces.
+- morse_to_text(morse: str) -> str: split on single spaces; known codes map back to characters; unknown non-empty tokens pass through; empty tokens are dropped; concatenate with no separator.
+- encrypt_file(input_filename, output_filename) -> None and decrypt_file(input_filename, output_filename) -> None: read utf-8, convert, write utf-8; any failure (missing input, decode or write error) exits via sys.exit(1) with no traceback.
+- main() -> None: argparse description "Morse Code Encryptor/Decryptor".
+
+## Behavior & Invariants
+Positionals input_file ("Input file name") and output_file ("Output file name"). Flags --encrypt ("Encrypt text to Morse code") and --decrypt ("Decrypt Morse code to text"), both store_true. Exactly one mode is required: both flags set exits 1; neither set exits 1. --encrypt runs encrypt_file, --decrypt runs decrypt_file. Word separators encode as "/" and a slash decodes back to a space.
+
+## Constraints
+; from __future__ import annotations; stdlib only: argparse, pathlib, sys.
+"""
+
 from __future__ import annotations
 import argparse
 from pathlib import Path

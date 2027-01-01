@@ -1,4 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement folderize.py, which organizes the files of a directory tree into single-letter and 0-9 folders by filename initial.
+
+## Goal
+Move every regular file under a root into root/a, root/b, and so on for alphabetic initials, or root/0-9 for anything else, resolving name collisions with numeric suffixes, then prune emptied directories. Dry-run mode only reports.
+
+## Interface
+- _RGLIB_SKIP_DIRS and rglob(root, pattern="*", skip_dirs=None): the shared helper contract.
+- get_target_folder_name(filename: str) -> str: an empty name or a non-alphabetic first character (digits included) yields "0-9"; otherwise the lowercased first character.
+- cleanup_empty_dirs(root: Path) -> None: deepest-first over rglob(root, "*") sorted by path-part count descending; rmdir only directories other than root; success prints "Removed empty directory: {path}"; OSError is ignored.
+- folderize_files(root: Path = Path.cwd()) -> None
+Entry: the __main__ block builds an argparse parser with description "Organize files recursively into alphabetical folders"; positional directory, nargs "?", default "."; --dry-run store_true. argparse is imported inside the __main__ block; no main() function.
+
+## Behavior & Invariants
+- Live mode prints "Organizing files in: {resolved}" then runs folderize_files(resolved); dry-run prints "DRY RUN - Would organize files in: {resolved}", "Would process {n} files" (the rglob file count), and "Folders would be created: a/, b/, c/, ..., 0-9/" — no filesystem changes.
+- folderize_files: candidate files are rglob(root) regular files whose path parts exclude .git; when none, print "No files found to organize." and return. Otherwise print "Found {n} files to organize."
+- Per file: create target folder root/folder_name with exist_ok; a colliding destination name gets _1, _2, and so on appended before the suffix until free; when the destination differs from the source, shutil.move it. Print "Moved: {source} -> {destination}", or when a numeric suffix was needed "Moved and renamed: {original} -> {new name} (duplicate avoided)" and increment the renamed counter.
+- After moving: print "Cleaning up empty directories...", run cleanup_empty_dirs(root), then print "✓ Organization complete!" with lines "  - Files processed: {n}", "  - Files renamed: {n}", "  - Folders created: a, b, c, ..., 0-9".
+
+## Constraints
+ Stdlib only: fnmatch.fnmatchcase, os, pathlib, shutil, argparse. No dh, no third-party. The default root argument binds Path.cwd() at definition time.
+"""
+
 from __future__ import annotations
 from fnmatch import fnmatchcase
 import os

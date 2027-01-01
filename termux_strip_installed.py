@@ -1,11 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Strip installed (dpkg) packages from a package list file, in place.
+"""PROMPT: Implement termux_strip_installed.py, a Termux CLI utility that prunes already-installed dpkg packages from a package list file in place.
 
-Usage:
-    python strip_installed.py pkgs.txt
+## Goal
+Given a text file of one package name per line, remove every line naming a package that dpkg reports as installed, rewrite the file with the remainder, and report counts. Run on Termux/Android where dpkg-query and dpkg live in the Termux prefix.
 
+## Interface
+- get_installed_packages() -> set[str]: returns the set of package names whose dpkg status equals install ok installed.
+- main(argv: list[str]) -> int: full CLI; returns the process exit code.
+Script entry: run main(sys.argv) and exit with its integer return.
+
+## Behavior and Invariants
+- Wrong argument count: print usage line naming the script basename and PKGS_FILE to stderr, return 2.
+- Missing or non-regular input path (after expanduser): print error to stderr, return 1.
+- dpkg-query absent: print an explanatory error to stderr and exit 2; nonzero dpkg-query exit: print its stderr to stderr and exit 2.
+- Query dpkg-query -W with a format emitting Package, a tab, Status per line; keep only names whose status field is exactly install ok installed.
+- Read the input as UTF-8; skip empty lines; a line whose stripped text names an installed package is removed, all others kept in original order.
+- Rewrite the file via dh.atomic_write (atomic in-place replace) as newline-joined kept lines plus one trailing newline only when non-empty.
+- Print a summary: removed N installed package(s), kept M / total line(s); if any removed, also print them comma-separated on a removed: line. Return 0.
+
+## Constraints
+Shebang must be the Termux env python line; from __future__ import annotations first. Stdlib: pathlib, subprocess, sys. External: dh.atomic_write as described.
+
+## Known Issues
+The original entry wrapped the exit value in a second SystemExit, forcing exit status 1 always; exit with main's return code directly.
 """
 
 from __future__ import annotations

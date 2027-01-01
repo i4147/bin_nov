@@ -1,11 +1,34 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Move every `tests` directory out of
-`~/.local/lib/python3.12/site-packages` into `~/tmp/tests_dirs` while
-preserving relative structure: discover candidates, process them via
-`multiprocessing.pool.starmap` on a fixed pool of 8 workers, skip
-excluded packages, support a `-d` dry-run flag, and log with loguru.
+"""PROMPT: Implement move_tests_dirs.py, which relocates every tests directory from the user's site-packages tree into a backup tree, preserving relative structure, with parallel workers and a dry-run flag.
 
+## Goal
+Find directories named tests under SRC, move each to the same relative path under DEST, skipping excluded package trees, using a starmap pool of 8 workers and loguru logging. The flag -d in argv enables dry-run.
+
+## Interface
+Constants:
+- _RGLIB_SKIP_DIRS and rglob(root, pattern="*", skip_dirs=None): the shared helper contract.
+- MAX_WORKERS: Final[int] = 8.
+- SRC: Final[Path] = the user's .local/lib/python3.12/site-packages under Path.home().
+- DEST: Final[Path] = tmp/tests_dirs under Path.home().
+- EXCLUDED: Final tuple ("numpy", "pandas", "scipy", "numba").
+- DRY_RUN: Final[bool] evaluated at import time as "-d" in sys.argv.
+- MoveResult(NamedTuple) fields: path: Path, success: bool, message: str.
+Functions:
+- _is_excluded(path: Path) -> bool: True when any EXCLUDED name appears in path.parts.
+- move_tests_folder(tests_path: Path, base_src: Path, base_dst: Path, dry_run: bool = DRY_RUN) -> MoveResult.
+- move_tests_recursive(source_dir: Path = SRC, destination_dir: Path = DEST, dry_run: bool = DRY_RUN) -> int.
+- main() -> None: just calls move_tests_recursive(). Entry raise SystemExit(main()).
+loguru and multiprocessing.pool.Pool are imported inside move_tests_recursive.
+
+## Behavior & Invariants
+- Discovery: rglob(source.resolve(), "tests") filtered to directories that are not excluded.
+- Nothing found: log info "No 'tests' folders found." and return 0.
+- Otherwise log the found count, the source, and the destination; create DEST (parents, exist_ok) unless dry-run; build (tests_path, source, destination, dry_run) jobs and run them through Pool(8).starmap.
+- Per job: excluded or failing paths produce success False with messages "excluded path: {path}" and "error moving {path}: {e}"; dry-run produces success True "will move: {src} -> {dst}"; real moves mkdir the destination parent (parents, exist_ok) then shutil.move, message "moved: {src} -> {dst}". The destination is base_dst joined with the path relative to base_src (parent directories plus the tests folder name).
+- Results: log info per success, warning per failure; finish with info "✓ Successfully moved {moved}/{found} directories"; return the moved count.
+
+## Constraints
+- ; no from __future__ import. Stdlib: fnmatch.fnmatchcase, os, pathlib, shutil, sys, typing (Final, NamedTuple), multiprocessing.pool. Third-party: loguru (logger.info and logger.warning with brace-style formatting). No dh; no argparse (a bare -d scan of sys.argv).
 """
 
 from fnmatch import fnmatchcase

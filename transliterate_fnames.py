@@ -1,8 +1,32 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Transliterate non-ASCII file/dir names in place.
+"""PROMPT: Implement an in-place renamer that transliterates non-ASCII file and directory names into safe ASCII names across Persian, Cyrillic, Chinese, Japanese and other scripts, with dry-run mode and collision-safe targets.
 
+## Goal
+Termux filesystem hygiene tool: walk a tree, find entries whose names contain non-ASCII characters, convert each name to ASCII (script-aware when possible), rename in place deepest-first, and report; -n previews without touching the filesystem.
+
+## Interface
+Constants: _RGLIB_SKIP_DIRS (skip-name set); MAX_NAME 255; KANA regex over the hiragana/katakana ranges; HAN regex over the CJK ideograph ranges; FA_MARKS regex over the Arabic diacritic ranges; RU_TABLE mapping Cyrillic and Ukrainian codepoints to romanizations (uppercase forms capitalized, hard and soft signs empty); FA_TABLE mapping Persian and Arabic letters (alef variants to a or e, zhe to zh, kaf variants to k, ye variants to y, ghayn and qaf to gh, gutturals dropped), Arabic-Indic and Extended Arabic-Indic digits to ASCII digits, ZWNJ to underscore, tatweel dropped, Arabic punctuation mapped; BAD_CHARS covering the characters Windows forbids in file names plus control characters; RESERVED = {CON, PRN, AUX, NUL, COM1 through COM9, LPT1 through LPT9}.
+
+Optional transliterators loaded with try/except and possibly None: pypinyin.lazy_pinyin, a pykakasi converter instance, unidecode.unidecode.
+
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: the shared scandir-based walk (symlinks skipped, skip dirs pruned, unreadable dirs ignored).
+- _japanese(text: str) -> str: per kakasi conversion item, keep the original when it is ASCII, else the hepburn romaji followed by an underscore; concatenates.
+- _chinese(text: str) -> str: each Han run becomes an underscore, the underscore-joined pinyin syllables, and an underscore.
+- _ascii_fallback(text: str) -> str: unidecode when available; else NFKD decomposition, combining marks dropped, remaining non-ASCII replaced by underscore.
+- _clean(name: str, original: str) -> str: forbidden characters become underscores; repeated underscores collapse; repeated spaces collapse; underscores before dots are removed; leading and trailing underscores are stripped unless the original name had them; trailing spaces and dots are stripped; an empty result becomes "unnamed"; a first segment matching RESERVED case-insensitively gains a leading underscore; names longer than MAX_NAME are cut to 255 characters keeping up to 20 characters of the suffix.
+- transliterate(name: str) -> str: NFKC normalize, strip Arabic diacritics, Japanese conversion when kana is present and kakasi available, Chinese conversion when Han is present and pypinyin available, then the Cyrillic and Persian tables, then the ASCII fallback, then _clean.
+- _key(path: Path) -> str: casefolded string form.
+- unique_target(path: Path, claimed: set) -> Path: a target is free when its key is unclaimed, it does not exist and is not a symlink; otherwise candidates "<stem>_<n><suffix>" with n rising from 1 until one is free.
+- main() -> int. Guard: raise SystemExit(main()).
+
+CLI: positional root (Path, default "."), -n/--dry-run store_true ("show renames without doing them").
+
+## Behavior & Invariants
+stdout and stderr are reconfigured with errors backslashreplace when supported. Missing optional libraries print a warning naming pypinyin (Chinese) or pykakasi (Japanese). Root is resolved; not a directory prints an error and returns 1. Entries come from rglob minus any path whose parts intersect dh.SKIP_DIRS, sorted deepest first. Pure-ASCII names are skipped; unchanged transliterations are skipped. Targets are claimed in a casefolded set as they are printed. Each rename prints "<relative path>  ->  <new name>"; dry run counts renames without renaming; OSError prints the error to stderr and counts as failed. Summary "<would rename|renamed> N item(s), M error(s)."; exit 2 when any rename failed, else 0.
+
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, fnmatch, os, pathlib, re, sys, typing, unicodedata. Third-party: dh (SKIP_DIRS, a set of directory names); optional pypinyin (lazy_pinyin(str) -> list of ascii syllables), pykakasi (kakasi().convert(text) -> dicts with orig and hepburn keys), unidecode (unidecode(text) -> ascii string).
 """
 
 from __future__ import annotations

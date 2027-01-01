@@ -1,4 +1,38 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a resumable PyPI update checker that queries pypi.org for newer versions of every installed package, persists per-package state so interrupted runs resume, and writes a human-readable updates.txt report.
+
+## Goal
+
+Scan the Python environment's installed distributions, ask PyPI for the latest version of each, and record which packages need updating. Termux CLI; results land in ~/.package_updates/updates.txt with resumable state in ~/.package_updates/updates_state.json. Built for slow or interrupted networks: SIGINT saves progress and exits cleanly, and previously processed packages are skipped on the next run. No CLI flags.
+
+## Interface
+
+class PackageUpdateChecker:
+- __init__(self): create the state directory Path.home() / ".package_updates" (exist_ok), set txt_file to updates.txt and json_file to updates_state.json inside it, initialize processed_packages as an empty dict and interrupted as False, install a SIGINT handler bound to signal_handler, then load_state().
+- signal_handler(self, sig, frame): print an interrupt notice, set interrupted True, save_state(), print a confirmation that progress was saved to the state file, then sys.exit(0).
+- load_state(self): when the state file exists, load the JSON and take processed_packages from its "processed_packages" key; on JSONDecodeError or KeyError print a warning and start fresh.
+- save_state(self): write {"last_updated": now as an ISO string, "processed_packages": {...}} as JSON with indent 2; any exception prints a warning and never raises.
+- get_installed_packages(self) -> dict[str, str]: importlib.metadata.distributions(); the key is the distribution Name lowercased with hyphens replaced by underscores, the value is dist.version; skip entries missing either; failures print a warning and return whatever was collected.
+- get_latest_version(self, package_name: str) -> dict | None: try the name, then the hyphen variant (underscores replaced); GET https://pypi.org/pypi/{name}/json with a 10 second timeout; on status 200 return {"latest_version": info.version, "download_url": ..., "pypi_name": name}. Download URL preference: the first sdist packagetype URL from the urls list; else the first URL ending .tar.gz or .zip; else info.home_page or project_url. requests.RequestException and KeyError or ValueError print a per-name warning and continue to the next candidate; both failing returns None.
+- write_updates_to_file(self, updates: dict[str, dict]): write the report: title "Package Updates Available", a line of 50 equals signs, a blank line; when updates is empty "No packages need updating."; else per package in sorted order "Package: {name}", "  Current version: {v}", "  Latest version:  {v}", "  Download URL:    {url or N/A}", then a line of 40 dashes. Write failures print a warning.
+- check_updates(self): the main flow described below.
+- main(): construct the checker and run check_updates(). Entry raises SystemExit(main()); main returns None so the exit code is 0.
+
+## Behavior and Invariants
+
+- Version comparison uses packaging.version.parse: needs_update is latest greater than current, falling back to plain inequality when version.InvalidVersion is raised.
+- Only packages absent from processed_packages are queried, processed in sorted order with a "[{i}/{total}] Checking {name}..." line per package. Each package is recorded with current_version, latest_version, download_url, needs_update and checked_at (ISO now); when PyPI has no such package, latest_version and download_url are None and error is "Package not found on PyPI"; any other exception records error str(e) without stopping the run.
+- Every 20 packages call save_state() and print a progress-saved line; sleep 0.5 seconds between packages; the loop breaks early when interrupted. After the loop save_state() unconditionally, then write_updates_to_file for the needs_update subset.
+- Final output: a banner, "Update check complete!", the total packages checked, the updates-available count, both file paths, and when updates exist a sorted bullet list "{pkg}: {current} -> {latest}".
+- Network access is one GET per name candidate, always with the 10 second timeout; nothing else touches the network.
+
+## Constraints
+
+- . No argparse; no __future__ import.
+- Stdlib: datetime, json, pathlib, signal, sys, time; importlib.metadata, requests and packaging.version are imported lazily inside the methods that use them.
+- Third-party as used: requests.get(url, timeout=10) with status_code and json(); packaging.version.parse, InvalidVersion, and ordering comparison of parsed versions.
+"""
+
 from datetime import datetime
 import json
 from pathlib import Path

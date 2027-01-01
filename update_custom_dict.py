@@ -1,20 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Build a word-frequency JSON from the files below the current directory. Tokenizes the text files (regex by default, or nltk, blingfire, sacremoses, spacy, pyonmttok) in a pool, counts the words and writes them to word_freq.json for the ~/.personal_dict used by the spelling tools.
+"""PROMPT: Implement a word-frequency builder that tokenizes every text file below the current directory in a process pool, filters out already-known spelling words, and writes a custom dictionary plus a frequency JSON.
 
-Usage:
-    update_custom_dict [--tokenizer regex|nltk|blingfire|sacremoses|spacy|pyonmttok]
+## Goal
+Scan CWD for text files (skipping the two output files, known binary extensions, empty files and anything over 5 MiB), tokenize them with a selectable tokenizer, count word frequencies, then write two artifacts: ~/.personal_dict (one word per line, the words unknown to SpellChecker, alphabetically sorted) and ./word_freq.json (a JSON array of [word, count] pairs sorted by count descending then word). Print a summary.
 
-Options:
-    -t, --tokenizer
+## Interface
+Constants: CWD (captured at import), DICT_PATH = Path.home() / ".personal_dict", JSON_PATH = CWD / "word_freq.json", MAX_BYTES = 5 times 1048576, WORD_RE = compiled pattern matching runs of 2 or more ASCII letters, _TOKENIZER module global, TOKENIZER_FACTORIES dict mapping "regex", "nltk", "blingfire", "sacremoses", "spacy", "pyonmttok" to zero-argument factories returning a callable text -> list[str].
+Functions: _ensure_punkt() -> None; _make_regex/_make_nltk/_make_blingfire/_make_sacremoses/_make_spacy/_make_pyonmttok() -> Callable; _init_worker(mode: str) -> None (sets _TOKENIZER from TOKENIZER_FACTORIES[mode]()); decode_bytes(data: bytes) -> str; walk(root: Path) -> Iterator[Path]; process_file(path_str: str) -> Counter; write_json_stream(path: Path, pairs: Sequence[tuple[str, int]]) -> None; main() -> None.
+CLI: -t/--tokenizer with choices from TOKENIZER_FACTORIES, default "nltk".
 
-Examples:
-    $ update_custom_dict -t nltk
+## Behavior & Invariants
+- All tokenizers lowercase and keep alphabetic tokens of length greater than 1 (regex keeps its 2-plus-letter matches as-is, lowercased). nltk: word_tokenize after ensuring punkt and punkt_tab resources (nltk.download quietly, exceptions suppressed). blingfire: text_to_words then split. sacremoses: MosesTokenizer(lang="en").tokenize(text, return_str=False). spacy: load en_core_web_sm with ner, parser, lemmatizer, tagger and attribute_ruler disabled, falling back to spacy.blank("en") on OSError; keep t.is_alpha tokens. pyonmttok: Tokenizer("conservative", joiner_annotate=False); tokenize returns (tokens, tags) and tokens are used. Any tokenizer exception for a given text yields an empty list.
+- decode_bytes tries utf-8-sig, utf-8, cp1252, latin-1 in order; total failure gives "".
+- walk: iterative os.scandir stack walk; prune directory names present in dh.SKIP_DIRS; yield only regular non-symlink files; OSError silently ignored.
+- Candidate selection: exclude resolved DICT_PATH and JSON_PATH, files whose lowercase suffix is in dh.BINARY_EXT, and sizes of 0 or over MAX_BYTES; sort candidates by size descending; process in mp.Pool(min(8, cpu_count or 1), initializer=_init_worker, initargs=(mode,)) with imap_unordered chunksize 1. process_file: unreadable gives an empty Counter; a NUL byte within the first 8192 bytes gives an empty Counter; otherwise Counter over the decoded text.
+- Output: drop words present in SpellChecker().word_frequency.words(). The dictionary file receives alphabetically sorted words joined with newlines plus a final newline only when non-empty, via dh.atomic_write. The JSON file receives one "[word, count]" pair per line at two-space indent (json.dumps ensure_ascii=False, comma between entries) wrapped in brackets, pairs sorted by negative count then word, via atomic_write with trailing_newline=False. Summary prints the labels "Tokenizer:", "Files scanned:", "Unique tokens found:", "Words added to custom dictionary:", "Dictionary written to:", "Word+freq JSON written to:" each padded with spaces so values align at a fixed column.
 
-Command-line script:
-    run python update_custom_dict.py or the update_custom_dict command.
-
+## Constraints
+Shebang; from __future__ import annotations; stdlib argparse, collections, contextlib, json, os, pathlib, re, typing; multiprocessing lazy. Third-party, each imported lazily in its factory or main: nltk, blingfire, sacremoses, spacy, pyonmttok, spellchecker (SpellChecker). dh: BINARY_EXT (binary file extensions), SKIP_DIRS (pruned directory names), atomic_write(path, text, trailing_newline=False) performing an atomic text write without appending an extra newline.
 """
 
 from __future__ import annotations

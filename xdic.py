@@ -1,4 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement xdic.py, a Termux OCR script that turns a two-column dictionary page image into an English-to-Persian JSON glossary.
+
+## Goal
+Read the configured page image, split it into two columns, OCR both, parse entries, and write a JSON dictionary mapping English words to lists of Persian meanings.
+
+## Interface
+Module constants: IMAGE_PATH = "dictionary_page.jpg", OUTPUT_JSON = "en_fa.json".
+- preprocess_image(image_path: str) -> tuple of two images: loads with cv2 (raises ValueError("Image not found. Check the path.") when unreadable), converts to grayscale, applies Otsu thresholding (binary, threshold 150/255), splits at half width, returns left and right halves.
+- extract_text_from_columns(left_col: Any, right_col: Any) -> str: OCR via pytesseract with language "eng+fas" and config "--oem 3 --psm 6" for each column; left text, then a newline, then right text.
+- parse_dictionary_text(raw_text: str) -> dict[str, list[str]]
+- main() -> None; entry under the main guard via raise SystemExit(main()).
+
+## Behavior & Invariants
+- Parsing: first drop parenthesized segments (pronunciations), then process line by line after stripping.
+- A line matching an English-word prefix (letters, spaces, hyphens), an optional lowercase part-of-speech token ending in a dot, and a remainder starts a new entry; the remainder is split on hyphens and dashes (hyphen, en dash, em dash) into stripped non-empty meanings.
+- Lines that do not start with an English word but contain Persian script (Unicode range U+0600 through U+06FF) extend the previous entry's meanings after removing a leading part-of-speech marker; they are ignored when there is no previous entry.
+- main() prints progress messages, drops entries with empty meaning lists, and dumps JSON with ensure_ascii=False and indent=2, ending with "Done!" and the word count.
+
+## Constraints
+Termux shebang; no __future__ import; stdlib json, re, typing. Third-party: cv2 and pytesseract imported inside the functions that use them (cv2.imread, cvtColor, threshold; pytesseract.image_to_string).
+
+## Known Issues
+The source has an unused top-level numpy import; the correct behavior does not need numpy, so it may be omitted.
+"""
+
 import json
 import re
 from typing import Any

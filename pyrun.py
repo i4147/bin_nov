@@ -1,16 +1,33 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Generate a Python CLI tool that recursively finds and executes all .py
-files in a given directory, running each with a per-file timeout in
-parallel using a fixed multiprocessing.Pool of 8 workers via
-apply_async.
-Classify failures by error type (ModuleNotFoundError, SyntaxError,
-ImportError, AttributeError, TypeError, ValueError, KeyboardInterrupt,
-TimeoutError, etc.), print(a summary with loguru,) use pathlib
-exclusively for paths, provide full strict type annotations and
-docstrings, and expose CLI flags for directory, --no-recursive,
---timeout, and --verbose.
+"""PROMPT: Implement a Termux CLI batch runner that recursively finds all .py files in a directory, executes each in a subprocess with a per-file timeout through an 8-worker multiprocessing pool, classifies every failure by error type, and prints a summary plus failed-file report.
 
+## Goal
+Smoke-test a tree of Python scripts on device: run every discovered .py file (each in its own interpreter subprocess, with its own timeout and the file's directory as cwd), collect success/failure classifications, and report totals, elapsed time, and per-failure error types with truncated messages. Exit code 0 when all files pass (or none found), 1 when the directory is invalid or any file failed, 130 on Ctrl-C.
+
+## Interface
+Module constants: _RGLIB_SKIP_DIRS (standard skip set: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); NUM_WORKERS = 8; DEFAULT_TIMEOUT = 10; MAX_ERROR_MSG_LEN = 200.
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path] - os.scandir-based recursive matcher replacing Path.rglob.
+- run_python_file(path: Path, timeout: int = DEFAULT_TIMEOUT) -> tuple[Path, bool, str | None, str | None] - in-process execution helper: runs the file via runpy with run_name "__main__"; success yields (path, True, None, None); SystemExit with code 0 or None counts as success, any other exit yields error type "SystemExit (code: <n>)" with message "Process exited with code <n>"; any other exception yields the classified type and a "Type: text" message.
+- _classify_exception(exc: BaseException) -> str - returns the exception class name when it is one of ModuleNotFoundError, SyntaxError, ImportError, AttributeError, TypeError, ValueError, KeyboardInterrupt, TimeoutError; otherwise "RuntimeError (<ClassName>)".
+- _run_with_timeout(path: Path, timeout: int) -> tuple[Path, bool, str | None, str | None] - the subprocess runner (the real workhorse).
+- _worker_entry(path: Path, timeout: int) -> tuple[Path, bool, str | None, str | None] - pool entry point delegating to _run_with_timeout.
+- find_python_files(root_dir: Path, recursive: bool = True) -> list[Path] - sorted(rglob(root_dir, "*.py")) when recursive, else sorted(root_dir.glob("*.py")).
+- run_files_parallel(files: list[Path], timeout: int = DEFAULT_TIMEOUT, verbose: bool = False) -> dict[str, list] - keys "success" (list of Path) and "failed" (list of (Path, error_type, message) tuples).
+- _build_parser() -> argparse.ArgumentParser; main() -> int.
+CLI (description "Recursively run Python files with timeout and parallel processing"): positional directory (type=str, nargs="?", default ".", help "Directory to scan for Python files (default: current directory)"); -r/--recursive (store_true, default True, "Recursively search subdirectories (default: True)"); -t/--timeout (type=int, default 10, "Timeout in seconds per file (default: 10)"); -v/--verbose (store_true, "Print detailed output"); --no-recursive (dest recursive, store_false, "Don't scan subdirectories").
+
+## Behavior & Invariants
+- Subprocess execution: each file runs as [sys.executable, <file>] with captured text output, cwd set to the file's parent directory, and the given timeout. TimeoutExpired yields error type "TimeoutError" with message "Execution exceeded <n> seconds"; subprocess-level failures yield "SubprocessError"; any other unexpected exception yields "UnexpectedError" with a "Type: text" message. A zero exit code is success.
+- Failure classification for nonzero exits scans the lowercased stderr in priority order: a module-not-found marker ("modulenotfounderror" or the phrase no module named) maps to ModuleNotFoundError, then SyntaxError, ImportError, AttributeError, TypeError, ValueError, KeyboardInterrupt; anything else becomes "RuntimeError (exit code: <n>)". The reported message is the stripped stderr, falling back to stripped stdout when stderr is empty.
+- Discovery: recursive scan uses the scandir walker (symlinks never followed, heavy/cache directories pruned, OSError branches skipped); non-recursive uses a plain glob of the root; both results are sorted.
+- Parallel model: multiprocessing.Pool with exactly 8 workers; every file is submitted with apply_async before draining; results are consumed in file order via a strict zip of files and async results (get() per future); a future that itself raises is recorded as a failure with error type "FutureError" and the exception text, mapped to the corresponding input path. The pool is closed before draining and joined after; KeyboardInterrupt terminates and joins the pool, then re-raises.
+- CLI flow: resolve the directory argument; nonexistent logs "Directory '<p>' does not exist" (exit 1); not a directory logs "'<p>' is not a directory" (exit 1). Print "Scanning recursively|non-recursively in: <root>"; no files logs "No Python files found." (exit 0). Otherwise print "Found <n> Python files", "Using 8 workers with <t>s timeout per file", and a 40-dash separator. After the run print a summary block (40 equals, SUMMARY, 40 dashes) with Total files, Successfully ran, Failed, and "Time elapsed: <x.xx> seconds". When failures exist print another section (FAILED FILES between 40-dash separators) listing each path with its error type and message via loguru error records; messages longer than 200 characters are truncated to 200 plus three dots. Return 1 when anything failed, 0 otherwise. Ctrl-C during the run logs "Interrupted by user." and returns 130.
+- Verbose mode streams per-file results as they are collected: success logs the path via a success record; failure logs the path plus error type via error records and the raw message via a debug record.
+
+## Constraints
+- ; `from __future__ import annotations` required.
+- Stdlib as used: argparse, fnmatch.fnmatchcase, os, pathlib.Path, runpy, subprocess, sys, time, typing. Third-party as used: loguru (lazy import; logger.success/error/warning/debug records). multiprocessing is imported lazily inside run_files_parallel, loguru inside main and run_files_parallel. No other third-party dependencies.
+- Keep subprocess-based execution (not in-process runpy) as the actual runner used by the pool, the fixed 8-worker apply_async pool, the scandir walker, and the stderr-text failure classifier.
 """
 
 from __future__ import annotations

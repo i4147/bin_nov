@@ -1,4 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement an environment-variable name harvester: scan every file under the current directory for shell-style assignments of uppercase names and write the sorted unique names to env_vars.txt.
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None): standard scandir recursive matcher (fnmatchcase patterns, never follows symlinks, skips _RGLIB_SKIP_DIRS, ignores unreadable dirs).
+- main(): no argparse, no parameters.
+- Matching rule: a line contributes when, anchored at line start, it begins with a name made of uppercase letters, underscores and digits followed by an equals sign; the captured name is everything before the equals sign.
+
+## Behavior & Invariants
+Iterate rglob(Path(), "*") over the cwd; skip any path containing a ".git" part. Files are opened utf-8 explicitly through builtins.open (the module imports builtins and uses builtins.open rather than the builtin directly). Every matched name goes into a set. A file that cannot be processed prints "Could not process file <path>: <e>" and scanning continues. Output: write the sorted unique names, one per line each with a trailing newline, to env_vars.txt, then print "Found <n> unique environment variable names. Saved to env_vars.txt". A write failure prints "Could not write to output file env_vars.txt: <e>" instead of crashing.
+
+## Constraints
+; from __future__ import annotations; stdlib only: builtins, fnmatch, os, pathlib, re.
+"""
+
 from __future__ import annotations
 import builtins
 from fnmatch import fnmatchcase

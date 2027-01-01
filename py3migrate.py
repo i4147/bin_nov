@@ -1,52 +1,41 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-py3migrate.py — unified Python 2 → 3 migration toolbox.
+"""PROMPT: Implement py3migrate.py, a Termux Python 2 to 3 migration CLI with five subcommands (detect, refactor, fixprint, run2to3, strip-tag) covering version detection, lib2to3 refactoring, line-based print fixes, the external 2to3 binary, and py2 tag stripping from wheel archives.
 
-Subcommands ----------- detect Report whether files look like Python 2
-or Python 3. refactor Rewrite Py2 code to Py3 using lib2to3 fixers.
-fixprint Line-based fixes for `print x` (and optionally `except X,
-e:`, `xrange`, `raw_input`). run2to3 Shell out to the external `2to3`
-CLI. strip-tag Strip a `Tag:py2-none-any` line from WHEEL files inside
-wheels/zips/tarballs.
+## Goal
 
-Mapping from original scripts ----------------------------- 223.py ->
-py3migrate.py refactor --apply 2232.py -> py3migrate.py refactor
---diff-mode full --show-errors my2to3.py -> py3migrate.py refactor
---apply --print-function f23.py -> py3migrate.py fixprint --apply
-f23.py -a -> py3migrate.py fixprint --apply --all f23.py -f -a ->
-py3migrate.py fixprint --apply --all --no-backup 2to3ruff.py ->
-py3migrate.py fixprint --apply --with-ruff --no-backup is2or3.py ->
-py3migrate.py detect run223.py -> py3migrate.py run2to3 nopy2.py ->
-py3migrate.py strip-tag
+Classify files as Python 2 or 3, rewrite Python 2 code (dry-run by default), fix print statements line-by-line, shell out to an external 2to3 binary, and remove a tag line (default "Tag:py2-none-any") from WHEEL members inside zip/whl/tar archives. Runs on Android/Termux with a process pool for file work; only the standard library is required, with loguru for logging and an optional ruff/2to3 on PATH.
 
-Examples -------- # Detect version of all .py files in the current
-directory: python py3migrate.py detect
+## Interface
 
-# Preview the lib2to3 rewrite of a directory: python py3migrate.py
-refactor src/
+argparse: prog "py3migrate", a description naming the toolbox, global `-v/--verbose` (debug logging), required subparsers (dest "command"). Common options on every subcommand via one helper: positional `paths` (nargs="*", type=Path, default [current directory]) and `--workers` (int, default 8). Expose `build_parser() -> argparse.ArgumentParser`, `rglob(root, pattern="*", skip_dirs=None) -> list[Path]` (os.scandir walk that never follows symlinks, prunes a VCS/cache/venv skip table, fnmatchcase matching, pathlib rglob delegation for slashed patterns), `iter_files(paths, exts=DEFAULT_EXT, *, skip=frozenset()) -> list[Path]` (files must have a listed suffix, directories are rglobbed per suffix, deduplicated), `read_text(path) -> str` (utf-8, latin-1 fallback, OSError re-raised with context), `describe_diff(original, new_text, mode, max_lines, ctx_chars) -> str`, `discover_fixers(fixer_module) -> list[str]`, `resolve_fixers(spec, fixer_module) -> list[str]`, `fixprint_text(text, do_all) -> tuple[str, bool]`, `detect_file(path) -> tuple[Path, int | None, str]`.
 
-# Apply the rewrite in place (223.py behaviour): python py3migrate.py
-refactor src/ --apply
+Subcommands:
+- `detect [--ext .py]`: ext nargs="+" default [".py"]; ProcessPoolExecutor over files; no files prints "No Python files found." and returns 1; per file prints "name arrow-Python N" plus an indented reason line, or a warning line for read errors.
+- `refactor [-w/--write] [--fixers auto] [--fixer-module lib2to3.fixes] [--print-function] [--diff-mode compact|full|none] [--max-diff-lines 50] [--context-chars 80] [--backup default off | --no-backup] [--show-errors]`: dry-run by default; fixers "auto" discovers non-package modules under the fixer module via pkgutil, falling back to the embedded full lib2to3 fixer list when the module cannot be imported; an empty fixer list errors and returns 1. Each file is refactored with a RefactoringTool built from the fixer list and optional print_function option; outputs a per-file status line ("would change" when dry-run, "changed" when writing, "no changes needed", or a failure marker for read/syntax/refactor errors); --show-errors captures the tool's error/message log into a "[refactor log]" block; --backup copies the original to a ".bak" sibling before writing. Summary line plus exit 1 when any file failed, else 0.
+- `fixprint [-w] [--all] [--with-ruff] [--backup default on | --no-backup]`: line-based conversions; --all adds legacy rewrites; --with-ruff runs the ruff UP010 fixer after writing. Always exits 0.
+- `run2to3`: runs the external "2to3 -w -n -f all" on each file; missing binary or command failure yields an error line; always exits 0.
+- `strip-tag [--tag "Tag:py2-none-any"] [--target WHEEL] [--no-recursive]`: target appendable default ["WHEEL"]; directories are walked recursively (or top-level only with --no-recursive); archives and bare target files are processed; prints per-file "stripped"/"no change" messages and a final "Modified N file(s)."; always exits 0.
 
-# 2232.py behaviour (verbose diff, refactor log): python py3migrate.py
-refactor . --diff-mode full --show-errors
+Constants: DEFAULT_EXT (".py",), DEFAULT_WORKERS 8, DEFAULT_FIXER_MODULE "lib2to3.fixes", DEFAULT_MAX_DIFF_LINES 50, DEFAULT_CONTEXT_CHARS 80, DEFAULT_TAG "Tag:py2-none-any", DEFAULT_TARGETS ("WHEEL",), ARCHIVE_EXTS (.zip .whl .tar.gz .tgz .tar), FALLBACK_FIXERS (the full lib2to3.fixes.fix_* module list).
 
-# my2to3.py behaviour (enable print_function flag): python
-py3migrate.py refactor . --apply --print-function
+## Behavior and Invariants
 
-# f23.py-style print fixing, with backups (default): python
-py3migrate.py fixprint . --apply
+- Detection scoring: a Python 3 syntax error immediately reports Python 2 with High confidence; a clean parse scores 1 for Python 3; "print " without any "print(" scores 2 for Python 2; a __future__ print_function import scores 2 for Python 3; async/await constructs score 3 for Python 3; annotated parameters score 2 for Python 3. Higher score wins; margin over 2 is High confidence, otherwise Medium; a tie defaults to Python 3 with Low confidence and a "no strong indicators" reason.
+- Refactor diff rendering: compact mode prints minus/plus line pairs, full mode prints "Line N: old arrow new" lines, none prints nothing; changed lines are counted even beyond max-diff-lines, capped chunks are summarized with a "... and N more change(s)" tail, and a line-count change note is appended when line counts differ. Unchanged files report "no changes needed" without any write.
+- Print conversions (preserving indentation): bare "print" becomes "print()"; "print >> stream, expr" becomes "print(expr, file=stream)"; "print expr" (not followed by an opening parenthesis) becomes "print(expr)"; trailing same-line comments are tolerated. With --all: "xrange(" becomes "range(", "raw_input(" becomes "input(", and "except EXC, name:" becomes "except EXC as name:". A line is only rewritten when a rule matched; files without matches report "no changes needed".
+- Archive tag stripping: zip/whl handled by rewriting into a temp zip preserving every ZipInfo, replacing target members' text when any line starts with the tag, moving the temp over the original only when changed, temp always cleaned; tar archives are extracted to a temp directory, target files stripped in place, and repacked (gzip compression for .tar.gz/.tgz names, uncompressed otherwise) then moved over the original; a bare file whose name matches a target is stripped in place; strip means dropping every line beginning with the tag while preserving a trailing newline. Any per-file exception becomes a failure message, not a crash.
+- Backups use copy2 to "originalsuffix.bak" before overwriting; all rewrites are utf-8 text.
+- main configures loguru with a stderr sink (DEBUG when --verbose else INFO, level-prefixed format) then dispatches; every subcommand executes its pool with max_workers.
 
-# f23.py -f -a equivalent: python py3migrate.py fixprint . --apply
---all --no-backup
+## Constraints
 
-# 2to3ruff.py equivalent: python py3migrate.py fixprint . --apply
---with-ruff --no-backup
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`.
+- Stdlib: argparse, ast, fnmatch (fnmatchcase), functools (partial), importlib, os, pathlib, pkgutil, re, shutil, subprocess, sys, tempfile, typing; lazily concurrent.futures (ProcessPoolExecutor per subcommand), zipfile/tarfile (strip-tag), loguru (main).
+- Third parties as used: loguru (stderr logging sink), lib2to3 (RefactoringTool with refactor_string; guarded availability), external binaries ruff ("check --fix --select UP010", detected via PATH, result noted in the status message) and 2to3 ("-w -n -f all"). No other third-party deps; requires a Python where lib2to3 exists (3.9-3.12) for refactor.
 
-Requires Python 3.9–3.12 (uses lib2to3, removed in 3.13).
-Only the standard library is used; ruff is invoked if
---with-ruff is passed and the binary is on $PATH.
+## Known Issues
 
+The source imports RefactoringTool from lib2to3 at module top level while enclosing a no-op try/except that is meant to raise a friendly RuntimeError ("lib2to3 is not available in this Python (removed in 3.13)..."). Because the real import precedes the guard, a Python without lib2to3 dies at import time and even strip-tag/detect/run2to3 become unusable. Corrected behavior: perform the lib2to3 import lazily inside the guarded factory so the factory raises that RuntimeError when lib2to3 is absent, per-file refactor reports it as a failure line, and subcommands not needing lib2to3 keep working on newer Pythons.
 """
 
 from __future__ import annotations

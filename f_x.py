@@ -1,4 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: List files modified within the last N minutes, newest first.
+
+## Goal
+With a single integer argument, scan the current tree (skipping .git paths, symlinks and heavy directories) and print files whose mtime age in minutes is at most N, sorted newest first: header "Found {n} file(s) modified in the last {m} minute(s):" then "{timestamp %Y-%m-%d %H:%M:%S} - {relative path}" per file, or "No files modified in the last {m} minute(s)".
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: the common scandir-based matcher (symlinks skipped, _RGLIB_SKIP_DIRS pruned, unreadable dirs silent, slashed patterns delegate to Path.rglob).
+- check_file_age(path) -> tuple[str, datetime] | None: reads the module-global n_minutes; when (now minus st_mtime) divided by 60 is at most n_minutes returns (str(path), datetime.fromtimestamp(mtime)); OSError/PermissionError or too old → None.
+- main(); entry raise SystemExit(main()).
+
+## CLI contract (manual argv, no argparse)
+Fewer than two argv entries → stdout "Usage: python script.py <minutes>", exit 1. n_minutes = int(argv[1]); ValueError → "Error: '{arg}' is not a valid integer", exit 1; negative → "Error: minutes must be a non-negative number", exit 1. n_minutes is a module-level global assigned in main before pool creation; multiprocessing children inherit it via fork.
+
+## Behavior
+Candidates: rglob(cwd, "*") filtered to regular non-symlink files with ".git" absent from the path parts; none → "No files found in current directory" and return. Prints "Checking {n} files for modifications in last {m} minute(s)..." plus a blank line, then a lazily imported Pool(8).map(check_file_age, files) with close and join; results sorted by mtime descending.
+
+## Constraints
+ with the annotations future import; stdlib only: datetime, fnmatch, os, pathlib, sys, time, multiprocessing.
+"""
+
 from __future__ import annotations
 from datetime import datetime
 from fnmatch import fnmatchcase

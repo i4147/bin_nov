@@ -1,8 +1,41 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Strip comments and docstrings from Python files.
+"""PROMPT: Implement rmc3.py, a Termux CLI tool that strips comments and docstrings from Python source files and .whl wheels in place, with a libcst-first backend that falls back to tree-sitter, dry-run and clipboard modes, and a rich-colored per-file report.
 
+## Goal
+
+The tool discovers Python candidates under given paths (default: current working directory): .py files, extensionless files that look like Python, and .whl wheels. Source files are rewritten atomically with comments and/or docstrings removed, preserving the original encoding. Wheels are rewritten member-by-member for their .py entries. Each processed file prints one colored report line, followed by a summary (file count, changed count, bytes/comments/docstrings removed, errors, backends used). Typical context: Android/Termux, slimming local Python files; output can instead be copied to the Termux clipboard via termux-clipboard-set.
+
+## Interface
+
+CLI (argparse, default prog, description "Strip comments and docstrings from Python files."): positional `paths` (nargs="*", type=Path). Flags: `-c`/`--comments` (store_true) remove comments; `-d`/`--docstring` (store_true) remove docstrings except the module docstring; `-a`/`--all` (store_true) remove all comments and docstrings including normally preserved constructs; `-x` (store_true, no long form) equivalent to -a plus dry-run and copy output to clipboard; `-b`/`--backend` (choices: sorted backend names, i.e. "libcst" and "tree-sitter"; default None) preferred backend; `-D`/`--dry-run` (store_true) show changes without writing; `-r`/`--remove-module-docstring` (store_true) also strip module docstrings. Exit code 1 if any file reported an error, else 0. If no mode flag is given, comment stripping is on by default; `-d` alone strips docstrings only.
+
+Public API:
+- `main(argv: Sequence[str] | None = None) -> int`, `build_parser() -> argparse.ArgumentParser`, `make_options(args: argparse.Namespace) -> Options`.
+- `@dataclass(frozen=True, slots=True) Options`: strip_comments=True, strip_docstrings=False, strip_all=False, backends=("libcst", "tree-sitter"), dry_run=False, remove_module_docstring=False, clipboard=False; properties drop_comments, drop_docstrings, drop_module_docstring (strip_all forces all three).
+- `@dataclass(slots=True) FileResult`: path, bytes_removed=0, comments_removed=0, docstrings_removed=0, error=None, changed=False, final_code=None, backend="".
+- `@dataclass(frozen=True, slots=True) Stripped`: code, comments, docstrings, backend=""; `Edit`: start, end, replacement (bytes), kind ("comment"/"docstring"); `_CommentEntry`: lineno, is_full_line, text, edit.
+- `Backend: TypeAlias = Callable[[str, Options], Stripped]`; `BACKENDS: dict[str, Backend]` keyed "libcst"/"tree-sitter".
+- Constants: SKIP_DIR_PATTERNS=("*.dist-info",); MAX_SNIFF_SIZE=2_000_000; DEFAULT_BACKENDS=("libcst", "tree-sitter"); INSTALL_HINTS (pip-install message per backend); KEEP_COMMENT_RE (comments whose text matches a type: or fmt: pragma); CODING_RE (encoding cookie); BYTES_COL_WIDTH=12; `console` (rich Console).
+- Exposed functions: decode_source(raw: bytes) -> tuple[str, str]; strip_comments(text, opts) -> tuple[str, int]; strip_libcst(text, opts) -> Stripped; strip_tree_sitter(text, opts) -> Stripped; strip_source(text, opts) -> Stripped; resolve_backends(requested: str | None) -> tuple[str, ...]; backend_available(name: str) -> bool; process_file(path, opts) -> FileResult; process_wheel(path, opts) -> FileResult; discover(roots) -> Iterator[Path]; run_sources(paths, opts) -> Iterator[FileResult]; configure_logging() -> None; copy_to_clipboard(code: str) -> None.
+
+## Behavior and Invariants
+
+- Decoding: utf-8-sig when a UTF-8 BOM is present, else utf-8, else latin-1; output is re-encoded with the detected encoding. bytes_removed is clamped at zero.
+- Comment model: comments come from tokenize; "full line" means only whitespace precedes the hash. Consecutive full-line comments form a group; if the group text, with each line's leading hash (and optionally one following space) removed and dedented, parses as meaningful code (any statement other than a bare Name/Constant expression), the group is preserved unless strip_all. Shebang (line 1), encoding cookies (lines 1-2), and pragma comments are preserved unless strip_all. Removing a full-line comment removes the entire line; an inline comment removes the comment and the whitespace before it. tokenize failure raises SyntaxError("tokenize failed: ...").
+- Docstring model: only string-valued expression statements in first position of a module, function, or class body count. Module docstring removed only when drop_module_docstring; nested docstrings only when drop_docstrings. A docstring whose evaluated content itself parses as meaningful code is preserved unless strip_all. When removal empties a function or class body, a pass statement is inserted; trailing semicolons and surrounding whitespace after a removed statement are swallowed.
+- Backends: libcst transformer removes docstrings at module/function/class level (multi-statement lines keep remaining statements); tree-sitter walks the parse tree for comment nodes and docstring candidates, producing byte-range edits applied left-to-right (overlapping edits are skipped). strip_source tries backends in opts.backends order; when the source parsed, the stripped output must also parse or that attempt fails and the next backend runs (loguru INFO fallback message naming the failed backend). A SyntaxError from any attempt is re-raised preferentially; otherwise the last error is raised. Parser and transformer classes are built once (functools.cache); the tree-sitter parser prefers tspack.get_parser("python") and falls back to Parser(Language(tree_sitter_python.language())).
+- File processing: read errors, syntax errors ("SyntaxError at line N: msg"), and other exceptions fill FileResult.error and are loguru-logged; the run never crashes. Writes use dh.atomic_write. dry_run and clipboard modes never write; clipboard mode stores stripped text in final_code.
+- Wheels: staged in a TemporaryDirectory next to the wheel; testzip first (corrupt member -> error); each .py member stripped, member-level failures logged and member left unchanged; rewritten archive uses ZIP_DEFLATED, preserves each ZipInfo, copies original permission bits, and replaces the original only when modified and not dry-run. BadZipFile yields error "Invalid wheel archive: ...".
+- Discovery: directory walk skips dh.SKIP_DIRS names and names matching SKIP_DIR_PATTERNS; skips symlinks and vanished entries. A candidate is a .whl, a .py file, an extensionless file with a python shebang, or an extensionless file whose first line is blank that is at most MAX_SNIFF_SIZE bytes and parses. Nonexistent roots are logged and skipped; duplicates removed by resolved path. Sources run in a multiprocessing Pool of dh.MAX_WORKERS (serial map when <= 1) with configure_logging as initializer and imap_unordered ordering; wheels are processed serially after sources.
+- Report lines: [index], display path relative to cwd (truncated with an ellipsis when too long), bytes removed or "(unchanged)", errors in red. Summary colors errors red and backend counts dim.
+- Clipboard: one result copied alone, several joined with a single newline, none -> warning. termux-clipboard-set receives the text on stdin; FileNotFoundError and CalledProcessError are logged, not raised. resolve_backends exits via SystemExit with the INSTALL_HINTS message when a requested backend is missing and with a "No stripping backend available" message when none exist.
+
+## Constraints
+
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`.
+- Stdlib: argparse, ast, codecs, collections, collections.abc, contextlib, dataclasses, functools, importlib.util, io, pathlib, re, subprocess, sys, tempfile, textwrap, tokenize, typing, warnings; lazily imported: zipfile, multiprocessing, loguru, tree_sitter_python.
+- Third parties as used: dh (MAX_WORKERS int pool size; SKIP_DIRS collection of directory names never descended into; atomic_write(path, data) doing temp-plus-rename), libcst (parse_module(...).visit(transformer).code, SimpleString/ConcatenatedString.evaluated_value, with_changes, Pass), tree_sitter (Parser, Language, Node byte offsets), tspack (get_parser(name)), rich (Console, Text with styles; ImportError prints "rich required: pip install rich" to stderr and exits 1), loguru (logger.remove/add, info/debug/error, logger.opt(exception=...)). Stdlib-only otherwise.
 """
 
 from __future__ import annotations

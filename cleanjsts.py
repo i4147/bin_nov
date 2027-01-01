@@ -1,10 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Strip comments from JS/TS/JSX/TSX files using tree-sitter: gather
-target files, parse them in parallel with a multiprocessing pool of 8
-workers, remove comment nodes, validate the cleaned output by
-re-parsing, and log via loguru.
+"""PROMPT: Implement a tree-sitter based comment stripper for JavaScript, TypeScript, JSX and TSX files that removes comment nodes in parallel and validates the cleaned output by re-parsing.
 
+## Goal
+Given files or directories (default: current directory), parse each target file with the matching tree-sitter grammar, delete every comment node while preserving line structure, re-parse to prove the result is still valid, and only then rewrite the file. Failures are collected and logged via loguru; the process exits 1 when any file failed.
+
+## Interface
+- Constants: _RGLIB_SKIP_DIRS, a set of heavy directories (VCS dirs, __pycache__, caches, venvs, node_modules, dist, build, target, IDE dirs, __pypackages__, .gradle); MAX_WORKERS = 8; SUPPORTED_EXTENSIONS = (.js, .ts, .jsx, .tsx).
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive fnmatch walk; never follows symlinks (files or directories); prunes skip_dirs (default _RGLIB_SKIP_DIRS); a pattern containing a slash delegates to Path.rglob; unreadable directories are skipped; entries matching the pattern are returned regardless of type.
+- _resolve_language(tspack_name: str, module_name: str, factory_name: str = "language") -> Language: try tspack.get_language(tspack_name), treating ImportError and LookupError as absence; otherwise import module_name and wrap the factory call in tree_sitter.Language. Module-level grammars: JavaScript via tspack javascript or tree_sitter_javascript; TypeScript via tspack typescript or tree_sitter_typescript.language_typescript; TSX via tspack tsx or tree_sitter_typescript.language_tsx. _LANGUAGE_BY_EXTENSION maps .js and .jsx to the JS grammar, .ts to TS, .tsx to TSX.
+- _collect_comment_ranges(node, out): depth-first gather of (start_byte, end_byte) of every node of type comment.
+- _has_error(node) -> bool: node.is_error or node.is_missing anywhere in the subtree.
+- _remove_ranges(source: bytes, ranges) -> bytes: ranges sorted; each removed span is replaced by exactly the newline bytes (0x0A) it contained, so line numbering is preserved.
+- process_file(file_path: Path) -> str | None: None on success, otherwise a diagnostic string.
+- _gather_files(paths: list[Path]) -> list[Path]: direct files kept when their suffix is supported; directories scanned once per supported extension via rglob with patterns of the form *{ext}.
+- main() -> None; entry raises SystemExit(main()).
+
+## Behavior & Invariants
+- Parser construction uses the new API: Parser(language). A parse with error or missing nodes aborts with "Error: original file {path} contains syntax errors"; an unsupported suffix returns "Unsupported extension: {path}".
+- Files with no comment ranges are left untouched (None). After removal the cleaned bytes are re-parsed; any error aborts with "Error: cleaned result for {path} contains syntax errors" and no write happens. Success writes the bytes back.
+- Any exception while handling a file returns "Error processing {path}: {e}".
+- main collects paths from argv (default the current directory); with no files it logs an info line and returns; a multiprocessing Pool of MAX_WORKERS maps process_file with imap_unordered; failures are logged with logger.error and the process exits 1; success logs "Processed {N} file(s)" via logger.info.
+
+## Constraints
+Shebang line: #!/data/data/com.termux/files/usr/bin/env python. No from __future__ import (the source predates it). Stdlib: fnmatch, importlib, os, pathlib, sys, typing (Final); multiprocessing.pool and loguru imported inside main. Third-party: tree_sitter (Language, Parser, Node and Tree types), tspack (a grammar bundler exposing get_language(name)), loguru.
 """
 
 from fnmatch import fnmatchcase

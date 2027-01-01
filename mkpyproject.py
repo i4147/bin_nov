@@ -1,13 +1,37 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Generate a pyproject.toml from an unpacked wheel's .dist-info
-directory.
+"""PROMPT: Implement a Termux CLI that reconstructs a buildable pyproject.toml from an unpacked Python wheel's .dist-info directory, unpacking the wheel's .data payload, preserving platform wheel tags into setup.cfg, and backing up or removing the .dist-info afterwards.
 
-Reads METADATA from *.dist-info, maps the core fields (name, version,
-dependencies, ...) to [project] TOML and writes pyproject.toml;
-.dist-info handling is configurable (keep/backup/remove).
+## Goal
 
+Turn a wheel unpacked into a directory (containing `*.dist-info`, optional `*.data`, `entry_points.txt`, `WHEEL`, `METADATA`) back into a source tree: write pyproject.toml with the correct [project] metadata, dependencies, extras, entry points and setuptools configuration, so the package can be rebuilt with setuptools.
+
+## Interface
+
+Helpers: `toml_str(val: str) -> str` (JSON-escaped string literal); `toml_list(items: list[str], indent: int = 4) -> str` (multi-line array with the given indentation, empty list renders as an open/close bracket pair); `_safe_move(src: Path, dst: Path, *, overwrite: bool = False) -> bool` (False when src missing or dst exists without overwrite; removes an existing dst dir or file when overwriting; creates dst parents; uses os replace with a shutil.move fallback for cross-device moves); `_write_text_atomic(path: Path, content: str) -> None` (UTF-8 write via `dh.atomic_write(path, content, encoding="utf-8")`).
+
+Main functions:
+- `handle_data_folder(base_dir: Path, *, overwrite: bool = False, dry_run: bool = False) -> tuple[dict[str, list[str]], list[str]]`: unpacks the first (sorted) `*.data` directory; purelib/platlib items move to the base root; scripts items move to `base_dir/_wheel_scripts` and are returned as "_wheel_scripts/<name>" strings; data and headers subtrees move under `base_dir/_wheel_data/<sub>/<relative path>` and are returned as a mapping from the install target directory (posix-style relative path, or a single dot for the root) to the moved files' "_wheel_data/..." posix paths; the .data directory is removed afterwards (skipped entirely in dry-run). Returns ({}, []) when no .data directory exists.
+- `detect_top_level_modules(base_dir: Path, exclude_names: set[str]) -> list[str]`: sorted stems of direct-child .py files not in exclude_names.
+- `preserve_wheel_tags(base_dir: Path, dist_info: Path, *, dry_run: bool = False) -> list[str] | None`: parses `dist_info/WHEEL` as RFC-style headers; collects "Tag" values split into python/ABI/platform parts; returns None when the file or tags are missing or the wheel is pure-universal (python tags within py3/py2/py2.py3, ABI none, platform any); otherwise writes `base_dir/setup.cfg` (unless dry-run) with a [bdist_wheel] section — universal flag when both py2 and py3 are covered, python-tag for other python tags, plat-name for non-"any" platforms — and returns the tag strings.
+- `generate_pyproject(base_dir: str | Path = ".", cleanup_dist_info: str = "backup", *, overwrite: bool = False, dry_run: bool = False, quiet: bool = False) -> Path`: orchestrates everything and returns the pyproject.toml path; raises FileNotFoundError ("No .dist-info directory found in '<root>'.") when the resolved base contains no *.dist-info directory (first in sorted order is used).
+- `parse_args(argv: list[str] | None = None) -> argparse.Namespace`, `main(argv: list[str] | None = None) -> int`.
+
+## Behavior and Invariants
+
+Metadata mapping: METADATA is split at the first blank line into headers and long description. Header fields map to TOML keys with fallbacks: Name defaults to "unknown-package", Version to "0.0.0"; Summary becomes description; Requires-Python becomes requires-python; License becomes a license text table; Author/Author-email combine into an authors table; Home-page becomes a [project.urls] Homepage. Classifiers and Requires-Dist become multi-line arrays. Requires-Dist entries containing an extra marker (matched on the "extra ==" clause) are split into [project.optional-dependencies] buckets (extra name stripped of quotes and trailing markers); plain ones go to dependencies. When a long description exists it is written to README.md (or README.rst when the content type mentions rst) and referenced as readme.
+
+Entry points: `entry_points.txt` parsed with configparser; console_scripts and gui_scripts sections become [project.scripts] and [project.gui-scripts] tables; any other section becomes [project.entry-points.<quoted section>]. Values are emitted as name = "module:function" strings.
+
+Setuptools config: [build-system] requires setuptools (version 61.0 or newer) with the setuptools build backend; [tool.setuptools] sets include-package-data true, adds py-modules (top-level .py stems excluding the running script's own filename and setup.py) and script-files (the moved _wheel_scripts entries) when non-empty; [tool.setuptools.packages.find] searches "." excluding dist-info dirs, the backup dir, _wheel_data and _wheel_scripts; when platform tags were preserved, a [tool.setuptools.package-data] wildcard grants .so/.so-variant/.pyd/.dylib/.dll files; [tool.setuptools.data-files] mirrors the data mapping when present.
+
+Cleanup and output: pyproject.toml is written atomically; then per dist-info dir, mode "delete" removes it, "backup" moves it into `root/_dist_info_backup/<name>` (overwriting there), "keep" leaves it. Status lines (suppressed by --quiet, prefixed "[dry-run] " in preview mode) report the generated path with name and version, preserved tags, detected top-level modules, and the cleanup mode used. In dry-run nothing is written, moved or deleted, but the return path and messages are produced.
+
+CLI: positional `directory` default "."; `-c/--cleanup` choices backup/delete/keep default backup; `-o/--overwrite`; `-n/--dry-run`; `-q/--quiet`. main returns 1 with "Error: <message>" on FileNotFoundError, otherwise 0.
+
+## Constraints
+
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`. Stdlib: argparse, configparser, email.parser.HeaderParser, json, os, pathlib, shutil, sys, typing. Device helper: `dh.atomic_write`. No third-party dependencies. Keep the JSON-escaping approach for TOML strings, the atomic-write-everything policy, and the exact output filename conventions (_wheel_scripts, _wheel_data, _dist_info_backup, README.md/.rst, setup.cfg).
 """
 
 from __future__ import annotations

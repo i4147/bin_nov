@@ -1,4 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement sheb311.py, a script that rewrites the shebang of stdlib-only Python scripts in the current directory to python3.11.
+
+## Goal
+For every top-level .py file in the cwd, if the file imports nothing beyond the standard library and its shebang is an env-python style line that is not already python3.11, replace the shebang with "#!/usr/bin/env python3.11".
+
+## Interface
+- STDLIB = sys.stdlib_module_names plus the names __future__ and __main__ (module constant set).
+- is_stdlib_import(name): true when the top-level segment of a dotted module name is in STDLIB.
+- get_imports(path) -> set[str]: imported module names from ast (ast.Import alias names, and ast.ImportFrom module names only when level is 0 and a module exists).
+- has_third_party(path) -> bool: true when any import is not stdlib; parse failures count as third-party.
+- rewrite_shebang(path) -> bool: performs the rewrite, true when changed.
+- main(): driver.
+Script entry: run main() and exit with its return.
+
+## Behavior and Invariants
+- Process sorted os.listdir(".") entries ending in .py that are regular files; non-recursive.
+- Parse errors (SyntaxError, ValueError): print SKIP (parse error): <path>: <reason> to stderr and treat as third-party (skip).
+- Third-party files print SKIP (3rd-party): <name>. Files whose shebang is unchanged print SKIP (no change): <name>. Rewritten files print UPDATED: <name> and are collected.
+- rewrite_shebang rules: reads UTF-8 lines; false when the file is empty, the first line is not a shebang, the shebang lacks python, or it already contains python3.11; otherwise set line one to the python3.11 env form and rewrite the file.
+- End with a blank line and Done. <N> file(s) updated.
+
+## Constraints
+Shebang: Termux env python. No __future__ import. Stdlib only: ast, os, sys, sysconfig. Keep the five-function split and constant name; no argparse, cwd only.
+"""
+
 import ast
 import os
 import sys

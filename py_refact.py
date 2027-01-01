@@ -1,29 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Merge a small multi-file Python package into a single, migrated
-module.
+"""PROMPT: Implement py_refact.py, a Termux CLI that merges a multi-file Python package (a scanned directory tree or a pre-merged sentinel file) into one deduplicated, dependency-ordered Python 3.12 module with Python 2 constructs removed and pathlib, multiprocessing.Pool, and loguru idioms applied.
 
-Reads either a directory tree of .py files (default: current
-directory, recursive) or a merged-file produced with "# File: relpath"
-sentinels (-f flag).
-Consolidates all modules into one file, applying:
+## Goal
+The tool consolidates many small Python modules into a single importable file. Inputs: the current directory scanned recursively for .py files (default), or a merged file containing "File:" sentinel lines when -f is given. Output: one generated .py file (default out.py) containing a generated module docstring, consolidated imports, an __all__ list, and merged constants, classes, and functions in dependency order. It is a migration aid: generated content carries TODO(manual-review) markers the user must review.
 
-1.
-Single-file consolidation with dependency-ordered sections (imports,
-constants, classes, functions), deduplicated by content hash, with
-'main' functions dropped.
-2.
-Python 2 compatibility removal (six, __future__, xrange, etc).
-3. os.path -> pathlib.Path migration.
-4. concurrent.futures -> multiprocessing.Pool(WORKERS).imap_unordered,
-WORKERS = 6.
-5. logging -> loguru.
+## Interface
+CLI (argparse, RawDescriptionHelpFormatter, description from the module docstring):
+- -f/--file: path of a merged input file whose lines start with sentinel comments of the form "# File: relpath" (line regex: hash sign, optional whitespace, "File:", whitespace, path).
+- -o/--output: output .py filename (default out.py).
+Entry point: main() -> None behind an if __name__ == "__main__" guard invoked as raise SystemExit(main()); validation failures call sys.exit with a message.
 
-Usage:
-    script.py # scan current directory recursively script.py -f
-    merged.py # read from a "# File: relpath" merged file script.py -o
-    mypkg.py # choose output filename (default out.py)
+Public functions (exact signatures):
+rglob(root, pattern="*", skip_dirs=None); find_source_files(root: Path) -> list[Path]; parse_merged_file(merged_path: Path) -> dict[str, str]; load_sources(args: argparse.Namespace) -> dict[str, str]; strip_six_and_py2(text: str) -> str; flag_ambiguous_paths(text: str) -> str; rewrite_os_path(text: str) -> str; rewrite_parallelism(text: str) -> str; rewrite_logging(text: str) -> str; strip_relative_imports(text: str) -> str; apply_all_rewrites(text: str) -> str; block_hash(node_source: str) -> str; collect_top_level_items(filename: str, text: str) -> tuple[list[str], list[CollectedItem]]; dedup_by_hash(items: list[CollectedItem]) -> list[CollectedItem]; resolve_name_collisions(items: list[CollectedItem]) -> list[CollectedItem]; extract_referenced_names(source: str) -> set[str]; topo_sort_items(items: list[CollectedItem]) -> list[CollectedItem]; optimize_imports(raw_imports: list[str]) -> str; build_module_docstring(filenames: list[str], n_constants: int, n_classes: int, n_functions: int, used_pathlib: bool, used_pool: bool, used_loguru: bool) -> str; strip_docstrings_and_comments(source: str) -> str; determine_output_path(requested: str | None) -> Path; build_output(sources: dict[str, str]) -> str; main() -> None.
 
+Class CollectedItem: __slots__ = ("name", "kind", "source", "hash", "origin", "node"); __init__(self, name: str, kind: str, source: str, origin: str, node: ast.AST) -> None; the hash attribute is computed in the constructor from source.
+
+Contracted constants: WORKERS: int = 6; _RGLIB_SKIP_DIRS (heavy directory names: VCS dirs, __pycache__, tool caches, venv names, node_modules, site-packages, dist, build, target, IDE dirs, .cache, __pypackages__, .gradle); FILE_SENTINEL; SIX_MOVES_MAP (six.moves.copyreg to copyreg, six.moves.urllib to urllib, six.moves.http_client to http.client, six.moves.cPickle to pickle, six.moves.input/zip/map/range to the plain builtins); TEXT_REWRITES and OS_PATH_REWRITES (ordered (compiled pattern, replacement) tables); AMBIGUOUS_MARKERS (patterns for os.path.join( and os.path.split(); POOL_BLOCK_RE, LOGGING_IMPORT_RE, LOGGER_GETLOGGER_RE, BASICCONFIG_RE, WORKERS_ARG_RE, WORKERS_CLI_LINE_RE, PICKLE_METHOD_BLOCK_RE.
+
+## Behavior & Invariants
+- rglob walks with os.scandir, never follows symlinks, skips skip_dirs names, matches with fnmatchcase, swallows OSError (partial results), delegates to Path.rglob for slashed patterns. find_source_files returns sorted *.py real files.
+- load_sources: with -f the path is expanduser plus resolve; missing file exits with "error: -f target not found: {path}"; no sentinels exits with "error: no '# File: ...' sentinels found in -f input". Directory mode maps relative path to text; no .py files exits with "error: no .py files found under {root}".
+- Rewrites run per file in this order. (1) strip_six_and_py2 removes __future__ import lines; converts unicode(x, utf-8) calls into x.decode("utf-8"); renames bare unicode to str (except assignments of string literals), basestring to (str, bytes), string_types to str, binary_type to bytes, xrange to range; iteritems/iterkeys/itervalues to items/keys/values; super(AnyClass, self) to super(); def __unicode__ to def __str__; drops @implements_to_string decorators; replaces SIX_MOVES_MAP keys textually; deletes copyreg.pickle MethodType registrations plus following _pickle_method/_unpickle_method helper definitions. (2) rewrite_os_path maps os.path.exists/isdir/isfile to Path(...).exists()/is_dir()/is_file(), os.makedirs to Path(...).mkdir(parents=True, exist_ok=True), os.remove to unlink, os.listdir to list(Path(...).iterdir()), abspath to resolve, expanduser to Path(...).expanduser(), basename to Path(...).name, dirname to str(Path(...).parent), splitext to (Path(...).stem, Path(...).suffix); then flag_ambiguous_paths appends a "TODO(manual-review): verify this is a filesystem path, not a URL..." trailing comment to every line containing os.path.join( or os.path.split( lacking one. (3) rewrite_parallelism deletes concurrent.futures import lines, rewrites "with Executor(...) as name:" plus a for loop over name.map(fn, iterable) into "with mp.Pool(WORKERS) as pool:" plus "for item in pool.imap_unordered(fn, iterable):", deletes add_argument lines registering -w or --workers, and strips workers= keyword substrings globally. (4) rewrite_logging turns import logging into from loguru import logger, deletes logger = logging.getLogger(...) lines, and expands logging.basicConfig(...) into logger.remove() plus logger.add(sys.stderr, level="INFO", format="{time:YYYY-MM-DD HH:mm:ss.SSS} {level} {file.name}:{line} {message}"). (5) strip_relative_imports deletes relative import lines.
+- collect_top_level_items parses with ast.parse; a SyntaxError prints "warning: {file} failed to parse after rewrites ({exc}); skipping its body" to stderr and yields nothing for that file. Imports are recorded via ast.unparse. Items: ClassDef; FunctionDef/AsyncFunctionDef (any named main is dropped); Assign with one uppercase Name target and AnnAssign with an uppercase Name target become constants.
+- dedup_by_hash uses block_hash (source stripped, trailing whitespace removed per line, joined with newline, sha256 hex); first occurrence wins, order preserved.
+- resolve_name_collisions: duplicate names print a stderr note listing origins; the first definition is kept, later ones renamed name_1, name_2, ... with only the first occurrence of the old name rewritten inside the item source.
+- topo_sort_items: Kahn's algorithm over identifier references restricted to known item names; ready nodes emitted in sorted order; a cyclic remainder is appended in sorted order.
+- optimize_imports dedupes and sorts; classifies by top-level module via sys.stdlib_module_names (when present) plus os, sys, pathlib, re, ast, hashlib, argparse; stdlib group then other group, blank-line separated.
+- build_output: iterates sources sorted by key; sets used flags when rewritten text contains mp.Pool, loguru, or Path(; appends import multiprocessing as mp, from pathlib import Path, and from loguru import logger plus import sys as needed; emits WORKERS: int = 6 before the constants when pool rewriting happened; constants sorted by name, then topo-sorted classes, then topo-sorted functions, blocks separated by two blank lines; __all__ lists sorted public names; the body passes through strip_docstrings_and_comments (AST-based: remove leading string expressions from module/class/function bodies, insert pass when a body empties, unparse; unparseable input returned unchanged); build_module_docstring opens with a TODO(manual-review) disclaimer and lists merged filenames, item counts, the target (Python 3.12, Linux/Termux, no Python 2 layer), and the infrastructure features actually used.
+- The final text is validated with ast.parse; a SyntaxError prints a warning to stderr and the file is still written.
+- determine_output_path: requested name or out.py; when taken, writes {stem}_{n}{suffix} from n=1 upward with a stderr note.
+- Success prints "wrote {path} ({n} source files merged, {k} manual-review markers)".
+
+## Constraints
+
+- Stdlib only: argparse, ast, fnmatch.fnmatchcase, hashlib, os, pathlib, re, sys.
+- Keep the rewrites as declarative (pattern, replacement) tables applied in a fixed order; dedup and ordering operate on source text and hashes, with AST use limited to parse/unparse as specified.
 """
 
 from __future__ import annotations

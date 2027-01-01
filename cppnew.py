@@ -1,11 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Create a new C++ file with a starter template and open it in an
-editor.
+"""PROMPT: Implement cppnew.py, a Termux CLI script that creates a competitive-programming C++ starter file and opens it in an editor.
 
-Usage:
-    cppnew <filename.cpp>
+## Goal
+Given a file name, create that file containing a fixed starter template, then open it in the user's editor. Exit code is the editor's return code, or 1 on usage/existence errors, or 130 on interrupt.
 
+## Interface
+- Module docstring stating the purpose and "Usage: cppnew <filename.cpp>".
+- TEMPLATE: module constant with the starter content: an include of bits/stdc++.h, "using namespace std;", an empty main that sets ios::sync_with_stdio(false) and cin.tie(nullptr), a "// Your code here" comment, and "return 0;".
+- cppnew(*args) -> int: args are the CLI words; returns the process exit code. Entry: sys.exit(cppnew(*sys.argv[1:])).
+
+## Behavior
+- No args: print "Usage: cppnew <filename.cpp>" and return 1.
+- Path is expanded with expanduser. If it already exists: print "Error: {file} already exists" to stderr and return 1. Parent directories are never created.
+- Write TEMPLATE and print "Created {file} with basic C++ template".
+- Resolve the editor by running ["sh", "-c", 'printf %s "$EDITOR"'] with captured stdout; an empty value falls back to "nano".
+- Run [editor, str(file)] inheriting the terminal and return its returncode. FileNotFoundError (editor not installed): print "Error: editor '{editor}' not found" to stderr and return 1. KeyboardInterrupt while editing: return 130.
+
+## Constraints
+; no future import; stdlib pathlib, subprocess, sys only.
 """
 
 from pathlib import Path

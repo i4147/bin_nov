@@ -1,23 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-List the added and removed paths of every reachable commit. Walks the history with git, collects the added and removed files per commit (the modified ones are ignored) and prints the report or writes it as JSON with --json.
+"""PROMPT: Implement a CLI that lists, for every reachable commit in a git repository, the paths added and removed, as text or JSON.
 
-Usage:
-    report_git_files [repo] [--json]
+## Goal
+Walk all refs (plus HEAD when present) of a repository (default: the current directory), compute per-commit added and removed paths — modifications ignored, renames appearing as remove plus add, merges compared against their first parent — and print a text report or emit JSON with -j.
 
-Positional arguments:
-    repo Repository directory (defaults to the current directory)
+## Interface
+- class GitError(RuntimeError). @dataclass(slots=True) CommitInfo: commit_hash: str, parents: list[str], date: str, subject: str. @dataclass(slots=True) CommitReport: hash: str, date: str, subject: str, added: list[str], removed: list[str].
+- run_git(cwd: Path, *args: str) -> bytes: runs git with both pipes and check=False; OSError raises GitError("Could not run Git: {exc}"); a nonzero exit raises GitError("{command} failed: {stderr detail or 'unknown Git error'}"); returns stdout.
+- find_repository(path: Path) -> Path: expanduser plus resolve; not a directory raises GitError("Not a directory: {p}"); bare repositories (rev-parse --is-bare-repository prints "true") return as-is; otherwise the resolved rev-parse --show-toplevel.
+- read_commits(repo: Path) -> list[CommitInfo]: git log --all (plus HEAD when rev-parse verifies it) --reverse --topo-order --format with hash, parents, short commit date and subject separated by NUL bytes; a malformed record raises GitError("Could not parse Git commit metadata."); parents split on whitespace.
+- read_added_and_removed(repo: Path, commit: CommitInfo) -> tuple[list[str], list[str]]: commits with parents use git diff --no-renames --name-status --diff-filter=AD -z first-parent..commit; root commits use git diff-tree --root --no-commit-id --name-status -r --no-renames --diff-filter=AD -z commit; NUL-separated fields pair as (status, path); an odd count raises GitError("Could not parse changed paths for {hash}."); paths normalize as POSIX strings; only A and D statuses are kept; both output lists sorted.
+- build_report(repo: Path) -> list[CommitReport]: commits in topological order mapped to reports.
+- print_text(repo: Path, reports: list[CommitReport]) -> None: prints "Repository: {repo}"; empty input prints "No commits found."; per report a blank line then "{hash[:12]}  {date}  {subject or '(no subject)'}" followed by "  Added:" and "  Removed:" blocks listing each path indented four spaces or "(none)".
+- main(argv: Sequence[str] | None = None) -> int: argparse description "List only added and removed paths for each reachable commit.", epilog noting all refs plus HEAD, rename handling and first-parent merges; positional repo, nargs="?", type=Path, default Path() ("repository directory (defaults to the current directory)"); -j / --json, store_true, dest "json_output" ("write a JSON report, including commits with no added or removed paths"). Any GitError prints "error: {exc}" to stderr and returns 2. JSON mode dumps {"repository": str(repo), "commits": [asdict(report) ...]} to stdout with indent 2 and ensure_ascii, plus a trailing newline; otherwise print_text runs. Return 0. Entry: raise SystemExit(main()).
 
-Options:
-    --json Write a JSON report, including commits with no added or removed paths
+## Behavior & Invariants
+- The repository and working tree are never modified; every git call is read-only.
+- Every commit appears in both output modes, including commits with no added or removed paths.
 
-Examples:
-    $ report_git_files . --json
-
-Command-line script:
-    run python report_git_files.py or the report_git_files command.
-
+## Constraints
+- ; from __future__ import annotations; stdlib only (argparse, dataclasses, json, os, pathlib, subprocess, sys, typing).
 """
 
 from __future__ import annotations

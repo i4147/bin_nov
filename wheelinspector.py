@@ -1,32 +1,63 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Wheel Inspector - Unified tool for detecting and managing empty Python
-wheels.
+"""PROMPT: Implement a Termux CLI tool that detects "empty" Python wheels (wheels containing no code files), lists them, quarantines them into a destination subdirectory, scans installed site-packages for empty installed distributions, and warns when an empty wheel matches a currently installed package.
 
-This script merges functionality from 5 separate scripts into one
-unified CLI tool.
+## Goal
 
-## Usage
+wheelinspector.py unifies five older scripts behind one subcommand CLI. Inputs: a directory of .whl files (default: current directory, optional recursion) and the active environment's site-packages. Outputs: per-wheel EMPTY/OK verdicts, summary listings, moved wheel files, and installation warnings with pip repair suggestions. It never deletes anything; the only destructive action is moving empty wheels into a destination subdirectory (default "empty_wheels") after explicit confirmation where applicable. All commands exit 0 after normal completion, 1 on usage errors (no subcommand, or a nonexistent directory argument).
 
-Examples:
-    # List empty wheels in current directory (basic method) python
-    wheel_inspector.py check # Move empty wheels to custom directory
-    (RECORD method) python wheel_inspector.py move --method record
-    --dest quarantine # Scan site-packages for empty installed
-    packages python wheel_inspector.py scan # Full workflow with
-    installed package warnings python wheel_inspector.py all
-    --auto-move-all # Recursive search with extended file extension
-    check python wheel_inspector.py move --recursive --method ext ##
-    Original Script Mappings: ewhl.py -> python wheel_inspector.py
-    move --method basic ewhl2.py -> python wheel_inspector.py all
-    emptypkg.py -> python wheel_inspector.py scan emptywhl.py ->
-    python wheel_inspector.py check --method record
-    find_empty_wheels.py -> python wheel_inspector.py move --recursive
-    --method ext ## Detection Methods: basic - Check for .py files OR
-    non-dist-info files (ewhl.py/ewhl2.py) record - Check RECORD file,
-    all files must be in dist-info (emptypkg.py/emptywhl.py) ext -
-    Check for .py, .so, .pyi files (find_empty_wheels.py)
+## Interface
 
+CLI (description "Wheel Inspector - Unified tool for detecting and managing empty Python wheels."; RawDescriptionHelpFormatter; epilog documents the three detection methods and example invocations). Subparsers with dest "command"; each subcommand stores its handler function as the "func" default:
+- check — list empty wheels without moving. Positional directory, nargs="?", default ".". Flags: -m/--method (choices sorted(["basic","ext","record"]), default "basic"), -r/--recursive (store_true), -v/--verbose (store_true).
+- move — move empty wheels into the destination subdirectory. directory; -d/--dest (default "empty_wheels"); -m/--method; -r/--recursive; -v/--verbose.
+- scan — inspect site-packages plus current-directory wheels. No positional. -m/--method (help mentions wheel files), -r/--recursive (help mentions current directory), -v/--verbose.
+- all — full workflow with installed-package warnings and prompted/automatic moving. directory; -d/--dest; -m/--method; -r/--recursive; --check-installed (dest check_installed, store_true, default True) and --no-check-installed (store_false); --auto-move-all (store_true); -v/--verbose.
+
+Module-level API:
+- WheelInfo = dict[str, object]; PackageInfo = dict[str, str].
+- DEFAULT_DEST = "empty_wheels"; DEFAULT_METHOD = "basic"; VALID_METHODS = {"basic", "record", "ext"}; CODE_EXTENSIONS = {".py", ".so", ".pyi", ".pyd", ".pyx"}.
+- is_empty_wheel_basic(wheel_path: Path) -> bool; is_empty_wheel_record(wheel_path: Path) -> bool; is_empty_wheel_ext(wheel_path: Path) -> bool; is_empty_wheel(wheel_path: Path, method: str = DEFAULT_METHOD) -> bool.
+- parse_wheel_name(wheel_path: Path) -> tuple[Optional[str], Optional[str]] — (package name, version).
+- get_installed_packages() -> dict[str, str] — lowercased name to version.
+- get_package_info(package_name: str) -> Optional[PackageInfo].
+- get_package_location(package_name: str) -> tuple[Optional[str], bool] — (location, has_non_distinfo_files).
+- check_installed_package(wheel_path: Path, installed_packages: dict[str, str]) -> Optional[WheelInfo] with keys "wheel", "package", "version", "location", "has_files".
+- find_wheels(directory: Path, recursive: bool = False) -> list[Path]; move_wheel(wheel_path: Path, dest_dir: Path) -> Path; scan_site_packages() -> list[Path].
+- cmd_check/cmd_move/cmd_scan/cmd_all(args: argparse.Namespace) -> int; build_parser() -> argparse.ArgumentParser; main() -> int.
+
+## Behavior and Invariants
+
+Detection methods (all operate on the zip namelist; a corrupt zip is never empty — basic and ext print an error/warning and return False, record returns False silently for BadZipFile, KeyError, UnicodeDecodeError, and unexpected exceptions print an error and return False):
+- basic: the wheel is empty iff it contains no file ending in ".py" AND no regular (non-directory-entry) file outside metadata/cache locations. A file counts as non-dist-info cache/metadata when its path belongs to a .dist-info directory (contains a ".dist-info/" segment or starts with the literal "dist-info/") or starts with "__pycache__/"; directory entries (trailing slash) never count.
+- record: find entries whose path contains ".dist-info/"; false when none. Take the first segment plus "/" as the dist-info prefix; the RECORD entry "<prefix>RECORD" must exist, else false. Parse RECORD as CSV over UTF-8-decoded lines; the wheel is empty iff every nonempty row's first field lies inside that dist-info prefix.
+- ext: the wheel is empty iff no entry has a lowercased suffix in CODE_EXTENSIONS.
+- is_empty_wheel dispatches by method name and raises ValueError "Unknown method: <name>" otherwise.
+
+parse_wheel_name: split the wheel stem on dashes; with at least two fields return (first field with underscores replaced by dashes, second field); otherwise (None, None).
+
+Environment queries (all via sys.executable -m pip; failures are non-fatal): get_installed_packages runs pip list --format=freeze with check=True, parses "name==version" lines into a lowercased-name dict, printing a warning and returning {} on any exception. get_package_info runs pip show and parses "Key: Value" lines into a lowercased-key dict, None on nonzero exit or exception (it is exported API but no command uses it). get_package_location runs pip show -f, extracts the "Location:" value and determines has_files as true when any of the up-to-nine listed file lines after "Files:" is nonempty and lacks ".dist-info"; returns (None, False) on failure. check_installed_package returns None when the wheel name is unparseable or the package is not installed, else the info dict described above.
+
+Filesystem helpers: find_wheels globs "*.whl" (or "**/*.whl" recursively) and keeps only regular files. move_wheel creates the destination directory if needed and, on a name collision, appends "_1", "_2", ... before ".whl" until free, then shutil.move and returns the final path. scan_site_packages walks sysconfig purelib for directories ending ".dist-info" that contain a RECORD; a dist-info is empty iff every RECORD row resolves (relative to site-packages) to a path inside that dist-info directory itself; returns the list of empty dist-info Paths.
+
+Commands:
+- check: no wheels found prints "No .whl files found in <dir>" and returns 0. Otherwise print "Found N wheel files to check", then per wheel "Checking <name>... " followed by EMPTY or OK on the same line. Print a blank line, "Found N empty wheel(s)" and each empty wheel path relative to the scanned directory; with --verbose also print "Valid wheels: N" and the valid list. Always 0.
+- move: identical scan phase; when nothing is empty print "No empty wheels found!" and return 0. Otherwise create the destination, move each empty wheel, print "Moved: <name> -> <dest>/<newname>" per file, then "Moved N empty wheels to <dest>/" and "Valid wheels remaining: N". Always 0.
+- scan: report empty installed dist-info directories under a header, then empty wheels in the current directory (recursive per flag) filtered through the chosen method, with "nothing found" fallbacks for either section and an extra line when both are empty. Always 0.
+- all: like check but with multi-line verdicts ("✓ EMPTY wheel" / "✓ VALID wheel (contains code)"). When --check-installed is on (the default), first print how many packages are installed; for each empty wheel that is installed, warn that the package is INSTALLED with version, print its install location, and flag "Installation appears incomplete!" when the location has no non-dist-info files; collect those infos. Print a 40-dash SUMMARY block with totals. When some empty wheels are installed: print CRITICAL warning, per-wheel "name -> pkg==version" lines, and RECOMMENDATIONS (do not move or delete them, they are likely broken installs, reinstall commands "pip uninstall <pkg> -y" and "pip install <pkg>"). Moving policy: with --auto-move-all move all empty wheels; otherwise if any empty wheel is installed, ask "Some empty wheels are INSTALLED. Move ONLY the uninstalled empty wheels? (y/n): " and on "y" move only the uninstalled ones; otherwise ask "Move all N empty wheels to '<dest>/'? (y/n): " and on "y" move them all; any other answer moves nothing. Print per-move lines and either the moved count or "No wheels were moved." If installed empty wheels exist, close with an IMPORTANT ACTIONS section listing each package and reinstall or combined-uninstall suggestions. Always 0.
+
+main: without a subcommand print the help and return 1. When the namespace carries a directory attribute that does not exist, print "Error: Directory '<dir>' does not exist" and return 1. Otherwise run args.func(args) and return its value.
+
+## Constraints
+
+- First line exactly: #!/data/data/com.termux/files/usr/bin/env python
+- No __future__ import. Stdlib only: argparse, csv, pathlib, shutil, subprocess, sys, sysconfig, typing. zipfile is imported locally inside the detection functions. pip must be available for the environment queries; all pip failures are handled without crashing.
+- Keep these design decisions: wheel emptiness is judged purely from the zip namelist / RECORD contents; pip CLI subprocesses for installed-package facts; pathlib globbing for wheel discovery; move semantics with numeric-name collision handling; subcommand dispatch via the parser storing handler functions; every command returns 0 unless a usage error occurs. Guard the entry point with if __name__ == "__main__" and raise SystemExit(main()).
+
+## Known Issues
+
+- The original basic method decides "non-dist-info" with startswith("dist-info/"), which never matches standard "<name>-<version>.dist-info/..." entries, so a genuinely empty wheel is misreported as valid under the basic method. The specified rule (any path containing a ".dist-info/" segment counts as metadata) is the corrected intent.
+- -v/--verbose is accepted on every subcommand but only honored by check (valid-wheel listing); scan, move, and all accept and ignore it.
+- get_package_info is unused dead API; keep the function and its contract, but no command needs to call it.
 """
 
 import argparse

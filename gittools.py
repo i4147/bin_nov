@@ -1,31 +1,42 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-GitHub repository toolkit — one CLI for all the original scripts.
+"""PROMPT: Implement a unified GitHub repository toolkit CLI (prog repotools) with seven subcommands — clone, zip, dulwich, fork, gclone, get-zip, sparse — for parallel cloning, zipball downloading, size-filtered cloning, forking, and sparse-checkout on Termux.
 
-Subcommands ----------- clone Parallel `git clone` (GitPython) of a
-repo list file. zip Parallel ZIP download via GitHub's /zipball API
-(requests). dulwich Pure-Python clone via dulwich with size limit +
-optional cleanup. fork Fork a GitHub repo and clone the fork (adds
-`upstream` remote). gclone Size-filtered single-shot clone of every
-entry in repos.txt. get-zip Download one repo as a ZIP (token +
-progress bar). sparse Sparse-checkout clone filtered by file
-extensions.
+## Goal
 
-Mapping from the original scripts ---------------------------------
-clone_repos.py -> python repotools.py clone clonerepos.py -> python
-repotools.py zip clonerepos_dulwich.py -> python repotools.py dulwich
-forklone.py -> python repotools.py fork <user/repo> gclone1.py ->
-python repotools.py gclone get_zipped_repo.py -> python repotools.py
-get-zip <user/repo> sparse_clone.py -> python repotools.py sparse
-<ext>... <url>...
+Replace seven one-off repo-fetching scripts with one CLI. Inputs: a repos.txt list of user/repo slugs, or explicit repo arguments and URLs; outputs: cloned/downloaded repositories organized as OUTPUT/owner/repo, console progress lines with emoji status markers, and summary blocks. Designed for Android where git may be missing (dulwich fallback) and where GitHub tokens live in a ~/.env file.
 
-Third-party packages (install the ones you need): requests, loguru
-(all subcommands) GitPython (`clone`, `fork`) -> `pip install
-gitpython` dulwich (`dulwich`) -> `pip install dulwich` PyGithub
-(`fork`, `get-zip`) -> `pip install PyGithub` python-dotenv (`fork`,
-`get-zip`)-> `pip install python-dotenv` tqdm (`get-zip`) -> `pip
-install tqdm`
+## Interface
 
+CLI: prog `repotools`, RawDescriptionHelpFormatter, script-mapping epilog; subparsers dest `command` required. Entry: `if __name__ == "__main__": raise SystemExit(main())`.
+
+- clone [file nargs="?" default repos.txt] -o/--output default `repos` -w/--workers int default 8 --dry-run.
+- zip [file default repos.txt] -o default `repos` -w default 8 --timeout int default 30 --dry-run.
+- dulwich [file default repos.txt] -o default `repos` -w default 8 --max-size int default 5 (MB) --no-cleanup --dry-run.
+- fork repo (positional: user/repo or full GitHub URL).
+- gclone [file default repos.txt] --max-size int default 100 (MB) --token default None --remaining-file default `remained`.
+- get-zip repo --branch/-b default `main` --output/-o default None (filename).
+- sparse items nargs="+" (extensions and URLs, any order) -o default `cloned_repos` -w default 4.
+
+Helper API (contract): _load_repo_list(Path) -> list[str] strips and drops blank lines, exits 1 via SystemExit when the file is missing or yields nothing; _is_valid_slug(slug) requires exactly two non-empty slash parts; _human_size(n) formats B / one-decimal KB / one-decimal MB / two-decimal GB without a space; _print_summary(success, existed, failed, total, success_label="Successfully cloned") renders a 40-dash framed Summary block with check/skip/cross/chart emoji markers; _pool_consume(pool, jobs, handler) drains apply_async results, logging `Unexpected error` per failed future; _load_dotenv_token(quiet=False) loads Path.home()/.env and returns GITHUB_TOKEN or None with advisory prints.
+
+Exit behavior: _load_repo_list failures, fork without token, failed GitHub auth or fork creation, bad fork slug, and clone-fork failures call sys.exit(1). clone/zip/dulwich/gclone always return 0 (failures are counted, not fatal). sparse returns 1 when no extension or no URL was provided. get-zip exits 1 for a malformed repo argument; network errors there propagate as an unhandled exception (traceback, exit 1).
+
+## Behavior and Invariants
+
+- clone: dry-run prints per-line `[EXISTS|NEW|INVALID] slug -> dest` without network calls. Each worker (multiprocessing Pool of workers) validates the slug, checks OUTPUT/owner/repo: an existing valid git repo counts as `Already exists` (an existing non-repo directory is a failure), otherwise clones https://github.com/slug.git shallow (depth 1, single branch) via GitPython; on any clone error the partial destination is removed with shutil.rmtree(ignore_errors). The handler classifies results by the `Already exists` message substring; a final summary prints counts. Loguru is imported inside functions so pool workers stay safe.
+- zip: dry-run as in clone. Worker downloads https://api.github.com/repos/slug/zipball with requests (stream, --timeout), opens the bytes as a zip, takes the first member's top-level directory as the zipball root, extracts into a sibling `_temp_{repo}` directory, moves the root's children into OUTPUT/owner/repo (flattening the single root), or moves the temp dir itself when the root is absent; failures classified per handler with a `Successfully downloaded` summary label. BadZipFile reports `Invalid ZIP file received`. Pool is closed and joined after draining.
+- dulwich: dry-run queries the GitHub API size per slug and prints [EXISTS] / [TOO LARGE] / [OK] with human sizes. Real runs check size first (GET api.github.com/repos/slug without auth, 10s timeout; any API failure counts as fitting) and reject repos whose size in bytes exceeds --max-size MB. Clone via dulwich.porcelain.clone(url, dest, depth=1). Successfully cloned or already-existing slugs are removed from the repos list file unless --no-cleanup (file rewritten as one slug per line with a trailing newline only when entries remain), with a `Removed N repos` line and a remaining-count line after the summary.
+- fork: normalizes a https://github.com/ URL prefix and trailing slashes to a slug, rejecting slugs without a slash. Ensures a ~/.env template exists (creating it with a commented GITHUB_TOKEN placeholder returns False and warns), loads the token from ~/.env, authenticates via PyGithub (prints the authenticated login), finds the original repo, reuses an existing fork (UnknownObjectException triggers create_fork), then clones the fork with GitPython into ./repo-name, adds an `upstream` remote pointing at the original, fetches upstream, and sets the local default branch to track upstream/default-branch. Prints remotes, pull/push hints, and repo info; ends 0.
+- gclone: reads the file raw (utf-8, splitlines, no blank-line filtering). For each line prints the index, parses slugs via _parse_gh_slug (accepts user/repo or github.com URLs with exactly two path parts) and queries repo size with an optional token (Authorization: token TOKEN, 15s timeout, 404/403-specific messages). Clones only when size is known and within --max-size: destination is cwd/repo (skipped with a warning when it already exists, not recorded as remaining), using a plain `git clone` subprocess with FileNotFoundError handling for a missing git. Entries that are invalid, over size, or have unknown size (API error) are appended to the remaining list, which is written (no trailing newline) to --remaining-file.
+- get-zip: loads ~/.env quietly, splits the repo on a single slash (ValueError exits 1 with a format message), authenticates PyGithub from the GITHUB_TOKEN env var, obtains the branch zipball URL, downloads it with requests streaming (Authorization token header, 8192-byte chunks, content-length progress via tqdm), prints the size in MB, writes to --output or REPO-BRANCH.zip by default.
+- sparse: classifies each item as a URL (http/https prefix or .git suffix) or an extension; both categories must be non-empty or exit 1. Creates the output dir (non-recursive mkdir), then a ThreadPoolExecutor of workers runs per-URL: git clone --filter=blob:none --sparse, sparse-checkout init --no-cone, sparse-checkout set with a **/*.EXT pattern per extension (dot added when missing), capture_output and a 300 second timeout on the clone; results print a check or cross line keyed by URL.
+
+## Constraints
+
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`.
+- Stdlib: argparse, io, multiprocessing.Pool, os, pathlib, shutil, subprocess, sys, typing, urllib.parse; zipfile, requests, loguru, dotenv, git (GitPython), dulwich, github (PyGithub), tqdm, and concurrent.futures imported lazily inside the functions that use them.
+- Third-party contracts as used: requests get/post with timeout and raise_for_status; GitPython Repo.clone_from / Repo(dest) validation / create_remote / git.branch; dulwich porcelain.clone and repo detection; PyGithub Github(token), get_user().login, get_repo, create_fork, get_zipball_url, GithubException/UnknownObjectException; python-dotenv load_dotenv of ~/.env; tqdm progress bar. Each import is local so a missing package only breaks the subcommand using it.
+- Keep the multiprocessing Pool pattern for clone/zip/dulwich and the thread pool for sparse; keep the shallow-clone defaults (depth 1) and the cleanup-of-partial-destinations guarantee on failed network clones.
 """
 
 from __future__ import annotations

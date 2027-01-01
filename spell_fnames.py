@@ -1,4 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a filename spell-checker that finds misspelled words in file names below a directory and can rename files using hunspell's best suggestion.
+
+## Goal
+Recursively scan a directory, split each file's stem into words (splitting on non-letters and on camel-case boundaries), check the words with hunspell, list every file containing a misspelled word, and with -a rename each such file to its corrected name. Exit 0 normally; exit 1 when the directory or a dictionary is missing.
+
+## Interface
+_RGLIB_SKIP_DIRS: heavy directory set: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle.
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir walk, skip symlinks and skip dirs, fnmatchcase name matching, slash-containing patterns delegate to Path.rglob; same contract as the other rglib-family scripts.
+- DICT_PATHS: ordered pairs — first the Termux en_US pair under /data/data/com.termux/files/usr/share/hunspell/, then the fa_IR pair under /data/data/com.termux/files/home/.local/share/hunspell/.
+- WORD_SPLIT_RE splits on runs of characters outside A-Z and a-z; CAMEL_SPLIT_RE splits between a lowercase letter and a following uppercase letter.
+- load_spellchecker(): import hunspell; return hunspell.HunSpell(dic, aff) for the first pair whose dic and aff files both exist; otherwise print a stderr error suggesting installing a hunspell dictionary (example: hunspell-en-us) and sys.exit(1).
+- split_words(stem: str) -> list[str]: split on WORD_SPLIT_RE, then each chunk on CAMEL_SPLIT_RE, skipping empty pieces.
+- find_misspelled(words, checker) -> list: skip words of length at most 2 or all digits; include a word when not checker.spell(w).
+- suggest_fix(stem: str, misspelled_words, checker) -> str: per misspelled word take the first checker.suggest(w) result; all-caps words get an upper-cased suggestion, words starting uppercase get a capitalized one; substitute the first occurrence (re.escape) into the stem.
+- scan(root: Path, checker, autofix: bool) -> None: sorted rglob(root, "*") files only; print each affected file's name; with autofix compute the suggested stem, and when it differs rename to new_stem plus the original suffix — an existing target prints "  [skip] target already exists: {name}" to stderr, otherwise "  -> renamed to: {name}". No findings print "No misspelled filenames found.".
+- main() -> None. Entry: raise SystemExit(main()).
+
+## CLI contract
+argparse: positional path (nargs "?", default "."), the root directory to scan; -a/--autofix (store_true): automatically rename files using best spelling suggestions. A non-directory root prints "Error: {root} is not a directory" to stderr and exits 1.
+
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, fnmatch, os, pathlib, re, sys. Third-party: hunspell (HunSpell(dic, aff); spell(word) -> bool; suggest(word) -> list of strings; imported inside load_spellchecker).
+"""
+
 from __future__ import annotations
 import argparse
 from fnmatch import fnmatchcase

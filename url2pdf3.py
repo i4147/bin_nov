@@ -1,14 +1,17 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Save a web page as PDF with pdfkit, reporting the errors. Normalises the URL, names the output after the sanitised domain, converts it with pdfkit and returns a non-zero exit status when the conversion fails.
+"""PROMPT: Save a web page as PDF with pdfkit, naming the file after the sanitized URL domain; non-zero exit on failure.
 
-Usage:
-    url2pdf3 URL
+## Interface
+- def url_to_filename(url: str) -> str: parse the URL; when it has no scheme prepend http:// and reparse; take the netloc lowercased and strip a leading www.; replace every character that is not alphanumeric, hyphen or underscore with _; return "{safe}.pdf".
+- def main(argv: list[str]) -> int: argv is the full sys.argv. Fewer than two elements: write "Usage: python3 script.py <url>" to stderr and return 1. Otherwise render argv[1] to the derived filename with pdfkit.from_url (imported inside main), print "Saved PDF to {name}" and return 0; any exception: write "Error creating PDF: {exc}" to stderr and return 1.
+Entry: sys.exit(main(sys.argv)).
 
-Examples:
-    $ url2pdf3 example.com Runs as a script (python url2pdf3.py) in the directory it should act on; the module can also be imported.
+## Behavior
+The PDF lands in the current directory. Exit codes must be 0 on success and 1 on usage error or conversion failure; error messages go to stderr, the success message to stdout.
 
+## Constraints
+; from __future__ import annotations; stdlib sys, urllib.parse; third-party pdfkit (wkhtmltopdf wrapper; from_url(url, output_path) renders the page to a PDF file). The module keeps a short docstring describing usage (url2pdf3 URL).
 """
 
 from __future__ import annotations

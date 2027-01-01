@@ -1,25 +1,39 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-img_similarity.py — unified image similarity / deduplication toolkit.
+"""PROMPT: Implement img_similarity.py, a Termux CLI that finds near-duplicate images by perceptual hashing, organizes/deletes them, and clusters a photo library by visual similarity.
 
-Merges the following original scripts into one CLI:
+## Goal
 
-dupimg.py -> scan --method dct-phash --threshold 4 find_sim_images.py
-<algo> <dir> -> scan --method <algo> --threshold 0 folderim.py ->
-organize --method phash --threshold 10 folderimg.py -> organize
---method multihash --threshold 10 folderize_images.py -> organize
---method phash --hash-size 16 --out _similar_groups
-folderize_images_by_similarity.py -> organize --method ahash --mode
-similarity --threshold 0.95 imgdedup.py <dir> [--remove] -> dedup
---method dhash-custom [--no-dry-run] keeponeingroups.py -> keep-one
---yes organize_images.py -> cluster -k 10 --threshold 0.7
+A single-file image deduplication toolkit for Android/Termux. Given a directory, it computes a perceptual feature per image (nine methods), groups images whose features are within a threshold, and either reports, moves/copies into group folders, deletes duplicates, keeps one image per pre-existing group folder, or agglomeratively clusters everything by HSV-histogram similarity. Third-party deps are imported lazily and only when the chosen method needs them.
 
-Third-party packages (as used by the originals): Pillow, imagehash --
-imagehash-based methods opencv-python (cv2) -- dct-phash,
-dhash-custom, hist features numpy -- array operations
+## Interface
 
-Only the packages needed by the chosen --method are imported.
+File name: img_similarity.py. Shebang `#!/data/data/com.termux/files/usr/bin/env python`, then `from __future__ import annotations`.
 
+CLI contract (prog `img_similarity.py`, subcommand required; `main(argv=None) -> int` returns the handler's code directly with no exception wrapping):
+
+- `scan`, `organize`, `dedup` share a pipeline flag set added by a helper: `-d/--directory` (default `.`), `--method` choices METHODS default `phash`, `--hash-size INT` default None, `--threshold FLOAT` default None, `--mode {hamming,similarity}` default hamming, `-r/--recursive` store_true, `--workers INT` default 4, `--exclude` repeatable append default []. organize adds `--out` (default `_similar_groups`), `--action {move,copy}` default move, and a mutually exclusive `--dry-run`/`--no-dry-run` pair defaulting to dry-run True. dedup has the same mutually exclusive pair, default dry-run True.
+- `keep-one`: `-d/--directory` default `.`, `--pattern` regex default `^(similar|group|duplicates)_`, `-y/--yes` store_true. Exit 1 on bad directory, invalid regex, or cancelled confirmation.
+- `cluster`: `-d/--directory` default `.`, `-k/--clusters INT` default 10, `--threshold FLOAT` default 0.7 (cosine merge threshold), `--move` store_true (default copy). Exit 1 if no valid features, 2 if cv2 or numpy is missing.
+
+Public constants: `SUPPORTED_EXTS` = {.jpg, .jpeg, .png, .webp, .bmp, .tif, .tiff, .gif, .heic, .heif, .raw, .svg}; `DEFAULT_THRESHOLDS` mapping dct-phash:4, dhash-custom:4, ahash:8, phash:8, dhash:8, whash-haar:8, whash-db4:8, colorhash:8, crop-resistant:8, multihash:10.0; `METHODS` = tuple of those keys in that order; `MULTIHASH_W` = {phash: 0.5, dhash: 0.3, ahash: 0.2}. Public functions: `rglob(root, pattern='*', skip_dirs=None)`, `info/warn/err(msg)`, `hash_dct_phash(path, hash_size=16)`, `hash_dhash_custom(path, hash_size=8)`, `hash_imagehash(path, method, hash_size=8)`, `hash_multihash(path, hash_size=8)`, `feature_hist(path, size=(64, 64))`, `extract_feature(path, method, hash_size)`, `hamming_str`, `hamming_int`, `multihash_dist`, `distance(method, a, b) -> float`, `max_hamming_distance(method, hash_size)`, `collect_images(root, recursive, exclude_parts) -> list[Path]`, `compute_features(paths, method, hash_size, workers)`, `group_items(items, method, threshold, similarity_mode, hash_size)`, `build_parser()`, `main(argv=None)`.
+
+## Behavior & Invariants
+
+- Feature extraction: dct-phash reads with cv2, resizes to hash_size square (INTER_AREA), DCT, takes the 8x8 top-left block, thresholds against its mean into a 64-char bit string. dhash-custom returns an int from horizontal gradient bits (resize to (hash_size+1, hash_size)). imagehash methods (ahash, phash, dhash, whash-haar, whash-db4, colorhash, crop-resistant) wrap the imagehash library on RGB-converted Pillow images (colorhash and crop-resistant ignore hash_size). multihash returns a dict of phash/dhash/ahash ImageHash objects. hist returns an L2-normalized vector of HSV channel histograms (8 bins each) concatenated with flattened resized pixels. Every extractor checks its dependencies first (cv2, numpy, PIL, imagehash as needed), printing an [ERROR] with a pip hint and returning None when absent; per-file failures print a [WARN] and yield None, and paths with None features are dropped before grouping.
+- Distances: None on either side means infinity. dct-phash uses char-wise hamming on the bit string; dhash-custom popcount of the XOR; multihash the weighted sum of per-hash differences; imagehash methods use `int(a - b)`.
+- Threshold resolution: explicit `--threshold` wins; otherwise similarity mode defaults 0.9, hamming mode uses DEFAULT_THRESHOLDS[method] (fallback 8). Hash size defaults to 16 for dct-phash, else 8. Similarity mode converts the fraction via `dist = (1 - threshold) * max_bits`, where max bits is 64 for dct-phash, hash_size squared for dhash-custom/multihash/ahash/phash/dhash/whash-*, 42 for colorhash; crop-resistant (variable length) must raise ValueError, reported as [ERROR] with exit 0 and `Nothing to do.`
+- Grouping is greedy single-anchor clustering over the feature list in sorted path order: each unassigned path seeds a group and absorbs every later path within threshold of the anchor (no transitive chaining); singletons are dropped, only groups of 2+ matter.
+- Directory walk: non-recursive glob or the scandir-based rglob (skips symlinks and .git, __pycache__, node_modules, venv/cache/build dirs); only files whose lowercase suffix is in SUPPORTED_EXTS; any path part present in the exclude set is skipped. organize's output prefix (first path component of `--out`) is auto-added to the exclude set. Results are sorted.
+- Feature computation runs in a ThreadPoolExecutor with `--workers` threads (sequential when workers <= 1 or a single path).
+- scan prints group headers sorted by size descending, each member path relative to the root with its size in MB.
+- organize creates `<out>_<NNN>` folders (001-based, largest group first) under the root; existing destination names get `_1`, `_2` suffixes; move uses shutil.move, copy shutil.copy2; per-file failures log [ERROR] and continue; a final summary reports folders created and files actioned, with `[DRY RUN]` markers when dry-run.
+- dedup keeps the first member of each group and unlinks the rest (dry-run default), reporting kept/deleted counts.
+- keep-one matches immediate subdirectory names against the pattern regex, lists supported images in each, keeps the lexicographically first, deletes the rest; folders with 0 or 1 image are skipped with an info line; without `--yes` it prints a warning and requires typing yes/y, otherwise exits 1 with `Operation cancelled.`
+- cluster: recursively collects images (excluding the output dir), extracts hist features with progress lines every 10 files, then agglomeratively merges the two most cosine-similar centroids repeatedly until k clusters remain (k clamped to the image count), stopping early when the best similarity falls below the threshold or after 2n merges; centroids are member means. Writes `organized_by_similarity/group_N` (1-based), copying (or moving with `--move`) each image with `_1`, `_2` collision suffixes.
+
+## Constraints
+
+Stdlib: argparse, fnmatch, os, pathlib, re, shutil, sys, time, typing, concurrent.futures (lazy). Third parties, lazy-imported per method: opencv-python (cv2), numpy, Pillow, imagehash. Keep the scandir rglob with its skip table, the greedy anchor-based grouping (O(n squared) over features), and the ThreadPoolExecutor batching. Shebang and future import required; entry guarded by `if __name__ == "__main__": raise SystemExit(main())`.
 """
 
 from __future__ import annotations

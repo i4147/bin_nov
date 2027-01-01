@@ -1,8 +1,33 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Strip comments and docstrings from Python files (LibCST, AST and tree-sitter engines).
+"""PROMPT: Implement a Termux CLI that strips comments and docstrings from Python files using a selectable backend (LibCST by default, an AST fallback, or an experimental tree-sitter alias), validates the transformed code still parses, rewrites files atomically and processes large batches in a multiprocessing pool.
 
+## Goal
+Clean Python sources on-device: given files or directories (default: the current directory, searched recursively), produce comment- and docstring-free versions while preserving shebang lines, type-annotation pragmas and formatter pragmas unless asked otherwise. Every rewritten file must remain valid Python, verified by re-parsing before the write.
+
+## Interface
+Constants: _RGLIB_SKIP_DIRS, the standard heavy-directory exclusion set (VCS stores, pycache, tool caches, virtualenvs, node_modules, site-packages, dist, build, target, IDE dirs, .cache, pypackages, gradle). SUPPORTED_BACKENDS is the tuple libcst, tree-sitter, ast. PRESERVED_COMMENTS is the pair of prefixes "# type" and "# fmt". SHEBANG_PREFIX is "#!". Capability flags HAS_LIBCST, HAS_TREE_SITTER and HAS_LOGURU are True only when the corresponding optional import succeeds.
+
+Functions:
+- rglob(root, pattern="*", skip_dirs=None). os.scandir based recursive walk: never follows symlinks, does not descend into skip_dirs, matches entry names with fnmatchcase, silently tolerates scandir OSError, delegates patterns containing a slash to pathlib rglob.
+- setup_logger(verbose: bool = False) -> None. When loguru is available, removes default sinks and adds a stderr sink at DEBUG when verbose else INFO, with a timestamped, level-padded, file:function:line format; a no-op otherwise.
+- parse_args() -> argparse.Namespace. Description "Strip comments and docstrings from Python files.", epilog noting the default recursive current-directory behavior. Flags: -b/--backend choices SUPPORTED_BACKENDS default libcst; -c/--comments store_true; -d/--docstring store_true; -a/--all store_true; -t/--type store_true; positional paths (nargs star); -v/--verbose.
+- collect_python_files(paths: list[Path]) -> list[Path]. A file argument qualifies when its suffix is .py or its first line looks like Python (shebang or the word python, read as UTF-8 with decode and OS errors meaning no); directories are searched with rglob for .py; missing paths warn; the result is a sorted, deduplicated list.
+- strip_comments_libcst(source: str, options) -> str. Requires libcst (ImportError with a pip install hint otherwise). A CSTTransformer with ParentNodeProvider metadata: comments are dropped when they are not shebang-prefixed and not, unless --all, one of the preserved prefixes; with --comments or --all they drop, with only --docstring or --type they survive, and with no flags at all every non-preserved comment drops. Docstrings (a first statement that is a bare string expression) are removed from classes and functions when --docstring or --all is set, leaving a pass statement when the body empties; the module docstring survives unless --all. With --type, function return annotations, parameter annotations and annotated assignments lose their annotations (an annotated assignment with a value becomes a plain assignment; a bare annotation statement is removed). Output is rendered from the parsed tree so formatting of untouched code is preserved.
+- strip_comments_ast(source: str, options) -> str. Parses with ast; a SyntaxError logs the error and returns the source unchanged. A NodeTransformer applies the same docstring and type-annotation rules (module docstring preserved unless --all; empty bodies gain a pass; bare annotated assignments become pass; annotated assignments with values become plain assignments), then fix_missing_locations and ast.unparse render the result; when the original began with a shebang its first line is prepended, since unparse drops comments.
+- strip_comments_tree_sitter(source: str, options) -> str. Requires tree_sitter (ImportError with a pip install hint otherwise), logs a warning that the backend is experimental and delegates to the AST implementation.
+- validate_python_code(code: str) -> bool. True when ast.parse succeeds, else logs the syntax error and returns False.
+- process_file(file_path: Path, options) -> tuple[Path, bool, str]. Reads the file as UTF-8, dispatches to the selected backend (an unknown backend raises ValueError), validates the result (failure yields a False result with the message Validation failed), and when the output differs writes it via dh.atomic_write(file_path, result, encoding="utf-8") returning Success, returning No changes when identical. Every exception is caught, logged with the file path, and returned as a False result carrying the error text.
+- main() -> None.
+
+## Behavior & Invariants
+CLI flow: default paths fall back to the current directory; no Python files found logs a warning and exits 0 without touching anything; a found count is logged. One file is processed inline; multiple files run in a multiprocessing pool sized min(dh.MAX_WORKERS, file count), one apply_async per file, each result collected with a 60 second timeout so a hung worker logs "Worker failed" instead of hanging the batch. A summary logs succeeded and failed counts; any failure lists the failed files with their error text and exits 1 via sys.exit, otherwise the process exits 0. Exit codes: 0 when everything succeeded or there was nothing to do, 1 when any file failed. Flag semantics: -c alone strips comments but keeps docstrings; -d alone strips docstrings (module docstring excepted) and keeps comments... note that with only -d the libcst backend also strips non-preserved comments because comment removal is the default unless --docstring or --type suppress it; -a strips everything including preserved comments and the module docstring; -t only rewrites annotations; combinations union their effects.
+
+## Constraints
+Shebang "#!/data/data/com.termux/files/usr/bin/env python" with from __future__ import annotations. Optional third-party with graceful degradation: libcst (CSTTransformer, MetadataWrapper, ParentNodeProvider), tree_sitter (Language, Parser), loguru; the AST backend is pure stdlib and always available. External dh as used: MAX_WORKERS (pool width) and atomic_write(path, data, encoding) performing temp-file plus rename. Stdlib: argparse, ast, fnmatch, os, pathlib, sys, typing. Keep the validate-before-write guarantee, the atomic write, the scandir walk with the exact skip table and the capability-flag import guards.
+
+## Spec Gaps
+The exact interplay of -c with -d in the libcst backend (comments still drop when only -d is given) is emergent from the original logic; keep the same precedence: shebang always survives, preserved prefixes survive unless -a, and comment removal is the default behavior unless suppressed.
 """
 
 from __future__ import annotations

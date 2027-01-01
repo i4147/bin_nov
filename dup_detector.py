@@ -1,4 +1,39 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a duplicate-object detector for Python codebases that hashes every top-level function, class and constant, reports exact duplicates in JSON files grouped by type, optionally refactors hot duplicates into utils.py, and optionally produces a fuzzy-similarity report with ssdeep and rapidfuzz.
+
+## Goal
+
+No positional arguments: scans the current directory tree for .py files (excluding any file named utils.py), extracts top-level objects with ast, groups them by content hash, and writes exact_duplicates.json plus function_duplicates.json, class_duplicates.json and constant_duplicates.json. Flags: -r/--refactor rewrites source files; -f/--fuzzy builds fuzzy_duplicates.json. Termux CLI with pool-parallel extraction.
+
+## Interface
+
+Functions:
+- get_py_files(directory): os.walk collecting .py filenames except exactly "utils.py".
+- extract_objects(path) -> list[dict]: read utf-8 and ast.parse; SyntaxError or UnicodeDecodeError yields []. For each top-level statement: FunctionDef or AsyncFunctionDef gives type "function"; ClassDef gives "class"; Assign with exactly one Name target gives "constant"; AnnAssign on a Name gives "constant". Each record holds object_type, object_name, source_code (ast.unparse of the node), reference_file (the path as given), content_hash (sha256 hex of the unparsed source encoded utf-8), start_line, end_line, and ssdeep_hash (ssdeep.hash of the unparsed source).
+- process_file(path): extract_objects(path).
+- save_exact_duplicates(all_objects, output_file="exact_duplicates.json") -> the hash groups: group by content_hash; groups larger than one are duplicates; each member record gains occurrence_count (the group size) and keeps type, name, source_code, reference_file, content_hash and line numbers; records are sorted by descending count, then type, name, file. Write the full list to output_file and the per-type subsets to function_duplicates.json, class_duplicates.json and constant_duplicates.json (json indent 4), printing a "[+] Saved {n} {type} duplicate instances to {path}" line per type and a total line. Return the groups.
+- refactor_duplicates(hash_groups): for every group with more than 5 occurrences, append the first member's source code to utils.py (created when absent) preceded by a "# Moved from {file}" comment line, and remember each affected file and object name. Then per affected file: read all lines, delete the duplicate objects' line ranges (start_line - 1 through end_line, processed in descending start order so indices stay valid), insert "from utils import {name}" lines (names sorted) immediately after the last existing import or from line, and rewrite the file. Print "[+] Created/Updated utils.py" and "[+] Refactored {n} files."
+- generate_fuzzy_report(all_objects, output_file="fuzzy_duplicates.json"): compare every unordered pair with different content hashes; when ssdeep.compare of the two ssdeep hashes is above 0, compute rapidfuzz fuzz.ratio of the two source codes; above 50.0 emit a pair record with nested object_1 and object_2 dicts (type, name, file, source_code), similarity_percentage rounded to 2 and ssdeep_score. Write JSON indent 4 and print the saved count, after warning that large codebases take a while.
+- main()
+
+CLI: -r/--refactor and -f/--fuzzy, both store_true; description "Detect and refactor duplicate Python objects."; no prog override.
+
+## Behavior and Invariants
+
+- Dependency guard: when rapidfuzz or ssdeep cannot be imported, print "Please install dependencies: pip install ssdeep rapidfuzz" and exit 1 before anything else.
+- Flow: discover files ("[*] Discovering Python files..."), extract in a multiprocessing.Pool sized cpu_count() via pool.map, flatten in path order ("[*] Extracted {n} total objects."), always run save_exact_duplicates, then --refactor and --fuzzy when flagged.
+- Exact grouping ignores names and files: identical unparsed source anywhere collides into one group.
+- Refactor line surgery assumes ast line numbers are 1-based with end-exclusive slicing (delete lines[start - 1 : end]) and processes each file's removals in descending start order.
+- utils.py is never scanned (excluded at discovery), so refactoring cannot re-detect its own new copies.
+- Entry: multiprocessing.freeze_support() then raise SystemExit(main()); main returns None so the exit code is 0.
+
+## Constraints
+
+
+- Stdlib: argparse, ast, collections (defaultdict), hashlib, json, multiprocessing, os, sys.
+- Third-party as used: rapidfuzz.fuzz.ratio(a, b) returning a 0-100 float; ssdeep.hash(text) returning a fuzzy hash string and ssdeep.compare(h1, h2) returning a 0-100 score. Both are hard dependencies at import time.
+"""
+
 from __future__ import annotations
 import argparse
 import ast

@@ -1,34 +1,33 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-git_kit.py — unified git maintenance CLI with pluggable backends.
+"""PROMPT: Implement git_kit.py, a unified Termux git-maintenance CLI with nine subcommands and pluggable backends (subprocess plus optional GitPython/pygit2/dulwich/PyGithub drivers) that safely rewrites, inspects, and repairs repository history.
 
-Merges these originals into one tool:
+## Goal
+Housekeeping for small Android/Termux repos: check out the parent of matching HEAD commits across a directory of repos, drop commits older than N days (locally or remotely), list recently added files, restore every file ever deleted in history, stage or amend pending deletions repeating history, and run an age-based git clean/smudge filter. Rewrites are destructive: mutating commands print a plan, ask for confirmation unless suppressed, and where applicable leave a backup branch.
 
-checkout_previous.py -> checkout-previous cut30.py -> cut delcomit.py
--> del-remote-commits git-age-filter.py -> age-filter lastncommits.py
--> list-added restore_all_historical_deletions.py -> restore-deleted
-rmcommits.py -> rm-commits squash_deletions.py -> squash-deletions
-stage_deleted_files.py -> stage-deleted
+## Interface
+info(msg) prints "[INFO] ..." to stdout; warn/err print "[WARN] "/"[ERR] " to stderr. _cutoff(days: int) -> datetime (now UTC minus days); _parse_commit_ts(ts: int) -> datetime (UTC).
+@dataclass CommitInfo: sha: str, subject: str, timestamp: int, parents: list[str] (default empty); properties short (first 8 chars) and date (UTC datetime).
+BACKEND_CHOICES = ("subprocess", "gitpython", "libgit2", "dulwich", "pygithub", "gh", "typer"); make_backend(name: str, repo: Path) -> GitBackend ("typer" aliases to subprocess; unknown names raise ValueError).
+class GitBackend: name = "subprocess"; __init__(self, repo: Path) resolves and stores repo; _run(*args, check: bool = True, input: Optional[str] = None) -> subprocess.CompletedProcess (git, cwd=repo, capture_output, text); _git(*args) -> stripped stdout; is_repo() -> bool; rev_parse(*args) -> str; head_sha() -> str; current_branch() -> Optional[str] (None when detached); is_dirty(untracked: bool = True) -> bool; status_porcelain() -> list[str]; log(*, ref: str = "HEAD", n: Optional[int] = None, reverse: bool = False) -> list[CommitInfo] (NUL-separated sha, subject, committer timestamp, parents; newest first); checkout(ref); reset(ref, mode: str = "hard"); cherry_pick(sha, allow_empty: bool = True); create_branch(name, start: Optional[str] = None); delete_branch(name, force: bool = True); add(*files); commit(message) -> str; amend_last_commit() -> str; push(remote, refspec, force: bool = False); deleted_files_in_history() -> dict[str, str]: deleted path to the sha of the deleting commit; files_added_in_last(n: int) -> list[Path] (paths added under repo, symlinks skipped).
+Subclasses override minimal methods, falling back to the subprocess base when the library is missing, init fails, or the operation is unsupported: GitPythonBackend ("gitpython"; Repo, iter_commits, index.add/commit, git passthroughs); Pygit2Backend ("libgit2"; is_repo, head_sha, single-arg rev_parse); DulwichBackend ("dulwich"; is_repo, head_sha); PyGithubBackend ("pygithub"; builds a Github client from GITHUB_TOKEN/GH_TOKEN when present); GhBackend ("gh"; no overrides).
+CLI: prog "git_kit.py", RawDescriptionHelpFormatter, epilog mapping the nine original scripts; required subcommand (dest "command"). Every history subcommand accepts -C/--repo (default ".") and -b/--backend (BACKEND_CHOICES, default "subprocess"). checkout-previous adds --prefix (default "2026-08-29") and -y/--yes; rm-commits adds --days int 30, -y; cut adds --days int 30, --method (squash|orphan, default squash), -y; del-remote-commits adds --branch (default "master"), --days int 7, --no-push, -y; list-added adds -n int 10; restore-deleted and stage-deleted add -m/--message (default "removed files"); age-filter takes positional mode (clean|smudge), --age-bin, --public-key (default HOME/.config/age/public.key), --private-key (default HOME/.config/age/keys.txt); no backend flag. Exit codes: 0 success, cancelled, or nothing-to-do; 1 failures (not a repo, detached HEAD, dirty tree, push/commit failures, missing key).
 
-Usage examples -------------- python git_kit.py checkout-previous -C
-~/code --prefix 2026-08-29 python git_kit.py rm-commits -C ./repo
---days 30 --yes python git_kit.py cut -C ./repo --days 30 --method
-orphan python git_kit.py del-remote-commits -C ./repo --branch main
---days 7 python git_kit.py list-added -C ./repo -n 5 python git_kit.py
-restore-deleted -C ./repo --message "restore" python git_kit.py
-stage-deleted -C ./repo python git_kit.py squash-deletions -C ./repo
-python git_kit.py age-filter clean # reads stdin, writes stdout python
-git_kit.py age-filter smudge
+## Behavior & Invariants
+checkout-previous: -C must be a directory (rc 1). Candidates are the directory plus immediate non-symlink subdirectories. Per repo: skip unless the HEAD subject starts with --prefix or HEAD has no parent; else print repo, path, short shas, subject and, unless -y, a y/N prompt (y/yes proceed); checkout the first parent. "No git repositories found." when none matched. Never raises.
+rm-commits: not a repo, detached HEAD, or dirty tree (untracked included): rc 1. Split the branch log into keep (strictly newer than cutoff) and old (older-or-equal). No old: message rc 0. No keep: error "All commits would be deleted" rc 1. Print counts, the five oldest deletions, the new HEAD. Without -y require the exact answer "yes". Create backup branch backup-<branch>-<local timestamp YYYYmmddHHMMSS> BEFORE resetting, then reset hard to the OLDEST kept commit; print the backup name and restore hint.
+cut: not a repo rc 1. Same keep/old split over HEAD. No keeps rc 1; no old rc 0. Confirm "yes" unless -y. squash: reset --hard to the OLDEST kept commit and print a force-push hint. orphan: detached HEAD rc 1; create orphan branch cleaned_<branch>; cherry-pick kept commits oldest-first, empty allowed, warning (not failing) per failed pick; print replacement instructions.
+del-remote-commits: branch resolved with master-to-main fallback when origin/main exists and origin/master does not (best-effort ref query). No commits on branch, or none within the window: rc 1. Keep set: timestamps greater-or-equal cutoff. Confirm unless -y; checkout the branch if not current; reset hard to the OLDEST kept commit; force-push branch:branch to origin unless --no-push; push failure rc 1.
+list-added: prints paths added in the last n commits, repo-relative (absolute fallback); message when empty.
+restore-deleted: builds the historical deletion map; nothing deleted rc 0; missing = absent from the worktree; per file restore from the deleting commit's parent (fallback: the commit itself), stage, count; then commit with --message (failure rc 1). Individual failures reported and skipped.
+stage-deleted / squash-deletions: pending deletions = porcelain entries whose two-char code contains D and whose path appears in the historical deletion map; none: message rc 0; stage each; stage-deleted commits with --message, squash-deletions amends the last commit; commit/amend failure rc 1.
+age-filter: age binary from --age-bin, else the Termux prefix bin (home's parent's usr/bin/age) when it exists, else PATH. clean: public key file must exist and be non-empty (else rc 1); reads stdin bytes, runs age -r <recipient> -a, writes stdout; failure rc 1. smudge: input not starting (after leading whitespace) with the age armored-file header passes through unchanged rc 0; missing private key warns and passes ciphertext through; else decrypt with age -d -i <key>; failure rc 1. Both directions byte-exact stream filters.
+main dispatches and returns the function's code; the __main__ guard turns Ctrl-C into an interruption note and exit 130.
 
-# Any subcommand accepts -b/--backend to switch how git calls are
-made: python git_kit.py rm-commits -b gitpython --days 14 -y python
-git_kit.py list-added -b libgit2 -n 10
+## Constraints
+Stdlib only: argparse, dataclasses, datetime, os, pathlib, subprocess, sys, typing. Third-party GitPython, pygit2, dulwich, PyGithub are OPTIONAL: lazy imports inside backend constructors, degrading to subprocess semantics on failure, never imported for the default backend. ; from __future__ import annotations. Log parsing uses a NUL-separated format so subjects with spaces survive; deletion-map parsing identifies sha lines by a 40-char no-space heuristic.
 
-Third-party packages (all optional, only needed for the matching
-backend): GitPython (backend: gitpython) pygit2 (backend: libgit2)
-dulwich (backend: dulwich) PyGithub (backend: pygithub) typer
-(backend: typer -- alias for subprocess)
-
+## Known Issues
+rm-commits and del-remote-commits reset to the NEWEST kept commit (log is newest-first), leaving old commits in place instead of dropping them; the specified behavior resets to the OLDEST kept commit (last element of the keep list), removing everything older than the cutoff while the backup branch or force-push still protects the user.
 """
 
 from __future__ import annotations

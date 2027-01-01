@@ -1,4 +1,34 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a parallel in-place cleaner that strips whitespace-only lines from text files selected by CLI args, globs or directory walks, reporting per-file byte deltas and a net total via rich.
+
+## Goal
+Given file, directory or glob arguments (default "."), collect non-binary text files, remove every line that contains only whitespace while keeping all other bytes exactly, rewrite atomically, and print an aligned per-file report plus a net space summary. There is no argparse: arguments come from sys.argv[1:].
+
+## Interface
+Constants: console = rich Console(); PROBE_BYTES = 8192; GLOB_CHARS = frozenset("*?[").
+Functions:
+- warn(msg: str) -> None — prints msg as a yellow rich Text.
+- get_files(root: Path) -> list[Path] — iterative os.scandir walk skipping symlinks, directory names in dh.SKIP_DIRS and binary files (dh.is_binary); sorted result; per-entry OSError ignored.
+- collect_targets(args: list[str]) -> list[Path]
+- process_file(path: str) -> tuple[str, int, str | None] — (name, byte delta, error).
+- human(n: int) -> str
+- _drain(pool, func, paths: list[str], reporter: Reporter) -> None
+- run_parallel(func, files: list[Path]) -> None
+- main() -> None
+Class Reporter: class attribute NUM_W = 12; __init__(self, names: list[str]) -> None; name_width(self) -> int; add(self, key: str, name: str, delta: int, err: str | None) -> None; summary(self) -> None.
+
+## Behavior & Invariants
+- collect_targets: each argument (default ["."]) expands through glob.glob(recursive=True, sorted) only when the literal path does not exist and the argument contains any of the characters * ? [; unmatched arguments warn "No match: {arg}"; nonexistent or symlinked matches warn "Skipped: {match}"; directories expand via get_files; files are accepted only when not binary; results are de-duplicated by resolved path preserving first-seen order.
+- process_file: split with keepends, drop lines whose strip() is empty, delta = new length minus original length; delta 0 returns (name, 0, None) without writing; otherwise write to a temp file ".{name}.tmp" in the same directory, copy the original mode onto it, then os.replace over the original (atomic swap); OSError removes the temp file and returns (name, 0, str(exc)).
+- human: absolute value walked through B, KiB, MiB, GiB dividing by 1024; B renders as an integer plus " B", other units with one decimal.
+- Reporter: tracks total, longest name, and index column width from "[{total}/{total}]"; name_width is max(8, min(longest, console width minus index width minus 12 minus 8)). add() prints errors in red as "[{i}/{N}]    {name}    error: {err}"; otherwise a line of "[{i}/{N}]" left-justified, four spaces, the name (truncated with an ellipsis) left-justified, four spaces, then the delta right-justified in 12 columns styled green for positive, yellow for negative, dim for zero (zero prints as "0"). summary(): a rule, then "Total space freed: {n:,} bytes ({human(net)})" bold green when net is negative, "Total space occupied more: {n:,} bytes ({human(net)})" bold red when positive, "No size change." dim otherwise, and a dim "{count} files processed, {errors} errors".
+- _drain: submit every path, iterate as_completed feeding reporter.add; on any exception cancel all futures and re-raise.
+- run_parallel: no files warns "No text files to process."; otherwise workers = min(cpu_count or 1, file count) and print "Processing {n} files with up to {w} workers" bold. On Python 3.14 or newer try InterpreterPoolExecutor first, warning "Interpreter pool failed ({exc!r}); falling back to process pool" on failure; paths not yet recorded as done are then processed with ProcessPoolExecutor (which is always used below 3.14). Finish with reporter.summary().
+
+## Constraints
+Shebang; from __future__ import annotations; stdlib contextlib, glob, os, pathlib, shutil, sys; concurrent.futures and rich.text imported lazily. Third-party rich (Console, Text). dh: SKIP_DIRS (directory names to prune), is_binary(path) -> bool.
+"""
+
 from __future__ import annotations
 import contextlib
 import glob

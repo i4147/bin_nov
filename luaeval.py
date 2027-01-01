@@ -1,8 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Scan Lua files recursively and move files with syntax errors to an
-'error' subdirectory in their parent folder.
+"""PROMPT: Scan Lua files recursively and quarantine the ones with syntax errors.
 
+## Goal
+Parse every *.lua file under the cwd (skipping anything inside a path component named "error") with a tree-sitter Lua parser; files containing error or missing nodes move into an "error" subdirectory of their parent (collision-safe), healthy files print "OK: {path}".
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: the common scandir-based matcher (symlinks skipped, _RGLIB_SKIP_DIRS pruned, unreadable dirs silent, slashed patterns delegate to Path.rglob).
+- make_parser() -> Parser: lazily imports tree_sitter_lua; prefers tspack.get_parser("lua"), falling back to Language(tree_sitter_lua.language()) wrapped in Parser(language) when tspack raises ImportError or LookupError.
+- has_syntax_error(parser: Parser, source: bytes) -> bool: parser.parse(source); depth-first traversal from the root; True when any node has is_error or is_missing.
+- move_to_error_dir(path: Path) -> None: creates parent/"error" (exist_ok); the target is the error dir with the file name; collisions try "{stem}_{i}{suffix}" counting from i = 1; renames and prints "Moved: {path} -> {target}".
+- main() -> None.
+
+## Behavior
+Unreadable file → "Could not read {path}: {e}" and continue. Files under any "error" directory are skipped entirely. All output goes to stdout; unreadable directories are silent.
+
+## Constraints
+ required; NO annotations future import. Stdlib: fnmatch, os, pathlib. Third-party: tree_sitter (Language, Parser), tree_sitter_lua (language()), tspack (helper exposing get_parser(name)).
 """
 
 from fnmatch import fnmatchcase

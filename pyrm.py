@@ -1,15 +1,36 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Remove entries in the current directory tree (dry-run by default).
+"""PROMPT: Implement a dry-run-first removal tool that lists or deletes readme.md files and directories (or files of a given extension) under the current directory, with rich-formatted progress lines and multiprocess deletion.
 
-Usage:
-    python script.py dry run: list readme.md files and directories
-    python script.py -f dry run: only readme.md files python script.py
-    -d dry run: only readme.md directories python script.py -e EXT dry
-    run: all files with extension EXT add -a / --apply to actually
-    delete Name matching is case-insensitive and exact.
+## Goal
+Find entries named readme.md (case-insensitive, exact) or files with a given extension under CWD. By default (and with -D) list matches with sizes and the total that would be freed; with -w actually delete via a 4-worker pool and report the space freed. Return exit code 1 when any deletion failed, else 0.
 
+## Interface
+Constants: TARGET_NAME = "readme.md"; WORKERS = 4; SIZE_WIDTH = 10; console = rich Console(highlight=False).
+Result: frozen dataclass with fields path: Path, size: int, ok: bool, error: str = "".
+Helper rglob plus _RGLIB_SKIP_DIRS: standard scandir-based recursive fnmatch walk (symlinks skipped, standard prune set, OSError silent).
+Functions:
+- is_directory_entry(path: Path) -> bool — is_dir and not a symlink.
+- remove_entry(path: Path) -> Result — worker: measure size with dh.gsz first, then shutil.rmtree for directories or unlink otherwise; OSError gives Result(path, 0, False, str(exc)).
+- find_by_name(root: Path, want_files: bool, want_dirs: bool) -> list[Path]
+- find_by_extension(root: Path, ext: str) -> list[Path]
+- print_line(index: int, total: int, rel: str, size: int) -> None
+- main() -> int
+CLI: mutually exclusive group -f/--files, -d/--dirs, -e/--ext EXT (metavar EXT); mutually exclusive group -D/--dry-run and -w/--write (both store_true). With no scope flag, both files and directories are targeted.
+Loguru: default handler removed; a stderr handler with format "<level>{level: <8}</level> {message}".
+
+## Behavior & Invariants
+- find_by_name matches entries whose lowercased name equals readme.md: directories only when want_dirs, other files only when want_files. find_by_extension normalizes the suffix to "." + ext lowercased with leading dots stripped and matches files only.
+- Extension validation: an extension empty after stripping dots triggers parser.error "extension must not be empty". Labels: "*.{ext} files" in extension mode, "'readme.md' entries" otherwise.
+- Dry run: log "dry run: {n} {label} matched under '{root}' (use -w/--write to delete)"; list sorted matches with print_line: "[{i}/{n}]" prefix, relative path truncated with an ellipsis character to fit the terminal width, size right-aligned in 10 columns via dh.fsz styled green; unmeasurable paths warn "[{i}/{n}] cannot measure '{rel}': {exc}" and count as size 0; footer "Would free: {fsz(total)}" in green. Return 0.
+- Write mode: log "removing {n} {label} under '{root}'"; mp.Pool(WORKERS) imap_unordered remove_entry; successes print_line and accumulate freed bytes; failures log "[{i}/{n}] failed to remove '{rel}': {error}"; footer "Space freed: {fsz(freed)}" in green; when failures occurred also warn "{failed} of {total} entries could not be removed" and return 1, else 0.
+- Empty match set: log "no {label} found under '{root}'" and return 0.
+
+## Constraints
+Shebang; from __future__ import annotations; stdlib argparse, dataclasses, fnmatch, os, pathlib, shutil, sys, typing; multiprocessing and loguru imported lazily. Third-party rich (Console; lazy rich.text.Text). dh: fsz(n: int) -> human-readable size string; gsz(path) -> total byte size of a file or directory tree.
+
+## Known Issues
+The source's dry-run log references a nonexistent "-a/--apply" flag; the intended hint names the real delete flag, -w/--write. The behavior above uses the corrected text.
 """
 
 from __future__ import annotations

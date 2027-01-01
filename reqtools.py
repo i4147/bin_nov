@@ -1,8 +1,47 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Unified command-line tool for cleaning requirements.txt files and inspecting installed packages.
+"""PROMPT: Implement a unified Termux CLI for requirements.txt hygiene and installed-package inspection, exposing ten subcommands (clean-req, clean-freeze, strip-versions, keep-pure, extract-reqs, remove-req, strip-installed, strip-stdlib, trim-imports, uv-req) that rewrite requirement files in place via atomic writes.
 
+## Goal
+A Termux/Android command-line tool (Termux python shebang) for cleaning requirements.txt files and inspecting installed packages. Typical paths default to requirements.txt in the CWD and /sdcard outputs. Each rewriting subcommand reads a requirements-style file, normalizes it (strip comments, markers, extras, version specifiers; deduplicate; sort), and writes it back in place through dh.atomic_write (temp file plus rename). Missing input files print an error to stderr and exit 1 (except keep-pure, which prints to stdout and returns). The tool never installs or uninstalls anything; it only edits text files and reads metadata.
+
+## Interface
+`from __future__ import annotations` required. Module-level functions:
+- rglob(root, pattern="*", skip_dirs=None): recursive fnmatch glob built on os.scandir; skips symlinked entries and directory names in skip_dirs (default _RGLIB_SKIP_DIRS, a set of heavy directories such as .git, __pycache__, node_modules, venvs, caches, build, dist, target); patterns containing "/" delegate to pathlib rglob; unreadable directories contribute nothing.
+- get_installed_pkgs(): returns a list of installed distribution names via importlib.metadata.distributions (imported inside the function); any failure yields an empty list.
+- Subcommand handlers with signature (args: argparse.Namespace) -> ... : cmd_clean_req(args) -> str | None, cmd_clean_freeze(args) -> None, cmd_strip_versions(args) -> None, cmd_keep_pure(args) -> Any | None, cmd_extract_reqs(args) -> bool | None, cmd_remove_req(args) -> None, cmd_strip_installed(args) -> list[str] | None, cmd_strip_stdlib(args) -> list[str] | None, cmd_trim_imports(args) -> bool | None, cmd_uv_req(args) -> None.
+- main() -> None: builds the parser, dispatches on args.command.
+- STDLIB: a set of stdlib module names taken from sys.stdlib_module_names, with a small hardcoded fallback set for older interpreters.
+Entry point: `if __name__ == "__main__": raise SystemExit(main())`.
+
+CLI contract: prog default, description "Unified Python Package and Requirements Management Tool"; subparsers dest "command", required.
+- clean-req: positional file (nargs ?, default requirements.txt).
+- clean-freeze: positional file (required).
+- strip-versions: positional file (required).
+- keep-pure: positional file (nargs ?, default requirements.txt); -b/--binary-output default /sdcard/data/binary.
+- extract-reqs: -o/--output default /sdcard/reqz.txt.
+- remove-req: positional requirement (required) — the Requires-Dist value to remove.
+- strip-installed: positional file (nargs ?, default requirements.txt).
+- strip-stdlib: positional file (required).
+- trim-imports: positional packages (nargs *, optional package names to test); -l/--log-file default /sdcard/allimport.log.
+- uv-req: -L/--lock-file default uv.lock; -r/--req-file default requirements.txt.
+
+## Behavior and Invariants
+clean-req: missing file -> "Error: File '<path>' not found." on stderr, exit 1. Per line: drop everything from the first #, drop environment markers (from the first ;), remove extras brackets ([...] anywhere in the name), and cut at the first version operator among ===, ==, !=, >=, <=, ~=, >, < (operator surrounding whitespace tolerated), keeping only the name. Blank results are dropped; duplicates are removed preserving first occurrence; the kept names are sorted with uppercase-initial names first, lowercase-initial second, other initials last (stable within groups). The file is rewritten (joined with newlines plus a trailing newline) via atomic_write, and the result is echoed under a "===Cleaned Requirements===" header.
+clean-freeze: missing file -> stderr + exit 1. Keeps only the package-name token of pip freeze output: skip blanks and comments, skip git+ and http/https URLs; for lines containing @ keep the part before the @ (local path/editable names); otherwise match an optional leading -e followed by a name of letters, digits, underscore, dot, dash. Order-preserving dedupe; rewrite in place; print "Cleaned freeze output in <file>".
+strip-versions: missing file -> stderr + exit 1. Non-comment lines are truncated at the first of ==, >=, <=, ~=, !=, ===, >, <, =, ~, " @ ", or a space; the set is sorted and the file rewritten with one name per line; print "Updated <file> with N unique packages.".
+keep-pure: builds the set of binary (compiled) packages by scanning every existing site-packages dir (site.getsitepackages plus site.getusersitepackages) for .dist-info directories whose RECORD csv contains a row whose first field ends with .so or .pyd; the package name is the dist-info directory name up to the first dash, lowercased. The RECORD scan runs in a ProcessPoolExecutor; read errors are swallowed. Sorted names are written to the --binary-output path (parents created) via atomic_write, printing "binary_pkgs created.". Then the requirements file is read (missing -> print "Error: <file> not found" to stdout and return without touching it); comment lines (leading #) are preserved verbatim at the top, requirement lines whose name prefix (cut at ==, >=, <=, ~=, lowercased) is in the binary set are dropped, remaining requirements are sorted, and the file is rewritten (plain write, one line each, comments first). A summary lists removed lines with a "-<line>" bullet, or prints "No binary packages found in requirements.txt".
+extract-reqs: scans the CWD recursively (rglob) for files named exactly METADATA, PKGINFO, or PKG-INFO, or ending (case-insensitive) in .metadata, .zip, .whl, .tar.gz, .tgz, or .tar. It extracts every line starting with "Requires-Dist:" and rewrites the metadata file without those lines (atomic_write; read failures skipped). Zip/whl archives are validated with zipfile.testzip, tar family with tarfile.getmembers; valid archives are rewritten in place: zip via a NamedTemporaryFile rebuild that strips Requires-Dist lines from members whose basename is one of the metadata names, then moved over the original (temp removed even on failure); tar via extraction to a TemporaryDirectory with filter="data", processing extracted metadata files, then repacking as .tar.gz and moving over the original (print "Processing ... <path>" before each archive). Collected Requires-Dist lines are appended to the --output file (parents created; PermissionError silently ignored), reported as "---Saved N lines to <path>---" and echoed between 40-dash rules under "Removed Lines:"; with no findings print "No matching lines were found or removed.".
+remove-req: picks the site-packages directory (first existing entry of site.getsitepackages, else the Termux path /data/data/com.termux/files/usr/lib/python<major><minor>/site-packages when it exists, else the first site-packages entry, else CWD) and, for every METADATA file found under it via rglob, removes lines containing the exact substring "Requires-Dist:<requirement>" (atomic_write) and prints "<dist-info dir name> updated.".
+strip-installed / strip-stdlib: missing file -> "Error: <file> not found" on stderr, no exit. Requested lines are non-comment lines stripped, with dashes replaced by underscores and lowercased. strip-installed keeps only names not installed (normalized the same way) and not in STDLIB; strip-stdlib keeps only names not in STDLIB. The kept names form a sorted set written back via atomic_write; print "Removed N packages" where N is the count dropped.
+trim-imports: attaches a loguru file sink at --log-file (diagnose enabled) when possible; if that fails, proceed without file logging. For each named package (or, with none given, every installed distribution name from importlib.metadata), attempt to import it: success prints "OK <name>"; failure logs the name (with the error text when the sink could not be attached) and prints nothing. Distribution iteration errors print "Error iterating distributions: <exc>" to stderr.
+uv-req: missing lock file -> "Error: <path> not found" on stderr, exit 1. Every uv.lock line containing name=" yields the value inside the quotes; each name is printed and appended to the requirements file (plain append mode; repeated runs append duplicates).
+
+## Constraints
+Stdlib: argparse, csv, fnmatch, os, pathlib, re, shutil, site, sys, tempfile, typing, concurrent.futures / tarfile / zipfile / importlib.metadata / loguru imported inside the functions that use them. External: dh.atomic_write(path, content, encoding="utf-8") — atomic temp-plus-rename text write; loguru logger (file sink only). Required shebang `#!/data/data/com.termux/files/usr/bin/env python` and `from __future__ import annotations`. Keep the scandir-based rglob with the skip table, the ProcessPoolExecutor RECORD scan, and atomic in-place rewrites for the cleaning subcommands.
+
+## Known Issues
+trim-imports has a latent defect in the source: when the loguru import or sink setup fails, the failure branch still references the logger name, which would raise NameError at the first failed import. The specified behavior above (proceed without file logging, log nothing) is the corrected contract; the guard flag must actually suppress all logger calls.
 """
 
 from __future__ import annotations

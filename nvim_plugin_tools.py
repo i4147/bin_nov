@@ -1,26 +1,74 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Neovim plugin helper: folderize, lock and split. The folderize subcommand moves the .lua files into per-plugin folders by the references they contain, lock writes a lazy-lock.json from the installed lazy.nvim plugins (with the git commit of each) and split breaks a plugin-spec table into one file per plugin; --dry-run previews.
+"""PROMPT: Implement nvim_plugin_tools.py, a Termux CLI with three subcommands: folderize organizes .lua files into per-plugin folders by detected plugin references, lock generates a lazy-lock.json from installed lazy.nvim plugin git repos, and split breaks a Lua plugin-spec table into one file per plugin.
 
-Usage:
-    nvim_plugin_toolbox {folderize,lock,split} [options]
+## Goal
 
-Positional arguments:
-    input Input .lua file, or '-' for stdin (default: '-').
+Single-file Neovim helper for Android/Termux. It only manipulates files; it never launches Neovim. folderize scans the current directory tree for .lua files, classifies each against a large plugin-pattern table, previews a per-plugin folder plan, and after an interactive yes/no prompt moves files into folders named after the plugins they reference, with leftovers going to an unclassified folder. lock walks the lazy.nvim plugin directory (default ~/.local/share/nvim/lazy), reads each plugin repo's git branch and HEAD commit, and writes a JSON lock file (default ~/.config/nvim/lazy-lock.json). split reads a Lua spec file or stdin, extracts every top-level brace block of the outermost table, and writes one short-named .lua file per plugin into an output directory, with optional luac/lua syntax validation and name normalization. Exit codes: folderize always 0 (including empty scans and declined prompts); lock 0 or 1; split 0 on success, 1 on input or parse errors. Warnings and errors go to stderr; status lines with emoji markers (folder, check, cross, warning glyphs) go to stdout.
 
-Subcommands:
-    folderize Move .lua files into per-plugin folders based on reference regexes. lock Generate lazy-lock.json from installed lazy.nvim plugins. split Split a Lua plugin-spec table into one file per plugin.
+## Interface
 
-Options:
-    --dry-run Show the plan without moving files. --lazy-dir Directory containing installed plugin git repos (default: ~/.local/share/nvim/lazy). --output Path of the lazy-lock.json file to write (default: ~/.config/nvim/lazy-lock.json). -o, --output Output directory. Defaults: '.' for --engine strict, 'plugins' for --engine simple. --engine Strict = split_lua_plugins.py behavior (validation + rename map); simple = split_plugins.py behavior (no validation, sanitized names). --validate Validate Lua syntax of generated files (default: strict). --no-validate Skip Lua syntax validation. --rename-map Apply built-in short-name rename map (default: strict). --no-rename-map Do not apply the rename map. --sanitize Sanitize file names (default: simple). ... plus 4 more; run nvim_plugin_toolbox --help for the full list.
+All functions are module-level; from __future__ import annotations is required.
 
-Examples:
-    $ nvim_plugin_toolbox lock --output lazy-lock.json $ nvim_plugin_toolbox split plugins.lua --engine strict
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursive fnmatch glob built on os.scandir; never follows symlinks; prunes skip_dirs names; patterns containing a slash delegate to Path.rglob; unreadable directories are skipped silently.
+- _unique_path(path: Path) -> Path: returns path if unused, else the first parent/stem_Nsuffix (N from 1) that is free.
+- find_plugin_refs(path: Path, patterns: dict[str, list[str]] = PLUGIN_PATTERNS) -> set[str]: plugin names for which any pattern matches the UTF-8 file text or the lowercase basename, all case-insensitive; unreadable files print an error to stderr and yield an empty set.
+- _safe_move(src: Path, dest_dir: Path) -> Path: creates dest_dir, resolves name conflicts by renaming to stem_Nsuffix (printing a conflict notice), moves with shutil.move, returns the final path.
+- cmd_folderize(args: argparse.Namespace) -> int.
+- _git_info(repo: Path) -> tuple[Optional[str], Optional[str]]: HEAD sha and abbreviated branch via git rev-parse run with cwd=repo and stderr suppressed; (None, None) on failure.
+- cmd_lock_main(args: argparse.Namespace) -> int.
+- _find_block(text: str, start: int) -> Optional[tuple[int, int]]: span of the brace-balanced block opening at start, quote- and escape-aware; None when text[start] is not an opening brace or the block never closes.
+- _split_top_level(body: str) -> list[str]: the top-level brace blocks of a table body; commas separate entries only outside any brackets and outside quoted strings; non-brace segments are consumed and discarded.
+- _extract_plugin_url(block: str) -> Optional[str]: first quoted string containing a slash (double-quoted, then single-quoted, then bracket-wrapped variants), falling back to a bare owner/repo identifier; None when nothing matches.
+- _format_plugin_block(block: str) -> str: strips each line and rejoins; text already starting with return is kept; text starting with an opening brace gets a return prefix; anything else is wrapped as return followed by the body indented two spaces inside braces on their own lines.
+- _balanced_braces(code: str) -> bool: quote- and escape-aware bracket matcher; False when unbalanced or a string remains open.
+- _lua_syntax_valid(code: str) -> bool: luac -p - on stdin with a 5 second timeout, else lua -e with the code wrapped in an immediately-invoked function (5 second timeout), else the brace checker; missing interpreters and timeouts fall through to the next tier.
+- cmd_split(args: argparse.Namespace) -> int.
+- build_parser() -> argparse.ArgumentParser; main(argv: Optional[Sequence[str]] = None) -> int dispatches the subcommand and returns int(result), 0 when None.
 
-Command-line script:
-    run python nvim_plugin_toolbox.py or the nvim_plugin_toolbox command.
+Constants:
+- _RGLIB_SKIP_DIRS: 23-name set: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle.
+- PLUGIN_PATTERNS: dict[str, list[str]] with one to four case-insensitive regexes per plugin (require calls, setup calls, bare-name mentions). Required keys, grouped: managers lazy.nvim, packer.nvim, vim-plug; core UI telescope, fzf-lua, treesitter, lualine, bufferline, statuscol, indent-blankline, mini.nvim, noice, notify, dressing, dashboard, alpha, which-key, legendary; completion and LSP nvim-cmp, lspconfig, mason, mason-lspconfig, mason-tool-installer, null-ls, none-ls, conform, efm-langserver, fidget, lsp-status, lsp-signature, lsp-lines, goto-preview, lspsaga, lsp-ui; snippets luasnip, snippy, ultisnips, friendly-snippets; git gitsigns, neogit, vim-fugitive, git-blame, gitlinker, diffview, octo, git-conflict; explorers neo-tree, nvim-tree, oil, chad-tree; motion harpoon, hop, leap, flash, easymotion, marks, grapple, arrow; editing surround, autopairs, comment, ts-comments, tcomment, vim-commentary, dial, substitute, ultimate-autopair, vim-visual-multi, vim-illuminate, todo-comments, twilight, zen-mode, true-zen, colorizer, highlight-colors, vim-hexokinase; debug dap, dap-ui, dap-python, dap-go, nvim-dap-virtual-text, neotest, vim-test; support plenary; terminals toggleterm, floaterm, FTerm; sessions auto-session, persistence, project, telescope-project; panels trouble, spectre, nvim-bqf, vim-ripgrep, tagbar, vista, symbols-outline, aerial; database vim-dadbod, dadbod-ui, sqlite; languages vim-go, rust-tools, rustaceanvim plus a vim-<language> key for python, javascript, vue, react, markdown, tex, julia, r, scala, ruby, elixir, clojure, haskell, lua, rust, crystal, nim, zig, dart, flutter, kotlin, swift, solidity, php, perl, raku; misc undo-tree, whichkey, vim-repeat, vim-surround, vim-unimpaired, vim-abolish, vim-speeddating, vim-exchange, vim-characterize, vim-textobj, nvim-treesitter-textobjects, splitjoin, vim-sort, vim-easy-align, tabular, vim-argwrap, prettier, eslint, stylelint, ale, vim-lint, nvim-web-devicons, lspkind, vim-devicons, nerd-fonts; colorschemes tokyonight, catppuccin, onedark, gruvbox, nord, rose-pine, kanagawa, github-theme, dracula, everforest, material, nightfox, ayu, solarized, melange, vim-colorschemes; startup impatient, vim-startuptime, profile, vim-which-key, keys, cheatsheet, vim-help; tmux and windows vim-tmux, tmux-navigator, vim-tmux-navigator, window-picker, winshift, vim-maximizer, focus; scrolling scrollbar, nvim-scrollview, smoothscroll, neoscroll, vim-smoothie; remote and session files vim-remote, netrw, vim-ssh, vim-scp, vim-obsession, vim-startify, vim-projectionist, vim-dispatch, vim-eunuch, vim-rails.
+- RENAME_MAP: exactly 14 entries: nvim-lspconfig to lsp, nvim-treesitter to treesitter, nvim-cmp to cmp, nvim-lint to lint, nvim-dap to dap, nvim-dap-ui to dap-ui, nvim-dap-virtual-text to dap-virtual-text, nvim-dap-python to dap-python, nvim-surround to surround, nvim-autopairs to autopairs, nvim-colorizer to colorizer, nvim-notify to notify, nvim-bqf to bqf, nvim-illuminate to illuminate.
+- _URL_PATTERNS: 4-tuple of regexes matching double-quoted, single-quoted, and bracket-wrapped quoted strings that contain a slash.
 
+CLI: prog "nvim_plugin_toolbox.py"; description "Unified Neovim plugin helper (folderize / lock / split)."; required subparsers, dest command.
+- folderize: -d/--dry-run, store_true, previews without moving.
+- lock: -l/--lazy-dir default ~/.local/share/nvim/lazy; -O/--output default ~/.config/nvim/lazy-lock.json.
+- split: positional input, nargs "?", default "-" (file path or stdin); -o/--output directory, default "." for strict and "plugins" for simple; -e/--engine choices strict, simple, default strict; -v/--validate (store_true on dest validate) and -n/--no-validate (store_false); -r/--rename-map and -N/--no-rename-map (dest rename_map); -s/--sanitize and -S/--no-sanitize (dest sanitize); the three toggle pairs default to None and resolve per engine; -m/--move, -k/--keep-input, -D/--delete-input, all store_true.
+
+## Behavior & Invariants
+
+folderize: collect *.lua under cwd with rglob; zero files gives a notice and rc 0. Print per-file detection lines (paths relative to cwd, comma-joined sorted plugin names, or "No plugins detected"), then the plan grouped per plugin folder (sorted by name) plus unclassified. --dry-run stops there. Otherwise prompt "Proceed with moving files? (y/N): "; only y or yes proceeds, anything else cancels with rc 0. Moves run per plugin in first-seen order, then unclassified; each move is independent (failures print a cross line and continue); the final line reports the moved count; rc 0. A file matching several plugins is planned for every matching folder.
+
+lock: expanduser both paths; a missing lazy dir prints an error plus a failure banner and returns 1; create the output parent. Iterate sorted entries, skipping non-directories and directories without a .git entry (skip lines printed). For each repo run git rev-parse HEAD and git rev-parse --abbrev-ref HEAD; failures exclude the plugin (cross line). Success prints a check line with the first 8 commit characters and the branch. Write a JSON object mapping plugin name to an object with branch and commit keys, indented 2, plus a trailing newline, using a plain open and write (not atomic); an OSError writing prints an error and returns 1. Print totals, rc 0.
+
+split:
+1. Input "-" reads stdin; a TTY stdin is an error, rc 1. A missing file is an error, rc 1. The output directory (explicit, else "." for strict or "plugins" for simple) is created with parents before parsing.
+2. Find the outermost table: index of the first "return" occurrence (0 when absent), then the first opening brace at or after it; none gives "No table found in file", rc 1. _find_block extracts the balanced span; unbalanced gives "Unbalanced braces in file", rc 1. The inner text is split into top-level blocks.
+3. Skip blank blocks and bare empty-brace blocks. Blocks with no extractable URL print a stderr warning with a 100-character preview and are skipped.
+4. Short name = last URL path segment minus a trailing .nvim; the rename map applies when enabled; when sanitizing, every character outside alphanumerics, dash, underscore, and dot becomes an underscore.
+5. Validation when enabled runs the luac, lua, brace-checker ladder; invalid blocks print a stderr error with a 200-character content preview and are skipped.
+6. Write <short>.lua through dh.atomic_write (temp file plus rename, so a crash never leaves a partial file). strict deduplicates existing targets with _unique_path; simple overwrites. Print "[i/total] Created: path <- url".
+7. Input disposition (file inputs only): --move renames the input to a unique sibling ending .bak, then atomically rewrites it as a two-line empty table (return on one line, an empty brace pair on the next) and prints the backup path; else --delete-input unlinks it; else --keep-input, or strict without those flags, keeps it; simple without those flags unlinks it and prints a removal line.
+8. Print "Total files created: N"; rc 0.
+
+## Constraints
+
+- Stdlib: argparse, collections (defaultdict), fnmatch (fnmatchcase), json, os, pathlib, re, shutil, subprocess, sys, typing. External: from dh import atomic_write, the only dh name used; it writes via temp-plus-rename and must be used for every generated .lua file and the rewritten input.
+- ; from __future__ import annotations; __main__ guard raises SystemExit(main()).
+- Keep the hand-written quote-aware block parser (no Lua parser dependency) and the three-tier validation ladder with 5 second subprocess timeouts; luac and lua are optional at runtime and their absence must degrade to the brace checker, never crash.
+- Keep rglob's scandir-plus-skip-table walk; folderize moves are sequential, no pool.
+
+## Known Issues
+
+- find_plugin_refs matches the basename with the same regexes as the content, so generic single-word patterns can over-classify by filename alone; this merged behavior is intended, keep it.
+- find_plugin_refs catches only OSError, so a non-UTF-8 .lua file raises UnicodeDecodeError and aborts folderize. Corrected behavior: treat decode failures like read failures, warn on stderr, and return an empty set.
+- lock writes name-to-branch/commit objects rather than lazy.nvim's plain commit-string values; that merged format is contractual.
+
+## Spec Gaps
+
+- The exact regex strings of the roughly 180 PLUGIN_PATTERNS entries are not reproducible from this spec; implement one to four case-insensitive patterns per key covering that plugin's require call, setup call, and bare-name mentions. Match-set differences within these semantics are acceptable.
 """
 
 from __future__ import annotations

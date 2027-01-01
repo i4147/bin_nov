@@ -1,13 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Codemod dh.cprint calls with legacy color names to keyword arguments.
+"""PROMPT: Implement a libcst-based codemod that rewrites cprint calls with legacy color strings into keyword-argument form, dry-run by default with -w to write.
 
-Targets the second positional argument (foreground) and an
-on_-prefixed third (background) of cprint calls when their value is a
-known legacy color name, rewriting them as color= keyword arguments.
-Default is dry-run; --write applies.
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list of Path: scandir walk matching fnmatchcase; never follows symlinks; skips _RGLIB_SKIP_DIRS (default skip set: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); slash patterns delegate to Path.rglob; matching directories included.
+- LEGACY_COLORS frozenset: black, red, green, yellow, blue, magenta, cyan, white, grey, gray, light_red, light_green, light_yellow, light_blue, light_magenta, light_cyan, dark_grey, light_grey.
+- _Codemod(cst.CSTTransformer) counting changes; leave_Call rewrites only calls whose callee resolves to the name cprint (bare Name or Attribute attr) with 2 to 3 positional arguments: the second positional must be a SimpleString whose evaluated value lowercased is in LEGACY_COLORS and becomes keyword color= with the literal unchanged; a third positional must be a SimpleString whose background name is the value minus a leading "on_" (checked case-insensitively) and must be in LEGACY_COLORS (lowercased) or the whole call is left untouched, and it becomes keyword bg= with a fresh SimpleString of repr of the background name; existing keyword arguments stay at the end.
+- _Result(NamedTuple): path (Path), changes (int), note (str or None, "parse error" when unparseable).
+- _process(path: Path, *, write: bool) -> _Result: read utf-8; OSError or UnicodeDecodeError -> (path, 0, None) silently; cst.parse_module; ParserSyntaxError -> (path, 0, "parse error"); visit the module; zero changes -> (path, 0, None); when write and the output differs, dh.atomic_write(path, out, encoding="utf-8").
+- _collect(paths: list of Path) -> list of Path: file arguments pass through, directory arguments expand to sorted rglob "*.py"; dedupe by resolved path preserving order.
+- build_parser(): description "Codemod dh.cprint calls with legacy color names to keyword arguments."; positional paths nargs "+" type=Path ("Files or directories to scan."); -w/--write store_true ("Apply changes (default is dry-run).").
+- main(argv: list of str or None = None) -> None.
 
+## Behavior & Invariants
+- Nothing is written unless -w is given.
+- Parallelism: up to 4 workers (serial when fewer than 2 files) via ProcessPoolExecutor.map with chunksize 16, worker = partial(_process, write=args.write).
+- Output: "  skip (parse error): {path}"; "{rewrote|would rewrite} {n} call(s): {path}"; final "total: {n} rewrite(s)" plus "  (dry-run)" when not writing. Entry point calls main() directly (no exit-code contract).
+
+## Constraints
+Stdlib: argparse, fnmatch.fnmatchcase, functools.partial, os, pathlib, typing (NamedTuple), concurrent.futures (imported in main). Third-party: libcst (parse_module, CSTTransformer, Name, Attribute, SimpleString, Arg, evaluated_value), dh.atomic_write(path, text, encoding kwarg). Shebang + from __future__ import annotations.
 """
 
 from __future__ import annotations

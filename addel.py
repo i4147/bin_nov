@@ -1,23 +1,55 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Report the files added or removed in every commit of a git repository. Walks the revision range (HEAD by default) with git diff-tree or by checking out each commit, explodes the renames into a removal plus an addition, cross-checks the result against the working tree and renders a text, JSON, CSV or Markdown ledger.
+"""PROMPT: Implement addel.py, a Termux CLI that reports the files added or removed in every commit of a git repository, exploding renames into a removal plus an addition, optionally cross-checking history against the working tree, and rendering a colorized text ledger plus optional JSON, CSV, and Markdown reports.
 
-Usage:
-    addel [repo] [--revision RANGE] [--mode diff-tree|walk] [--json PATH]
+## Goal
 
-Positional arguments:
-    repo Any path inside the repository (default: cwd)
+Given any path inside a git repository and a revision or range (default HEAD), produce a per-commit ledger of added and removed paths (modified files are deliberately ignored). Two collection modes: diff-tree (one batched git log call, fast) and walk (checkout each commit into a temporary git worktree and diff directory snapshots, paranoid). Exit codes: 0 success, 1 git failure during collection, 2 no repository found, 3 git executable missing.
 
-Options:
-    --revision Revision or range to walk (default: HEAD) --mode Diff-tree: one batched git call (fast); walk: check out each commit and rglob it (paranoid) --first-parent Follow only the first parent of merge commits --no-diff-merges Report no changes for merge commits at all --keep-renames Let git detect renames (they are still exploded into a removal plus an addition) --no-verify Skip the pathlib cross-check against the working tree --json Write a JSON report --csv Write a CSV report --md Write a Markdown report --max-files Paths printed per commit in the console ledger (default: 25) ... plus 3 more; run addel --help for the full list.
+## Interface
 
-Examples:
-    $ addel . --json ledger.json
+Public API:
 
-Command-line script:
-    run python addel.py or the addel command.
+- `RepoError(RuntimeError)` — all git/discovery failures.
+- `painter(enabled: bool) -> Callable[..., str]`: returns paint(text, *styles) that wraps text in the ANSI codes of STYLES (bold, dim, green, red, amber, teal) plus a reset suffix; returns text unchanged when disabled or no styles given.
+- `discover_repo(start: Path) -> tuple[Path, Path]`: expanduser then resolve (fall back to absolute on OSError); walk start and every parent looking for a ".git" entry that is a directory or a file (worktree/gitfile); returns (repo root, .git path); raises RepoError "no git repository found at or above {start}".
+- `git(repo: Path, *args: str) -> str`: run `git -C repo args` capturing output with UTF-8 text and errors replaced; RepoError on spawn failure ("could not execute git: ...") or nonzero exit ("git {args} failed ({rc}): {stderr}") .
+- Dataclasses: `Commit` (frozen, slots; fields sha, short, author, date, parents: tuple[str, ...], subject; properties is_merge = len(parents) > 1, is_root = not parents; method when() -> date parsed from ISO format re-rendered as "%Y-%m-%d %H:%M", or the raw string on ValueError); `Change` (frozen, slots; status, path; property added = status == "A"); `CommitEntry` (slots; commit, added: list[str], removed: list[str]; property quiet = both lists empty; to_dict() with keys sha, short, date, author, subject, is_merge, is_root, added, removed); `Verification` (slots; tracked_now: int, ghosts: list[str], missing: list[str]; to_dict() -> files_on_disk, ghosts, missing); `Summary` (slots; commits, active_commits, merges, added, removed, unique_added, unique_removed, span: tuple[str, str], hot_directories and churn as (name, count) lists; property net = added - removed).
+- `parse_commit_header(record: str) -> Commit`: split a log record on the ASCII unit-separator control character (byte 0x1F), maxsplit 5, into sha, short, author, date, parents (whitespace-split), subject.
+- `list_commits(repo: Path, revision: str, first_parent: bool = False) -> list[Commit]`: git log --reverse --date-order with a unit-separator-joined format of hash, short hash, author name, author ISO date, parent hashes, subject; optional --first-parent; lines without the separator ignored.
+- `parse_name_status(tokens: Sequence[str]) -> list[Change]`: parse git -z name-status tokens: a rename/copy token consumes itself plus old and new paths and yields Change("D", old) then Change("A", new); a plain A/D token consumes itself plus one path; anything else is skipped.
+- `collect_ledger(repo, revision="HEAD", *, keep_renames=False, diff_merges=True, first_parent=False) -> list[CommitEntry]` (see Behavior).
+- `snapshot_tree(root: Path, skip: Iterable[str] = SKIP_DIRS) -> set[str]`: set of posix-style relative paths of all files and symlinks under root, excluding any path whose parent components intersect skip.
+- `drop_worktree(repo: Path, tree: Path) -> None`: `git worktree remove --force`; on failure rmtree the tree ignoring errors and `git worktree prune` (suppressing RepoError); no-op when the tree does not exist.
+- `walk_ledger(repo, commits, *, log=no-op) -> list[CommitEntry]` (see Behavior).
+- `verify_against_disk(repo: Path, entries) -> Verification` (see Behavior).
+- `directory_of(path: str, depth: int = 2) -> str`: "(root)" for a bare filename; otherwise the first `depth` path components joined with slashes, or all components but the last when the path is shallower than depth.
+- `summarize(entries, top: int = 8) -> Summary`: totals; hot_directories = Counter of directory_of over every added and removed path, most_common(top); churn = Counter over added plus removed paths, most_common(top); span = (when of first, when of last entry having a date), or ("-", "-").
+- `render_text(repo, revision, mode, entries, summary, verification, *, max_files: int = 25, paint) -> str`: the console report (see Behavior).
+- `write_json(path: Path, payload: dict) -> None`: mkdir parents; atomic_write of json.dumps(payload, indent=2, ensure_ascii=False) plus a trailing newline.
+- `write_csv(path: Path, entries) -> None`: CSV with header sha, short, date, author, subject, status, path and one row per added/removed path.
+- `write_markdown(path, repo, revision, entries, summary) -> None`: title "Added & removed files"; a line quoting repo and revision with commit count and plus/minus totals and net; a right-aligned pipe table (#, commit, date, author, subject with pipe characters escaped, +, -) over all entries; a "Per-commit detail" section of HTML details blocks per non-quiet commit listing "- `+` path" and "- `-` path" lines; written atomically with a trailing newline.
+- `parse_args(argv=None) -> argparse.Namespace`, `main(argv=None) -> int`.
 
+CLI contract (prog "addel.py", RawDescriptionHelpFormatter, epilog with usage examples): positional `repo` nargs="?" type=Path default Path.cwd(); `-r/--revision` default "HEAD"; `-m/--mode` choices diff-tree, walk, default diff-tree; `-f/--first-parent` store_true (follow only first parent of merges); `-n/--no-diff-merges` store_true (report no changes for merges); `-k/--keep-renames` store_true (git rename detection, still exploded); `-N/--no-verify` store_true (skip working-tree cross-check); `-j/--json FILE`, `-c/--csv FILE`, `-M/--md FILE` (type Path); `-a/--max-files` int default 25 (paths shown per commit); `-t/--top` int default 8 (table rows); `-o/--no-color` store_true (never emit ANSI); `-q/--quiet` store_true (no stderr progress).
+
+## Behavior & Invariants
+
+External dependency `dh` (device-side helper library): import `SKIP_DIRS` (an iterable of directory names treated as never-tracked, used as the default snapshot skip list) and `atomic_write(path, text, encoding=...)` which writes via a temporary file and atomic rename. Stdlib walk: the module also carries its own scandir-based rglob that never follows symlinks and skips heavy directories; snapshot_tree relies on it.
+
+diff-tree mode (collect_ledger): one `git log --reverse --date-order -z --root --format=... --name-status --diff-filter=AD` call with --find-renames or --no-renames, --first-parent when requested, and --diff-merges=first-parent unless suppressed. If git rejects the --diff-merges flag and merges were not suppressed, print a two-line "note:" explanation to stderr and retry without it; otherwise propagate RepoError. The -z token stream splits on NUL: tokens containing the unit separator begin a new CommitEntry (flushing the previous one); other tokens accumulate as pending name-status tokens which are parsed and appended to the current entry's added (status A) or removed (anything else) lists in arrival order.
+
+walk mode: commits are listed first, then each commit is materialized via `git worktree add --detach --force` into sandbox/tree under a fresh mkdtemp prefix "addel-walk-"; the previous worktree is dropped before each add; the entry's added/removed lists are the sorted set differences between consecutive snapshots (first commit diffs against an empty set); progress lines "[i/total] {short} +{a} -{r}" go to the log callback; the worktree and sandbox are always cleaned up, even on failure.
+
+Verification: last_event maps each path to its most recent status across all entries in order (later commits override earlier ones); expected paths are those last added; ghosts are on-disk paths whose last event was a removal; missing are expected paths absent from disk; tracked_now is the on-disk file count. Verification runs only when there are entries and --no-verify was not given; an OSError during snapshotting logs a note and leaves verification unset.
+
+Console report (render_text): a header (title, repository, revision with mode, span, rule line), then per commit a rule with "i/total", the short hash, formatted date, author, merge/root flags, quoted subject; quiet commits print "no files added or removed"; otherwise up to max_files paths prefixed "+ " (added, green) and "- " (removed, red), then a "… {n} more path(s) — raise --max-files" line when truncated, and a "+a / -r" tally. A summary block shows commits scanned (with activity and merge counts), files added/removed with distinct-path counts, and net with an explicit sign; optional bar charts for hottest directories (bars scaled to the peak, up to 28 characters) and most churned paths; a working-tree cross-check block listing up to six missing and ghost paths with an ellipsis, or "history and disk agree" when clean. An empty entry list prints "no commits matched that revision".
+
+main flow: color is enabled only when not --no-color, the NO_COLOR environment variable is unset, and stdout is a TTY; on Windows enable ANSI via a harmless os.system call. Progress logs go to stderr unless --quiet. Order: check git on PATH (exit 3), discover the repo (exit 2 on failure), log repo/.git/range lines, collect (exit 1 on RepoError), summarize, verify, print the rendered report, then write JSON (payload: repository, revision, mode, generated_at UTC ISO timestamp, summary dict including net and span as a list, verification dict or null, and a commits array of entry dicts), CSV, and Markdown as requested, logging "wrote  {file}" after each. Return 0.
+
+## Constraints
+
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`. Stdlib: argparse, collections.Counter, contextlib, csv, dataclasses, datetime, fnmatch, json, os, pathlib, shutil, subprocess, sys, tempfile, typing. External: `dh` (only SKIP_DIRS and atomic_write as described); the git binary. Keep the -z streaming parse, the temp-worktree lifecycle with guaranteed cleanup, and atomic writes for report files. Diff filter is fixed to additions and deletions only.
 """
 
 from __future__ import annotations

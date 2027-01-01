@@ -1,8 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Save full paths of files installed by selected Termux packages to ~/x11.txt. Packages that are not installed are skipped silently.
+"""PROMPT: Dump the full paths of files installed by selected Termux packages to ~/x11.txt.
 
+## Goal
+Query the dpkg database, expand a curated PACKAGES list covering fonts/text, X11 core, image libs, Qt 6, GL/Vulkan/mesa, desktop integration, multimedia and misc (about 59 specs, several fnmatch wildcards such as xcb-util* and vulkan-*), and write every non-directory file owned by the resolved packages to ~/x11.txt (OUTPUT_FILE is the expanded home path joined with x11.txt), sorted, one path per line. Uninstalled packages and unmatched wildcard specs are skipped silently.
+
+## Interface
+- installed_packages() -> set[str]: dpkg-query -W with a format string emitting one "package status" line per package (captured, text mode); a package counts as installed when its status contains "install ok installed".
+- resolve_packages(installed) -> list[str]: specs containing any of the wildcard characters *, ? or [ expand to the sorted installed names matched by fnmatch.fnmatch; literal specs must be present in installed; the result is deduped preserving first-seen order.
+- package_files(pkg) -> list[str]: dpkg-query -L pkg lines, stripped and non-empty, excluding paths that are directories and not symlinks.
+- main() -> None. Constant: PACKAGES: list[str] (the curated spec list).
+
+## Behavior and errors
+An empty installed set → sys.exit("Could not read the dpkg database. Is this a Termux environment?") (message to stderr, exit 1). Owned files accumulate into a set. Exactly three summary lines: "Packages processed: {n}", "Files written:      {n}", "Output:             {path}" (aligned columns).
+
+## Constraints
+ with the annotations future import; stdlib only: fnmatch, os, pathlib, subprocess, sys, typing.
 """
 
 from __future__ import annotations

@@ -1,4 +1,54 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement compresstools, a Termux multi-format compression CLI that compresses or decompresses files in the current directory tree with one of seven algorithms (Zstandard, XZ, 7-Zip, Gzip, Bzip2, Brotli, LZ4), deleting originals only when compression actually saved space, plus full 7-Zip folder archiving and archive extraction.
+
+## Goal
+Runs on Termux/Android. The user selects exactly one compression method (mutually exclusive flags, default Zstandard) and a mode (compress by default, decompress with -d). Compression mode: walks the current working directory, first archives every directory (7-Zip only), then compresses every eligible loose file to name + original suffix + codec extension (for example file.txt becomes file.txt.zst), deleting the original file only when the compressed output is non-empty and strictly smaller. Decompression mode: extracts supported archives and restores single compressed files by stripping the codec suffix, deleting the compressed file afterwards. Exit 0 on completion; exit 1 when the selected compressor is unavailable, on Ctrl-C ("Interrupted by user"), or on any unexpected error.
+
+## Interface
+Module constants: MAX_WORKERS = 4; CHUNK_SIZE = 1024 * 1024; COMPRESSORS, a dict rebuilt by setup_compressors() with one entry per codec: zstd (ext .zst, tar pattern *.tar.zst, settings level 22), xz (ext .xz, tar pattern *.tar.xz, settings preset 9), py7zr (ext .7z, tar pattern *.7z, settings compression_level 7), gzip (ext .gz, tar pattern *.tar.gz, settings compresslevel 9), bz2 (ext .bz2, tar pattern *.tar.bz2, settings compresslevel 9), brotli (ext .br, tar pattern *.tar.br, settings quality 11, lgwin 22), lz4 (ext .lz4, tar pattern *.tar.lz4, settings compression_level 12); every entry also carries available: True.
+Functions:
+- setup_compressors() -> None: populates the global COMPRESSORS table exactly as listed above; must run before any other use.
+- should_compress(path: Path, compressor: str) -> bool: True only for regular, non-symlink files whose suffix is none of .xz .gz .bz2 .br .zst .7z .zip .rar .lz4 and whose size is at least 1024 bytes; any OSError or PermissionError during stat returns False.
+- compress_in_memory(path: Path, out_path: Path, compressor: str) -> bool: reads the whole file and writes the compressed bytes in one shot; the py7zr branch instead creates a SevenZipFile at out_path and writes the single file under its own name. Returns True on success; any exception prints "    Error compressing: {e}" (four-space indent) and returns False.
+- compress_chunked(path: Path, out_path: Path, original_size: int, compressor: str) -> bool: streams the input in CHUNK_SIZE pieces with each codec's incremental API (zstandard stream_writer; gzip.open / bz2.open / lzma.open writers; Brotli Compressor.process per chunk then finish; LZ4 create_compression_context plus compress_chunk per chunk; py7zr archives the file directly). Same error contract as compress_in_memory.
+- decompress_file(path: Path, compressor: str) -> bool: writes the decompressed bytes to path.with_suffix("") using each codec's reader (LZ4 decompresses the whole input in memory; py7zr extracts the archive into path.parent); on success unlinks the compressed file, prints a check-mark line "  Decompressed {name} to {out name}" (with a check-mark prefix), and returns True; on exception prints a cross-mark "  Error decompressing {name}: {e}" and returns False.
+- decompress_archive(archive_path: Path, compressor: str) -> bool: only py7zr is supported (SevenZipFile extractall into the archive's parent, unlink the archive, check-mark print); any other codec prints a warning-sign line "  Archive decompression not fully implemented for {codec}" and returns False; exceptions print "  Error decompressing archive: {e}".
+- compress_folder_async(dir_path: Path, archive_path: str, compressor: str) -> bool: async coroutine (sync body); only py7zr, creating archive_path + codec extension and writeall(dir_path, arcname=dir name); other codecs print "  Folder compression not fully implemented for {codec}" and return False; exceptions print "  Error compressing folder: {e}".
+- process_compress(compressor: str) -> None (async); process_decompress(compressor: str) -> None (async); main_async(compressor: str, mode: str = "compress") -> None (async dispatcher, prints "Unknown mode: {mode}" for anything else); check_compressor_availability(compressor: str) -> bool; main() -> None.
+CLI (ArgumentParser, description "Multi-format compression/decompression tool", RawDescriptionHelpFormatter, epilog listing methods and examples like "prog -z", "prog -x -d"):
+- Mutually exclusive group: -z/--zstd, -x/--xz, -7/--7z, -g/--gzip, -b/--bz2, -r/--brotli, -l/--lz4, all store_true, none defaulting.
+- -d/--decompress (store_true).
+Compressor resolution: default "zstd"; flags map xz, gzip, bz2, brotli, zstd, lz4 to their names and -7 to "py7zr" (the 7z value is read through the args dict, since the attribute name starts with a digit). Entry: if __name__ == "__main__": raise SystemExit(main()).
+
+## Behavior & Invariants
+Compression pass (process_compress):
+- Prints a settings banner: the codec name uppercased with a wrench prefix, one line per setting ("   key: value"), "   Parallel workers: 4", "   Chunk size: {fsz(CHUNK_SIZE)}".
+- Directories first: dh.get_dirs(cwd) results, processed in sorted order; each prints "  Processing {relative path}..." and the archive outcome lines "  Successfully compressed {rel}" or "  Failed to compress {rel}". Only 7-Zip actually produces archives.
+- Files next: dh.get_files(cwd) filtered by should_compress. Empty list prints "  No files to compress" (page emoji prefix) and returns. Otherwise a banner announces the count and codec. Each sorted file is announced as "[{i}/{n}] {name}"; its size joins the running original total before anything else. Output path exists means "Skipping {name} - output already exists". Files smaller than CHUNK_SIZE use compress_in_memory, larger use compress_chunked.
+- After a successful compression: if the output is non-empty and smaller than the original, the original is unlinked (destructive, irreversible) and a check-mark line reports the saved percentage and the size pair via dh.fsz; the file counts as successful and its compressed size joins the totals. If no space was saved the output is unlinked and a cross-mark line says so. Failures print a cross-mark "Failed to compress {name}".
+- Summary block when at least one file succeeded: a 40-equals separator, "Compressed {successful}/{n} files", original size, compressed size, and space saved with percentage, all sizes via fsz. When files existed but none succeeded: "No files were successfully compressed".
+Decompression pass (process_decompress):
+- Archive phase: glob the cwd for files matching the codec's archive pattern (cwd-level names ending in the tar suffix, e.g. .tar.zst); each is announced and handed to decompress_archive.
+- Single-file phase: dh.get_files(cwd) entries whose suffix equals the codec extension (the archive-pattern endswith filter that follows is a no-op because the pattern contains an asterisk, so compound names like name.tar.zst also reach the single-file path and decompress to name.tar). Empty list prints "No files to decompress". Each file is announced "[{i}/{n}] {name}", its compressed size joins the totals, and a successful decompress_file counts and adds the restored file's size to the decompressed total.
+- Summary block mirrors the compression one (counts, compressed size, decompressed size).
+check_compressor_availability consults COMPRESSORS[codec]["available"]; when False it prints an error plus pip/pkg install hints (zstandard, brotli, py7zr, lz4 each with their Termux package variant) and main exits 1. With the stock setup the flag is always True, so this is a guard rail only.
+main wraps asyncio.run(main_async(compressor, mode)); KeyboardInterrupt prints "Interrupted by user" (with a warning prefix and blank lines) and exits 1; any other exception prints "Unexpected error: {e}" and exits 1.
+
+## Constraints
+
+- Stdlib: argparse, asyncio, bz2, gzip, lzma, pathlib.Path, sys.
+- Third-party as used: brotlicffi (imported as brotli: compress with quality/lgwin; Compressor.process/finish; Decompressor.process/finish), lz4.frame (compress, create_compression_context, compress_chunk, decompress), py7zr (SevenZipFile write/writeall/extractall), zstandard (ZstdCompressor with level, stream_writer; ZstdDecompressor stream_reader). All four are imported lazily inside the worker functions, not at module top.
+- dh as used: fsz(size) rendering byte counts human-readable; get_dirs(root) and get_files(root) returning Path collections discovered under the working directory.
+- Keep the sequential per-file loop (no actual worker pool), the 1 MiB in-memory versus chunked threshold, the compress-then-delete-original-if-smaller policy, and the asyncio.run wrapper around the (effectively synchronous) async functions.
+- Exact console shape matters: numbered progress lines, indented error lines for codec exceptions, check/cross/warning markers, and the 40-character summary rules are part of the contract.
+
+## Known Issues
+- Saved-percentage math multiplies the saved fraction by 40 instead of 100, so reported percentages are 2.5x too small (both the per-file line and the summary line). Correct behavior: report true percentages of the original size.
+- MAX_WORKERS (4) is advertised in the settings banner but no parallelism exists; the run is strictly sequential. Keep the sequential execution and treat the banner value as informational, or implement the pool the banner implies.
+- The decompression file filter compares names against a pattern containing an asterisk, which never matches; net effect is that compound-suffix archives also flow through the single-file decompressor, which incidentally handles them correctly.
+- Skipped (pre-existing output) files still contribute their original size to the summary totals.
+"""
+
 from __future__ import annotations
 import argparse
 import asyncio

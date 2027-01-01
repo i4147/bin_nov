@@ -1,25 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-compressor.py — unified multi-codec compression toolkit.
+"""PROMPT: Implement a unified multi-codec compression toolkit CLI (prog compressor.py) that benchmarks, archives, compresses, and decompresses files and directories across gzip, bz2, xz, zlib, zip, zstd, brotli, lz4, blosc2, 7z, snappy, and deflate.
 
-Original-script → merged CLI mapping
------------------------------------- auto_archive.py -> python
-compressor.py archive PATH [--output DIR] [--workers N] auto_comp.py
--> python compressor.py bench PATH [--output DIR] autoco.py -> python
-compressor.py bench PATH [--output DIR] autocomp.py -> python
-compressor.py bench PATH [--output DIR] best_compression.py -> python
-compressor.py bench PATH [--output DIR] [--mp-chunks] compsub.py ->
-python compressor.py subdirs (-c|-d) PATH...
-[--algo ALGO] cramer.py -> python compressor.py compress PATH --algo
-ALGO [--keep] [--recursive] python compressor.py decompress PATH
-[--algo ALGO] [--keep] decompress_zlib.py -> python compressor.py
-decompress FILE --algo zlib xxr.py -> python compressor.py compress
-PATH --algo ALGO --workers N python compressor.py decompress PATH
---workers N
+## Goal
 
-Optional third-party packages (all soft dependencies): zstandard,
-brotli, lz4, py7zr, blosc2, cramjam
+One Termux CLI replacing several one-off compressors (auto_archive, best_compression, compsub, cramer, decompress_zlib, xxr). Input: a file or directory path; output: compressed artifacts next to the input (or in --output), plus console/loguru reporting. Directories are handled either as a single tar-then-compress unit or per-file with --recursive.
 
+## Interface
+
+CLI: prog `compressor.py`, RawDescriptionHelpFormatter, module docstring as epilog. Global flags before the subcommand: -v/--verbose, -q/--quiet (loguru levels DEBUG/WARNING, default INFO). Subcommands (required, dest cmd): bench, archive, compress, decompress, subdirs. Shared helpers: --workers/-j int default None (cpu_count) and --output/-o default None (alongside input) on most subcommands.
+
+- bench PATH [--output DIR] [--algos NAME...] [--level N] [--keep-all] [--mp-chunks] [--chunk-size MiB=4] [--workers N]
+- archive PATH [--output DIR] [--algos NAME...] [--keep-all] [--workers N]
+- compress PATH --algo/-a NAME (required, choices = sorted available codecs) [--level/-l N] [--keep] [--recursive] [--no-verify] [--output DIR] [--workers N]
+- decompress PATH [--algo/-a NAME choices = codecs + zlib] [--keep] [--recursive] [--output DIR] [--workers N]
+- subdirs (-c | -d) [PATHS...] [--algo/-a NAME default zstd] [--level N] [--keep] [--workers N]; -c and -d are a mutually exclusive required group.
+
+Exit codes: 0 success or nothing-to-do; 1 for missing path, unknown/unavailable codec, compression failure, or no successful bench result; 2 for a zlib stream error during streaming decompress. argparse handles missing/invalid subcommand. KeyboardInterrupt: print `Interrupted.` to stderr, exit 130.
+
+Public module API: Codec frozen dataclass with fields name, ext, compress (bytes,int)->bytes, decompress Optional[(bytes)->bytes], min_level=1, max_level=9, default_level=9; CODECS dict built at import (registry below); ARCHIVE_SUFFIXES frozenset; rglob(root, pattern="*", skip_dirs=None) scandir walker (skip table: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle; never follows symlinks; unreadable dirs silently skipped; slashed patterns delegate to Path.rglob); human(n) binary-size formatter (integer B, otherwise one-decimal KiB/MiB/GiB/TiB); is_archive(p) suffix test; tar_bytes(src) -> (bytes, arcname) builds an uncompressed tar of src named src.name + .tar in a temp file that is always removed; safe_extract(tf, dest) refuses members resolving outside dest and extracts survivors with tarfile filter "data"; prepare_input(path) -> (bytes, name) (file bytes, or tar of a dir, else ValueError); sha256_file(p, chunk=1 MiB) hex digest.
+
+## Behavior and Invariants
+
+- Codec registry (built at import; soft deps omitted when not installed): gzip (.gz), bz2 (.bz2), xz (.xz, compress adds lzma PRESET_EXTREME at level 9+), zlib (.zlib), zip (.zip, one member named data; decompress reads the first member) always present; zstd (.zst, levels 1-22 default 21), brotli (.br, 0-11 default 11), lz4 (.lz4, 0-16 default 16), blosc2 (.blosc2, inner zstd codec, 1-9), 7z (.7z, LZMA2 filter preset, decompress is None), snappy (.sz, level ignored 0-0) and deflate (.deflate, 1-9) when zstandard/brotli/lz4/py7zr/blosc2/cramjam are importable respectively. Missing soft deps are silently absent from the registry.
+- bench: expanduser the path; missing path exits 1. Load payload (file bytes, or tar for a dir), print size, print SHA256 for file inputs (best effort). For each requested codec (all when --algos absent): print a not-available line for unknown names; compress at --level or the codec default; with --mp-chunks split the payload into --chunk-size MiB chunks and compress them in a Pool (workers or cpu_count) at the default level, joining the parts. Print one result line (check-mark prefix, size, ratio, seconds) or an error line per codec; write output to out_dir / base + codec.ext (base is the file name, or name + .tar for dirs). Sort by compressed size, print the top three with saved bytes and percent, keep the smallest, and delete the other outputs unless --keep-all. No successes exits 1.
+- archive: one file: try every requested codec at every level min..max, keep the smallest output, write to out_dir / name + ext, log codec, level, size. The original file is never deleted. A directory: collect files recursively, excluding anything that is_archive; no files logs and exits 0; otherwise a Pool of min(workers, file count) processes compresses each file as above (an unreadable file logs an error and is skipped).
+- compress: unknown codec exits 1 (message lists available codecs). File: read, compress; with verification on (default; --no-verify disables) round-trip decompress must equal the original or nothing is written; write via a sibling temp file with suffix .tmp then atomic os.replace; delete the source unless --keep. Directory with --recursive: per-file jobs over sorted rglob results (archives excluded), Pool map. Directory without: tar then compress once to name + ext; without --keep the directory tree is removed with shutil.rmtree(ignore_errors).
+- decompress: file input with --algo zlib uses a streaming zlib.decompressobj loop (16 KiB reads, flush at end) writing name + .decompressed; zlib.error exits 2. Otherwise pick --algo or infer the codec from the longest matching suffix; no codec exits 1 with a hint. 7z input is extracted via py7zr into a temp dir and moved out (single entry moves to the destination name, multiple entries into a directory). Other codecs decompress to the base name; if the result is a plain tar it is extracted into base-name directory via safe_extract and the intermediate tar removed (only on tarfile.TarError-free success). Delete the source unless --keep. Directory input: direct children (or recursive rglob) filtered by is_archive; unknown suffixes are logged and skipped; jobs run in a Pool.
+- subdirs: -c tars and compresses each non-hidden direct subdirectory of every path (default cwd) to NAME.tar + ext in the parent, then removes the directory; failures logged per-directory. -d decompresses each direct child file ending in .tar + codec ext, extracting into its parent via safe_extract; strips the full .tar + ext suffix for the base name; --keep preserves the archive. Summary lines `Compressed N/M` or `Decompressed N/M`. Workers default 8 here.
+- All Pool workers re-import the module, so the codec registry must be constructible at import time in child processes; loguru is imported inside functions to stay pool-safe.
+
+## Constraints
+
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`.
+- Stdlib: argparse, bz2, collections.abc, contextlib, dataclasses, fnmatch, gzip, hashlib, io, lzma, os, pathlib, shutil, sys, tarfile, tempfile, time, typing, zlib; multiprocessing and loguru imported lazily inside functions; zipfile imported inside its helpers.
+- Third-party soft deps with the calls above: zstandard (ZstdCompressor/ZstdDecompressor), brotli (compress quality / decompress), lz4.frame (compress compression_level / decompress), py7zr (SevenZipFile with FILTER_LZMA2, extractall), blosc2 (compress codec=zstd clevel, decompress), cramjam (snappy and deflate byte APIs). Each guarded by try/except ImportError setting the name to None. loguru is the logging sink (stderr, timestamped format).
+- Keep temp-then-replace atomicity on single-file compression output and the path-containment check inside safe_extract.
 """
 
 from __future__ import annotations

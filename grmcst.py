@@ -1,13 +1,30 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Strip comments and docstrings from Python source files using libcst.
-Preserves shebang lines, `# type:` directives, and `# fmt:` pragmas
-while removing all other comments and module/function/class
-docstrings.
-Discovers targets from CLI path arguments (defaults to CWD), processes
-them in a fixed multiprocessing.Pool of 8 workers, validates the
-result with ast.parse, and reports per-file status via loguru.
+"""PROMPT: Implement a libcst-based CLI that strips comments and module, function and class docstrings from Python files, preserving shebangs and type or format pragmas, validating output with ast.parse before writing.
 
+## Goal
+For each discovered .py file: remove all comments except shebang ("#!"), "# type:" prefixed, "# fmt:" prefixed and the exact forms "# fmt: skip", "# fmt: on", "# fmt: off"; drop the first statement of the module, each function and each class when it is a bare string literal (docstring), replacing emptied bodies with pass; validate the transformed code parses; write in place; print one status line per file.
+
+## Interface
+Constants: MAX_WORKERS = 8; PRESERVE_PREFIXES = ("#!", "# type:", "# fmt:"); PRESERVE_EXACT = frozenset({"# fmt: skip", "# fmt: on", "# fmt: off"}).
+rglob plus _RGLIB_SKIP_DIRS: standard scandir-based recursive fnmatch walk (symlinks skipped, prune set applied, OSError silent, patterns containing a slash delegate to Path.rglob).
+Functions:
+- should_preserve_comment(comment_text: str) -> bool
+- process_file(file_path: Path) -> str
+- gather_files(inputs: list[str]) -> list[Path]
+- main() -> None
+Class StripTransformer(cst.CSTTransformer) with: leave_Comment(original_node, updated_node) -> BaseLeaf | RemovalSentinel; static _strip_leading_string(body: Sequence[BaseStatement]) -> tuple[BaseStatement, ...]; _strip_suite(suite) -> BaseSuite; leave_Module; leave_FunctionDef; leave_ClassDef.
+CLI: positional paths (nargs "*", default "." when empty).
+Note: this module does NOT use from __future__ import annotations.
+
+## Behavior & Invariants
+- should_preserve_comment strips the text, then preserves it when it starts with any PRESERVE_PREFIXES or equals any PRESERVE_EXACT; otherwise leave_Comment returns RemovalSentinel.REMOVE.
+- Docstring stripping: _strip_leading_string removes the first statement only when the body is non-empty and that statement is a SimpleStatementLine holding exactly one Expr whose value is a SimpleString. _strip_suite applies it to IndentedBlock (empty result becomes a SimpleStatementLine containing Pass) and SimpleStatementSuite (empty result becomes a bare Pass). leave_Module strips the module body's leading string; leave_FunctionDef and leave_ClassDef strip their suites.
+- process_file returns exactly one of: "[ERROR] Failed to read {path}: {exc}"; "[ERROR] Failed to parse {path}: {exc}" (cst.ParserSyntaxError); "[ERROR] Transformation failed for {path}: {exc}"; "[SKIPPED] No structural modifications needed for {path}" (output identical to input); "[WARNING] Validation failed for {path} (Changes rejected): {exc}" (ast.parse of the output fails; nothing written); "[SUCCESS] Processed and stripped: {path}" (written UTF-8).
+- gather_files: no inputs means all *.py under "."; otherwise file arguments count only when the suffix is .py, and directory arguments contribute their rglob *.py matches; the result is a sorted, de-duplicated list.
+- main: nothing found prints "No target Python source files detected." and exits 0; otherwise prints "Queue loaded. Processing {n} target files via Parallel Pipeline..." and runs Pool(8) with one apply_async per file, printing each status string in submission order.
+
+## Constraints
+; NO from __future__ import annotations (the source omits it; keep annotations directly evaluable); stdlib argparse, ast, collections.abc, fnmatch, os, pathlib, sys, typing; third-party libcst; multiprocessing and multiprocessing.pool imported inside main.
 """
 
 import argparse

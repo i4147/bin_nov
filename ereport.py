@@ -1,4 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement ereport.py, a script that runs a fixed battery of Python analysis tools over every .py file in the current directory and saves one JSON report per file under report/.
+
+## Goal
+For each .py file in the cwd (excluding the script itself), run mypy, ruff, ty, pyrefly and pylint, capture results, and write a structured JSON report into a report subdirectory.
+
+## Interface
+- TOOLS: module-level dict preserving insertion order, mapping tool name to the argument list run before the target file: mypy with --ignore-missing-imports; ruff check --fix --unsafe-fixes; ty check; pyrefly check; pylint --errors-only.
+- execute_tool(cmd_base: list[str], target_file: Path) -> dict: run one tool on one file and return a result dict.
+- analyze_file(py_file: Path, report_dir: Path) -> None: build and save one report.
+- main() -> None: directory scan and driver.
+
+## Behavior and Invariants
+- execute_tool: if shutil.which finds no executable for cmd_base[0], return status skipped with an error message naming the missing executable. Otherwise run cmd_base plus the file path via subprocess (capture, text, no check); on success return exit_code, has_errors (exit code nonzero), and output equal to stdout plus stderr stripped, or No output. when empty. Any exception returns status error with the exception text.
+- analyze_file: print Processing: <file name>; report JSON contains filename, resolved filepath string, and a tools object keyed in TOOLS order; save as report_dir / <file stem>.json with indent 2 and print the saved path.
+- main: create report/ in the cwd (exist_ok); select sorted top-level .py files excluding the script's own name; with none, print No .py files found in current directory. and return; otherwise announce the count and destination, process each file in order, then print a completion line.
+
+## Constraints
+Shebang: Termux env python. No __future__ import. Stdlib only: json, pathlib, shutil, subprocess. No external dependencies; tools missing from PATH are skipped, never fatal. Keep the module-level TOOLS constant exactly as listed.
+
+## Known Issues
+The original entry wrapped the exit value in a second SystemExit, forcing exit status 1; exit with main's return value directly.
+"""
+
 import json
 from pathlib import Path
 import shutil

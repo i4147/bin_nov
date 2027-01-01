@@ -1,14 +1,15 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Render a PDF to PNG files with pdftoppm. Calls poppler's pdftoppm for the given file at the requested dpi (200 by default), writes the images into the output directory (named after the PDF when omitted) and renumbers them as <name>_page_NNN.png.
+"""PROMPT: Implement pdf2png.py, a Termux CLI tool that renders a PDF to PNG pages using poppler's pdftoppm and normalizes the output filenames.
 
-Usage:
-    pdf2png FILE.pdf [OUTPUT_DIR] [DPI]
+## Interface
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`, docstring describing usage `pdf2png FILE.pdf [OUTPUT_DIR] [DPI]` and default dpi 200; stdlib os/pathlib/shutil/subprocess/sys/typing only.
 
-Examples:
-    $ pdf2png report.pdf pages/ 150 Runs as a script (python pdf2png.py) in the directory it should act on; the module can also be imported.
+Function:
+- `pdf_to_png(pdf_path: str | Path, output_dir: str | Path | None = None, dpi: int = 200) -> None`. Guards: if the PDF is not an existing file, print `Error: file not found: <path>` to stderr and exit status 1; if shutil.which finds no pdftoppm, print `Error: 'pdftoppm' not found. Install with: pkg install poppler` to stderr and exit 1. base_name is the PDF stem (name without suffix). If output_dir is None it defaults to base_name; create it with makedirs exist_ok. Output prefix is <output_dir>/<base_name>_page; run `pdftoppm -png -r <dpi> <pdf> <prefix>` capturing output; print `Running: <space-joined command>` first, and on nonzero returncode print `pdftoppm failed:` plus the captured stderr to stderr and exit 1. Then list output_dir files starting with <base_name>_page-, sorted; for each, parse the integer page number from the segment after the last hyphen before the extension (skip non-numeric), rename to <base_name>_page_<NNN>.png (zero-padded to 3 digits) and print `  <new name>`. Finish with `Done. N image(s) saved to '<output_dir>/'`.
 
+## Behavior
+Script mode: no args or one arg means print the module docstring and exit 1; argv[2] optional output dir, argv[3] optional dpi as int (default 200); module stays importable.
 """
 
 from __future__ import annotations

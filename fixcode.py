@@ -1,4 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement fixcode.py, a Termux CLI tool that converts a mixed prose-and-code text file into an indented Python file in place, commenting out prose and validating the result with the ast module.
+
+## Goal
+Input: one file path (the only CLI argument). The tool reads it, comments out non-code prose lines, normalizes indentation to 4 spaces per block level, rewrites the file in place, and reports whether the cleaned text parses as Python. Both valid and invalid results are written back (invalid output is kept "for inspection").
+
+## Interface
+- INDENT = 4 spaces; DEF_CLASS: regex matching a line starting with optional whitespace then "def " or "class "; MAIN_GUARD: regex matching the standard if __name__ == main guard in either quote style; BLOCK_START: verbose regex matching a statement opening a block (if, elif, else with colon, for, while, try with colon, except, finally with colon, with).
+- is_code_line(line: str) -> bool: blank lines count as code. Otherwise True when the stripped line starts with def, class, if, elif, else:, for, while, try:, except, finally:, with, return, import, from, an at-sign decorator, or a hash comment, or when it contains an equals sign, an opening parenthesis, or ends with a colon; anything else is prose.
+- clean_text(text: str) -> str: returns the converted text, lines joined by newlines.
+- ast_validate(code: str) -> tuple[bool, str | None]: ast.parse; success gives (True, None); SyntaxError gives (False, "{msg} (line {lineno}, col {offset})").
+- main() -> None. Entry: raise SystemExit(main()) under the main guard.
+
+## Behavior and Invariants
+Read the argument path as utf-8 with errors ignored; write the cleaned text back to the same path. Per line: rstrip; blank lines stay blank. Once a def or class line is seen the file is considered code. Prose lines (before the first def or class, failing the code test) become "# " plus their stripped text. A def or class line resets the indent to zero, is emitted bare, and opens one indent level. The main-guard line is normalized to the double-quoted form and emits at indent level 1. A return/pass/break/continue/raise line emits at the current indent and then closes one level (floor zero). A block-starting line emits at the current indent and opens one level. All other code lines emit at the current indent with their stripped text. Console output: on valid parse print a check-mark line naming the destination; on failure print a cross-mark "AST validation failed" line, the error detail, and "Wrote for inspection".
+
+## Constraints
+; from __future__ import annotations. Stdlib only: ast, pathlib, re, sys.
+
+## Known Issues
+The original reads sys.argv[1] with no argument check, so running it bare raises IndexError; the correct behavior is a usage message plus a nonzero exit when the argument is missing.
+"""
+
 from __future__ import annotations
 import ast
 from pathlib import Path

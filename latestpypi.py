@@ -1,8 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Fetch the latest packages added to PyPI and save their names to a
-file.
+"""PROMPT: Fetch the newest packages from the PyPI RSS feed and save their names, one per line, to latest_pypi_packages.txt.
 
+## Interface
+- RSS_URL = "https://pypi.org/rss/packages.xml"
+- OUTPUT_FILE = Path("latest_pypi_packages.txt")
+- def fetch_latest_packages(url: str = RSS_URL) -> list[str]: imports urllib.request and xml.etree.ElementTree inside; request the feed with User-Agent pypi-latest-fetcher/1.0 and a 30 second timeout, parse the XML, and for each ./channel/item derive the package name: from the link text after /project/ (trailing slashes stripped) when the link contains it, otherwise from the title with its trailing space-separated token removed; skip items yielding an empty name.
+- def main() -> None: fetch, write the names joined by newlines plus a final newline in UTF-8, print "Saved {n} package names to {resolved path}", then "  - {name}" per package.
+Entry: raise SystemExit(main()).
+
+## Behavior
+No CLI arguments; network or XML errors propagate uncaught (non-zero exit). A feed with no items writes an empty file (just the newline) and reports zero.
+
+## Constraints
+; no __future__ import; stdlib pathlib, urllib.request, xml.etree.ElementTree only. The module keeps a two-line docstring stating the goal.
 """
 
 from pathlib import Path

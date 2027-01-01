@@ -1,26 +1,49 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-dataconv.py — universal data container converter.
+"""PROMPT: Implement dataconv.py, a universal tabular data converter for Termux that reads any of 32 container formats into one in-memory table model and writes any of 28 writable formats, converting many input files in parallel.
 
-Convert between: csv, tsv, json, jsonl/ndjson, sqlite (.db), sql dump
-(.sql), excel (.xlsx/.xls/.xlsm), parquet, feather, orc, arrow, yaml,
-toml, xml, pickle, msgpack, avro, dbf, hdf5, netcdf, zarr, ods, xlsb,
-rds, dta, sav, sas7bdat, geojson, shapefile, bson, lua-like, ini,
-fixed-width, and more.
+## Goal
 
-Design ------ * Every loader returns a common in-memory model: Tables
-= {table_name: [ {col: value, ...}, ... ]} * Every writer consumes
-that model and writes a file (or set of files). * Files > 5 MB are
-read via `mmap` (for text formats). * Multiple input files convert in
-parallel via multiprocessing.Pool.map. * Optional 3rd-party libs
-are imported lazily; missing ones only affect the specific format,
-with a clear install hint. * All failures go through loguru.
+Convert between data container formats: csv/tsv, json, jsonl/ndjson, sqlite (.db/.sqlite/.sqlite3), SQL dumps, the excel family (xlsx/xlsm via openpyxl, xls via xlrd, xlsb via pyxlsb, ods via odfpy), columnar (parquet, feather, orc, arrow/ipc via pyarrow), serialization (yaml, toml, xml, pickle, msgpack, avro, bson), scientific (hdf5, netcdf, zarr, rds, dta, sav, sas7bdat), dbf, geo (geojson, shapefile), and misc (ini, fixed-width). Input format is detected by file extension; the single output format is chosen by one flag; multiple inputs convert concurrently.
 
-Examples -------- python dataconv.py --csv data.json python
-dataconv.py --json data.csv python dataconv.py --db dump.sql python
-dataconv.py --parquet data.csv python dataconv.py --csv a.json b.json
-c.json -j 4 -o out/ python dataconv.py --xlsx report.parquet
+## Interface
 
+- Tables = dict[str, list[dict[str, Any]]] is the universal model: table name to ordered rows of column-to-value. MMAP_THRESHOLD = 5 * 1024 * 1024.
+- _require(modname: str) imports via importlib or raises ImportError with message "format requires '{modname}'; install with: pip install {modname}".
+- read_text(path: Path) -> str: empty file returns ""; files above MMAP_THRESHOLD are read through mmap and decoded utf-8 with errors=replace; smaller files use read_text utf-8.
+- Helpers: _columns(rows) returns keys in first-seen order; _flat(value) maps None to "", bool to str, passes scalars, JSON-encodes the rest; _infer_sql_type(values) returns INTEGER, REAL, or TEXT (None-only is TEXT); _sqlite_val maps bool to int and non-SQL values to JSON strings; _sql_literal renders NULL, 1/0 for bools, repr for floats, doubled-quote-escaped strings, JSON for the rest; _is_table_dict detects non-empty dict-of-lists; _as_tables(data, fallback_name) normalizes dict-of-lists, bare lists, and scalars into Tables (non-dict rows become {"value": row}).
+- Loader/writer pairs named load_{fmt} / write_{fmt} for csv, json, jsonl, db, sql, xlsx, xls, xlsb, ods, parquet, feather, orc, arrow, yaml, toml, xml, pickle, msgpack, avro, bson, hdf5, netcdf, zarr, rds, dta, sav, sas7bdat, dbf, geojson, shapefile, ini, fixedwidth (load side named load_fixed_width). Loaders take Path and return Tables; writers take (Tables, Path) and return list[Path] of files actually written. xls, xlsb, sav, and sas7bdat are read-only (no writers).
+- Registries: EXT_TO_FMT maps lowercase extensions to formats (csv/tsv; json; jsonl/ndjson; db/sqlite/sqlite3; sql; xlsx/xlsm; xls; xlsb; ods; parquet/pq; feather; orc; arrow/ipc; yaml/yml; toml; xml; pkl/pickle; msgpack/mp; avro; bson; h5/hdf5; nc/nc4; zarr; rds/rdata; dta; sav; sas7bdat; dbf; geojson; shp; ini; fw/fixed, each mapped to its format name). FMT_TO_EXT gives the canonical output extension per writable format. LOADERS maps all 32 names to loaders; WRITERS maps the 28 writable ones to writers.
+- detect_format(path: Path) -> Optional[str]: lowercase suffix lookup in EXT_TO_FMT. _output_path(src, target_fmt, out_dir) -> Path: src.stem plus the canonical extension, inside out_dir when given, else beside the input.
+- convert_job(job: tuple[str, str, Optional[str]]) -> tuple[str, bool, list[str], str]: the picklable unit of work returning (source, ok, written paths, message).
+- parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace; _resolve_target(args) -> str; main(argv: Optional[list[str]] = None) -> int.
+
+CLI: prog dataconv. A mutually exclusive, required flag group holds exactly one --{fmt} store_true flag per writable format, generated in sorted order. Positional inputs: nargs "+", type Path. -o/--output-dir: type Path, default None (outputs land next to each input). -j/--jobs: int, default os.cpu_count() or 1.
+
+## Behavior and Invariants
+
+- Per-input pipeline: detect format (unsupported extension raises ValueError naming the suffix); loader must exist (else "format ... is write-only, cannot read"); writer must exist (else "format ... is read-only, cannot write"); source format equal to target short-circuits to success with message "skipped: already {fmt}" and no outputs; empty Tables after loading raises ValueError "no tables / rows found in input"; the output path is created (parents included) and written; all written paths are reported. Any exception yields ok=False with message "{ExceptionType}: {exc}" after a loguru exception log for that file.
+- main: loguru reconfigured to stderr with a level column padded to 8 characters; nonexistent or non-file inputs (zarr directories allowed) are logged and dropped; nothing usable prints "no usable inputs" and exits 2. With more than one job and jobs greater than 1, multiprocessing.Pool(min(jobs, len(jobs))) maps convert_job with chunksize 1; otherwise serial. Results log success (with written paths), warning (skips), or error; final line "done: {ok} ok, {failed} failed"; exit 1 if any failure else 0.
+- csv: DictReader with the excel-tab dialect for .tsv, excel otherwise; one table named after the file stem. Multi-table handling varies: csv and parquet emit {stem}.{table}{ext} per table when there is more than one; xlsx and ods use sheets; db, sql, xml, hdf5, ini, netcdf, and zarr write every table into one file or store; jsonl, feather, orc, arrow, avro, bson, rds, dta, dbf, geojson, shapefile, and fixedwidth consume only the first table; json, yaml, toml, pickle, and msgpack write the bare rows list when there is exactly one table, the full dict otherwise.
+- sqlite: load opens read-only via a URI connection, uses sqlite3.Row, raises mmap_size for large files, and reads every user table (sqlite_master, excluding the sqlite_ prefix); write deletes an existing output first, creates tables with inferred column types, inserts via executemany, commits, and skips column-less tables with a warning.
+- SQL dump loading strips block, --, and # comments, then walks CREATE TABLE bodies (quote-, paren-, and backslash-escape aware) for declared columns, skipping constraint keywords (PRIMARY, FOREIGN, UNIQUE, CHECK, CONSTRAINT, KEY, INDEX), and walks INSERT statements (optional OR clause and column list) up to top-level semicolons. Value tuples parse with doubled-quote and escape handling (escape map covers n, t, r, and zero for single-quoted strings); tokens convert as NULL, TRUE, FALSE, int, float, unquoted strings, else raw. Column names come from the INSERT list, declared columns, or synthetic c0, c1, ... names.
+- Excel family: openpyxl read_only with data_only, None header cells become c{i}; xlrd uses row 0 as header; pyxlsb reads cell .v values; odfpy expands numbercolumnsrepeated cells and derives headers from the first row (empty headers become c{i}); write_xlsx truncates sheet titles to 31 characters and flattens values; write_ods saves string cells and returns the .ods path the library actually created (the given suffix is stripped before saving).
+- pyarrow formats read via to_pylist; parquet writes per-table files with snappy; feather writes lz4; arrow/ipc uses the file IPC format. yaml uses safe_load and safe_dump with allow_unicode and sort_keys False; toml reads with stdlib tomllib and writes via tomli_w; xml: when every root child is a row element there is one table of subtag-to-text rows, else one table per distinct child tag; the writer emits a data root with table, row, and column elements and a UTF-8 declaration. pickle uses the highest protocol; msgpack unpacks with raw False and packs with use_bin_type; avro infers a nullable schema from the first non-None sample per column (boolean, long, double, else string) and refuses empty tables; bson concatenates encoded documents and decodes all on read.
+- hdf5 via pandas HDFStore (keys stripped of their leading slash, format table, the tables package needed to write); netcdf and zarr via xarray: each table becomes a DataArray of the DataFrame values with dimensions named {table}_i and {table}_j; reads turn each data variable into records with a reset index. rds via pyreadr; dta via pandas read_stata and to_stata; sav and sas7bdat via pyreadstat; dbf via dbfread on read and the dbf package on write (every column C(254), values stringified with None as empty, empty tables refused).
+- geo: geopandas read_file for geojson and shapefile; the geometry column converts to WKT text and the table name comes from frame attrs or defaults to "features"; writes rebuild geometry from WKT with shapely.wkt.loads, or fall back to a zero-points geometry column, then to_file (GeoJSON driver for geojson).
+- ini via configparser: rows are {"key": k, "value": v} per section (DEFAULT items excluded); writes map rows back into sections, skipping rows without a key. fixed-width requires a sibling schema file named by appending .schema.json to the input name, listing {"name", "width"} columns (missing schema raises ValueError); the writer computes column widths from names and values, writes a header line and ljust-padded rows, and emits a schema sidecar next to the output (both paths returned).
+
+## Constraints
+
+- ; from __future__ import annotations; requires Python 3.11+ for tomllib.
+- Stdlib imports: argparse, configparser, csv, importlib, io, json, mmap, os, pathlib, pickle, re, sqlite3, sys, tomllib, typing, plus multiprocessing.Pool and loguru (imported inside main and convert_job).
+- pandas is a hard top-level dependency. Every other third party loads lazily through _require only when its format is used: openpyxl, xlrd, pyxlsb, odfpy (odf.opendocument, odf.table, odf.text), pyarrow (pyarrow.parquet, pyarrow.feather, pyarrow.orc, pyarrow.ipc), yaml, tomli_w, msgpack, fastavro, bson, tables (hdf5 write), xarray, pyreadr, pyreadstat, dbfread, dbf, geopandas, shapely.wkt, and stdlib xml.etree.ElementTree (still fetched through _require). A missing package surfaces the _require install hint and affects only its own format.
+- Keep the registry-driven design: LOADERS and WRITERS dicts dispatch everything; convert_job stays a module-top-level function so Pool.map can pickle it; large text files go through mmap; per-input isolation means one failure never stops the batch.
+
+## Known Issues
+
+- load_toml wraps a dead try/except around the already-imported tomllib; correct behavior is simply using stdlib tomllib (the tomli fallback is meaningless on Python 3.11+).
+- write_geojson contains a dead compound assignment before the DataFrame is built; harmless, but it should not be replicated.
+- load_arrow creates an unused feather import variable; the IPC file reader alone defines the arrow format here.
 """
 
 from __future__ import annotations

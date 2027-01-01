@@ -1,4 +1,22 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Build a MIME-type to file-extension map from all JSON files under the current directory.
+
+## Goal
+The module recursively finds *.json files, extracts MIME-type/extension pairs from freedesktop-style JSON (mime-type nodes carrying glob patterns), and writes a sorted mapping to mime_to_ext.json, printing "Saved {n} MIME entries to mime_to_ext.json". Empty input yields an empty JSON object.
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive matcher; skips symlinks; prunes the standard skip set _RGLIB_SKIP_DIRS (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); entries matching the fnmatch pattern are collected even when they are directories; unreadable dirs are skipped silently; patterns containing a slash delegate to Path.rglob.
+- extract_mime_and_extensions(obj) -> list[tuple[str, str]]: walks dicts and lists recursively; a dict holding key "mime-type" whose value is a dict with "@type" and "glob" (a dict or a list of dicts) yields ("@type" value, "." plus the pattern remainder) for every glob "@pattern" starting "*." and longer than two characters; recursion continues into all nested values.
+- build_mime_to_ext(cwd: Path) -> dict[str, list[str]]: scans rglob(cwd, "*.json"), skips the output file itself by resolved path, silently ignores files that fail to open or parse; accumulates mime-type to a set of extensions; returns sorted keys, each with a sorted list.
+- main() -> None. Constant: OUTPUT_FILE = Path("mime_to_ext.json").
+
+## Behavior
+Output is json.dump(mapping, indent=2, ensure_ascii=False) written utf-8. Individual bad files never abort the run.
+
+## Constraints
+ with the annotations future import; stdlib only: collections, fnmatch, json, os, pathlib.
+"""
+
 from __future__ import annotations
 from collections import defaultdict
 from fnmatch import fnmatchcase

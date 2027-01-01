@@ -1,44 +1,39 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-merged_translator.py — unified Persian ↔ English translation toolkit.
+"""PROMPT: Implement merged_translator.py, a Termux Persian-English translation toolkit with three subcommands: file (translate a text file line-by-line or in chunks), words (translate a word list into a resumable JSON dictionary), and lookup (offline dictionary queries with fuzzy matching, fzf, and an interactive shell).
 
-Merges the behavior of nine small scripts that each did one slice of
-the same job (translate Persian text to English, or look up words in a
-small offline JSON dictionary).
+## Goal
+Unify nine legacy scripts behind one argparse CLI (prog merged_translator.py). It reads Persian or English text, sends translation units to a pluggable backend, writes JSON outputs atomically, and offers an offline lookup mode backed by a JSON dictionary such as ~/dic.json or /sdcard/isaac/dic.json. All network calls retry with delays; interruptions save partial progress; everything logs to stderr via loguru.
 
-Third-party packages (install what you need): pip install
-deep-translator # used by most backends pip install translate # only
-for --backend translate-package pip install tqdm # optional progress
-bar for `words` pip install loguru # NOT required (stdlib logging is
-used)
+## Interface
+Module API:
+- setup_logging(verbose: bool = False) -> None: lazily import loguru, remove sinks, add a stderr sink at DEBUG when verbose else INFO with a time, level, message format.
+- is_persian(text: str) -> bool: true when any character lies in the Arabic and Persian presentation blocks (0600-06FF, 0750-077F, 08A0-08FF, FB50-FDFF, FE70-FEFF); PERSIAN_RE is the compiled pattern.
+- load_json_dict(path: Path) -> dict[str, str]: parse a UTF-8 JSON file, require a JSON object (ValueError naming the path otherwise), return keys and values stripped of surrounding whitespace as strings.
+- save_json(data: Any, path: Path) -> None: create parent directories, write to a sibling temporary file with the .tmp suffix appended after the real suffix, then atomically replace the target; JSON dumped with ensure_ascii False and indent 2.
+- translate_google(text, source="auto", target="en", retries=3, delay=0.5) -> Optional[str]: raise RuntimeError when deep-translator is not installed; construct GoogleTranslator per call; retry up to retries attempts returning the first truthy result, sleeping delay between attempts and logging warnings with the first 40 characters of input; return None when all attempts fail.
+- translate_pypackage(text, source="en", target="fa", retries=1, delay=0.5) -> Optional[str]: same pattern using translate.Translator(from_lang=source, to_lang=target); RuntimeError when the translate package is missing.
+- translate_cli(text, source="en", target="fa", retries=1, delay=0.5) -> Optional[str]: run the external command translate-cli with -f source, -t target, -o text, capturing output; a missing executable returns the sentinel string beginning with __ERROR__ and explaining translate-cli not found in PATH; any other pre-execution exception returns an __ERROR__ sentinel carrying the exception; exit code 0 returns stripped stdout; nonzero exit retries with delay and finally returns an __ERROR__ sentinel with the captured stderr.
+- _BACKENDS: mapping of the three names deep-translator, translate-package, translate-cli to the functions above; get_backend(name) raises ValueError listing sorted choices for unknown names.
+- _translate_item(item: tuple[text, backend_name, source, target, retries, delay]) -> (text, Optional[str]): resolve and call the backend; any exception logs a worker warning and yields None so one failure never kills the pool.
+- split_into_chunks(lines: list[str], max_chars: int) -> list[(start_index, end_index, joined_text)]: pack consecutive lines while accumulated length plus one per separator stays within max_chars; a single line longer than max_chars becomes its own one-line chunk.
+- cmd_file(args) -> int; cmd_words(args) -> int; cmd_lookup(args) -> int.
+- _setup_readline(candidates: list[str]) -> None: when readline is importable, install a prefix completer over sorted candidates bound to tab with space, tab, newline delimiters; _HAVE_READLINE flag.
+- _load_dictionary(path) -> (fwd, rev): exit the process with status 1 when the file is missing or unparseable; rev is the inverted mapping.
+- _fuzzy(word, candidates, n=5, cutoff=0.6) -> list[str]: difflib.get_close_matches.
+- _fzf_select(candidates, prompt="Select word: ") -> Optional[str]: return None when fzf is not on PATH; otherwise pipe sorted candidates newline-joined into fzf running with the prompt, height 40 percent, reverse layout, and a border, capturing output; return stripped stdout or None; execution errors are logged and yield None.
+- _interactive_loop(fwd, rev) -> int; build_parser() -> argparse.ArgumentParser; main(argv=None) -> int.
+CLI: top-level -v/--verbose flag. Required subcommand (dest command). file: positional input; --mode choice line/chunk default line; --chunk-size int 4500; --backend choice from sorted backend names default deep-translator; --source default fa; --target default en; --workers int 8; --executor choice process/thread default thread; --persian-only flag; --in-place flag; --output default None (means input path with suffix replaced by .json); --output-format choice dict/chunks/numbered default dict; --retries int 3; --delay float 0.5; --progress flag. words: positional input; --output default dic.json; --backend as above; --source default auto; --target default en; --workers 8; --executor thread/process default thread; --dedupe and --resume are BooleanOptionalAction default True; --retries 3; --delay 0.5; --save-every int 1000 (0 disables). lookup: positional word nargs *; --dict default ~/dic.json; --prefix default None; --fuzzy default None; --no-fzf flag. Parser uses RawDescriptionHelpFormatter with an examples epilog. Exit codes: 0 success; 1 operational failures (missing input, unreadable input, no translations produced, in-place write failure, no prefix or fuzzy matches, word not found); 130 when file mode is interrupted; argparse errors exit 2.
 
-Optional external tools: translate-cli # only for --backend
-translate-cli fzf # only used by `lookup` (auto-detected, safe if
-absent)
+## Behavior and Invariants
+file mode: missing input logs an error and returns 1; read errors return 1. Lines are stripped and blank lines dropped; if none remain print that no lines were found and return 0. --persian-only restricts work to lines containing Persian characters and reports the skipped count. Line mode translates each pending line as one unit; chunk mode packs lines via split_into_chunks and translates each chunk text. Work runs on a ThreadPoolExecutor (thread) or ProcessPoolExecutor (process) with workers threads or processes, submitting one future per unit; results are collected in submission order; with --progress print a progress counter every 5 completions and at the end. Ctrl+C prints an interruption notice and returns 130. Line mode keeps original-to-translation pairs for truthy results. Chunk mode splits both the original chunk and its translation on newlines and pairs them by position, logging an error for any line left without a translation on count mismatch. When no translations exist log and return 1. Output path defaults to the input with its suffix replaced by json. Format dict writes the mapping; chunks (only applied in chunk mode) writes an object with a translations list of chunk_id (string index), original chunk text, and translated chunk text; numbered writes a list of line_number (1-based over the pending lines), source, and translation looked up from the mapping. Saving failure is logged but not fatal. --in-place rewrites the input as translations joined with newlines plus a trailing newline, falling back to the original line when untranslated; a write failure returns 1.
+words mode: words are stripped nonblank lines; duplicates removed unless --no-dedupe; empty list returns 0. With --resume load the existing output JSON as the starting dictionary (load failures downgrade to a warning with an empty base). Pending words are those not already translated; none pending prints nothing-to-do and returns 0. Translation runs on the chosen pool with one future per word, consumed as completed; results starting with the __ERROR__ sentinel count as failures (logged) and never enter the dictionary; successes print word, arrow, translation. tqdm drives a word-unit progress bar, with a no-op fallback class when tqdm is not installed. After every save_every new successes the dictionary is checkpointed to disk. Ctrl+C prints a saving-progress notice; the finally clause always saves the accumulated dictionary atomically and prints the entry count, returning 1 only when that final save fails. A warning reports the number of failed entries.
+lookup mode: the dictionary path is user-expanded; missing or invalid dictionaries terminate with exit status 1. --prefix prints all candidate keys (forward and reverse vocabularies unioned) starting with the prefix, sorted, one per line, or a no-match message and return 1. --fuzzy prints close matches or a no-match message and return 1. With word arguments, the words are joined with single spaces and looked up forward then reverse; a hit prints the translation; a miss prints suggestions (or Not found) on stderr and returns 1. With no words and fzf available (unless --no-fzf), run the picker; a selection prints selected, arrow, translation and returns 0; fzf present but empty selection returns 0. Otherwise enter the interactive loop: banner prompts, tab completion over the vocabulary, each query checked forward then reverse (hit printed with a check mark), else fuzzy did-you-mean suggestions, else not-found; Ctrl+C or EOF prints a farewell and returns 0.
 
--------------------------------------------------------------------------------
-USAGE
--------------------------------------------------------------------------------
-python merged_translator.py file INPUT [options] python
-merged_translator.py words INPUT [options] python merged_translator.py
-lookup [WORD] [options]
+## Constraints
+Pinned third parties, all optional and import-guarded or lazily imported inside functions: deep_translator (GoogleTranslator(source, target).translate), translate (Translator with from_lang and to_lang), tqdm (progress bar with dummy fallback), loguru (stderr logging). Stdlib: argparse, difflib, json, os, pathlib, re, shutil, subprocess, sys, time, typing, readline (optional side-effect import), concurrent.futures (local imports). . Must include from __future__ import annotations. Preserve the atomic temp-then-replace JSON writes, the sentinel-based error channel of the CLI backend, the pool abstraction switchable between thread and process executors, and lazy backend imports so the tool degrades gracefully per installed dependency.
 
--------------------------------------------------------------------------------
-ORIGINAL → MERGED MAPPING
--------------------------------------------------------------------------------
-fa_trans.py -> file IN --mode line --persian-only --in-place --workers
-8 --source fa --target en transwords.py -> file IN --mode chunk
---chunk-size 4500 --output-format chunks --workers 8 runtcli.py ->
-file IN --mode line --backend translate-cli --source en --target fa
---output-format numbered tfa.py -> words words.txt --output dic.json
---workers 1 --no-resume --no-dedupe tper.py -> words words.txt
---output dic.json --workers 8 --resume --dedupe --save-every 1000
-trans_fa_mp.py -> words words.txt --output dic.json --executor thread
---workers 16 --no-resume tcli.py -> words words.txt --backend
-translate-package --source en --target fa --output words.fa.json
-fatrans.py -> lookup --dict /sdcard/isaac/dic.json --no-fzf fztrans.py
--> lookup --dict ~/dic.json
-
+## Known Issues
+- None observed; all flags are reachable and the module docstring's legacy mapping is informational only.
 """
 
 from __future__ import annotations

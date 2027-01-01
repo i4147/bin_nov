@@ -1,14 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Squash the last N commits into one and set the commit date to today.
+"""PROMPT: Implement a git utility that squash-rebases the last N commits into one commit and then amends its author date, defaulting to today.
 
-Usage:
-    python squash_commits.py [--count 3] [--date "2026-09-27
-    14:30:00"] python squash_commits.py -c 3 -d "today" Requires: -
-    git installed and available in PATH - You must be inside a git
-    repository - The last N commits must not have been pushed yet (or
-    you accept force-pushing to overwrite remote history)
+## Goal
+Inside a git repository, combine the newest N commits (default 3) into a single commit through an automated interactive rebase, set the commit date, and print a force-push hint. CLI over the git binary only; Termux-friendly.
 
+## Interface
+- run_git(args: list[str], check: bool = True) -> subprocess.CompletedProcess: runs ["git", *args] capturing text output; CalledProcessError propagates when check is true.
+- get_commit_count() -> int: rev-list --count HEAD.
+- get_commit_message(commit: str) -> str: log -1 --format=%B.
+- squash_commits(count: int, commit_date: str | None = None) -> bool: True on success.
+- main() -> int: 0 success, 1 failure.
+CLI: description "Squash the last N commits into one and set the date."; -c/--count (int, default 3); -d/--date (default None): "today" (case-insensitive) or an ISO string like "2026-09-27 14:30:00"; default is the current date/time.
+
+## Behavior & Invariants
+- Validation, each printing to stderr and returning False: count below 2 ("Error: Need at least 2 commits to squash, got {count}"); not inside a repo (rev-parse --git-dir fails, message "Error: Not inside a git repository"); count above the total commit count.
+- Rebase plan: the oldest commit in the range gets "pick", the rest "squash", lines "ACTION SHA subject" ordered oldest-to-newest. The plan is injected through a temporary .sh editor script (sh shebang, heredoc writing the todo file git passes as its argument) that is chmod 0o755, passed as GIT_SEQUENCE_EDITOR merged into os.environ, and deleted in a finally block. git rebase -i HEAD~count runs with captured output.
+- Rebase failure: print "Rebase failed: {stderr}", run git rebase --abort with errors ignored, return False.
+- Date handling: None or "today" resolves to the current UTC time; otherwise parse ISO after normalizing a trailing Z offset marker, then re-format; unparseable strings pass through untouched. Format "%a, %d %b %Y %H:%M:%S %z", applied with git commit --amend --no-edit --date; amend failure prints the stderr and returns False.
+- Success prints "Successfully squashed {count} commits into one.", "Commit date set to: {date}", then push advice: "To push to remote, run:" and "  git push --force-with-lease".
+
+## Known Issues
+- The oldest commit's message was fetched but never used, and only GIT_SEQUENCE_EDITOR was set, so git's squash step could still open a commit-message editor and the final message was uncontrolled. Fixed behavior: the rebase completes with no interactive prompting and the squashed commit keeps the oldest commit's message (fixup-style actions or a neutralized message editor).
+- os was reached through a dynamic import inside the rebase call; import os at module top instead.
+
+## Constraints
+- ; no __future__ import. stdlib: argparse, datetime, pathlib, subprocess, sys, tempfile. No third-party deps.
+- Entry: raise SystemExit(main()).
 """
 
 import argparse

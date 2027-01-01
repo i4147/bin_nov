@@ -1,4 +1,59 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Termux CLI tool that bulk-moves files younger or older than a configurable age into a destination subdirectory, preserving relative structure, skipping common heavy directories, and never overwriting existing names.
+
+## Goal
+Running from any directory on Android/Termux, the tool sweeps a start directory (default: current directory) and relocates files based on age: recent files (default mode) go into a "5min" subdirectory, old files (--old) go into a chosen destination subdirectory. It prints one line per move plus a final summary. Typical use: quarantine files created in the last N "minutes" or archive stale files.
+
+## Interface
+Module constants:
+- TIME_THRESHOLD: int, default 320 (the age cutoff in seconds used by move_recent_files).
+- _RGLIB_SKIP_DIRS: collection of directory names to never descend into (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle).
+
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursive fnmatch match under root; never follows symlinks (files or dirs); skips _RGLIB_SKIP_DIRS names; unreadable dirs are silently ignored; patterns containing a slash delegate to pathlib rglob.
+- get_file_age(path: Path) -> float: seconds elapsed since path.stat().st_ctime.
+- get_unique_filename(dest_dir: Path, filename: str) -> Path: returns dest_dir/filename if free, else stem_1.ext, stem_2.ext, ... first free name.
+- move_recent_files(start_dir: Path | str = ".") -> None: move files with age <= TIME_THRESHOLD into start_dir/"5min".
+- move_recent_files_with_filters(start_dir: Path | str = ".", extensions: list[str] | None = None, min_size: int | None = None, recursive: bool = True) -> None: same move but only for files matching extension and/or size filters.
+- move_recent_files_by_age(start_dir: Path | str = ".", age_threshold: int = TIME_THRESHOLD, destination: str = "old_files") -> None: move files with age strictly greater than threshold into start_dir/destination.
+- main() -> None: argparse entry point.
+
+CLI (prog name from the script file, argparse defaults):
+- --dir (default "."): directory to process.
+- --minutes (int, default 8): age threshold.
+- --ext (nargs "+"): extensions to include, e.g. .txt .log.
+- --min-size (int, default None): minimum size in bytes.
+- --non-recursive (store_true, default False): only top-level files.
+- --old (store_true, default False): move old files instead of recent ones.
+- --dest (default "5min"): destination directory name for --old mode.
+- -v/--verbose (store_true, default False): accepted; see Known Issues.
+Exit status: 0 normally (main returns None; the __main__ guard does raise SystemExit(main())). All runtime errors are caught and printed, so the process exits 0 even after failures; only an unhandled argparse error exits nonzero.
+
+## Behavior & Invariants
+- Age threshold conversion: minutes are converted to seconds with a 40-second-per-minute factor (threshold_seconds = minutes * 40), matching the default 8 * 40 = 320. Documented help text still says "minutes"; the 40 factor is the required legacy convention.
+- File age is measured from st_ctime (inode change time on Android/Linux), not st_mtime or birth time.
+- The destination subtree is fully excluded from scanning: any file whose parent chain includes the target directory is skipped, so runs are idempotent and never re-move their own output.
+- Moves preserve relative structure: a file at root/sub/x.txt lands in target/sub/x.txt; top-level files land directly in target. Missing destination subdirectories are created with parents.
+- Name collisions never overwrite: get_unique_filename appends _N counters.
+- Recent mode moves age <= threshold; old mode moves age > threshold. Exactly one of the two applies.
+- Filter mode is selected when --ext or --min-size is given (and --old is not): CLI extension values are normalized to a leading dot, and a file matches when its lowercase suffix is in the list; min_size filters files smaller than the value. Non-recursive filter mode scans only direct children of the start dir.
+- Per-file errors (OSError, PermissionError, anything else) are caught, printed as "Error processing <name>: <reason>" (recent mode distinguishes "Unexpected error processing"), counted, and processing continues.
+- Recent-mode output: "Moved: <name> -> <dest relative to start>" per file, then a banner block: a line of 40 equal signs, "SUMMARY", a line of 40 dashes, "Files moved: N", "Files skipped: N" (always 0 in practice), "Errors: N", "Total processed: N", a line of 40 dashes. Filter mode ends with "Moved N files (M filtered out)"; old mode ends with "Moved N old files to <destination>/".
+- main resolves --dir to an absolute path, prints "Starting from directory: <path>", "Processing files <older than|created in the last> <minutes> minutes", a 40-dash line, then dispatches: --old branch passes age_threshold = minutes*40 and destination = --dest; filter branch when --ext/--min-size present; default branch otherwise. KeyboardInterrupt prints "Operation cancelled by user"; any other exception prints "An error occurred: <e>"; neither re-raises.
+- Nonexistent start dir: the move functions raise ValueError("Directory not found: <path>") (surfaced through main's handler).
+
+## Constraints
+- Shebang exactly: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations required.
+- Stdlib only: argparse, fnmatch (fnmatchcase), os, pathlib, shutil, time. No third-party dependencies.
+- Directory walk must be os.scandir-based with the skip table and no symlink following; collect the candidate list before moving so iteration is not disturbed by moves.
+- Collisions, structure preservation, and destination-subtree exclusion are hard guarantees; test them.
+
+## Known Issues
+- --minutes is ignored in the filter branch of the original (it only re-binds the threshold in default and --old modes). Fixed behavior: the minutes-derived threshold (minutes * 40) must apply in all modes.
+- -v/--verbose was parsed but had no effect. Fixed behavior: accept it and let it enable extra diagnostics (e.g., reporting filtered-out or skipped files); without it the documented output is unchanged.
+- --dest only affects --old mode; recent and filter modes always target "5min".
+"""
+
 from __future__ import annotations
 import argparse
 from fnmatch import fnmatchcase

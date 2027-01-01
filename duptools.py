@@ -1,25 +1,55 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-dupe_tool.py — find, delete, or symlink duplicate files.
+"""PROMPT: Implement duptools.py, a duplicate-file CLI for Termux (prog name dupe_tool.py) that finds duplicate files by size-and-hash grouping and can report them, delete all but one per group (optionally via the gio trash), or replace duplicates with symlinks to a stashed master copy, with a restore subcommand that reverses the symlinking from a JSON manifest.
 
-Merges these originals into one CLI:
+## Goal
 
-dupf.py -> report findupy.py -> report --algorithm sha256 --json
-out.json xordup.py -> report --algorithm xorhash (or delete
---algorithm xorhash) dupefix.py -> delete dupfx.py -> delete --keep
-newest --quick-hash fsimz.py -> delete --algorithm ppdeep dedupsym.py
--> symlink --stash-dir ~/dups symdups.py -> symlink (and restore )
+Four subcommands: report shows duplicate groups and optionally exports them as JSON; delete keeps one file per group and removes the rest; symlink moves each group's master file into a stash directory and replaces the other members with symlinks, recording everything in a manifest; restore converts the symlinks back into real copies from the stash and retires the manifest. All commands share a scanning core (collect files, group by size, then hash the size-collision candidates, optionally pre-filtered by a head-and-tail quick hash) and must never modify anything in report mode or dry-run mode. Exit code 0 on success, 1 on errors such as a missing scan directory or an unwritable output file; argparse rejects a missing subcommand with exit 2.
 
-Usage examples -------------- python dupe_tool.py report -d ./photos
-python dupe_tool.py report --algorithm sha256 --json dups.json python
-dupe_tool.py delete -d ./downloads --dry-run python dupe_tool.py
-delete -d ./downloads --keep newest --quick-hash --trash python
-dupe_tool.py symlink -d ./data --stash-dir ~/dups python dupe_tool.py
-restore --manifest ~/.symlink_backup.json
+## Interface
 
-Third-party packages (all optional — fall back to stdlib): xxhash,
-tqdm, ppdeep, xorhash, loguru
+argparse with prog "dupe_tool.py", description "Find, delete, or symlink duplicate files.", RawDescriptionHelpFormatter, and an epilog mapping eight legacy script names to equivalent subcommand invocations. Subparsers on dest "command" are required. main(argv: Optional[Sequence[str]] = None) -> int parses and returns args.func(args) unchanged.
 
+Shared scan arguments, added to report, delete, and symlink identically (recursive default True): -d/--directory default "."; -r/--recursive store_true with the recursive default; --no-recursive setting recursive False; --algorithm with choices xxhash, blake2b, sha256, md5, xorhash, ppdeep, default xxhash (help notes the xxhash-to-blake2b fallback); --min-size int default 1 (skip files smaller than N bytes); --workers int default 8; --chunk-size int default 32768; --follow-symlinks store_true; --quick-hash store_true; --exclude nargs "+" defaulting to the tuple .git, __pycache__, .mypy_cache, .ruff_cache, .venv, node_modules.
+
+Subcommand-specific flags: report adds --json metavar PATH (export groups to a JSON file). delete adds --dry-run store_true; --keep with choices first, oldest, newest, default oldest; --trash (dest trash, store_true, default None) to prefer gio trash; --no-trash (dest trash, store_false) to force unlink. symlink adds --dry-run; --stash-dir defaulting to the string form of the user home joined with dups; --manifest defaulting to home joined with .symlink_backup.json; --prefer with choices first, oldest, newest, shortest-name, default shortest-name. restore takes only --manifest (same default) and --dry-run.
+
+Constants: CHUNK_SIZE = 8192, BIG_CHUNK_SIZE = 32768, QUICK_HEAD = 4096, DEFAULT_WORKERS = 8, DEFAULT_EXCLUDES, DEFAULT_SYMLINK_MANIFEST, DEFAULT_STASH_DIR as above.
+
+Public API:
+
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: scandir-based recursive matcher that skips symlinks and a standard heavy-directory table (vcs metadata, caches, venvs, node_modules, site-packages, build/dist/target, IDE folders, __pypackages__, .gradle); slashed patterns delegate to pathlib; unreadable directories are ignored.
+- Message helpers: info prints with an INFO bracket prefix to stdout; warn prints with a WARN prefix to stderr; err prints with an ERROR prefix to stderr.
+- _new_hasher(algorithm): xxhash returns an xxh64 object when the xxhash package is available, otherwise blake2b with a 16-byte digest; blake2b, sha256, and md5 map to their hashlib constructors; xorhash returns the pure-Python XOR hasher; ppdeep returns the ppdeep-compatible hasher; anything else raises ValueError.
+- _XorHasher: accumulates the XOR of little-endian 64-bit words over all full 8-byte blocks of the stream (any trailing bytes shorter than a word are ignored) and hexdigests to sixteen lowercase hex digits.
+- _PPDeepHasher: wraps blake2b with an 8-byte digest, buffers the first 4096 bytes of the stream, and hexdigests the hash.
+- hash_file(path: Path, algorithm: str = "xxhash", chunk_size: int = BIG_CHUNK_SIZE) -> Optional[str]: with algorithm ppdeep and the ppdeep package installed, delegates to ppdeep.hash_from_file on the string path (failure warns and returns None); a zero-length file returns the empty string; a stat failure returns None; otherwise streams the file in chunk-size reads through the selected hasher and returns its hexdigest; read errors return None.
+- quick_hash(path: Path, head: int = QUICK_HEAD) -> Optional[str]: blake2b (8-byte digest) over the first head bytes, plus the last head bytes when the file exceeds twice head (seek to size minus head), or the remainder when the size lies between head and twice head; OS errors return None.
+- collect_files(root: Path, *, recursive: bool, follow_symlinks: bool, min_size: int, excludes: Iterable[str]) -> list[Path]: rglob star when recursive else a direct iteration; drops paths containing any excluded directory-name part, symlinks (unless following), non-files, and files smaller than min_size or with unreadable stat.
+- find_duplicates(files: list[Path], *, algorithm: str, workers: int, quick_first: bool, chunk_size: int) -> dict[str, list[Path]]: groups by st_size (stat failures skip the file), keeps only sizes shared by more than one file; with quick_first, hashes candidates in a thread pool with the quick hasher and keeps only quick-hash groups with more than one member; then full-hashes the surviving candidates, serially when workers is at most one, otherwise on a ThreadPoolExecutor, optionally wrapped in a tqdm progress bar (total equal to the job count, description Hashing, unit file); None hashes are dropped; returns only hash groups with more than one member.
+- select_keeper(group: list[Path], policy: str) -> Path: first picks the lexicographically smallest path; oldest and newest pick by st_mtime; shortest-name picks by length then lexicographic order; unknown policies fall back to lexicographic; an empty group raises ValueError.
+- _trash_available() -> bool: whether the gio executable is on PATH. _delete_file(path: Path, use_trash: bool) -> bool: runs gio trash when requested and available, else unlink; OSError or CalledProcessError warns and returns False.
+- SymlinkOp: a dataclass with fields symlink (str), target (str), size (int) describing one recorded symlink operation.
+- Command handlers cmd_report, cmd_delete, cmd_symlink, cmd_restore(args) -> int and build_parser() implement the CLI.
+
+## Behavior & Invariants
+
+- cmd_report: a nonexistent directory logs an error and returns 1. After scanning and grouping it prints the found-group count; groups are processed in sorted hash order, each header showing the first sixteen hash characters, member count, and per-file size (zero when stat fails), followed by one bullet per member sorted, printed relative to the scan root when possible. Wasted space accumulates as member size times one less than the group size and prints as a total in bytes and MB. With --json the mapping hash to list of path strings is dumped with indent two and non-ASCII preserved; a write failure logs an error and returns 1. Returns 0 otherwise.
+- cmd_delete: same scan and grouping; announces group and duplicate counts. Trash preference: the explicit flag wins; otherwise trash is used when gio exists. Per group the keeper is chosen by --keep and every other member is deleted: dry-run prints a bracketed DRY RUN would-delete line with the byte size and counts the file as removed; real deletion prints a Deleted line per file and adds the freed size. The final line, prefixed with the dry-run marker when applicable, states removed counts and freed bytes in both raw and MB form. Always returns 0 after the directory check.
+- cmd_symlink: scanning always ignores symlinks regardless of flags. The stash directory is created only outside dry-run. An existing manifest is loaded when parseable (a corrupt one is silently reset to empty) and its operations list and stash mapping are extended, never replaced. Per group: the master is chosen with --prefer; a stat failure skips the group. The stash copy is named with the first sixteen hash characters, two underscores, and the keeper file name. Dry-run prints the planned move and symlink lines and, at the end, a completion note, writing nothing. For real runs: when the stash entry does not exist the master is moved there (a move failure warns and skips the group); when it already exists the master file is simply unlinked. Every other member (skipping ones that are already symlinks) is unlinked, its parent directories created, and replaced by a symlink to the resolved stash path, appending an operation record with the link path, target path, and size; failures warn and continue. The stash mapping records hash and original member list per stash entry. Finally the manifest is rewritten with operations, stash, and an updated timestamp in ISO-like year-month-day T hour-minute-second form; a write failure logs an error and returns 1.
+- cmd_restore: a missing or unreadable manifest logs an error and returns 1. Each recorded operation whose target still exists and whose link path is currently a symlink is reverted: dry-run prints the plan; otherwise the link is unlinked and the target copied back over it with metadata preserved (copy2). Missing targets warn and skip. Outside dry-run every stash copy is then deleted (errors swallowed) and the manifest is renamed to its own name plus a .restored suffix with the current epoch seconds (errors swallowed). Ends with a restored count line, return 0.
+- Hash-group identity relies on the chosen algorithm's digest; the quick-hash pre-filter is an optimization and must never change which files end up in full-hash groups except by discarding singleton quick groups (which are guaranteed non-duplicates only under the quick hash's collision behavior, accepted by design).
+
+## Constraints
+
+- ; module starts with from __future__ import annotations.
+- Stdlib modules: argparse, collections (defaultdict), dataclasses, fnmatch, hashlib, json, os, pathlib, shutil, subprocess, sys, time, typing; concurrent.futures imported locally inside find_duplicates.
+- Optional third-party packages, each guarded by try/except ImportError and degrading to stdlib behavior: xxhash (xxh64 hashing), tqdm (progress bar; absent means plain iteration), ppdeep (context-similarity hashing via hash_from_file), xorhash (imported only to record availability). The tool must run correctly with none of them installed.
+- Keep the size-then-quick-hash-then-full-hash funnel, the thread-pool hashing model, and the manifest-based undo design.
+
+## Known Issues
+
+- The xorhash package's get_xorhash function is imported but never called; the xorhash algorithm is actually the pure-Python XOR-of-words hasher. Specify the pure-Python behavior as the contract and keep the availability import only to gate a helpful fallback message.
+- The ppdeep hasher object's two hexdigest branches are identical (the library is only exercised through hash_from_file); the streaming hasher is effectively a truncated blake2b and must be specified as such.
 """
 
 from __future__ import annotations

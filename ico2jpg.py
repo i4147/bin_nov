@@ -1,11 +1,16 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Convert .ico and .icns icon files to .jpg images.
+"""PROMPT: Implement ico2jpg.py, a CLI tool that converts .ico and .icns icon files to .jpg images, picking the largest embedded size and flattening transparency onto white.
 
-Selects the largest embedded size where available, writes a .jpg next
-to each input and optionally removes the original.
+## Interface
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`, docstring noting largest-size selection and optional original removal; stdlib argparse/pathlib/typing plus Pillow (import PIL.Image locally inside the conversion function).
 
+Function:
+- `convert_to_jpg(input_path: Path, remove_orig: bool = False) -> None` — skip with `Error: File not found -> <path>` when the file does not exist; skip with `Skipping unsupported file: <path>` unless the lowercased suffix is .ico or .icns. Output is input_path with suffix replaced by .jpg. Open with PIL; if the image exposes ico sizes use img.ico.sizes(), elif info carries sizes use that list — in both cases, when non-empty, set img.size to the entry maximizing width times height. Convert to RGBA, paste onto a new RGB image of the same size filled white (255, 255, 255) using the alpha channel as mask, save as JPEG quality 95, and print `Converted: <input> -> <output>`. When remove_orig is set and the output exists, unlink the input and print `Removed original: <input>`. Any exception prints `Failed to convert <input>: <e>` and continues — the function never raises.
+- `main() -> None` — argparse, description "Convert .ico or .icns files to .jpg in-place."; positional `files` nargs + type Path, help "Path(s) to .ico or .icns file(s)"; `-r/--remove` store_true, help "Remove the original file after successful conversion". Iterate files calling convert_to_jpg with remove flag.
+
+## Behavior
+Entry: under main guard `raise SystemExit(main())`.
 """
 
 from __future__ import annotations

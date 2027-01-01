@@ -1,4 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Find (and optionally move) shallow directories directly under a root.
+
+## Goal
+Scan one level of the given root (default ".") and classify direct child directories: "short" when they hold fewer than MAX_FILES = 1 files (that is, zero files); "single" when they hold exactly MAX_SUBDIRS = 0 subdirectories and did not already match short (an elif, so never double-matched). Print matches; with -m move them into ./short and ./single inside the current working directory.
+
+## Interface
+- scan_level(root: Path) -> Iterator[tuple[Path, int, int]]: snapshot listdir (PermissionError/OSError → stderr "warning: cannot read {root}: {e}" and stop); per child skip non-directories and symlinks; count direct subdirectories versus everything else; yield (dir, files, subdirs); per-entry errors skip silently.
+- move_matches(matches: list[tuple[Path, int]], dest: Path, label: str) -> None: no-op when empty; dest.mkdir(exist_ok=True); per entry an existing target prints "skip (exists): {target}"; shutil.move failures print "error: {d} -> {target}: {e}" to stderr; success prints "moved [{label}]: {d} -> {target}".
+- main() -> int.
+
+## CLI contract
+description (f-string): "Find (and optionally move) shallow directories: <1 files, or exactly 0 subdir." positional path nargs="?" default "." ("root to scan (default: .)"); -m/--move store_true ("move matches into ./short and ./single"). The resolved root must be a directory else stderr "error: not a directory: {root}" and return 2. Destinations are resolved cwd/short and cwd/single and are excluded from matching. No matches → "No matching directories." and return 0. Report lines: "short   {dir}  (files={n})" and "single  {dir}  (subdirs={n})". Return 0.
+
+## Constraints
+ with the annotations future import; stdlib only: argparse, pathlib, shutil, sys, typing.
+"""
+
 from __future__ import annotations
 import argparse
 from pathlib import Path

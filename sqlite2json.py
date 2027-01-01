@@ -1,8 +1,41 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Convert a SQLite database to JSON.
+"""PROMPT: Implement a SQLite-to-JSON converter that exports every table as a JSON array into one object keyed by table name, streaming rows in batches, encoding blobs four ways, handling invalid text, and assembling the output atomically with optional parallel per-table workers.
 
+## Goal
+Convert a SQLite database file (readonly, safe on live DBs) into a single JSON file whose top-level object maps each table name to an array of row objects. Designed for Termux; supports blob encodings, indentation control, invalid-UTF-8 policies, internal table inclusion, fail-fast, and parallel table export.
+
+## Interface
+Constants:
+- BLOB_BASE64 = "__blob_base64"; BLOB_HEX = "__blob_hex" (marker keys for wrapped blob objects).
+- BATCH_SIZE = 5000 (rows per fetchmany batch).
+
+Functions:
+- quote_identifier(name: str) -> str: SQL identifier in double quotes with embedded quotes doubled.
+- make_blob_encoder(blob_encoding: str) -> Callable[[bytes], Any]: returns one of four callables: "base64" wraps as {BLOB_BASE64: ascii base64 string}; "hex" wraps as {BLOB_HEX: lowercase hex string}; "base64-plain" and "hex-plain" return the bare string; unknown values raise ValueError("Unsupported blob encoding: <value>").
+- encode_value(value, blob_fn): None, int, str pass through; finite float passes, non-finite becomes str(value) (e.g. the strings nan or inf); bytes/bytearray/memoryview go through blob_fn; anything else becomes str(value).
+- open_readonly(db_path: str, text_errors: str) -> sqlite3.Connection: connect to the resolved file URI with mode=ro and a text_factory decoding TEXT as UTF-8 with the given error handler (replace, ignore, strict, surrogateescape).
+- get_tables(conn, include_internal: bool = False) -> list[str]: names from sqlite_master where type is table, excluding names matching sqlite underscore-prefix internals unless included, sorted by name.
+- write_table_array(conn, table, fp, blob_fn, indent, ensure_ascii): stream the whole table as a JSON array (formatting rules below).
+- export_table(args: tuple) -> tuple[str, str | None]: unpacks (db_path, table, frag_path, blob_encoding, text_errors, indent, ensure_ascii); writes the table fragment to frag_path; on any exception writes an empty array fragment and returns (table, "Error processing table <table!r>: <exc>"); success returns (table, None). Must be module-level for process pickling.
+- convert_sqlite_to_json(db_path: Path, output_path: Path, *, blob_encoding="base64", indent=2, ensure_ascii=False, text_errors="replace", include_internal=False, jobs=1, fail_fast=False) -> list[str]: full pipeline; returns per-table warning strings in table order.
+- main(argv: list[str] | None = None) -> int; __main__ guard: raise SystemExit(main()).
+
+CLI (description "Convert a SQLite database to JSON."): positional database (type Path); -o/--output (type Path, default <database name>.json next to it); -b/--blob-encoding (choices base64/hex/base64-plain/hex-plain, default base64); -i/--indent (int, default 2, 0 for compact); -e/--ensure-ascii (store_true); -t/--text-errors (choices replace/ignore/strict/surrogateescape, default replace); -I/--include-internal (store_true); -f/--fail-fast (store_true). There is no worker-count flag: the CLI always passes jobs=max(1, MAX_WORKERS) with MAX_WORKERS from dh.
+
+## Behavior & Invariants
+- Preflight: a missing database file prints "Error: database file not found: <path>" to stderr and exits 1; an output path equal (resolved) to the database prints "Error: output path must differ from the database path" and exits 1. The blob encoder choice is validated before any work.
+- Per-table fragments: each table is dumped independently into a numbered fragment inside a temporary directory (created under the output's parent, prefix .sqlite2json_) opened read-only; errors never abort the whole run unless fail_fast: the failing table's fragment becomes an empty array and a warning string is recorded.
+- Parallel mode: workers = min(jobs, number of tables); when greater than 1 use a ProcessPoolExecutor, submit all tables, collect via as_completed, and on any exception (including fail-fast) shut the pool down without waiting and cancel remaining futures, then re-raise; fail-fast raises RuntimeError carrying the first warning.
+- Array formatting: indent greater than 0 writes one row object per line, each inner line prefixed with 2x-indent spaces, elements comma-separated with a newline, the array closed by a newline plus indent-spaced closing bracket; indent 0 writes compact JSON (separators comma/colon, no whitespace). Empty tables render as []. Row objects map column name to encoded value.
+- Assembly: if there are no tables write "{}"; otherwise "{" + newline, then per table (comma-separated) indent-spaced, JSON-quoted table name, colon or colon-space, then the fragment stream-copied (1 MiB chunks); close with newline + "}" and a final trailing newline. The result is written to a temp file in the same temp dir and moved onto the output path with an atomic os.replace. Temporary directory is always cleaned up.
+- Exit codes: 0 success; 1 for sqlite3.Error (stderr "SQLite error: <e>"), any other exception (stderr "Error: <e>"), or preflight failures. On success print "Converted <db> to <output>"; warnings go to stderr as "Warnings:" followed by "  - <warning>" lines in table order.
+
+## Constraints
+- Shebang exactly: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations required.
+- Third-party: dh (device-side helper exporting MAX_WORKERS, an int used as the effective worker count).
+- Stdlib: argparse, base64, contextlib.closing, json, math, os, pathlib, shutil, sqlite3, sys, tempfile, typing, concurrent.futures (imported inside convert_sqlite_to_json).
+- Keep the read-only URI connection, batched fetchmany streaming (no full-table materialization), fragment-then-assemble design, and the atomic final rename; the hot path must stay O(total rows) memory-bounded per batch.
 """
 
 from __future__ import annotations

@@ -1,21 +1,46 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Unified PDF toolkit.
+"""PROMPT: Implement a Termux PDF toolkit CLI (pymupdf backend) that builds outlines from an mdBook SUMMARY.md, merges PDFs, rasterizes to JPGs, renames by page count, shrinks via Ghostscript or qpdf, and splits by size or page.
 
-Consolidates the former pdftools2.py (pypdf-based) and pdftoolz.py
-(pymupdf-based) scripts into a single CLI.
-All PDF read/write/render operations use pymupdf; Ghostscript / qpdf
-are still used by shrink.
+## Goal
+prog pdfkit.py; seven required subcommands (dest command): outline, merge, to-img, rename-pages, shrink, split-size, split-page. Inputs are PDF paths and/or directories; outputs are annotated PDFs, merged PDFs, per-PDF folders of numbered JPGs, renamed files, shrunk-in-place files, or split parts in an output directory. main returns the handler result; missing subcommand exits 2 via argparse.
 
-Subcommands ----------- outline Add a TOC to a PDF from an mdBook
-SUMMARY.md + print.html. merge Merge PDFs (numeric-suffix aware
-ordering). to-img Convert PDFs to JPG images (optionally deleting
-sources). rename-pages Rename PDFs by appending their page count.
-shrink Shrink PDFs with Ghostscript or qpdf. split-size Split PDFs
-into chunks bounded by --max-mb. split-page Split PDFs into one file
-per page.
+## Interface
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: scandir walk, skips symlinks and heavy dirs (VCS, caches, venvs, node_modules, build/dist/target, IDE dirs); slashed patterns delegate to Path.rglob; unreadable dirs yield nothing.
+- run_cmd(cmd: list[str], show_output: bool = True) -> subprocess.CompletedProcess: prints the space-joined command when show_output else captures output; text mode.
+- collect_pdfs(inputs: Iterable[str]) -> list[Path]: files with lowercase .pdf suffix plus rglob *.pdf of directories, input order preserved.
+- find_ghostscript() -> Optional[str]: first of gs, gswin64c on PATH.
+- TreeNode(title: str, source_file: str, depth: int, index: int) with parent, children, page; is_root() -> bool; path_to_root() -> list[str] (1-based sibling indices up to but excluding the root, outermost first); __str__ gives "1.2.3. Title".
+- cmd_outline, cmd_merge, cmd_to_img, cmd_rename_pages, cmd_shrink, cmd_split_size, cmd_split_page(args: argparse.Namespace) -> int
+- build_parser() -> argparse.ArgumentParser; main(argv: Optional[list[str]] = None) -> int
 
+Constants: _SUMMARY_RE matches lines of leading spaces then "- [title](src)"; _NUM_SUFFIX_RE matches trailing _digits.pdf case-insensitively; _SHRINK_ENGINES maps gs-basic, gs-screen, gs-mobile, qpdf to handlers. Ghostscript presets: basic = pdfwrite, compatibility 1.4, downsample color/gray/mono images at 65 DPI, Bicubic for color and gray, Subsample for mono, NOPAUSE, BATCH; screen = /screen profile, 85 DPI downsampling, Bicubic, sRGB conversion, font subsetting on, embed-fonts off, optimize on, no transparency, NOPAUSE, BATCH, pdfwrite, 1.4; mobile = pdfwrite, 1.4, /screen, FastWebView, NOPAUSE, QUIET, BATCH.
+
+CLI: outline takes -h/--html_path (print.html; this rebinds -h away from help, --help still works), -p/--pdf_path (output.pdf), -s/--summary_path (src/SUMMARY.md), -O/--output_path (output_with_outline.pdf), -c/--check-titles (None), -S/--sync-titles (store_true). merge: -o/--output (merged.pdf), inputs *. to-img: -d/--directory ("."), -u/--output-subdir (output_jpgs), -D/--dpi (int, 300), -t/--threads (int, 4), -P/--poppler-path (ignored, warns), -k/--keep (store_true, default deletes originals). rename-pages: no args. shrink: -e/--engine required, choices gs-basic, gs-mobile, gs-screen, qpdf; inputs *. split-size: -m/--max-mb (int, 5), -U/--output ("output"), inputs *. split-page: -T/--output ("output"), inputs *.
+
+## Behavior & Invariants
+Outline: SUMMARY.md parses into a tree; entry depth = indent divided by the running minimum indent (starts at 4, shrinks when a smaller nonzero indent appears); each entry attaches to the most recent node one level up with a sibling index. A node's outline id = source_file minus a leading ./, cut at the first dot, lowercased, slash and space become hyphens. Collect all id attributes from the HTML (start and self-closing tags). Named destinations: prefer pymupdf resolve_names (list/tuple dests use their first element as 0-based page, dict dests their page key), falling back to scanning page links for nameddest; errors swallowed. Lookup tries the id, a slash-prefixed id, the URL-quoted id, and both slash-prefixed. The TOC is built preorder: missing id prints [ERROR] Element not found: [id]; unknown dest prints [ERROR] Named destination not found: [id]; otherwise entry [depth, "indices. Title", page + 1] (set_toc is 1-based). Missing html/pdf/summary raise FileNotFoundError (traceback, nonzero exit). With --check-titles, verify each source file exists and its first "# " line starts with the SUMMARY title, printing [ERROR] Title not matched with file, line, both titles; with --sync-titles prepend the title line and rewrite via dh.atomic_write (best-effort pre-check; the return value does not gate outline generation). Set the TOC when non-empty, save to output_path, print [INFO] Write to path; return 0.
+
+merge: inputs expand to .pdf files plus non-recursive glob("*.pdf") of directories, else all *.pdf of the cwd; sorted by trailing _N.pdf number, unnumbered last (sys.maxsize). Empty prints No PDF files found., returns 1. insert_pdf each into a fresh document, save to cwd/output, print Merged N files into path; return 0.
+
+to-img: resolve root, create root/output_subdir, collect rglob *.pdf excluding files under the output dir (skipped with a notice). Workers = max(1, threads); multiple tasks with workers > 1 run through ProcessPoolExecutor over (pdf, out_root, dpi, keep) tuples, else serial. Each PDF renders into out_root/stem at dpi/72 zoom as stem_page_N.jpg (N 1-based); any failure prints an error, deletes the partial target directory, and counts as failed; success without --keep unlinks the original (unlink failure counts as failed). No tasks prints No PDF files found., returns 0; otherwise print converted (and removed) and failed counts; return 0 only when nothing failed.
+
+rename-pages: cwd files with exact .pdf suffix in a ProcessPoolExecutor of dh.MAX_WORKERS; skip missing files and symlinks; new name stem + page count + .pdf; skip silently when the count digits already appear in the stem; an existing target prints that it exists; otherwise rename and print old arrow new. No PDFs prints No PDF files found. and returns 0.
+
+shrink: collect inputs (or cwd); empty prints No PDF files found., returns 1. Each engine writes a sibling temp file (temp_gs_NAME, .tmp suffix for gs-mobile, temp_qpdf_NAME) then applies the result: missing or empty output prints [WARN] No output produced; otherwise print the after size and, only when strictly smaller, atomically replace the original via dh.atomic_write (bytes, verified) and print the saving, else print that the original is smaller; the temp file is always unlinked. gs engines need find_ghostscript else [ERROR] print; gs-mobile runs subprocess directly, printing stderr and aborting on nonzero exit, otherwise printing the new size and saved percentage (one decimal); qpdf needs qpdf on PATH else [ERROR], reports a missing input to stderr, and runs qpdf --linearize --object-streams=generate. Serial for one file or MAX_WORKERS <= 1, else ProcessPoolExecutor(MAX_WORKERS) over (path, engine) pairs; report freed space (dh.gsz of cwd before minus after) when positive. Return 0.
+
+split-size: create the resolved output dir; accumulate pages one at a time into a writer; when the serialized size exceeds max_mb MB and more than one page is held, drop the last page, write stem_N.pdf (N from 1) via dh.atomic_write, restart the writer and re-append that page; a single oversized page stays in the current part; the final non-empty writer is the last part. split-page: one PDF per page named stem_P.pdf with P zero-padded to the width of the total page count. Both collect via collect_pdfs (or rglob *.pdf of cwd), print No PDF files found. and return 1 when empty, run a default ProcessPoolExecutor with one future per file, wait on all, print Processing complete with the output dir; return 0.
+
+## Constraints
+
+- Stdlib: argparse, fnmatch, html.parser, os, pathlib, re, shutil, subprocess, sys, typing, urllib.parse, concurrent.futures (imported in handlers).
+- dh as used: MAX_WORKERS (int), atomic_write(path, data) atomic replace (text form takes encoding; binary form format="bytes", mode_from=original, verify=True), fsz(n) human-readable size, gsz(path) recursive tree size in bytes.
+- pymupdf as used: open, len(doc), Matrix(zoom, zoom) with page.get_pixmap and pix.save, insert_pdf(src, from_page, to_page), tobytes, delete_page, set_toc, save, resolve_names, page.get_links.
+- Keep: pymupdf-only rendering/splitting, subprocess gs/qpdf, ProcessPoolExecutor pools, temp-then-atomic-replace shrink with unconditional temp cleanup.
+
+## Spec Gaps
+- None.
 """
 
 from __future__ import annotations

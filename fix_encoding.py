@@ -1,23 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Detect the text file encodings and convert everything to UTF-8 with LF endings. Reads each text file through charset_normalizer/binaryornot, converts the non-UTF-8 content, normalises the CRLF line endings (--no-dos2unix keeps them), can strip the BOM and offers --dry-run, --backup, --preserve-mtime, include/exclude globs and a size limit.
+"""PROMPT: Implement an encoding-normalization tool that detects text file encodings, converts whole trees to UTF-8 with LF line endings, and reports every action in a rich table.
 
-Usage:
-    fix_encoding [root] [-n] [-b] [--strip-bom] [-i GLOB] [-e GLOB]
+## Goal
+fix_encoding [root] walks a tree on Termux/Android, detects text file encodings, rewrites non-UTF-8 or CRLF files in place as UTF-8 with LF endings; options cover dry-run, backup, mtime preservation, include/exclude globs, a size cap, parallel workers.
 
-Positional arguments:
-    root
+## Interface
+prog "fix_encoding". Positional root nargs "?" type Path default Path(). Flags: -n/--dry-run, -b/--backup, -N/--no-dos2unix, -s/--strip-bom, -p/--preserve-mtime, -q/--quiet, all store_true; -a/--assume-encoding type codec_name metavar ENC; -c/--candidates type codec_list default () metavar ENC,ENC; -x/--exclude-dir, -i/--include, -e/--exclude: action append, default None, metavar NAME/GLOB/GLOB; -m/--max-size float default 64.0 metavar MB; -l/--log-file type Path default None.
+Argument types: codec_name canonicalizes via codecs.lookup (unknown: argparse.ArgumentTypeError "unknown encoding: {value}"); codec_list comma-splits, strips, canonicalizes.
+Dataclasses: Options frozen slots (dos2unix, strip_bom, backup, dry_run, preserve_mtime: bool; assume_encoding: str | None; candidates: tuple[str, ...]); Result frozen slots (path: Path, encoding: str, action: Action, error: str | None = None). Action is a str Enum with values converted, dos2unix, unchanged, dry-run, error; ACTION_STYLES maps them to rich styles yellow, cyan, dim, magenta, bold red. UTF8_NAMES = frozenset({"utf-8", "utf-8-sig"}).
+Functions: walk(root: Path, skip_dirs: frozenset[str]) -> Iterator[Path]; is_selected(name: str, include: Sequence[str], exclude: Sequence[str]) -> bool; iter_text_files(root, skip_dirs, include, exclude, max_size: int) -> Iterator[Path]; detect_encoding(data: bytes, assume: str | None, candidates: Sequence[str] = ()) -> str; convert(data: bytes, encoding: str, opts: Options) -> bytes; process_file(path: Path, opts: Options) -> Result; compute_chunksize(total: int, jobs: int) -> int; run(files: Sequence[Path], opts: Options, jobs: int) -> Iterator[Result]; make_row(counter, path, encoding, action, counter_width, encoding_width, action_width) -> Table; configure_logging(log_file: Path | None) -> None; parse_args(argv: Sequence[str] | None) -> argparse.Namespace; main(argv=None) -> int.
+dh imports: MAX_WORKERS (worker count, no CLI flag), SKIP_DIRS, atomic_write(path, payload, backup=..., preserve_times=...).
 
-Options:
-    -n, --dry-run -b, --backup --no-dos2unix --strip-bom -a, --assume-encoding -c, --candidates -x, --exclude-dir -i, --include -e, --exclude -m, --max-size ... plus 3 more; run fix_encoding --help for the full list.
+## Behavior and Invariants
+walk yields sorted recursive entries, skipping symlinks and skip-set directories, logging stat/list failures instead of raising. Selection: the name must match an include glob when any exist, and no exclude glob (fnmatch); "*.bak" is always excluded beyond user -e globs; -x names extend the skip set. Empty files, files over the byte cap (MB to bytes; zero or less means unlimited) and anything binaryornot calls binary are skipped; inspection failures logged and skipped.
+detect_encoding: an assumed encoding wins outright (utf-8 family validates by decoding first); UTF-8 BOM gives utf-8-sig, UTF-32 BOMs utf-32, UTF-16 BOMs utf-16; valid UTF-8 gives utf-8; else charset_normalizer from_bytes with cp_isolation = candidates (None when empty); no best match raises ValueError "encoding could not be detected"; canonicalized via codecs.lookup(...).name.
+convert: utf-8 family passes bytes through except optional BOM stripping (utf-8-sig with -s) and byte-level CRLF to LF when dos2unix; other codecs decode, optionally replace CRLF with LF in text, and re-encode UTF-8.
+process_file reads all bytes; identical payload means UNCHANGED; else CONVERTED when the encoding left the utf-8 family or a BOM was stripped, DOS2UNIX for line-endings-only changes; dry-run reports DRY_RUN without writing; writes via atomic_write honoring backup and preserve_mtime; any exception becomes Result(action=ERROR, error="{ExceptionType}: {message}") with the encoding so far or "-".
+Parallelism: when min(jobs, len(files)) exceeds 1, ProcessPoolExecutor with that many workers over a process_file partial, chunksize = max(1, min(64, ceil(total / (jobs times 4)))); else serial map, results in input order.
+Reporting: loguru only, stderr at ERROR level (format: level colon message), optional log file with 5 MB rotation, UTF-8. Rich grid rows: counter "[i/total]" (width from total), path relative to root in a ratio column with ellipsis overflow, encoding green, action styled by ACTION_STYLES; encoding column width max(10, min(20, console width / 6)), action width 10. -q hides only UNCHANGED rows. Summary bold line "{total} files | {action counts joined by ' | '} | {seconds:.2f}s". Exits: 0 clean, 1 on any ERROR result, 2 when root is not a directory or MAX_WORKERS below 1, 130 on Ctrl-C after printing "interrupted". No files found prints "no text files found", exit 0.
 
-Examples:
-    $ fix_encoding docs/ -n $ fix_encoding src/ -b
-
-Command-line script:
-    run python fix_encoding.py or the fix_encoding command.
-
+## Constraints
+Stdlib: argparse, codecs, collections, collections.abc, dataclasses, enum, fnmatch, functools, math, os, pathlib, sys, time, typing, concurrent.futures. Third-party contracts: binaryornot.check.is_binary(str(path)) -> bool; charset_normalizer.from_bytes(data, cp_isolation=list) -> object with .best() or None; loguru logger.error with brace placeholders; rich Table.grid with padding (0, 2) and Text cells; dh MAX_WORKERS, SKIP_DIRS, atomic_write. Shebang and annotations future import required.
 """
 
 from __future__ import annotations

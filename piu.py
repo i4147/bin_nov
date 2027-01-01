@@ -1,14 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Uninstall pip packages by name or by substring. Matches the arguments against the installed distribution names and calls pip uninstall -y for the matches. -w treats the arguments as substrings instead of exact names.
+"""PROMPT: Uninstall pip packages by exact name or by substring, matching against installed distribution names.
 
-Usage:
-    piu [-w] PATTERN [PATTERN ...]
+## Goal
+Given one or more patterns, match them against the names of installed distributions and uninstall the matches via pip with -y (no confirmation). Default mode is exact-name matching (case-insensitive); the -w first argument switches to substring matching against lowercased names.
 
-Examples:
-    $ piu requests $ piu -w numpy Runs as a script (python piu.py) in the directory it should act on; the module can also be imported.
+## Interface
+- get_installed_packages() -> list[str]: via importlib.metadata.distributions(), returns every distribution's metadata Name, skipping distributions whose Name is None.
+- uninstall(packages: list[str]) -> int: invokes pip's internal CLI main with ["uninstall", "-y", *packages] and returns pip's exit code.
+- main() -> None. Entry: raise SystemExit(main()).
 
+## Behavior & Invariants
+- CLI (plain sys.argv, no argparse): usage "python piu.py [-w] <package> [<package> ...]". No arguments at all, or -w with no patterns after it: print usage and exit 1.
+- Exact mode: a pattern matches when its lowercase form equals the lowercase Name of an installed distribution; the original-cased Name is what gets uninstalled. Substring (-w) mode: a pattern matches when its lowercase form appears anywhere in a lowercase installed name. Matches accumulate in a set (duplicates collapse).
+- No matches: print "No matching packages found" and return without invoking pip.
+- Matches: call uninstall(sorted(matched)); pip's own output goes to the terminal.
+
+## Constraints
+Third-party: pip (only pip._internal.cli.main.main), importlib.metadata is stdlib; both imported inside the functions that use them. Stdlib: __future__ annotations, sys. Module is importable without side effects. Termux shebang.
+
+## Known Issues
+Entry line double-wrapped main in SystemExit, so a successful run printed "None" to stderr and exited 1; fixed entry exits 0 on success and preserves exit 1 for usage errors.
 """
 
 from __future__ import annotations

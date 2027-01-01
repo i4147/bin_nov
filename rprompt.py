@@ -1,4 +1,22 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a prompt compressor for Python source: strip comments, docstrings (triple-quoted strings) and blank lines, writing a compressed sibling file for each input file.
+
+## Interface
+- remove_comments_and_docstrings(source_code: str) -> str: tokenize-based stripper running over a StringIO; drops COMMENT tokens and STRING tokens that directly follow INDENT (module, class and function docstrings), preserving the column layout of all remaining tokens.
+- shorten_variable_name(name): returns name unchanged when empty or starting with an underscore; otherwise removes all ASCII vowels, upper and lower case.
+- process_file(path) -> None: reads utf-8; produces the compressed content with a regex pipeline: remove triple-quoted strings of both quote styles with a DOTALL pattern, remove everything from a hash sign to end of line on every remaining line, drop blank lines, join the stripped survivors with newlines; writes it to <stem>_compressed<suffix>.
+- Main guard: collect targets from argv, existing files directly and directories via dh.get_pyfiles(dir); no arguments means dh.get_pyfiles(cwd). One target: process it then exit. Several: dispatch with dh.mpf(process_file, files), the device-side parallel map helper.
+
+## Known Issues
+The tokenize-based result and a keyword-aware rename helper are computed but never used for the written output; the regex pipeline is the effective compressor. Keep both helpers exported with their contracts. In single-file mode the original exits with status 1 after a successful run; a correct implementation exits 0.
+
+## Spec Gaps
+dh.get_pyfiles recursion depth and hidden-directory handling are not observable here; assume a recursive listing of .py files for the given directory.
+
+## Constraints
+; from __future__ import annotations; stdlib io/keyword/pathlib/re/sys/tokenize; external dh.get_pyfiles(dir) and dh.mpf(func, files) as described.
+"""
+
 from __future__ import annotations
 import io
 import keyword

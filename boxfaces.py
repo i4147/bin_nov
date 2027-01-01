@@ -1,4 +1,16 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a video face annotator: draw rectangles around detected faces frame by frame and save the annotated video.
+
+## Interface
+- detect_and_save_faces(input_video_path: str, output_video_path: str = "out.mp4") -> None: cv2 imported locally.
+- Pipeline: a missing input prints "Error: Input video file not found at '<path>'" and calls sys.exit(1). The cascade file is cv2.data.haarcascades joined with "haarcascade_frontalface_default.xml"; missing prints that path plus the advice "Please download it or ensure OpenCV is correctly installed." and exits 1. A VideoCapture that fails to open prints "Error: Could not open video file '<path>'" and exits 1. The VideoWriter uses the MJPG fourcc, the source frame width, height and fps; a writer that fails to open prints "Error: Could not open video writer for '<path>'", releases the capture and exits 1.
+- Detection loop: convert each frame to grayscale; detectMultiScale with scaleFactor 1.1, minNeighbors 5, minSize (30, 30); draw one rectangle per detection in color (255, 0, 0) with thickness 2 on the original frame; write the frame. Every 100 frames print "Processed <n> frames...". On finish print "Finished processing. Total frames processed: <n>", then release capture and writer.
+- Main guard: argv[1] required, usage "python detect_faces.py <input_video_path> [output_video_path]" and exit 1; argv[2] optional output, default "out.mp4". Create the output's parent directory when missing, printing "Created output directory: <dir>". After the run print "Video processing complete.".
+
+## Constraints
+; from __future__ import annotations; stdlib pathlib/sys; third-party cv2 (OpenCV): cv2.data.haarcascades, CascadeClassifier, VideoCapture, VideoWriter, VideoWriter_fourcc, cvtColor, detectMultiScale, rectangle.
+"""
+
 from __future__ import annotations
 from pathlib import Path
 import sys

@@ -1,23 +1,22 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Run a program repeatedly until it fails. Executes the command in a loop (optionally -p in parallel), stops at the first exit status outside the accepted codes, sleeps between the iterations and reports the failing output.
+"""PROMPT: Re-run a shell command until it exits with a disallowed status.
 
-Usage:
-    failtest [--code 0] [-s SECONDS] [-p N] COMMAND ...
+## Goal
+Loop the given command line through the shell until one run finishes with an exit code outside the allowed set, then terminate with that code; successful runs pause between iterations; Ctrl-C exits 0; parallel mode keeps several copies running and stops everything on the first failure.
 
-Positional arguments:
-    command Command to run
+## Interface
+- run_command(command: str, allowed_codes: tuple[int, ...], sleep: float, iteration: int) -> tuple[int, int]: Popen(command, shell=True) with piped stdout and stderr, then communicate(); prints "Iteration {n}"; returns (returncode, iteration) when the code is disallowed, otherwise sleeps and returns (0, iteration).
+- main(args: Optional[Sequence[str]] = None) -> int: the process exit status.
 
-Options:
-    --code Allowed exit codes [DEFAULT: 0] -s, --sleep Sleep between iterations [DEFAULT: %(default)s] -p, --parallel Number of parallel processes [DEFAULT: %(default)s]
+## argparse contract
+description "run a program until it fails"; positional command (str, one shell command line); -c/--code dest=codes nargs="+" type=int default (0,) — allowed exit codes; -s/--sleep dest=sleep type=float default 1.0; -p/--parallel dest=parallel type=int default 1. ProcessPoolExecutor and as_completed are imported lazily inside main.
 
-Examples:
-    $ failtest -s 0.1 -p 4 pytest -x tests
+## Behavior
+parallel <= 1: an unbounded while loop; the first disallowed code becomes the process exit status. parallel > 1: submit exactly `parallel` initial jobs to ProcessPoolExecutor(max_workers=parallel); as each completes, a failing run cancels all pending futures and returns its code, while a passing run triggers a resubmission that keeps the pool saturated. KeyboardInterrupt → return 0.
 
-Command-line script:
-    run python failtest.py or the failtest command.
-
+## Constraints
+ with the annotations future import; stdlib only: argparse, subprocess, time, typing, concurrent.futures.
 """
 
 from __future__ import annotations

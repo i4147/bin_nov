@@ -1,20 +1,30 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Merge the requirements.txt files of the top-level subdirectories. Reads every <subdir>/requirements.txt, merges the lines without duplicates into the root requirements.txt and with -r deletes the originals.
+"""PROMPT: Implement reqmerger.py, a CLI that merges the requirements.txt files of all top-level subdirectories of the current directory into the root requirements.txt.
 
-Usage:
-    reqmerger [-r]
+## Goal
+Collect each immediate subdirectory's requirements.txt, concatenate them under per-subdirectory header comments, deduplicate requirement lines, write the root requirements.txt, optionally delete the originals.
 
-Options:
-    -r, --remove Remove original requirements.txt files after merging.
+## Interface
+- merge_requirements(root: Path, remove_originals: bool = False) -> Path: performs the merge and returns the output path (root / requirements.txt).
+- main() -> None: argparse CLI.
+Script entry: call main() and exit normally (main returns None).
+argparse: prog name as invoked, description Merge requirements.txt from top-level subdirs.; single flag -r / --remove, action store_true, help Remove original requirements.txt files after merging.
 
-Examples:
-    $ reqmerger -r
+## Behavior and Invariants
+- Sources: immediate subdirectories of root that contain a requirements.txt, sorted by name.
+- No sources: print No requirements.txt found in top-level subdirectories. and return the output path without writing.
+- Output structure per source, in sorted order: a comment line of the form # --- <subdir name>/requirements.txt ---, then the file's lines, then an empty separator line.
+- Dedup rule applies to non-empty, non-comment lines after stripping: first occurrence kept verbatim, later occurrences replaced by a comment line of the form # (duplicate) <original line>; blank and comment lines are always kept verbatim and never deduplicated.
+- Final text: the joined lines with trailing whitespace stripped, plus one trailing newline, written via dh.atomic_write.
+- Print Wrote <output path>. With -r, unlink each source requirements.txt and print Removed <path> for each.
+- Read source files with default encoding via Path.read_text.
 
-Command-line script:
-    run python reqmerger.py or the reqmerger command.
+## Constraints
+Shebang: Termux env python line; from __future__ import annotations first. Stdlib: argparse, pathlib, typing (TYPE_CHECKING only). External: dh.atomic_write. Keep the merge_requirements/main split.
 
+## Known Issues
+The original entry wrapped the exit value in a second SystemExit, forcing exit status 1; exit plainly after main().
 """
 
 from __future__ import annotations

@@ -1,4 +1,30 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a parallel CLI that finds Python files containing invalid-escape-sequence SyntaxWarnings, reports each offending line with context, and optionally rewrites the offending string literals as raw strings in place.
+
+## Goal
+Scan a directory (default ".") recursively for *.py files, or accept a single file argument; detect string literals that trigger "invalid escape sequence" warnings; print a per-file report; with -w convert each offending literal to its raw-string form and rewrite the file. Termux/Android CLI.
+
+## Interface
+- argparse, description "Recursively find and fix 'invalid escape sequence' SyntaxWarnings in Python code.": -w / --write, action store_true ("Update inplace in -a mode to fix issues (convert to raw regex)"); positional path, nargs="?", default "." ("Directory to scan (default: current directory)"). Exit 0 normally; prints "No Python files found." and exits 0 when nothing matches.
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursive fnmatch over entry names below root, returning Paths for files and directories; skips symlinks; prunes the default _RGLIB_SKIP_DIRS set (VCS, caches, venvs, node_modules, build/dist/target, IDE dirs); unreadable directories yield nothing; slashed patterns delegate to pathlib.Path.rglob.
+- ANSI constants: RED (SGR 91), CYAN (SGR 96), RESET (SGR 0).
+- check_and_fix_file(args) where args = (filepath_str: str, fix: bool) -> tuple[str, bool, list[str], str | None]: returns (path, had_issues, report_lines, new_content); new_content is non-None only when fix is true and replacements exist; unreadable files yield a single report line "Error reading {path}: {e}" and no fix.
+
+## Behavior & Invariants
+- A file is flagged when compiling it emits a SyntaxWarning containing "invalid escape sequence" or raises SyntaxError; otherwise the worker returns no findings.
+- Token scan: only STRING tokens whose own compilation emits that warning are candidates. Each token splits into a prefix of leading ASCII letters/underscores and the quoted body; prefixes already containing r or R are skipped; any u/U prefix is removed and r is inserted (b and f prefixes are kept), producing the replacement token text.
+- Report: a CYAN "File: {path}" header, then for each affected line number (sorted, unique) the preceding line labeled with its own 1-based number when present, the offending line prefixed "> " in RED, the following line when present, and a 40-dash separator; displayed lines have their newlines stripped.
+- Fix application sorts replacements from the last line/column backward and splices them; a replacement spanning several lines merges the affected lines and deletes the intermediate ones.
+- main() filters discovered files: no part except the last may start with a dot, and no part may be "venv" or "__pycache__"; dispatches (path, write) tasks through multiprocessing.Pool(8) with imap_unordered, printing each flagged file's report as it arrives; with -w prints "Fixed inplace: {path}" in CYAN after a successful rewrite or "Failed to write {path}: {e}" in RED on failure.
+- Tokenizing a flagged file must never crash the worker: if tokenize fails, the file is treated as having no string-token findings (see Known Issues).
+
+## Constraints
+- ; no __future__ import. Stdlib only: argparse, fnmatch, io, os, pathlib, re, sys, tokenize, warnings; multiprocessing imported lazily in main. Entry: main() under the __main__ guard through SystemExit.
+
+## Known Issues
+- In the source, if tokenize.generate_tokens raises TokenError the token list is left unbound and the worker crashes with UnboundLocalError; the required behavior is to catch that case and continue with no token-level findings.
+"""
+
 import argparse
 from fnmatch import fnmatchcase
 import io

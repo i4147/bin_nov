@@ -1,8 +1,54 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Scan archives in a directory (sizes, integrity, extraction).
+"""PROMPT: Implement an archive scanner CLI for Termux that recursively finds archive files, reports compressed vs estimated extracted sizes and integrity, prints a colored report table with totals, optionally auto-extracts them, and can emit JSON results.
 
+## Goal
+Inventory archives in a directory: `xreport2.py [directory] [-a] [-t] [-v] [-j]`. Default directory is the current one. Human mode prints a per-archive table and a summary; JSON mode prints the raw result objects. `main() -> None`; entry `raise SystemExit(main())` (exit 0).
+
+## Interface
+Constants:
+- `_RGLIB_SKIP_DIRS`: the standard heavy-dir skip set (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle).
+- `CLI_ART_INTEGRITY`: a raw multi-line ASCII-art banner drawn in block letters depicting the tool name "xz", with the subtitle line "[ INTEGRITY VALIDATION & EXTRACTED SIZE SCANNER v1.4.2 ]".
+- `SUPPORTED_EXT`: tuple of 25 suffixes, longest-bearing forms included: .tar, .tar.gz, .tgz, .tar.xz, .txz, .tar.bz2, .tbz2, .tar.lz4, .tar.zst, .tzst, .tar.br, .tar.7z, .tar.bz3, .tar.snappy, .zip, .whl, .7z, .snappy, .zst, .gz, .bz3, .bz2, .xz, .br, .lz4.
+- `ARCHIVE_TYPES`: maps each of those suffixes to a display label; tarball forms read "TAR Archive (.tar)" and "<Codec> Tarball (<ext>)" with codecs GZip, XZ, BZip2, LZ4, Zstandard, Brotli, 7-Zip, BZip3, Snappy; plus .zip as "ZIP Archive (.zip)", .whl as "Python Wheel (.whl)", .7z as "7-Zip Archive (.7z)", .snappy "Snappy Stream (.snappy)", .zst "Zstandard Stream (.zst)", .gz "GZip Stream (.gz)", .bz3 "BZip3 Stream (.bz3)", .bz2 "BZip2 Stream (.bz2)", .xz "XZ Compressed (.xz)", .br "Brotli Stream (.br)", .lz4 "LZ4 Frame (.lz4)".
+
+Feature flags set at import: HAS_PY7ZR, HAS_ZSTD, HAS_LZ4, HAS_SNAPPY — each True when the corresponding optional module (py7zr, zstandard, lz4.frame, snappy) imported successfully, False otherwise; missing modules never abort the tool.
+
+Functions:
+- `rglob(root, pattern="*", skip_dirs=None)` — os.scandir-based recursive fnmatch walker; skips symlinks (never followed) and skip_dirs (default the constant); unscannable dirs ignored; slashed patterns delegate to pathlib rglob.
+- `get_archive_type_info(path)` — match the lowercased full path against SUPPORTED_EXT sorted by length descending (so .tar.gz wins over .gz); return (ext, label from ARCHIVE_TYPES or "Archive (<ext>)") or (None, None).
+- `analyze_gz_uncompressed_size(path)` — read the last 4 bytes as a little-endian unsigned int (the gzip ISIZE trailer field); any failure returns comp_size times 2.8 as int.
+- `analyze_snappy_size(path)` — when the file has at least 4 header bytes return comp_size times 3, else comp_size times 2.5 as int.
+- `analyze_zstd_size(path)` — when zstandard is available read the first 1024 bytes and use get_frame_parameters(...).content_size when positive; else comp_size times 3.2 as int.
+- `analyze_archive(path)` — per-type analysis (see Behavior) returning a dict with keys path (str), filename, ext ("unknown" when unmatched), archive_type ("Unknown Archive" fallback), compressed_size (stat size), extracted_size, file_count, ratio (extracted over compressed, 1.0 when compressed is 0), integrity (True/False/None), error (message or empty string).
+- `_copy_file_buffered(src_path, dst_path, buffer_size=65536) -> None` — open both binary and copy in buffer-sized chunks.
+- `extract_archive(path, out_dir) -> tuple[bool, str]` — creates out_dir/<archive name>_extracted (mkdir parents), extracts per type (see Behavior), returns (True, destination string) or (False, error text).
+- `scan_directory(target_dir, auto_extract=False, test_integrity=False, verbose=False)` — the human-readable report (see Behavior); returns the list of analysis dicts.
+- `main() -> None` — argparse description "ArchiveScan CLI v1.4.2": positional `directory` nargs "?" default "."; `-a/--auto-extract-all`, `-t/--test-integrity`, `-v/--verbose`, `-j/--json` all store_true. JSON mode analyzes every supported file under the resolved directory and prints json.dumps(results, indent=2); otherwise runs scan_directory with the parsed flags.
+
+CLI output uses ANSI color escape sequences (with reset sequences) for: the scanning header (256-color index 39), the integrity banner (index 82), the table header (bold white, 1;37), per-row PASS/FAIL markers (green 32 / red 31), SKIP rows (grey 90), the summary label (bold cyan, 1;36), the total extracted size (bold green, 1;32), and the auto-extract header (index 214).
+
+## Behavior and Invariants
+analyze_archive per type:
+- .zip/.whl: extracted size is the sum of member file sizes, count of members, integrity from zipfile testzip being None.
+- tar family (.tar* and .tgz/.txz/.tbz2/.tzst): opened with the specific tarfile mode when known (gz for .tar.gz/.tgz, bz2 for .tar.bz2/.tbz2, xz for .tar.xz/.txz) else transparent r:*; extracted size sums member sizes, count is member count, integrity True on success. On failure with zstandard available and a .tar.zst/.tzst file, retry by streaming the file through a ZstdDecompressor stream reader into tarfile in streaming mode (count reported as 1); otherwise extracted size is comp times 3.5, integrity False, error text captured.
+- .7z: with py7zr, extracted size from archive_info().uncompressed, count of names, integrity True; without it, comp times 4.1 and integrity True (optimistic).
+- Single-stream formats: .gz via the ISIZE trailer (count 1), .bz2 comp times 2.9, .xz comp times 3.8, .zst via frame parameters, .lz4 comp times 2.4, .br comp times 3.1, .snappy/.bz3/.tar.bz3/.tar.snappy via the snappy heuristic, unmatched files comp times 2.5 — all integrity True.
+- Any unexpected exception: integrity False, error message recorded, extracted size equal to compressed size.
+
+extract_archive per type: zip/whl via extractall; tar family (suffix starting .tar, or tgz/txz/tbz2) via tarfile r:* with filter="data"; .7z via py7zr when available; .gz streams the decompressed bytes into dest/<name without .gz>; all other types fall back to copying the raw file to dest/<name>.decompressed. Per-archive failures return (False, message) without stopping the batch.
+
+scan_directory report: colored "Scanning directory recursively:" line with the resolved path; the integrity banner printed when -t; verbose mode adds a per-archive " -> Found:" line with type, compressed and extracted sizes via dh.fsz, and a colored [PASS]/[FAIL] marker. Then a 40-dash rule, a fixed-width bold-white header row (FILENAME 32, ARCHIVE TYPE 26, COMPRESSED 12, EXTRACTED 12, INTEGRITY 10), a second rule, one row per archive (filename truncated to 31 chars, type to 25, sizes via fsz, integrity colored PASSED/FAILED/SKIP), a 40-equals rule, a SUMMARY with archive count, total compressed and total extracted sizes, and when the compressed total is positive an overall expansion ratio with two decimals plus bytes saved. With -a and any archives found: extract into <target>/extracted_archives with a colored header and per-archive success/failure lines. Returns the analysis list.
+
+## Constraints
+- Stdlib: argparse, fnmatch (fnmatchcase), gzip, json, os, pathlib, struct, typing; tarfile and zipfile imported inside the analysis/extraction functions.
+- External `dh` (device-side helper lib): `fsz(n)` — compact human-readable byte-size formatter used in every size display. Optional third parties as pinned deps: py7zr (SevenZipFile open, archive_info().uncompressed, getnames(), extractall), zstandard (ZstdDecompressor, get_frame_parameters content_size, stream_reader), lz4.frame (import-only presence check), snappy (import-only presence check).
+- Style: shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`; module docstring "Scan archives in a directory (sizes, integrity, extraction).".
+
+## Known Issues
+- The HAS_BROTLI flag was set inside a try/except with no import statement, so it is unconditionally True; since nothing reads it, implementers should either drop the flag or guard a real brotli import with it.
+- The .gz extraction path passed a GzipFile object through str() into the buffered copier, which opens a repr string as a filename and fails; the intended behavior — required here — is to stream directly between the open gzip reader and the destination file object.
+- The estimated-size multipliers for formats that cannot be inspected (bz2, xz, lz4, br, snappy fallbacks) are deliberate approximations, not exact values; keep them as specified.
 """
 
 from __future__ import annotations

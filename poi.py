@@ -1,12 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Install all wheels in one pip invocation and remove them afterwards.
+"""PROMPT: Implement poi.py, a Termux CLI tool that installs wheel files in a single pip invocation and then deletes the archives unless asked to keep them.
 
-Expands the given paths (directories or .whl files) into a sorted
-list, runs a single pip install without dependencies, then deletes the
-installed archives.
+## Interface
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`, stdlib argparse/pathlib/subprocess/sys/typing only.
 
+Functions:
+- `collect_wheels(targets: list[str]) -> list[Path]` — expand targets: for each, if a directory, add resolved Paths of every *.whl glob inside; elif an existing file with .whl suffix, add it resolved; else print `[!] skipping (not a wheel or directory): <target>` to stderr. Return a sorted list of the de-duplicated resolved Paths.
+- `install_wheels(wheels: list[Path]) -> bool` — print `[+] installing N package(s):` and one indented `    - <name>` per wheel, then run `<sys.executable> -m pip install --no-deps --force-reinstall <wheels...>` without check; return True exactly when returncode is 0.
+- `parse_args(argv: list[str] | None = None) -> argparse.Namespace` — argparse with default prog, description "Install wheel files without dependencies and remove them afterwards."; positional `targets` (nargs +, help "wheel files or directories containing wheel files"); flag `-k/--keep` store_true, help "keep wheel files after a successful install".
+- `main(argv: list[str] | None = None) -> int`.
+
+## Behavior
+Flow: parse args; collect wheels; if none, print `[!] no wheel files found` to stderr and return 1. If install fails, print `[!] pip install failed; no wheel files were removed` to stderr and return 1 (no deletions). On success and keep unset, unlink every wheel and print `[+] removed N wheel file(s)`; return 0 otherwise. Entry: under main guard `raise SystemExit(main())`.
 """
 
 from __future__ import annotations

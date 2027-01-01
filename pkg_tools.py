@@ -1,37 +1,76 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-pkgtool.py — Unified package-management toolkit.
+"""PROMPT: Implement pkg_tools.py (argparse prog pkgtool.py) as a Termux package-management toolkit offering ten subcommands covering apt wildcard installs, apt reinstalls from a list file, wheel triage/install/prune, and pip uninstall/reinstall flows.
 
-Merges 11 originals into a single argparse CLI:
+## Goal
+An on-device Android/Termux helper merging eleven older scripts into one CLI. It wraps the pkg/apt commands, drives pip both as a subprocess and through pip's internal API, triages local wheel files (pure versus platform-specific), deletes wheels already installed, and performs fuzzy or list-driven uninstall/reinstall sweeps. Typical paths: /sdcard/whl, /sdcard/installed, /sdcard/invalid, /sdcard/data/pip.list, ~/missing.txt, pure.txt. Human output on stdout with ANSI coloring only when stdout is a terminal; errors on stderr.
 
-aptin.py -> pkgtool.py apt-install <pattern> [--no-confirm]
-system_pkg_reinstaller.py -> pkgtool.py apt-reinstall <file>
-install_wheels.py -> pkgtool.py wheel-install [--dir .] [--workers 8]
-piu.py -> pkgtool.py wheel-install-local <wheel...>
-move_installed_wheels.py -> pkgtool.py wheel-move-installed piprm.py
--> pkgtool.py pip-uninstall <pattern> -b subprocess pu.py ->
-pkgtool.py pip-uninstall <pattern> -b api --no-confirm
-rm_flake8_plugins.py -> pkgtool.py pip-uninstall-flake8 [--dry-run]
-pure_pypkg_reinstaller.py -> pkgtool.py pip-reinstall-list <file>
-pure_teinstaller.py -> pkgtool.py pip-reinstall-pypi <file>
-reinstaller.py -> pkgtool.py pip-reinstall-entry-points
+## Interface
+Constants: _RGLIB_SKIP_DIRS (heavy directory names skipped while walking: VCS dirs, caches, venvs, node_modules, site-packages, dist, build, target, IDE dirs); _ANSI (red, green, yellow, cyan, white, grey plus reset); _COLOR_ON (true when sys.stdout.isatty()); _PLATFORM_EXTS (.so, .pyd, .dll, .dylib); _WHEEL_META_SUFFIXES (.dist-info/WHEEL, .dist-info/METADATA); DEFAULT_WHEEL_EXCLUDES (pybind11, dh, pip, setuptools, wheel, packaging, importlib_metadata, importlib_resources, pkginfo, scikit_build_core, setuptools_scm, setuptools_rust); _FLAKE8_GROUPS (flake8.extension, flake8.report); _FLAKE8_NAME_RX (names starting with flake8-, case-insensitive).
 
-Third-party packages (optional, all have graceful fallbacks):
+Public functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]
+- cprint(msg: str, color: str = "white", end: str = newline) -> None
+- human_size(n: float) -> str
+- path_size(p: Path | str) -> int
+- find_files(root: Path | str, extensions: Sequence[str]) -> list[Path]
+- run_cmd(cmd: Sequence[str], show_output: bool = False, timeout: int | None = None, **kw) -> tuple[int, str, str]
+- read_package_list(path: Path | str) -> list[str]
+- default_workers() -> int (min(max(1, cpu_count or 2 divided by 2), 8))
+- parallel_map(func: Callable, items: Sequence, workers: int) -> list
+- fuzzy_partial_ratio(query: str, candidate: str) -> float
+- confirm(prompt: str) -> bool
+- pip_run_subprocess(args: Sequence[str], timeout: int | None = None) -> tuple[int, str, str]
+- pip_run_api(args: Sequence[str]) -> tuple[int, str, str]
+- pip_run(args: Sequence[str], backend: str, timeout: int | None = None) -> tuple[int, str, str]
+- build_parser() -> argparse.ArgumentParser
+- main(argv: Sequence[str] | None = None) -> int
+Underscore helpers (same behavior contract): _apt_list_all, _wildcard_to_regex, _apt_reinstall_one, is_pure_wheel, describe_wheel, _install_one_wheel, _installed_versions, _list_installed_packages, _cached_installed_list, _find_flake8_plugins, _reinstall_one_subprocess, _pypi_exists, _reinstall_pypi_one, _dist_entry_point_groups, _packages_with_entry_points, _reinstall_one_api, _prompt_reinstall, and the cmd_* handlers.
 
-rapidfuzz — fuzzy pip-package matching (falls back to difflib)
-packaging — wheel filename / version parsing (wheel-move-installed)
-pip — required only by `-b api` pip backend
+CLI (prog pkgtool.py, epilog is the module docstring, RawDescriptionHelpFormatter; subparsers required with metavar COMMAND; each subparser stores its handler as func in the namespace):
+- apt-install pattern -y/--no-confirm
+- apt-reinstall [file] (default ~/missing.txt)
+- wheel-install --dir (dest directory, default .) -j/--workers (int, default 8)
+- wheel-install-local wheels (nargs +) --no-user --with-deps --no-compile (store_true, default True) --keep-file
+- wheel-move-installed --src (default /sdcard/whl) --dst (/sdcard/installed) --invalid (/sdcard/invalid) --exclude (nargs +, default the DEFAULT_WHEEL_EXCLUDES list) --allow-system
+- pip-uninstall pattern -b/--backend (choices subprocess, api; default subprocess) --no-confirm --cache-file (default /sdcard/data/pip.list) --cache-max-age (float, default 57600) --fuzzy-threshold (int, default 95)
+- pip-uninstall-flake8 --dry-run --no-confirm --keep-flake8 (store_true, default True)
+- pip-reinstall-list [file] (default ~/missing.txt) -j/--workers (int, default default_workers()) --dry-run --with-deps --timeout (int, 300) --pip-cmd (default pip3)
+- pip-reinstall-pypi [file] (default pure.txt) -j/--workers (int, 8) --batch-size (int, 8) --with-deps --skip-pypi-check
+- pip-reinstall-entry-points -e/--exclude (nargs +, default pip setuptools wheel) -o/--only (nargs +) --dry-run --include-deps -y/--yes -j/--workers (int, 8) -v/--verbose
+Exit codes: 0 success or benign no-op; 1 operation failures (and any unexpected exception caught by main); 130 on KeyboardInterrupt (message Interrupted. on stderr); argparse usage errors exit 2.
 
-Examples -------- pkgtool.py apt-install "python*" --no-confirm
-pkgtool.py apt-reinstall ~/missing.txt pkgtool.py wheel-install --dir
-./wheels --workers 4 pkgtool.py wheel-install-local
-./dist/foo-1.0-py3-none-any.whl pkgtool.py wheel-move-installed --src
-/sdcard/whl --dst /sdcard/installed pkgtool.py pip-uninstall numpy -b
-api --no-confirm pkgtool.py pip-uninstall-flake8 --dry-run pkgtool.py
-pip-reinstall-list ~/missing.txt --dry-run pkgtool.py
-pip-reinstall-pypi pure.txt --workers 8 pkgtool.py
-pip-reinstall-entry-points --yes --dry-run
+## Behavior & Invariants
+- rglob: os.scandir recursion; symlinked entries are always skipped (never follows symlinks); recursion descends only into directory names not in skip_dirs (default _RGLIB_SKIP_DIRS); a directory entry is also appended to the results when its own name matches the pattern (fnmatchcase, case-sensitive); a scandir OSError silently yields a partial or empty list; patterns containing a slash delegate to Path.rglob.
+- run_cmd: subprocess.run with captured text output; show_output echoes stdout to stdout and stderr to stderr after completion; FileNotFoundError returns (127, empty, message); TimeoutExpired returns (124, empty, timeout message).
+- read_package_list: expanduser; missing file prints Error: file 'path' not found. to stderr and returns empty; other OSError prints Error reading file: and returns empty; strips lines and drops blanks and lines starting with the hash comment character.
+- parallel_map: empty items give an empty list; workers of 1 or fewer, or a single item, run sequentially in-process; otherwise a ProcessPoolExecutor of max_workers workers with map, preserving input order; worker callables are module-level functions taking one tuple argument (must be picklable).
+- fuzzy_partial_ratio: rapidfuzz.fuzz.partial_ratio when rapidfuzz imports, else difflib.SequenceMatcher ratio times 100.
+- confirm: reads a line; EOF or KeyboardInterrupt prints a blank line and returns False; true only for y or yes.
+- pip backends: subprocess runs sys.executable -m pip with the given args and optional timeout; api imports pip._internal.cli.main, redirects sys.stdout and sys.stderr into StringIO buffers, calls its main, converts a raised SystemExit (code None or 0 becomes 0) and returns (rc, out, err); pip_run dispatches api without a timeout, everything else via subprocess.
+- apt layer: _apt_list_all parses pkg list-all (skips lines starting with Listing or Packages, takes the first whitespace token of the text before the first slash), falls back to apt list --installed names before the slash, else empty. _wildcard_to_regex translates star to dot-star and question mark to dot and compiles IGNORECASE; every other character stays regex-live. apt-install matches package names with re.search, lists them, and unless -y confirms (prompt preceded by a blank line: Do you want to install these packages? (y/N): ; cancelled prints Installation cancelled. and exits 0), then installs all matches via pkg install with streamed output; green success or red failure with the stderr tail. apt-reinstall warns when the effective uid is not root (when geteuid exists), reinstalls each entry sequentially via apt install --reinstall -y with streamed output, then prints ok/failed counts.
+- wheel triage: is_pure_wheel returns True when the stem contains -none-any; else reads .dist-info WHEEL/METADATA members and honors Root-Is-Purelib true or false (whitespace-insensitive compare); otherwise scans member names for platform suffixes (any found means not pure); a corrupt or unreadable zip counts as not pure. describe_wheel reports pure-any, Android-specific, Linux-specific, generic platform-specific with the tag, or Unknown for short stems.
+- wheel-install: non-recursive sorted glob of whl files in the resolved directory; none prints and exits 0; prints the Python version and platform; analyzes each wheel (purity, description, USER versus SYSTEM target), then installs in parallel; pure wheels get --user; summary counts plus per-failure lines; exit 1 when any failed.
+- wheel-install-local: one pip command (install; --user unless --no-user; --no-deps unless --with-deps; --no-compile always) run with streamed output; nonzero rc prints the failure and exits 1; on success and unless --keep-file each wheel is unlinked with a removed line.
+- wheel-move-installed: requires packaging (parse_wheel_filename, Version) else a stderr error and exit 1; refuses to run outside a virtualenv unless --allow-system (sys.prefix compared with sys.base_prefix); creates dst and invalid; missing src prints and exits 0; for each wheel under src via rglob: an unparseable name prints an ERROR line and moves the file into invalid; excluded distributions print EXCLUDED and stay; wheels whose distribution matches an installed one are deleted regardless of version equality (MATCH or DIFF VERSION line, both unlink); prints the removed count and exits 0.
+- pip-uninstall: resolves the installed list through the cache (fresh while the cache file's age is under --cache-max-age, else pip freeze reparsed to bare names and rewritten to the cache file, creating parent dirs); empty enumeration exits 1; matches are names containing the lowercased pattern as a substring or with a fuzzy score strictly greater than the threshold; no match prints no match found and exits 0; per match, prompt remove {pkg} --> ? (y/n) unless --no-confirm, declining skips; uninstall -y through the chosen backend; rc 0 prints Uninstalled, else Skipped with the error tail; always exits 0.
+- pip-uninstall-flake8: collects distributions exposing an entry point in either flake8 group or named flake8-prefixed; flake8 itself is always excluded (keep-flake8 permanently true); none prints and exits 0; --dry-run prints the list and exits before confirmation; otherwise prompt (preceded by a blank line) Do you want to proceed with uninstallation? (yes/no): unless --no-confirm; each uninstall via the subprocess backend; exit 1 only on failures.
+- pip-reinstall-list: resolves pip_cmd (error and exit 1 when neither pip_cmd nor pip is on PATH; falls back to pip when only pip_cmd is missing); reads the list (empty exits 0); one plan tuple per package (name, pip command, timeout, with-deps, dry-run) through parallel_map; each worker runs pip_cmd install --force-reinstall --upgrade plus --no-deps unless --with-deps; dry-run returns a DRY RUN success without executing; a timeout yields failure Timeout; per-package result lines are suppressed in dry-run; summary plus failed-name list; exit 1 on failures.
+- pip-reinstall-pypi: reads the list raw (stripped non-empty lines only, no comment filtering); missing file exits 1; empty exits 0; processes batches of --batch-size through parallel_map; a package is skipped (SKIP line, marked failed) when the PyPI existence pre-check fails (GET pypi.org/pypi/{name}/json with User-Agent pkgtool/1.0, 5 second timeout) unless --skip-pypi-check; install is pip install --force-reinstall plus --no-deps unless --with-deps; after every batch the list file is rewritten with the sorted remaining names (trailing newline only when non-empty), making the run crash-resumable; prints the remaining count and always exits 0.
+- pip-reinstall-entry-points: discovers distributions with any entry-point group (robust to both entry-point API shapes), skipping missing names and exact-name excludes; reports counts and a numbered sorted listing (name, version, groups); --dry-run exits 0 after the plan; without -y an interactive loop walks sorted targets prompting Reinstall this package? (y/n/a/?): where y accepts, n skips, a accepts all remaining, and a question mark prints help; EOF or Ctrl-C means no; an empty selection prints and exits 0; with -y everything is selected; reinstall runs install --force-reinstall --no-cache-dir plus --no-deps unless --include-deps through the api backend in parallel; summary with per-failure lines; exit 1 on failures.
+- main: parses, calls int(handler(args)); catches KeyboardInterrupt (exit 130) and any other Exception (prints Error: {exc} to stderr, exit 1).
 
+## Constraints
+
+- Stdlib: argparse, difflib, fnmatch, io (StringIO), os, pathlib, re, shutil, subprocess, sys, time, typing, urllib.request, urllib.error; concurrent.futures inside parallel_map; zipfile inside the wheel helpers.
+- Third-party as used: rapidfuzz optional with the difflib fallback; importlib.metadata with the importlib_metadata backport as fallback; packaging optional and required only by wheel-move-installed (clean error and exit 1 when absent); pip required only by the api backend. The original also imports dataclasses, functools.partial, and json without using them; these need not be reproduced.
+- Keep the scandir-based rglob, ProcessPoolExecutor batching with tuple arguments, the pip-freeze cache file, and the batch-then-rewrite resume strategy; no atomic-write staging anywhere (cache and list rewrites are plain write_text).
+
+## Known Issues
+- --no-compile and --keep-flake8 are store_true with default True and can never disable their behavior. Specified semantics: --no-compile always passes --no-compile to pip, and flake8 itself is always excluded from uninstall; both flags are accepted as no-ops.
+- pip_run_api imports pip._internal before its ImportError guard, so a missing pip raises instead of returning the documented failure result. Specified behavior: when pip._internal is unavailable return (1, empty, pip._internal not available message); main converts this to exit 1.
+- -v/--verbose on pip-reinstall-entry-points is accepted but has no effect; keep it accepted and inert.
+- wheel-move-installed creates --dst but never writes into it: matching wheels are deleted, not moved, despite the help text saying where matching wheels go. Keep the implemented delete semantics as authoritative.
+- pip-reinstall-pypi reads its list without comment filtering (unlike read_package_list), so a hash-comment line would be treated as a package name; preserve as-is.
 """
 
 from __future__ import annotations

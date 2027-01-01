@@ -1,34 +1,41 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-urlkit.py — unified URL extraction / cleaning / processing toolkit.
+"""PROMPT: Implement urlkit.py, a self-contained Termux CLI toolkit that extracts URLs from text files and archives, splits them into bucket files, prunes redundant entries, moves GitHub links aside, saves web pages, and downloads css/font/pdf assets, driven by eight subcommands.
 
-Merges the behavior of: clean_urls.py, exlinks.py, file_urls.py,
-filter_jscss_links.py, furl.py, move_gitlinks.py, process_urls.py,
-process_urls_aggresive.py, saveurl.py, split_urls.py, urlzz.py,
-xfile_urls.py
+## Goal
+Runs on Android/Termux; typical working files urls.txt and gitlinks.txt live in the current directory. Inputs are plain-text URL lists, arbitrary files, and zip/tar/7z archives; outputs are one-entry-per-line UTF-8 text files plus stderr log/progress lines. Exit code 0 on success, 1 when a named input file is missing or save-page fails, 2 on argparse usage errors.
 
-Third-party packages (imported lazily / optionally per subcommand):
-requests — required by fetch-files --download py7zr — required to scan
-.7z archives pywebcopy — required by save-page chardet — optional;
-used for encoding auto-detection loguru — optional; falls back to
-stdlib logging tqdm — optional; falls back to no-op progress
+## Interface
+Module-level API:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursive fnmatch walk, never follows symlinks, skips heavy dirs (see Behavior).
+- log_info(msg: str) -> None; log_warning(msg: str) -> None; log_error(msg: str) -> None: log via loguru when installed, else print to stderr, with "WARNING: " / "ERROR: " prefixes on the latter two.
+- cmd_clean(args: argparse.Namespace) -> int, cmd_scan(args) -> int, cmd_split(args) -> int, cmd_filter_jscss(args) -> int, cmd_prune(args) -> int, cmd_move_gitlinks(args) -> int, cmd_save_page(args) -> int, cmd_fetch_files(args) -> int: subcommand handlers reading options from the parsed namespace, returning the exit code.
+- build_parser() -> argparse.ArgumentParser: prog "urlkit", RawDescriptionHelpFormatter, epilog reproducing the original-script-to-subcommand mapping, subparsers with dest "command", required True.
+- main(argv: Optional[list[str]] = None) -> int: parse args, validate workers, dispatch to args.func(args); entry guard raises SystemExit(main()).
 
-Original → merged mapping ------------------------- clean_urls.py ->
-python urlkit.py clean --input urls.txt exlinks.py -> python urlkit.py
-scan --archives-only . file_urls.py -> python urlkit.py split --mode
-grouped -i urls.txt filter_jscss_links.py -> python urlkit.py
-filter-jscss -i urls.txt furl.py -> python urlkit.py scan
---exclude-git-from-output . move_gitlinks.py -> python urlkit.py
-move-gitlinks urls.txt process_urls.py -> python urlkit.py prune -i
-urls.txt process_urls_aggresive.py -> python urlkit.py prune -i
-urls.txt --aggressive saveurl.py -> python urlkit.py save-page
-https://example.com split_urls.py -> python urlkit.py split --mode
-by-ext -i urls.txt urlzz.py -> python urlkit.py scan --append
-/path/to/dir xfile_urls.py -> python urlkit.py fetch-files -i urls.txt
--d downloads
+Contract constants: URL_RE (case-insensitive http/https matcher stopping at whitespace or any of < > double-quote single-quote ( ) [ ] { }); GITHUB_RE and GITHUB_REPO_RE (GitHub URL matchers); DEFAULT_SKIP_DIRS (comma string ".git,__pycache__,.venv,venv,node_modules,.env,dist,build"); DEFAULT_GIT_HOSTS ("github.com,gitlab.com,gitea.io,bitbucket.org,git.sr.ht,codeberg.org,gitbucket.org,gogs.io"); DEFAULT_FILE_EXTS (comma-joined sorted set of roughly 50 text/code/archive/image/font extensions); ZIP_SUFFIXES (.zip, .whl); TAR_SUFFIXES (.tar, .tar.gz, .tgz, .tar.xz, .txz, .tar.zst, .tar.7z, .tar.bz2, .tbz, .tbz2); SEVENZ_SUFFIXES (.7z); FETCH_EXTS (.css, .ttf, .woff, .woff2, .pdf); BY_EXT_KNOWN (36 lowercase extensions: html/js/css/pdf/asp/php/images/archives/office/media/executables/text-data); _RGLIB_SKIP_DIRS (set of about 23 heavy dir names: VCS, caches, venvs, node_modules, site-packages, build/dist/target, IDE dirs).
 
-Run `python urlkit.py <subcommand> -h` for per-command help.
+CLI: subcommand required. scan: inputs (nargs "*", default cwd), -o/--output (urls.txt), -g/--git-output (gitlinks.txt), -w/--workers int default 8, --append, --archives-only, --files-only, --max-size int default 10485760 (0 = unlimited), --skip-dirs, --git-hosts, --exclude-git-from-output. clean: --input urls.txt, --domains-out cleaned_urls, --git-out git_urls. split: -i/--input urls.txt, -o/--output file_urls.txt (the "other" bucket), --output-dir ".", --mode {grouped,by-ext} default grouped, --file-exts default DEFAULT_FILE_EXTS. filter-jscss: -i urls.txt, -o filtered_urls.txt. prune: -i urls.txt, --aggressive. move-gitlinks: positional input, -g/--git-output gitlinks.txt. save-page: positional url, --project-folder "./saved_pages/", --project-name default None, --bypass-robots/--no-bypass-robots, --debug/--no-debug, --open-in-browser/--no-open-in-browser (all three default on; --no-* flag turns one off). fetch-files: -i urls.txt, -o file_urls.txt, -d/--download optional-value flag (const "downloads", default None, metavar DIR), -w/--workers int default os.cpu_count() or 4. main rejects workers below 1 with parser.error("--workers must be at least 1").
 
+## Behavior & Invariants
+- rglob walks with os.scandir, skipping any symlinked entry; recurses only into non-symlink dirs whose name is not in skip_dirs (default _RGLIB_SKIP_DIRS); matches entry names with fnmatchcase, including matching directories; unreadable dirs are silently ignored; patterns containing a slash delegate to Path.rglob.
+- Byte decoding: try utf-8, then chardet-detected encoding with errors ignored (when chardet installed), finally latin-1 ignoring errors. Text-file reading tries utf-8, latin-1, iso-8859-1, cp1252 in order, then falls back to bytes plus the decoder; unreadable files log an error and yield no URLs.
+- Archive kind is decided by lowercased filename suffix via the suffix constants; ".tar.7z" counts as tar, not 7z.
+- scan: gather files from every existing input (missing path warns and is skipped; a file input is used directly; dir inputs are walked with skip_dirs matched against every path part), dedupe preserving first-seen order. Workers skip files whose stat fails or whose size exceeds --max-size when nonzero; --files-only excludes archives, --archives-only keeps only archives. Extraction unions URL sets per member (tar via extractfile, zip via open, 7z via readall); per-member and per-archive failures log warnings/errors and never abort the run. With workers > 1 and more than one task, work runs on a multiprocessing Pool with imap_unordered and a tqdm progress bar; otherwise sequentially. Git-host URLs (case-insensitive substring match against --git-hosts hosts) go to the git output; --exclude-git-from-output also removes them from the main output. Outputs are written sorted, one per line; --append opens in append mode and inserts one separating newline when the file is nonempty, otherwise files are overwritten. No candidates logs "No files to scan." and returns 0; empty results still (re)write empty outputs.
+- clean: read --input line by line; on parse failure echo the raw line to stdout unchanged; lines whose netloc equals github.com are appended to --git-out; every parsed netloc, including empty ones, joins a deduped set written one per line (overwrite) to --domains-out; counts are logged.
+- split grouped: dedupe lines keeping first occurrence; keep a URL only if it ends with a known group extension (html/htm, pdf, whl, tar.gz/tar.xz/tgz/txz, ttf/woff/woff2/eot/otf/ttc, js/css) or one of the --file-exts suffixes (each normalized to start with a dot); buckets write to <output-dir>/<group>_urls.txt newline-joined with no trailing newline; unmatched kept URLs are sorted and written to -o with a trailing newline.
+- split by-ext: strip surrounding quotes, take the final path segment of the parsed path (or the whole URL when the path is empty) after rstripping slashes, skip when it has no dot, lowercase the extension, bucket only extensions in BY_EXT_KNOWN; buckets are written sorted by extension to <output-dir>/<ext>_urls.txt with trailing newline; none found logs and returns 0.
+- filter-jscss: keep unique lines whose parsed path ends with js or css, optionally with a min infix immediately before the extension, case-insensitive; output newline-joined without trailing newline.
+- prune: normalize each nonblank line (prepend https:// when the scheme is missing; lowercase host; drop query and fragment; strip trailing slash except root; unparseable lines are dropped). Normal mode keeps the shortest URL per site root (scheme://host/first-path-segment, or github owner/repo) and then drops any kept-redundant URL whose path falls under an already-kept path on the same host; result sorted lexicographically. Aggressive mode collapses every URL to its site root (github: owner/repo), deduped and sorted. The pruned list overwrites the input file in place, trailing newline only when nonempty.
+- move-gitlinks: rewrite the input keeping lines without "github.com"; lines containing it are appended to --git-output preceded by a single blank line; no matches logs "No git links moved.". Missing input logs an error and returns 1 (applies to every file-input subcommand).
+- fetch-files: scan each input line with URL_RE, strip surrounding whitespace, quotes, angle brackets, commas, semicolons, keep URLs whose percent-decoded lowercase path ends with a FETCH_EXTS suffix; write the sorted unique list to -o (trailing newline only when nonempty). With -d, create the directory and fetch each URL with requests (timeout 30 seconds, redirects followed, User-Agent "urlkit/1.0"), saving to <sanitized stem>_<first 10 hex chars of sha256 of the URL><extension> where stem characters outside letters, digits, dot, underscore, hyphen become underscores and empty names become "downloaded_file"; print "[OK] url -> path" or "[FAIL] url -> error" per URL; downloads run on a Pool with imap_unordered when workers > 1, else sequentially.
+- save-page delegates to pywebcopy.save_webpage with the URL, project folder, project name defaulting to the URL, the three boolean flags, delay None, threaded False.
+
+## Constraints
+Stdlib: argparse, collections, collections.abc, fnmatch, hashlib, os, pathlib, re, sys, typing, urllib.parse; tarfile, zipfile, multiprocessing.Pool, py7zr, requests, pywebcopy are imported lazily inside the functions that need them. Optional third parties degrade gracefully: loguru (fallback stderr prints), tqdm (identity no-op), chardet (skip detection). py7zr is required to scan .7z, pywebcopy for save-page, requests for downloads. Style musts: shebang line exactly #!/data/data/com.termux/files/usr/bin/env python; module starts with from __future__ import annotations; module docstring documents the merged-script mapping; end with a main guard raising SystemExit with main's return value.
+
+## Known Issues
+- The original guards py7zr/pywebcopy/requests imports with a try/except placed after the import, so a missing package raises instead of handling gracefully. Correct behavior: without py7zr, log a warning and skip .7z archives; without pywebcopy, log an error mentioning pip install pywebcopy and return 1 from save-page; without requests, report each URL as [FAIL] with the reason "requests not installed" instead of crashing.
+- The positive flags --bypass-robots, --debug, --open-in-browser are store_true with default True (no-ops); keep the pairs functioning as documented: defaults on, the --no-* variants turn them off.
 """
 
 from __future__ import annotations

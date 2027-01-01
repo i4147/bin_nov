@@ -1,4 +1,32 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a docstring stripper that removes docstring and bare-string-expression statements from Python files in place, always preserving a module-level docstring, with syntax validation before each write.
+
+## Goal
+
+Given files or directories (default: current directory, recursive), rewrite every Python file so that all bare string-expression statements (function, class, and nested docstrings, plus any standalone string literal statement) are deleted from the source text, while the module docstring at the top of the file is preserved. Only files whose cleaned source still parses are written. Termux/Android CLI; parallel processing.
+
+## Interface
+
+- _first_statement_is_docstring(tree: ast.Module) -> bool: true when the module body's first node is an expression statement whose value is a string constant.
+- _remove_docstrings_from_source(source: str) -> tuple[str, int]: parse the source; a SyntaxError returns (source, 0) unchanged. Locate the span (start line/col through end line/col) of every expression statement whose value is a string constant, skipping the module docstring when the first statement is one. Delete the spans bottom-up: a single-line span is excised in place; a multi-line span keeps the text before the start column on its first line and after the end column on its last line, blanking the lines between. Returns the rewritten source and the number of spans removed.
+- _validate_syntax(source: str) -> bool: true when ast.parse succeeds on the source.
+- _collect_py_files(paths: list[Path], *, recursive: bool = True) -> list[Path]: for each target, .py files are taken directly; directories contribute "**/*.py" (recursive) or "*.py" (not). Results are resolved, deduplicated, and sorted.
+- process_file(path: Path, cwd: Path) -> tuple[str, int] | None: compute the path relative to cwd (as str). Read as UTF-8; on UnicodeDecodeError retry as latin-1; other read failures yield None. Strip docstrings; if nothing changed yield None; if the stripped source no longer parses yield None (file left untouched); write back as UTF-8 (write failures yield None). Success returns (relative path, docstrings removed count).
+- main() -> None: argparse, description "Strip docstrings from Python files (preserves module docstrings)."; positional targets, nargs "*", help "Files or directories to process (default: current directory, recursive).". With targets, collect files recursively from the resolved targets; without, use dh.get_pyfiles on the current directory, deduplicated and sorted. An empty selection returns silently. Dispatch process_file over a multiprocessing Pool of 8 processes with apply_async, collecting results in submission order. Print each changed file's relative path (sorted), followed by "  docstrings removed: {n}" when n > 0. Entry point: raise SystemExit(main()) under the main guard.
+
+## Behavior & Invariants
+
+- The module docstring is never removed; everything below it that is a bare string expression is.
+- A file is written only when the rewrite both changed the text and still parses; unreadable, unchanged, invalid, or unwritable files are silently skipped (no error output).
+- Span removal is purely line/column based on the original source; no re-printing or formatting of surviving code.
+- Processing is parallel (8 workers); results are reported in sorted relative-path order regardless of completion order.
+
+## Constraints
+
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Stdlib: argparse, ast, pathlib, multiprocessing (imported in main). Third-party: dh (get_pyfiles(directory) returning the Python files below a directory).
+"""
+
 from __future__ import annotations
 import argparse
 import ast

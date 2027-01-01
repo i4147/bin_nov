@@ -1,4 +1,36 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement an interactive bidirectional Persian-English dictionary REPL backed by a JSON file, with search, suggestions, add and delete, paginated listing, stats, CSV export, and a random word.
+
+## Goal
+Load a Persian-to-English JSON mapping (an object of persian word -> english word), keep a reverse english (lowercased) -> persian index in memory, persist every mutation back to the JSON file, and offer a command-driven REPL for searching and editing. The class default data file is /sdcard/dic/dic.json (Android); the shipped entry point uses dic.json in the current directory. Termux CLI.
+
+## Interface
+Class Bidirectionaldictionary:
+- __init__(self, json_file: str = "/sdcard/dic/dic.json"): stores Path(json_file), starts with empty persian_to_english and english_to_persian dicts, then calls load_dictionary.
+- load_dictionary() -> None: a missing file prints an error and exits via sys.exit(1); invalid JSON prints an error plus detail and exits; other load errors print a generic error and exit; success rebuilds both indexes (english keys lowercased) and prints the loaded entry count.
+- save_dictionary() -> None: dump persian_to_english (ensure_ascii=False, indent=2) to the file; prints a saved confirmation; errors are printed, never raised.
+- search(self, query: str) -> str | None: exact persian hit, then lowercased english hit, then up to 5 "Did you mean" suggestions, else None.
+- get_suggestions(self, query: str) -> list[str]: substring matches - persian keys containing the query (case-sensitive) plus english keys containing the lowercased query, in insertion order.
+- add_word(self, persian: str, english: str) -> None; delete_word(self, word: str) -> None; list_all(self, page: int = 1, per_page: int = 10) -> None; list_all_full(self) -> None; stats(self) -> dict[str, int] with keys total, persian, english; export_csv(self, filename: str = "dictionary_export.csv") -> None; random_word(self) -> None.
+- main() -> None: REPL entry; guarded by if __name__ == "__main__": raise SystemExit(main()).
+
+## Behavior & Invariants
+Message style: user-facing lines carry emoji prefixes - open-book for results, magnifier for suggestions, check-mark for success, cross mark for errors, warning sign for updates, mailbox for empty states, dice for random, floppy disk for saves; suggestions are bullet lines. Keep this tone consistent.
+search: empty after strip -> None; direct persian hit -> "{query} -> {english}" with the book prefix; english (lowercased) hit -> same shape showing the persian word; otherwise collect suggestions and, when any exist, render a "Did you mean:" block with up to 5 bullet lines "{persian} -> {english}" (english-key matches are shown via their persian counterpart first); the block is stripped before return; no match -> None.
+add_word: strips both sides; either empty -> error "Both Persian and English words are required"; an existing persian key warns "already exists. Updating..."; sets both indexes and saves; prints "Added: 'fa' <-> 'en'".
+delete_word: a persian hit removes from both indexes (reverse key is the lowercased english) and saves; else a lowercased-english hit removes both; else error "'{word}' not found in dictionary".
+list_all: empty -> "dictionary is empty"; entries sorted by persian key; pages of per_page items; invalid page -> "Invalid page. Total pages: {n}"; header with page numbers, 40-dash rules, numbered rows "{i:3}. {persian:<15} -> {english}", footer "Showing {a}-{b} of {total} entries". list_all_full prints all rows without pagination.
+stats returns the three counts. export_csv writes the header "Persian,English" then sorted rows "persian,english", prints a confirmation, and reports failures without raising. random_word: empty -> "dictionary is empty"; else a random persian key with its english translation.
+REPL (main): banner "PERSIAN-ENGLISH BIDIRECTIONAL DICTIONARY" with 40-character rules and a command help block. Prompt ": ". Commands (after stripping the leading colon, first token lowercased): exit, q, or quit -> farewell and stop; help -> reprint help; add fa en (both arguments required, usage message otherwise); del or delete word; list [page] and "list all" for the full listing (page parsed as int); stats (total, persian, english block); export; random; clear (posix clear, else cls); unknown command -> error plus a hint to use help. Bare input is a search: queries are appended to an in-memory history list (kept but not otherwise used) and the search result is printed, or "'{query}' not found in dictionary" plus a hint. KeyboardInterrupt and EOFError print a farewell and stop; ValueError prints "Invalid input: ..."; any other exception prints "Error: ...". The loop never crashes on bad input.
+JSON schema: a single object mapping persian word -> english word; the reverse index is always derived in memory, never stored.
+
+## Constraints
+Stdlib only: json, os, pathlib, random, sys. No argparse (interactive only). Keep the dual-index design with lowercased english keys, save-on-mutation, and sorted display. Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations required; main guarded.
+
+## Spec Gaps
+The exact emoji glyphs and precise banner/help wording are cosmetic; keep the emoji-prefix style and the message shapes above, choosing the natural emoji per message type (the source uses book, magnifier, check, cross, warning, mailbox, dice, and floppy-disk glyphs).
+"""
+
 from __future__ import annotations
 import json
 import os

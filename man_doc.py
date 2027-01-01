@@ -1,4 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Batch-convert man page files (plain and gzip-compressed) to HTML with mandoc on Termux.
+
+## Goal
+The module converts man pages found under the current directory, or the explicit file paths passed as arguments, into .html files written beside each source, removing the source after a successful conversion. Handled sections: .1, .3, .3am, .3pm, .3form, .3menu, .3ncurses, .3readline, .3t, .4, .5, .7, .8, .n, each also in .gz form.
+
+## Interface
+- get_files(path: str | Path, ext: list[str] | None = None) -> list[Path]: breadth-first scan of path; skips symlinks and the directories .git and __pycache__; returns files whose suffix is in ext or whose last two suffixes form a section-plus-gz pair (for example .1.gz, .3am.gz, .n.gz).
+- safe_run(path) -> bool: renders one page; True on success.
+- process_file(path) -> bool: False when path does not exist; otherwise prints the file name without a newline, then the marker "[OK-check]" in cyan via cprint on success or "[ERROR]" in red on failure.
+- main() -> None: arguments are file paths; with none, scans the cwd for all section extensions (plain and gz variants) and dispatches process_file over them with dh.mpf (parallel map).
+Entry point: raise SystemExit(main()).
+
+## Behavior and invariants
+safe_run decompresses .gz pages into a named temp file (suffix equals the stem, not auto-deleted) and runs ["mandoc", "-T", "html", file] through dh.runcmd(cmd, show_output=False), which returns (rc, stdout, stderr). A non-zero rc prints "Error running mandoc: {stderr}" to stderr and returns False. Success writes the stdout text to path.with_suffix(".html") in utf-8 and unlinks the source. The temp file is always cleaned up. dh.cprint(text, color=...) prints styled text.
+
+## Constraints
+; from __future__ import annotations. Stdlib: collections (deque), gzip, pathlib, sys, tempfile. External: dh only (runcmd, cprint, mpf).
+
+## Known Issues
+The failure branch references an undefined variable for the mandoc stderr; the correct behavior prints the stderr captured from runcmd.
+"""
+
 from __future__ import annotations
 from collections import deque
 import gzip

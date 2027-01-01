@@ -1,10 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
 # File: xcodepy.py
 
-"""
-Extract fenced code blocks from Markdown files or package METADATA
-files.
+"""PROMPT: Implement a fenced-code-block extractor that saves every Markdown code fence or package-METADATA example block into uniquely named, atomically written snippet files.
 
+## Goal
+Two modes: markdown scans *.md files; metadata scans files named exactly METADATA (typically inside site-packages dist-info directories). Blocks go into -o (default extracted_code/, created if needed). Each saved block is the fence body stripped of surrounding whitespace plus one trailing newline, named "{stem}_block_{index}{ext}" where the stem is "extracted_{md stem}" for markdown or "pkg_{Name}_v{Version}" from the METADATA header (defaults "unknown_package" and "0.0.0"), and the extension comes from a language map (python/js/ts/bash/shell/zsh/html/css/json/c/cpp/rust/go/yaml/sql and aliases yml to .yaml; unknown languages get .txt). Stems are sanitized to word characters, hyphens, and underscores; collisions gain _1, _2 suffixes. Console: "Saved: {label} -> {file}" per block, skip and failure notices, and a final "Processing finished. Extracted {n} total code blocks into '{dir}'."; a non-directory input is a parser.error.
+
+## Interface
+- Constants: EXTENSION_MAP as described; DEFAULT_OUTPUT Path("extracted_code"); MODES {"markdown": "*.md", "metadata": "METADATA"}; FENCE_PATTERN matching an opening fence with optional language word, the body, and the closing fence across lines (DOTALL plus MULTILINE); UNSAFE_CHARS matching anything outside word characters and the hyphen; EPILOG examples block shown via RawDescriptionHelpFormatter.
+- _RGLIB_SKIP_DIRS standard skip set; rglob(root, pattern="*", skip_dirs=None) scandir-based recursive matcher (no symlink following, prune skip_dirs, swallow OSError, delegate slashed patterns).
+- extract_fenced_blocks(content: str) -> list[tuple[str, str]]: (lowercased language, stripped code) pairs, empty bodies dropped.
+- parse_metadata_header(content: str) -> dict[str, str]: read only the leading header block (stop at the first blank line), updating Name and Version from "Key: value" lines.
+- unique_path(directory: Path, stem: str, extension: str) -> Path: sanitize the stem, then append _1, _2, ... until the path is unused.
+- atomic_write_text(path: Path, text: str) -> None: temp file in the target directory, write UTF-8, flush, fsync, chmod 0644, os.replace; temp removed on any failure.
+- process_file(source: Path, mode: str, output_dir: Path) -> int (blocks saved); run(root: Path, mode: str, output_dir: Path) -> None; build_parser() -> argparse.ArgumentParser; main() -> None.
+
+CLI: positional mode (choices sorted(MODES)); positional directory (nargs "?", type Path, default "."); -o/--output type Path default DEFAULT_OUTPUT.
+
+## Behavior & Invariants
+- Unreadable or non-UTF-8 sources print "Skipping {source}: {err}" and contribute nothing; sources without blocks contribute nothing silently.
+- run skips any source that lives inside the output directory (never reprocesses its own output).
+- Write failures print "Failed writing {name}: {err}" and continue counting the remaining blocks.
+
+## Constraints
+Stdlib argparse, fnmatch, os, pathlib, re, tempfile. No third-party modules.  and from __future__ import annotations required. Entrypoint raises SystemExit(main()).
 """
 
 from __future__ import annotations

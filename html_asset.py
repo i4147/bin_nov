@@ -1,8 +1,32 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Extract inline CSS/JS from HTML files into external asset files. Analysis / deduplication ------------------------ - excss.py / exjs.py (BeautifulSoup, dump every <style> / <script> body into randomly named files under css/ / js/, HTML left untouched) -> extract --mode dump. - htmlcleaner.py (stdlib parser, hash-named files under assets/css|js, rewrites the HTML to link them) -> extract --mode rewrite (the new default: it is the only variant that keeps pages working). Its global MIN_INLINE_SIZE hack is a normal parameter now, and its regex-based replacement was replaced by exact span splicing from parser positions, which cannot mismatch duplicate blocks. Everything is stdlib (html.parser); BeautifulSoup is not needed. Examples -------- python3 html_asset_tool.py extract site/ # rewrite+assets python3 html_asset_tool.py extract index.html --mode dump python3 html_asset_tool.py extract . --assets-dir static --dry-run
+"""PROMPT: Implement a CLI that extracts inline style and script blocks from HTML files into external asset files, either rewriting the HTML to link them or just dumping the block bodies.
 
+## Goal
+For every HTML/HTM/XHTML file given (files or directories, default current directory), find inline <style> and <script> (without src) blocks and, in rewrite mode, write each block to a content-hashed file under an assets directory and replace the block in the HTML with a <link> or <script src> tag; in dump mode, write block bodies to css/ and js/ directories and leave the HTML untouched. Exact source spans (not regex re-scanning) drive the replacement so duplicate blocks cannot collide. Files are processed in parallel with a process pool. Exit 1 only when some file errored.
+
+## Interface
+Dataclasses (slots): InlineBlock(kind: str, content: str, attrs: dict[str, str | None], start: int, end: int) where kind is "css" or "js" and start/end are character offsets of the opening tag and just past the closing tag; FileResult(path: Path, css: int = 0, js: int = 0, error: str = "").
+Parser: InlineParser(html.parser.HTMLParser) constructed with convert_charrefs=False: __init__(source) precomputes line-start offsets so _offset() converts getpos() (line, col) pairs into absolute character offsets; handle_starttag begins capture for <style> and for <script> lacking a src attribute (attrs kept as a dict, valueless attributes stored as None); handle_data appends to the open chunk list while a block is open; handle_entityref and handle_charref append the raw reference text (ampersand form) only inside js blocks; handle_endtag closes a kind-matching block; content is the joined chunks stripped, and only non-empty content is recorded, with end computed as the offset after the next ">" from the close-tag start.
+Functions:
+- parse_blocks(source: str, min_size: int) -> list[InlineBlock]: feed plus close; any parser exception yields []; blocks shorter than min_size are filtered out.
+- attrs_text(attrs: dict[str, str | None], skip: set[str]) -> str: rebuild attributes (bare key when value is None, key="value" otherwise) skipping keys in skip; leading space when non-empty.
+- unique_file(directory: Path, stem: str, suffix: str) -> Path: first free "{stem}{suffix}", then "{stem}_{n}{suffix}" from n = 1.
+- process_rewrite(path, assets_name, min_size, dry_run) -> FileResult; process_dump(path, out_root, min_size, dry_run) -> FileResult.
+- process_one(job: tuple[Path, str, str, int, bool]) -> FileResult: pool-worker dispatch; files over MAX_FILE_BYTES return error "file too large (>50 MiB)"; OSError becomes error str(exc); dump mode uses Path.cwd() as out_root.
+- find_html_files(inputs: Sequence[Path]) -> list[Path]: inputs or [cwd]; directories walked with rglob; accept files whose lowercased suffix is in HTML_SUFFIXES ({.html, .htm, .xhtml}) and whose size is greater than zero; dedupe by resolved path; sorted.
+- cmd_extract(args) -> int; build_parser() -> argparse.ArgumentParser; main(argv: Sequence[str] | None = None) -> int; entry raise SystemExit(main()).
+Constants: HTML_SUFFIXES, MAX_FILE_BYTES = 52428800, _RGLIB_SKIP_DIRS, and the shared scandir-based rglob walker (skips symlinks and heavy directories).
+External: from dh import atomic_write - atomic_write(path, text, encoding="utf-8") writes through a temp file plus rename so a crash never leaves a truncated file.
+
+## Behavior & Invariants
+rewrite mode per file: asset name "{stem}_{sha256(content) first 12 hex chars}{.css|.js}" inside {parent}/{assets_name}/{css|js}; when the hash name already exists, unique_file picks the next free variant; href = "{assets_name}/{subdir}/{filename}"; the css replacement tag is a link tag with rel=stylesheet, the href, and leftover attributes minus href/rel; the js replacement is a script tag with the src and leftover attributes minus src. Unless dry-run: directories are created, the block content plus a trailing newline is written with atomic_write, then all replacements are spliced into the source in descending start order and the rewritten HTML is written back with atomic_write. css/js counters increment per extracted block.
+dump mode: each block body is written to {cwd}/{css|js}/{random name from secrets.token_hex(5)}{suffix} via unique_file plus atomic_write; the HTML file is never modified.
+cmd_extract: no files -> "No HTML files found." exit 0; a concurrent.futures ProcessPoolExecutor with max_workers = max(1, workers value) maps process_one over all jobs; error results print "error: {path}: {msg}" to stderr and are counted; good results accumulate and, unless -q, print "{path}: {would extract|extracted} {c} CSS, {j} JS" when either count is nonzero (the verb is "would extract" under --dry-run); summary "Summary: {n} file(s), {c} CSS, {j} JS, {e} error(s)."; exit 1 if any errors else 0.
+CLI: required subcommand extract (dest "command") with: positional paths nargs "*" type=Path; -m/--mode choices rewrite|dump default rewrite; -a/--assets-dir default "assets"; -M/--min-size int default 0; -w/--workers int default 8; -q/--quiet; -n/--dry-run store_true.
+
+## Constraints
+Stdlib: argparse, collections.abc, dataclasses, fnmatch, hashlib, html.parser, os, pathlib, secrets, sys, typing, concurrent.futures (imported inside cmd_extract). External: dh.atomic_write as above. Keep the HTMLParser span-tracking design (no regex-based block replacement), content-hash naming in rewrite mode, random naming in dump mode, and the process-pool batching. Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations required; main guarded.
 """
 
 from __future__ import annotations

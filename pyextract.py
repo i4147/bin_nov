@@ -1,33 +1,71 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-pyextract — unified Python code-entity extractor.
+"""PROMPT: Implement pyextract, a unified Termux code-mining CLI that extracts functions, classes, and constants from Python sources (plain files, extension-less Python-looking files, and zip/tar/zst archives) using ast, libcst, or tree-sitter backends, and writes them out in five layouts, plus tree-sitter node dumps, S-expressions, and function-name listings.
 
-Merges the behavior of 16 original scripts into a single CLI with
-subcommands.
+## Goal
 
-Migration map (original script -> new invocation): cext.py ->
-pyextract extract --parser treesitter --layout per-entity
---imports-file --archives ex_const.py -> pyextract extract --parser
-ast --constants-only --dedupe --layout by-type ex_nodes.py ->
-pyextract nodes --kind func exconst.py -> pyextract extract --parser
-libcst --constants-only excst.py -> pyextract extract --parser libcst
---layout per-entity --imports-file ext.py -> pyextract extract
---parser ast --layout by-type --include-nested --skip-tests extcode.py
--> pyextract extract --parser treesitter --layout per-folder extcst.py
--> pyextract extract --parser libcst --layout per-entity --metadata
-extfc.py -> pyextract extract --parser treesitter --layout per-folder
-extt.py -> pyextract extract --parser treesitter --layout per-folder
---toc gen_s_expr.py -> pyextract sexpr FILE getfuncnames.py ->
-pyextract funcnames FILE gext2.py -> pyextract extract --parser ast
---layout per-entity --archives --clean gextco.py -> pyextract extract
---parser ast --layout lists gextdb.py -> pyextract extract --parser
-ast --layout sqlite --sqlite-path /sdcard/ext.db tsext.py -> pyextract
-extract --parser treesitter --layout lists
+Context: Termux/Android code-mining utility. Inputs: files or directories (default cwd), optionally archives. Outputs: an output directory (default ./output) populated per the chosen layout, or stdout for sexpr/funcnames; loguru logging to stderr at INFO with format {time:YYYY-MM-DD HH:mm:ss,SSS} [{level}] {message}; extract finishes with an EXTRACTION SUMMARY block on stdout.
 
-Third-party packages (all optional): tree-sitter, tree-sitter-python
--> --parser treesitter, `nodes`, `sexpr` libcst -> --parser libcst
-zstandard -> .zst archive support
+## Interface
 
+Constants: _RGLIB_SKIP_DIRS (VCS dirs, __pycache__, mypy/pytest/ruff caches, tox/nox, venvs incl. env/.env, node_modules, site-packages, dist/build/target, .idea/.vscode/.cache, __pypackages__, .gradle); ARCHIVE_EXTS = (".whl", ".zip", ".tar", ".tar.gz", ".tgz", ".tar.zst", ".tar.xz", ".zst"); UPPER_RE (uppercase identifiers: start with a letter or underscore, then letters/digits/underscores); DEFAULT_SKIP_DIRS = {__pycache__, .git, .venv, venv, site-packages, .mypy_cache, .pytest_cache, node_modules, output}; DEFAULT_SKIP_TESTS = {test, tests, examples}; NODE_KINDS mapping kind to tree-sitter node-type sets: class → class_definition, func → function_definition, docstrings → function_docstrings plus class_docstrings, comments → comment plus expression_statement, all → the union.
+
+Entity: dataclass with fields in order name: str; full_name: str; type: str ("function", "class", or "constant"); source: str; path: str; imports: list[str] (default empty); line_start: int = 0; line_end: int = 0; docstring: str = ""; parent: str = ""; decorators: list[str] (default empty).
+
+Helpers:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursive fnmatch glob built on os.scandir; never follows or returns symlinks; does not descend into directory names in skip_dirs; patterns containing a slash delegate to Path.rglob; unreadable directories are silently skipped.
+- _path_looks_python(path) -> bool: reads the first 512 bytes; True when the first line is a shebang containing "python" or any marker ("import ", "def ", "class ", "if __name__") appears in the head; unreadable means False. (A text-based twin _content_looks_python exists but is currently unused.)
+- is_archive(path) -> bool: lowercased file name ends with any ARCHIVE_EXTS entry.
+- discover(root, skip_dirs, skip_tests, include_archives) -> (sorted py_files, sorted archives): os.walk with in-place pruning of skipped and symlinked directories; symlinked files skipped; .py files plus extension-less files that look like Python are collected; archives only when include_archives.
+- iter_archive_python(archive) -> iterator of (member path, text): .whl/.zip via zipfile (directory entries and non-.py members skipped, per-member failures skipped, BadZipFile/OSError logs "bad zip {archive}: {e}"); .zst requires zstandard (else warning "zstandard not installed, skipping {archive}") and decompresses fully before tarfile.open on the bytes; everything else via tarfile.open mode "r:*" (TarError/OSError logs "cannot open {archive}: {e}"); yields only regular .py members decoded UTF-8 with replacement characters.
+- _slice_ast_node(node, source_lines) -> str: source slice from the first decorator line (or the node line) through end_lineno clamped to the file, left-trimmed to the minimum column offset; empty when the range is empty.
+- extract_ast / extract_libcst / extract_treesitter(source, path, include_nested=False, constants_only=False) -> (entities, imports); _extract dispatches by backend name (unknown name raises ValueError).
+- _dedupe_entities(entities) -> list: first occurrence wins on key (name, source.strip(), path before any "::" separator).
+- _safe_name(s) -> str: characters outside word characters, hyphen, and dot become underscores; an empty result becomes "unnamed".
+- _unique_path(directory, stem, suffix) -> Path: first free stem+suffix, then stem_1, stem_2, and so on.
+- Writers: write_per_entity(entities, out_dir, write_metadata=False) -> per-type counts dict; write_by_type(entities, out_dir); write_per_folder(entities, out_dir, toc=False); write_lists(entities, out_dir); write_sqlite(entities, db_path); write_imports_file(imports, out_dir).
+- _worker(item) -> (path_str, entities, imports, error): parallel work unit; any exception becomes the error string "{ExceptionTypeName}: {message}".
+- _get_ts_parser(): module-cached tree-sitter parser; prefers tspack.get_parser("python"), falling back to tree_sitter.Language(tree_sitter_python.language()) with the Parser(language) constructor, or the older Parser() plus set_language when that raises TypeError.
+- Commands: cmd_extract(args) -> int, cmd_nodes(args) -> int, cmd_sexpr(args) -> int, cmd_funcnames(args) -> int; build_parser() -> ArgumentParser; main(argv=None) -> int (returns the command result or 0).
+
+Extraction semantics shared by all backends: top-level classes and functions become entities (nested ones too with --include-nested); constants are assignments (annotated only when a value is present) whose target names match UPPER_RE, recorded when top-level or with --include-nested. full_name joins the class stack (plus the function scope stack for functions) with underscores; parent is the underscore-joined class stack, empty at top level; every top-level entity receives a copy of the file's import list. Imports are the file's import statements: ast unparses via ast.unparse and de-duplicates preserving order, recording imports at any depth; libcst renders each node and de-duplicates, recording only top-level imports; tree-sitter appends the raw text of top-level import_statement and import_from_statement nodes without de-duplication. ast syntax errors warn ("syntax error in {path}: {e}") and yield nothing; libcst parse failures warn ("libcst parse error in {path}: {e}"); unavailable backends log "libcst is not installed — cannot use --parser libcst" or "tree-sitter is not installed — cannot use --parser treesitter" and yield nothing. The tree-sitter walker unwraps decorated_definition nodes (entity source keeps the decorators; names come from the name field, "<anon>" when absent) and records constants from assignment children of expression_statement nodes (source is the whole statement).
+
+CLI (prog "pyextract", RawDescriptionHelpFormatter, epilog is the module docstring, required subcommand with dest "command"):
+- extract: paths (nargs "*", type Path); -d/--dir (Path, alternative single root); -o/--output (Path, default "output"); --parser {ast, libcst, treesitter} default ast; --layout {per-entity, by-type, per-folder, lists, sqlite} default per-entity; --sqlite-path (Path, default "ext.db"); -w/--workers (int, default min(8, cpu count)); store_true flags --include-nested, --constants-only, --skip-tests, --archives, --imports-file, --metadata, --toc, --dedupe, --clean; --exclude (nargs "*", default []).
+- nodes: paths (nargs "*", type Path); --kind {class, func, docstrings, comments, all} default func; --out (Path, default "output").
+- sexpr: positional file (Path).
+- funcnames: positional file (Path); --skip-main store_true.
+Exit codes: 0 on success including "nothing to process"; 2 when a required backend is missing or no valid input paths exist; 1 when funcnames cannot read or parse its file; argparse usage errors exit 2.
+
+## Behavior & Invariants
+
+extract: first verifies the backend is importable (log the error and return 2). Roots are the existing positional paths (missing ones silently dropped), else --dir, else cwd; no valid roots means error "no valid input paths" and exit 2. --clean deletes the output directory (shutil.rmtree) before recreating it. Directory roots are walked via discover with skip = DEFAULT_SKIP_DIRS plus --exclude names (plus the test dirs when --skip-tests); file roots count only when .py or, with --archives, a recognized archive. Logs "Found {n} Python file(s), {m} archive(s)"; with nothing to process logs "nothing to process" and returns 0. Work items are (path string, parser name, include_nested, constants_only, is_archive); archive members use the pseudo path "{archive name}::{member path}" and are extracted member by member. Serial loop when workers <= 1 or a single work item, else a multiprocessing Pool(workers) with imap_unordered; each item logs "processed {path} ({n} entities)" or "{path}: {error}". --dedupe logs "dedupe: {before} -> {after}". Entities are sorted by (type, full_name, path) before writing and the total is logged.
+
+Layouts:
+- per-entity: out_dir/{type}/{safe full_name}.py with numeric uniquification; top-level entities are prefixed with their import lines and a blank line; the body always ends with a newline; the generated file is ast.parse-checked and a SyntaxError only logs a debug line ("generated file {path} has parse warnings (kept)") while the file is still written. --metadata adds a JSON sidecar named stem + ".json" (indent 2, ensure_ascii False) with name, full_name, type, path, line_start, line_end, parent, docstring, imports, decorators. Returns the per-type counts.
+- by-type: writes classes.py (top-level classes), nested_classes.py, functions.py (top-level functions), nested_functions.py, and const.py; each file is written even when empty; sources are rstripped and joined with blank lines, trailing newline ensured.
+- per-folder: groups entities by the parent directory of their source path (the part before "::" for archive members) relative to the cwd, falling back to the immediate parent directory name when not under cwd; writes {group}/definitions.py starting with the "#!/usr/bin/env python" shebang line and a blank line, optionally the TOC block ("# TABLE OF CONTENTS" between 76-equals banner lines, then per source file "# File: {path}", "#   Functions: {n}", "#   Classes:   {n}"), then per entity a 76-equals banner, "# File: {path}", "# {Type}: {name}" with the type capitalized, a closing banner, and the source.
+- lists: per entity type a subdirectory containing one {source file stem}.txt per source file with that file's entity names sorted one per line, plus unique.txt listing the sorted de-duplicated names across the type; stems come from the path before "::" with "unnamed" as fallback.
+- sqlite: creates the table entities (id INTEGER PRIMARY KEY AUTOINCREMENT; name, full_name, type, code, path TEXT; is_constant, is_class, is_function booleans derived from the type) if missing, inserts every entity, commits, closes.
+
+--imports-file writes global_imports.py (header comment "# Global imports collected from all processed files", a blank line, then the sorted unique import lines) unless the layout is lists. The summary block prints a 40-equals line, "EXTRACTION SUMMARY", a 40-dash line, per-type lines "  {type:<12}: {count}", "  total       : {n}", and "  output       : {out_dir}".
+
+nodes: requires tree-sitter (error "`nodes` requires tree-sitter & tree-sitter-python", exit 2). Targets: .py file arguments directly; directories via sorted rglob *.py, dropping paths with any component starting with a dot, any DEFAULT_SKIP_DIRS component, and anything inside the resolved output directory. Parses bytes and keeps the text of root-level children whose type is in the --kind set; non-empty results group per parent folder into {out}/{relative folder}/imports.py (chunks joined with a blank line; folder relative to cwd, falling back to the folder name). Prints a sparkle-emoji-prefixed line "Wrote {n} folder file(s) under {out}" and returns 0. The output file is named imports.py regardless of kind.
+
+sexpr: requires tree-sitter (error "`sexpr` requires tree-sitter & tree-sitter-python", exit 2); prints the S-expression of the whole parse tree: leaves as ({type} "{text}") and inner nodes as ({type} {children joined by spaces}); text is the raw UTF-8-with-replacement source and inner quotes are not escaped.
+
+funcnames: ast-parses the file; OSError or SyntaxError prints "Error: {e}" and returns 1; prints every FunctionDef name in walk order (methods and nested functions included), skipping main when --skip-main; with none found prints "No functions found." and returns 0.
+
+## Constraints
+
+- Stdlib: argparse, ast, collections, dataclasses, fnmatch, io, json, os, pathlib, re, shutil, sqlite3, sys, typing; tarfile and zipfile imported lazily inside the archive iterator; multiprocessing imported lazily inside the extract command.
+- Third parties: loguru (stderr sink as above) and tspack (imported unconditionally; get_parser bridge) are required; tree_sitter plus tree_sitter_python, libcst, and zstandard are optional behind HAS_TS / HAS_LIBCST / HAS_ZSTD flags with the error messages quoted above.
+- Keep the design: scandir-based rglob that never follows symlinks, os.walk discovery with in-place pruning, per-item multiprocessing pool with imap_unordered, "::"-separated archive member paths, the cached tree-sitter parser, first-free-path uniquification.
+- ; from __future__ import annotations; entry point raises SystemExit(main()) under the main guard; the module docstring doubles as the CLI epilog.
+
+## Spec Gaps
+
+- The exact wording of the module docstring used as the epilog (a migration map from 16 legacy scripts plus the optional-dependency list) is not reproduced; any docstring conveying that map and dependency list is acceptable.
+- sexpr does not handle unreadable input; a missing or unreadable file raises an uncaught exception. Preserve that behavior or handle it deliberately and document the choice.
 """
 
 from __future__ import annotations

@@ -1,23 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Build the C, C++ and Cython sources of a directory in parallel. Compiles each .c/.cpp/.cc/.cxx file with clang/clang++ (--cflags passes extra flags, --strip strips the binaries), the cythonize subcommand builds the .pyx modules and the jobs run in a thread pool with a 60-second timeout.
+"""PROMPT: Implement a parallel C/C++/Cython build tool with a build subcommand (clang or clang++ per extension, optional strip and extra flags) and a cythonize subcommand for .pyx files, both with a 60-second per-job timeout.
 
-Usage:
-    c_build_tool [build] [--strip] [--cflags FLAGS] [paths ...] | c_build_tool cythonize
+## Goal
+Sources are collected from positional paths (default: current directory) recursively. build compiles each .c/.cpp/.cc/.cxx file to a same-named extensionless binary beside it; cythonize runs the cythonize command on each .pyx inside its parent directory. Result lines "OK  {msg}" and "FAIL {msg}" stream as jobs complete, followed by "Summary: {ok} ok, {failed} failed". Exit 1 when any job failed, else 0; with no sources print "No .c/.cpp files found." (or "No .pyx files found.") and exit 0.
 
-Positional arguments:
-    paths ... Files or dirs (default: current dir)
+## Interface
+- Constants: TIMEOUT_SECONDS = 60; COMPILERS maps .c to clang and .cpp, .cc, .cxx to clang++.
+- @dataclass(slots=True) JobResult: source: Path; ok: bool; message: str.
+- _RGLIB_SKIP_DIRS standard skip set; rglob(root, pattern="*", skip_dirs=None) scandir-based recursive matcher (no symlink following, prune skip_dirs, swallow OSError, delegate slashed patterns to Path.rglob).
+- dh.MAX_WORKERS supplies the worker count; dh.SKIP_DIRS prunes directory names.
+- collect_sources(inputs: Sequence[Path], suffixes: frozenset[str]) -> list[Path]: inputs or [cwd]; a file is kept when its lowercased suffix is in suffixes; a directory is scanned via rglob("*") keeping matching files whose path contains no SKIP_DIRS member; sorted and deduplicated.
+- compile_one(job: tuple[Path, str, tuple[str, ...], bool]) -> JobResult: compiler chosen by suffix; output is the source without its suffix; run [compiler, source, -o, output, *flags] captured with the 60 s timeout; TimeoutExpired -> "timeout: {name}"; FileNotFoundError -> "compiler not found: {compiler}"; non-zero exit -> "failed: {name}" plus captured stderr; the strip flag runs strip on the output with its result ignored; success "compiled: {src} -> {out}".
+- cythonize_one(source: Path) -> JobResult: run ["cythonize", source.name] in the source's parent directory; FileNotFoundError -> "cythonize not found (pip install Cython)"; timeout and failure messages as above; success "cythonized: {name}".
+- run_parallel(jobs, worker: str, workers: int) -> int: ProcessPoolExecutor with max(1, workers); worker "compile" submits compile_one on tuple jobs, anything else cythonize_one on Path jobs; as_completed prints "OK  " or "FAIL " plus the message; returns the failure count.
+- cmd_build(args) -> int; cmd_cythonize(args) -> int; build_parser() -> argparse.ArgumentParser; main(argv: Sequence[str] | None = None) -> int dispatching to args.handler.
 
-Options:
-    --strip Strip each binary after compiling --cflags Extra compiler flags, e.g. --cflags="-O2 -Wall"
+Parser: description "Parallel C/C++/Cython builder (clang by default)."; required subparsers dest "command"; build and cythonize each take positional paths (nargs "*", type Path); build adds -s/--strip store_true and -c/--cflags default "".
 
-Examples:
-    $ c_build_tool --cflags '-O2 -Wall' src/
+## Behavior & Invariants
+- cflags are split with shlex before use; the second slot of a compile job tuple is an unused placeholder.
+- The worker count always comes from dh.MAX_WORKERS.
 
-Command-line script:
-    run python c_build_tool.py or the c_build_tool command.
-
+## Constraints
+Stdlib argparse, collections.abc, dataclasses, fnmatch, os, pathlib, shlex, subprocess, typing, plus concurrent.futures imported lazily. External dh.MAX_WORKERS and dh.SKIP_DIRS. Shebang and from __future__ import annotations required. Entrypoint raises SystemExit(main()).
 """
 
 from __future__ import annotations

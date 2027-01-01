@@ -1,28 +1,38 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-rmcomdocs.py — unified comments/docstrings stripper for Python source
-trees.
+"""PROMPT: Implement rmcomdocs.py (prog rmcomdocs), a Termux CLI that strips comments and optionally docstrings from Python source trees using three selectable engines (tree-sitter query, tree-sitter cursor walk, line-based fallback) with parallel processing and dry-run support.
 
-This single script merges the behaviour of four earlier tools
-(gemc.py, t5.py, grmc_ts.py, tsrmc.py) behind one argparse CLI.
+## Goal
+Remove comments (and optionally docstrings) from Python files while keeping the code parseable, with configurable preservation rules (keep prefixes, module docstring, TODO comments), line-preserving mode, and a performance comparison mode between the tree-sitter and line-based engines.
 
-Subcommands ----------- strip Remove comments (and optionally
-docstrings) from Python files. compare Dry-run comparison between the
-tree-sitter and AST engines.
+## Interface
+Dependency loading at import: first try tree_sitter (Language, Node, Parser, Query, QueryCursor) with the tspack bridge; if unavailable, retry with tree_sitter_python directly; if both fail print "error: missing dependency (...); install with: pip install tree-sitter tspack (or tree-sitter-python)" to stderr and exit with code 2. Language resolution: tspack.get_language("python") when available, else Language(tree_sitter_python.language()).
 
-Original script -> equivalent command
-------------------------------------- gemc.py -> python rmcomdocs.py
-strip . --engine query --docstring pass \\ --workers 4 t5.py -> python
-rmcomdocs.py strip . --engine query --docstring pass \\
---eat-trailing-newline --remove-blank-lines \\ --keep-todo --workers 4
-grmc_ts.py -> python rmcomdocs.py strip . --engine cursor --docstring
-pass \\ --keep-module-docstring --workers 8 tsrmc.py -> python
-rmcomdocs.py strip . --engine query --preserve-lines \\ --workers 8
-tsrmc.py --compare -> python rmcomdocs.py compare . --workers 8
+Constants: _DOCSTRING_QUERY, a tree-sitter query capturing every comment node plus string-only expression statements that are the first statement of a block or of the module; _BASE_KEEP_PREFIXES = ("#!", "# type:", "# fmt:"); _TODO_KEEP_PREFIXES = ("# TODO", "# noqa"); _RGLIB_SKIP_DIRS plus rglob(root, pattern="*", skip_dirs=None) (shared corpus walker).
 
-Third-party dependencies ------------------------ tree-sitter
-tree-sitter-python
+Dataclasses: StripConfig(engine: str = "query", docstring_action: str = "pass", preserve_lines: bool = False, eat_trailing_newline: bool = False, remove_blank_lines: bool = False, keep_module_docstring: bool = False, keep_prefixes: tuple[str, ...] = _BASE_KEEP_PREFIXES). Edit(start: int, end: int, replacement: bytes). FileResult(path: Path, success: bool, error: str = "", comments_removed: int = 0, docstrings_removed: int = 0, original_size: int = 0, new_size: int = 0, elapsed: float = 0.0).
 
+Functions: _make_parser() -> Parser; _comment_is_kept(text: str, keep_prefixes: Sequence[str]) -> bool; _eat_trailing_newlines(source: bytes, edits: list[Edit]) -> None; _remove_blank_lines(text: str) -> str; _edits_via_query(source: bytes, cfg: StripConfig) -> tuple[list[Edit], int, int]; _edits_via_cursor(source: bytes, cfg: StripConfig) -> tuple[list[Edit], int, int]; _strip_line_comment(line: str) -> str; _strip_via_ast_line(source: bytes) -> bytes; _apply_edits(source: bytes, edits: Iterable[Edit], cfg: StripConfig) -> bytes; _process_file(path: Path, cfg: StripConfig, write: bool = True) -> FileResult; _discover_python_files(paths: Sequence[str]) -> list[Path]; _parallel_map(files: list[Path], cfg: StripConfig, write: bool, workers: int) -> list[FileResult]; _print_summary(results: list[FileResult], label: str, total_time: float) -> None; _build_keep_prefixes(args: argparse.Namespace) -> tuple[str, ...]; cmd_strip(args) -> int; cmd_compare(args) -> int; build_parser() -> argparse.ArgumentParser; main(argv: Sequence[str] | None = None) -> int.
+
+CLI: prog rmcomdocs, subparsers dest "command" required.
+- strip: paths nargs="*" (default current directory); --engine choices (query, cursor, ast) default query; --docstring choices (pass, remove) default pass; --preserve-lines store_true; --eat-trailing-newline store_true; --remove-blank-lines store_true; --keep-module-docstring store_true; --keep-todo store_true; --keep-prefix action append default None metavar PREFIX; --workers int default os.cpu_count() or 4; --dry-run store_true; --quiet store_true; -v/--verbose store_true.
+- compare: paths nargs="*"; --workers int default os.cpu_count() or 4.
+
+## Behavior & Invariants
+- Engine query: parse the bytes, run _DOCSTRING_QUERY, dedupe captures by byte span. Comments whose stripped text starts with a keep prefix are kept, others removed. Docstrings: module-level docstrings (grandparent of type module) kept when keep_module_docstring; when docstring_action is pass and the docstring is the only named child of its parent block the replacement is b"pass", else removal.
+- Engine cursor: manual DFS walk with a TreeCursor (goto_first_child, goto_next_sibling, goto_parent until the root). The module docstring is identified as the first root child when it is a string-only expression_statement; comment and docstring rules as above (parent of type block, pass replacement when the parent has a single named child); the module docstring is processed at the end, kept or removed per keep_module_docstring with the same pass rule using the module named_child_count.
+- Engine ast: line-based comment stripping only, no docstrings; each line is cut at the first hash sign outside a quoted span (quote state tracked with a naive backslash-escape test); comment and docstring counts stay zero.
+- Edit application: edits sorted by start; preserve_lines mode blanks removed spans in place, preserving newline count and replacing other bytes with spaces so line numbers hold; the default mode splices replacements. eat_trailing_newline extends each edit by one byte when the following byte is a newline (query and cursor engines, before application); remove_blank_lines collapses consecutive blank lines to one after editing (query and cursor engines, on the decoded text).
+- _process_file: read bytes (OSError gives a failed FileResult); unknown engine raises ValueError; any per-file exception produces a failed result rather than aborting the batch; byte-identical output is success with error "no changes"; the rewritten source must pass ast.parse (SyntaxError gives a failed result "syntax validation failed: ..."); write_bytes only when write is True; results carry counts, sizes, and elapsed seconds from time.perf_counter.
+- Discovery: default scan root "."; explicit files accepted only with a .py suffix; directories walked recursively via rglob for *.py; results deduplicated and sorted.
+- Parallelism: workers at most 1 or a single file runs sequentially; otherwise a multiprocessing spawn-context Pool starmaps _process_file over (file, cfg, write) tuples.
+- Keep prefixes: base prefixes always; --keep-todo adds the TODO and noqa prefixes; --keep-prefix values appended; duplicates removed preserving order.
+- strip output: unless quiet, a header with file count, engine, workers, and dry-run flag, then per-file lines: [FAIL] path: error; [SKIP] path only with -v; [OK] path comments=N docstrings=M. The summary prints total/modified/unchanged/failed counts, total time, original and new byte sizes, and the reduction in bytes with percentage. Exit 1 when any file failed, else 0; "No Python files found." on stderr with exit 0 when nothing was discovered.
+- compare: dry-run only, never writes; runs the query and ast engines each with docstring_action pass and preserve_lines True, printing ok counts and timings per engine, then a performance block with both times and the speedup (ast time divided by query time, 0 when query time is 0) and a note that no files were modified; always returns 0.
+
+## Constraints
+
+- Stdlib: argparse, ast, dataclasses, fnmatch.fnmatchcase, os, pathlib, sys, time, typing, multiprocessing.
+- Third-party pinned, tree-sitter APIs as used: Parser(language).parse(bytes) returning a Tree; Query(language, source) with QueryCursor(query).captures(root) yielding (node, capture-name) pairs; node start_byte/end_byte/parent/child()/child_count/named_child_count/type; Tree.walk() cursor navigation; tspack.get_language("python") returning a Language with tree_sitter_python.language() as fallback payload.
 """
 
 from __future__ import annotations

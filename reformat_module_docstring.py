@@ -1,6 +1,46 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
 
+"""PROMPT: Implement reformat_module_docstring, a Termux CLI that recursively rewrites Python module docstrings (or, in text mode, extracted plain-text files) into a canonical one-sentence-per-line layout with normalized section headers, using libcst for lossless .py rewriting and a shared parallel runner for two-pass execution.
+
+## Goal
+Given a root directory, find candidate files, replace each module docstring with a reformatted version (introduction paragraphs and recognized sections rendered uniformly, wrapped near 70 characters) without touching any other code, and support dry-run/check/diff reporting. Context: Android/Termux tree formatter driven by the project's shared parallel runner; other scripts share the same runner CLI.
+
+## Interface
+CLI: built by extending the shared runner parser. `build_base_parser(description: str) -> argparse.ArgumentParser` (from parallel_runner) supplies the shared flags used here: a root directory option (--root), --workers (int), --dry-run, --check, --no-diff, --unchanged, --ext (extension list) and --exclude-dir (repeatable directory names). Added here:
+- `-t` / `--text-mode` (store_true): process extracted text files (including extensionless files and .txt/.rst/.md) instead of .py files.
+- `-m` / `--max-size` (int, default DEFAULT_MAX_FILE_BYTES, metavar BYTES): skip files larger than BYTES; 0 means unlimited.
+- Exit code comes from run_two_pass (0 when no failures; nonzero per the runner's contract).
+
+Constants (part of the contract): `SECTION_HEADERS`, the tuple of recognized docstring section titles ("Subcommands", "Usage", "Positional arguments", "Optional arguments", "Options", "Arguments", "Examples", "Example", "Command-line script", "Notes", "Note", "Returns", "Raises", "See also", "Attributes", "Parameters", "Environment variables"); `_HEADER_RE`, matching one of those titles (longest-first alternation) followed by a colon at a word boundary (not preceded by a word character or hyphen) and whitespace or end of line; `_ITEM_START_RE`, a zero-width lookahead splitting before each entry whose name is one or more double-backtick-quoted tokens joined by "/" or ","; `_ITEM_RE`, capturing that name group plus the remaining description (dotall); `_TRAILING_SEP_RE`, a trailing comma or semicolon plus whitespace; `_SENTENCE_BOUNDARY_RE`, whitespace after sentence-ending punctuation (. ! ?) when the next sentence starts with an uppercase letter, digit, backtick, quote, bracket or parenthesis; `MAX_DOCSTRING_LINE_LENGTH` = 70; `DEFAULT_MAX_FILE_BYTES` = 10 MiB.
+
+Functions:
+- `_collapse(text: str) -> str`: all whitespace runs become single spaces.
+- `_split_sentences(text: str) -> list[str]`: split stripped text on sentence boundaries.
+- `_indent_sentences(text: str, indent: str) -> str`: each sentence rendered as its own block via textwrap.fill with the given initial and subsequent indent, width MAX_DOCSTRING_LINE_LENGTH, no long-word breaking and no hyphen breaking; blocks joined with newlines.
+- `_split_sections(raw: str) -> tuple[str, list[tuple[str, str]]]`: split on header matches; first part is the introduction, remaining pairs are (header, body).
+- `_intro_paragraphs(intro: str) -> list[str]`: paragraphs split on blank lines, each collapsed and sentence-indented with empty indent.
+- `_render_section(header: str, body: str) -> str`: empty body renders "Header:" alone. When the collapsed body starts with a double-backtick token, parse it into items: split on item starts, drop trailing separators, match name plus description, render each item as a four-space-indented "name:" line (comma-joined names shown with "/" separators, backticks removed) followed by its description sentence-wrapped at eight spaces; item blocks separated by blank lines under "Header:" plus a blank line. Otherwise "Header:" followed by the body sentence-wrapped at four spaces.
+- `format_docstring(raw: str) -> str`: intro paragraphs plus rendered sections joined with blank lines, with all double-backtick markers removed; the result starts with one newline and ends with two newlines.
+- `_render_literal(text: str) -> str`: escape backslash characters by doubling them, escape embedded triple-quote sequences by preceding each double-quote with a backslash, and wrap in triple double quotes.
+- `_is_already_formatted(raw: str) -> bool`: starts with a newline and ends with two newlines.
+- `_format_text_content(source: str) -> str`: whitespace-only input returned unchanged; already-formatted input (with at least one blank line) is re-run through format_docstring only when that changes it; otherwise format_docstring directly.
+- `ModuleDocstringTransformer(cst.CSTTransformer)` with `leave_Module(self, original_node: cst.Module, updated_node: cst.Module) -> cst.Module`: replace the leading docstring when the module's first statement line contains an Expr whose value is a SimpleString with a str evaluated_value that is not already formatted and whose reformat differs; the new SimpleString is built from the rendered literal and the rest of the first line is preserved.
+- `build_file_filter(args: argparse.Namespace) -> FileFilter` (parallel_runner.FileFilter): text mode selects TEXT_EXT plus extra extensions with allow_extensionless=True; Python mode selects {".py"} plus extra extensions with allow_extensionless=False; both use excluded_dirs = dh.SKIP_DIRS plus parsed --exclude-dir values, skip_hidden_files=True, skip_symlinks=True, match_any_when_empty=False. `normalize_extensions(args.ext)` (parallel_runner) produces the extra extension set.
+- `process_file(path: Path, root: Path, text_mode: bool, dry_run: bool, check: bool, show_diff: bool, max_file_bytes: int) -> TaskOutcome[None]` (parallel_runner.TaskOutcome).
+- `_build_parser() -> argparse.ArgumentParser`, `main(argv: Sequence[str] | None = None) -> int`.
+
+Imports: argparse, collections.abc (Callable, Sequence), difflib, functools.partial, os, pathlib, re, sys, textwrap, typing.TYPE_CHECKING; dh (SKIP_DIRS, TEXT_EXT, atomic_write(path, bytes) writing a file atomically); third-party `libcst` (parse_module, ParserSyntaxError, CSTTransformer, Module, SimpleStatementLine, Expr, SimpleString, node.with_changes, module.visit(...).code); project helper `parallel_runner` exporting FileFilter, RunnerConfig, TaskOutcome, build_base_parser, normalize_extensions and run_two_pass(config=, file_filter=, handler=) returning (exit_code, details) after walking the filtered tree and invoking the pickled handler per file in parallel.
+
+## Behavior and Invariants
+- Per-file guard order: relative path against the resolved root first; size limit (only when max_file_bytes > 0) yields outcome error "skipped: size <n> exceeds limit <n> bytes"; a NUL byte in the raw bytes yields "skipped: binary file (NUL byte detected)"; read or UTF-8 decode failures yield "read error: <error>"; libcst syntax errors in Python mode yield "syntax error: <error>".
+- Python mode rewrites only the module docstring via the transformer; text mode formats the whole content via _format_text_content. Unchanged content yields changed=False with bytes_delta 0.
+- Changed content: bytes_delta is the UTF-8 byte-length difference; in dry-run or check mode nothing is written and, when diffs are enabled, a unified diff (fromfile "a/<rel>", tofile "b/<rel>") is attached to the outcome; otherwise the new bytes are written atomically via dh.atomic_write (write errors yield "write error: <error>").
+- Formatting invariant: the rendered docstring always begins with a blank line and ends with a blank line, one sentence per line, wrapped at most ~70 characters, section items listed one per entry with backticks stripped; already-formatted docstrings are detected up front and skipped, making repeated runs idempotent.
+- main wires RunnerConfig(root=args.root, workers=max(1, int(args.workers)), dry_run, check, show_diff=not args.no_diff, unchanged=args.unchanged, item_label "text files" or "Python files") and a functools.partial handler pinning root, text_mode, dry_run, check, show_diff and max_file_bytes=max(0, int(args.max_size)), then returns run_two_pass's exit code.
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`, stdlib + dh + libcst + parallel_runner only, main-guard entry raising SystemExit(main()).
+"""
+
 from __future__ import annotations
 import argparse
 from collections.abc import Callable, Sequence

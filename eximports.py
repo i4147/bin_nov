@@ -1,24 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Generate a Python CLI script that scans a directory tree for Python
-files, extracts every top-level import statement using tree-sitter,
-filters out imports that belong to the standard library or to
-already-installed packages, and writes the remaining third-party
-module names to "importz.txt".
+"""PROMPT: Implement a scanner that parses every Python file under the cwd with tree-sitter, extracts top-level imports, filters out stdlib and installed packages, and writes the sorted third-party module names to importz.txt.
 
-The generated script should: - Recursively discover "*.py" files under
-the current working directory. - Parse each file with
-tree_sitter_python and collect the text of any top-level node whose
-type is "import_statement" or "import_from_statement". - Normalize
-each import (lowercase, strip "as" aliases, drop dotted subpaths, skip
-relative and private modules) and exclude anything in
-sys.stdlib_module_names or in the set of installed packages (via
-importlib.metadata). - Process files concurrently with
-multiprocessing.Pool.imap_unordered using a fixed pool of 8 workers
-(no CLI flag controls parallelism). - Log progress with loguru and
-write the sorted result to "importz.txt". - Include complete type
-hints and docstrings throughout.
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list of Path: os.scandir-based recursive walk matching fnmatchcase on entry names; never follows symlinks; skips skip_dirs (default _RGLIB_SKIP_DIRS = .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); patterns containing a slash delegate to Path.rglob; matching directories are included in the result (callers filter with is_file()); OSError on a directory silently aborts that subtree.
+- Constants: POOL_SIZE = 8; OUTPUT_FILE = "importz.txt"; VALID_NODE_TYPES = frozenset of "import_statement" and "import_from_statement"; STDLIB = frozenset(sys.stdlib_module_names).
+- _make_parser() -> tree_sitter.Parser: prefer tspack.get_parser("python"); on ImportError or LookupError build Parser() with parser.language = Language(tree_sitter_python.language()).
+- process_file(path: Path) -> list of str: read bytes, parse, return the decoded source text of every top-level child node whose type is in VALID_NODE_TYPES (imports nested in functions or classes are ignored).
+- normalize_import(import_line: str) -> str or None: lowercase and strip; "import x..." -> module up to " as ", then up to the first dot; "from x ..." -> same slicing after rejecting relative (dot-prefixed) modules; empty or underscore-leading names -> None; anything else -> None.
+- _get_installed_pkgs() -> set of str: importlib.metadata distributions; Name metadata (failure -> skip) normalized by replacing hyphens with underscores and lowercasing.
+- process_files_parallel(files: list of Path) -> set of str: empty input -> empty set; multiprocessing.Pool(8) imap_unordered of process_file, union of results.
+- filter_imports(imports: set of str) -> list of str: normalize each, drop stdlib and installed matches, append one newline to each kept name, return a sorted unique list.
+- get_pyfiles(root) -> list of Path: rglob "*.py" filtered to files.
+- main(argv=None) -> int.
 
+## Behavior & Invariants
+- No CLI options: any argv is accepted and ignored; the scan root is always the current working directory.
+- Loguru logs "{n} python files found"; after processing, writes "".join(filtered_imports) utf-8 to importz.txt in the cwd and logs each kept import (stripped) via loguru; returns 0.
+- An empty project still yields an empty importz.txt.
+
+## Constraints
+Stdlib: collections.abc.Iterable, fnmatch.fnmatchcase, os, pathlib, sys, typing.Final, importlib.metadata, multiprocessing (imported in functions). Third-party: tree_sitter (Language, Parser), tree_sitter_python, tspack (get_parser(name) -> configured Parser, raising ImportError or LookupError when unavailable), loguru. Shebang + from __future__ import annotations.
 """
 
 from __future__ import annotations

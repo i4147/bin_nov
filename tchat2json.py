@@ -1,23 +1,38 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Convert a chat export into JSON, CSV or SQLite. Parses the [YYYY-MM-DD HH:MM:SS] user: message lines into per-user message groups, optionally merges consecutive messages of the same user or removes the timestamps, and writes the chosen output format.
+"""PROMPT: Implement tchat2json.py, a Termux CLI tool that converts chat-export text files into JSON, CSV, or SQLite files.
 
-Usage:
-    tchat2json INPUT [--time] [--merge] [--remove] [-o OUTPUT]
+## Goal
+Parse chat exports whose lines look like [YYYY-MM-DD HH:MM:SS] user: message, group or flatten them, and write each input to a sibling file in the requested format. Inputs are UTF-8 text files named on the command line, or every .txt file in the current directory. Typical use is converting WhatsApp-style exports containing Persian text on Android (Termux); non-ASCII content must round-trip unchanged.
 
-Positional arguments:
-    input ...
+## Interface
+Module functions:
+- parse_chat(text: str) -> list[dict[str, str]]: extract messages from raw text.
+- group_by_user(messages: list[dict[str, str]]) -> list[dict[str, object]]: collapse to per-user groups.
+- write_json(records: list[dict[str, object]], dst: Path) -> None
+- write_csv(records: list[dict[str, object]], dst: Path, fields: list[str]) -> None
+- write_db(records: list[dict[str, object]], dst: Path, fields: list[str]) -> None
+- main() -> None
+Constant LINE_RE: compiled, start-anchored regex for a timestamp in brackets (four-digit year through two-digit seconds), a user, and a message.
+Argparse (default prog): positional input, nargs="*", type Path; -t/--time store_true (keep timestamps); -o/--output choices json, csv, db, default json; -m/--merge store_true (group per user; default False, see Known Issues); -r/--remove store_true (delete each source after writing). Entry: raise SystemExit(main()).
 
-Options:
-    -t, --time -o, --output -m, --merge -r, --remove
+## Behavior & Invariants
+- A matching line yields a dict with keys time, user (stripped), msg (right-stripped). A non-matching, non-blank line is appended to the previous message's msg after a newline (raw, unstripped); with no previous message it is dropped.
+- Messages whose msg strips to "[No Text/Media]" are discarded.
+- Merge mode: one record per user in first-appearance order, {"user": u, "msg": [distinct messages in first-seen order]}; fields ["user", "msg"].
+- Flat mode: per-message records in file order; without --time the time key is removed; fields are ["time", "user", "msg"] with --time, else ["user", "msg"].
+- No positional inputs: use sorted *.txt of the current directory; if none, exit via sys.exit with "error: no .txt files found in current directory". Any missing input file exits via sys.exit with "error: file not found: {src}". Both exit status 1.
+- Output path: same stem, suffix .json/.csv/.db per -o.
+- JSON: json.dumps(records, ensure_ascii=False, indent=2) written through dh.atomic_write (temp file plus atomic rename, UTF-8).
+- CSV: csv.DictWriter with fieldnames=fields, extrasaction="ignore"; a list-valued msg is serialized with json.dumps(ensure_ascii=False); file opened with newline="" and UTF-8.
+- DB: sqlite3 table named messages with every field a TEXT column; named-parameter executemany insert; commit and close.
+- Per input print "Parsed {count} records -> {dst}". With --remove also unlink the source and print "Removed original file: {src}".
 
-Examples:
-    $ tchat2json chat.txt -o chat.json
+## Known Issues
+- The source declares -m/--merge with default=True, so merging is always active and the flag is inert. Intended behavior: default False; merge only when -m is passed.
 
-Command-line script:
-    run python tchat2json.py or the tchat2json command.
-
+## Constraints
+ Stdlib: argparse, csv, json, pathlib, re, sqlite3, sys, typing. External: dh.atomic_write only (writes str data atomically when encoding is given). No third-party code beyond dh.
 """
 
 from __future__ import annotations

@@ -1,4 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement timg.py, a Termux terminal image viewer that renders pictures in the terminal with ANSI half-block characters.
+
+## Goal
+Display one or more images or directories of images directly in the terminal: each pixel pair (two vertical pixels) becomes one character cell colored with 24-bit foreground/background escape codes, with LANCZOS scaling to the terminal size.
+
+## Interface
+Constant: IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tiff", ".svg"}.
+- load_image(file_path: Path) -> Image.Image: SVG files are rendered with cairosvg.svg2png (imported inside the function) and opened as RGBA; a missing cairosvg raises RuntimeError telling the user to pip install cairosvg, other SVG failures raise ValueError; raster files open with PIL and convert to RGBA.
+- find_images(target_dir: Path, recursive: bool = True) -> Iterator[Path]: direct children when not recursive, a full walk otherwise, matching IMAGE_EXTENSIONS case-insensitively.
+- render_to_terminal(img: Image.Image, max_w: int, max_h: int) -> None
+- main() -> None; entry under the main guard via raise SystemExit(main()).
+
+## Behavior & Invariants
+- argparse: positional inputs (nargs="*", type Path; files or directories, defaulting to the current directory recursively); -W/--width (int, default None, max terminal columns); -H/--height (int, default None, max terminal rows).
+- Defaults come from shutil.get_terminal_size((80, 24)); width falls back to the column count, height to rows minus 2.
+- Rendering: the pixel budget is height times 2 rows; scale to fit, minimum size 1 wide and 2 pixels tall, forcing an even pixel height; zero-size images render nothing; alpha below 255 pre-multiplies the RGB channels; each cell prints foreground color for the upper pixel, background color for the lower pixel, and the upper-half block glyph, then a reset; rows join with newlines.
+- No targets prints "No supported image files found." to stderr and exits 0.
+- Each target prints "=== <path> ===", renders, and prints a blank line after; load or render failures print "[Error loading <name>: <error>]" to stderr and continue to the next image.
+
+## Constraints
+Termux shebang; no __future__ import; third-party exactly Pillow (PIL.Image) and cairosvg (lazy import); stdlib argparse, io, pathlib, shutil, sys, typing.
+"""
+
 import argparse
 import io
 from pathlib import Path

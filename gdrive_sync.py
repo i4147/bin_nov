@@ -1,21 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-gdrive_sync.py — Unified Google Drive downloader / syncer.
+"""PROMPT: Implement a Termux CLI that downloads or syncs Google Drive folders through a single DriveClient class with two subcommands, OAuth caching (browser or manual out-of-band flow), recursive folder walking and mtime-based skip logic.
 
-Merges the behaviours of five near-identical scripts into one CLI.
+## Goal
+Replace five near-identical Drive scripts with one tool. `download` copies one named folder from Drive root into a destination; `sync` mirrors the whole Drive or one named folder into a backup directory, skipping files that are already up to date. Read-only scope (drive.readonly). Typical on-device destinations are ./google_drive_backup or /sdcard/GoogleDriveBackup.
 
-Originals -> this script ------------------------ gdrive_downloader.py
--> python gdrive_sync.py download --folder notebooks gdrive_syncer.py
--> python gdrive_sync.py sync gdrive_syncer2.py -> python
-gdrive_sync.py sync --auth-mode installed gdrive_syncer3.py -> python
-gdrive_sync.py sync --auth-mode manual --dest
-/sdcard/GoogleDriveBackup gdrive_syncer4.py -> python gdrive_sync.py
-sync --auth-mode manual --sanitize --dest /sdcard/GoogleDriveBackup
+## Interface
+Constants: SCOPES is the single read-only Drive scope; FOLDER_MIME is the Google Apps folder MIME type; DEFAULT_CREDENTIALS_FILE is credentials.json; DEFAULT_TOKEN_FILE is token.pickle; DEFAULT_ENV_FILE is the user's .env in the home directory; DEFAULT_BACKUP_DIR is ./google_drive_backup.
 
-Third-party requirements (install once): pip install
-google-api-python-client google-auth-oauthlib google-auth-httplib2
-python-dotenv requests
+Class DriveClient:
+- __init__(self, auth_mode: str = "installed", credentials_file: str = DEFAULT_CREDENTIALS_FILE, token_file: str = DEFAULT_TOKEN_FILE, env_file: Path = DEFAULT_ENV_FILE, client_id: Optional[str] = None, client_secret: Optional[str] = None) -> None. Coerces env_file to Path (falling back to the default when falsy); if that file exists, runs dotenv load_dotenv with its path so env vars are populated; client_id and client_secret fall back to the environment variables GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET; then authenticates and builds the Drive v3 service, stored as self.service.
+- _authenticate(self). Reuses a pickled Credentials from token_file when present and valid; refreshes via google.auth Request when expired with a refresh token; otherwise runs the installed or manual flow; persists the resulting credentials back to token_file as pickle; returns googleapiclient build("drive", "v3", credentials=...).
+- _installed_oauth_flow(self). Uses InstalledAppFlow.from_client_secrets_file when the credentials file exists, otherwise InstalledAppFlow.from_client_config with an inline installed-app config (client_id, client_secret, Google auth and token URIs, redirect http://localhost); missing id/secret raises ValueError stating that neither the credentials file nor the env vars are available; finishes with run_local_server(port=0).
+- _manual_oauth_flow(self). Requires both env credentials (ValueError otherwise); prints a numbered instruction banner with the generated auth URL (redirect urn:ietf:wg:oauth:2.0:oob, access_type offline), reads the code with input, POSTs the authorization-code grant to the Google token endpoint with a 30 second timeout; a non-200 response raises RuntimeError "Token exchange failed: " plus the response body; returns google.oauth2 Credentials built from the response token, refresh token, client id/secret and scopes.
+- list_children(self, folder_id: str = "root") -> list[dict]. Paginates files().list with query quoting the folder id and trashed=false, pageSize 1000, fields covering id, name, mimeType, size, modifiedTime; on HttpError prints "An error occurred: " plus the error and returns what was collected so far.
+- find_folder(self, name: str, parent: str = "root") -> Optional[dict]. Queries by name, folder MIME and parent, returns the first match or None.
+- download_file(self, file_id: str, name: str, dest: str) -> bool. get_media into MediaIoBaseDownload, creating the destination directory first; prints carriage-return percentage progress, then a check-mark downloaded line; returns True. HttpError prints a cross-mark failed line and returns False.
+- sync_folder(self, folder_id: str, dest: str, label: str = "root", skip_existing: bool = True, sanitize: bool = False, indent: int = 0) -> None. Recursive: prints an indented "Syncing: label" line, creates dest, iterates children in listing order, recurses into subfolders with indent plus one, and for files skips when skip_existing and the local file's mtime is at or after the remote modifiedTime parsed to a timestamp; after a successful download sets the file's mtime (atime and mtime) to the remote timestamp.
 
+Module functions: _iso_to_timestamp(value) -> Optional[float] (empty string or unparseable value returns None, trailing Z is normalized to plus 00:00); _sanitize(name) -> str replacing each of the characters less-than, greater-than, colon, double quote, forward slash, backslash, pipe, question mark, asterisk with underscore; _make_client(args) -> DriveClient; cmd_download(args) -> int; cmd_sync(args) -> int; _add_auth_arguments(parser) adding a group named authentication with --auth-mode (choices installed, manual, default installed), --credentials-file, --token-file, --env-file, --client-id, --client-secret; build_parser() -> ArgumentParser; main(argv: Optional[list[str]] = None) -> int.
+
+CLI: prog gdrive_sync.py, description "Download or sync Google Drive content (read-only).", RawDescriptionHelpFormatter, epilog with four example invocations. Subparsers dest command, required. download: --folder required; --dest default None meaning current working directory joined with the folder name; --sanitize. sync: --folder optional (omit for full Drive sync); --dest defaulting to DEFAULT_BACKUP_DIR; --force re-downloads despite matching mtime; --sanitize. Both take the auth group. Exit codes: 0 success; download exits 1 on a missing folder (SystemExit carrying the message "Folder ... not found in Google Drive"), sync exits 1 for a missing folder with its own message; sync maps KeyboardInterrupt to 130, ValueError (missing credentials) to 1 after printing configuration guidance for the env file, and any other error to 1 after printing internet, credentials and termux-setup-storage troubleshooting hints. SystemExit raised inside a command propagates unchanged.
+
+## Behavior & Invariants
+Authentication mode "installed" prefers the local-browser server flow; "manual" always uses the out-of-band copy-paste flow and never needs the credentials file. The token pickle is the cache: a valid cached credential causes no network auth at all. Skip logic compares only mtimes, never sizes or hashes, and only when a remote modifiedTime exists and parses; --force disables skipping but download mode always re-downloads regardless. Sanitization applies to local file and folder names only, never to Drive queries. All Google client libraries are imported lazily inside methods so the module imports without them installed; python-dotenv is optional with a no-op load_dotenv fallback returning False. Progress output uses carriage-return overwrite for the percentage line. On Android, termux-setup-storage is recommended for /sdcard access.
+
+## Constraints
+Shebang "#!/data/data/com.termux/files/usr/bin/env python" with from __future__ import annotations. Third-party (pinned, list exactly these): google-api-python-client, google-auth-oauthlib, google-auth-httplib2, google-auth, python-dotenv, requests; stdlib argparse, datetime, os, pathlib, pickle, sys, typing, urllib.parse. Keep the recursive sync_folder walk with indent-based printing, mtime comparison skip rule and pickle token cache; keep lazy imports of Google libraries inside methods.
 """
 
 from __future__ import annotations

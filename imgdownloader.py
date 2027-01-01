@@ -1,23 +1,41 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Search Google Images and download the results. Builds the image-search URL from the query and the extra filters (exact/optional/excluded words, size, colour, type), scrapes the result links with Selenium and downloads them in parallel with requests, httpx or pycurl.
+"""PROMPT: Implement a Termux CLI image scraper that searches Google Images with query filters, collects result image URLs with headless Selenium Chrome, and downloads them in parallel through a selectable HTTP backend into a local directory.
 
-Usage:
-    imgdownloader -q QUERY [-l LIMIT] [-o DIR] [--size large] [--type photo]
+## Goal
+Given a search query plus optional filters (exact, optional, and excluded words, custom or categorized size, aspect ratio, dominant colour or colour type, image type, file type, site restriction, SafeSearch, usage rights), the tool builds a Google Images search URL, drives headless Chrome to scroll and open thumbnails until the requested number of full-size image URLs is collected, then downloads the images concurrently into an output directory, naming them image_NNN with an extension derived from the served content type. It runs on Android/Termux where a chromedriver binary may be supplied explicitly.
 
-Positional arguments:
-    log-level=3 user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36
+## Interface
+Functions:
+- validDir(userDir: str) -> str: argparse type for the output directory; returns the argument unchanged in every case, including nonexistent paths (no validation is enforced).
+- validSize(size: str): argparse type for custom size; accepts WIDTH*HEIGHT as digits separated by a literal asterisk and returns the list of the two numeric strings; anything else raises argparse.ArgumentTypeError with the message "Custom size must be in 'WIDTH*HEIGHT' format (e.g. 1920*1080)."
+- getParams(sysArgs: Any) -> dict: build the parser (description "Get arguments for searching and downloading Google images") and return vars(namespace) with the query word list joined into one stripped string. Flags: -q/--query (str, required, one or more words); -l/--limit int default 3; -o/--outputDir type validDir; -c/--chromedriver str (full path to the chromedriver binary); -b/--backend choices requests, pycurl, httpx, default requests; -t/--threads int default 4; -epq/--exactQuery, -oq/--optionalQuery, -eq/--exceptQuery each str default empty; -cs/--customSize type validSize and -sz/--size choices s, m, l, i, >2MP, >4MP, >6MP, >8MP, >10MP, >12MP, >15MP, >20MP, >40MP, >70MP, >400*300, >640*480, >800*600, >1024*768 inside one mutually exclusive optional group; -ar/--aspectRatio choices s, t, w, p; -co/--colour choices red, orange, yellow, green, teal, blue, purple, pink, white, gray, black, brown and -ct/--colourType choices full-colour, black-and-white, transparent inside another mutually exclusive optional group; -it/--imageType choices face, photo, clipart, lineart, animated; -ft/--fileType choices jpg, gif, png, bmp, svg, webp, ico, raw; -s/--site str default empty; -ss/--SafeSearch store_true default False; -ur/--usageRights choices CC, Commercial, Other.
+- compileParams(params: dict) -> dict: map every parameter through getParamValue with the query available for defaults.
+- getParamValue(k: str, v: Sequence[Any], imgQuery: str): with a truthy value, translate size categories to Google tokens (s, m, l, i, 2mp through 70mp, qsvga, vga, svga, xvga); customSize becomes a space-prefixed imagesize:WIDTHxHEIGHT token; aspectRatio becomes iar:s, iar:t, iar:w, or iar:p; colourType becomes color, gray, or trans; SafeSearch becomes active when true, else images; usageRights becomes sur%3Acl for CC and sur%3Aol for Commercial and Other; every other key passes its value through. With a falsy value, limit defaults to 3, outputDir becomes the current directory joined with the query transformed by replacing every character outside word characters, whitespace, and dashes with an underscore and stripping; SafeSearch becomes images; everything else becomes an empty string.
+- getSearchUrl(params: dict) -> str: https://www.google.com/search with as_st=y and tbm=isch, as_q set to the URL-quoted query followed by any raw customSize token, then URL-quoted as_epq, as_oq, as_eq, and the raw imgsz, imgc, imgcolor, imgtype, as_sitesearch, safe, as_filetype values, with tbs set to the aspect-ratio token, a space, and the usage-rights token.
+- getImageUrls(params: dict, url: str) -> list[str]: headless Chrome collection loop (see Behavior); returns the collected URLs.
+- download_with_requests(url: str, timeout: int = 10, headers: Any = None) -> tuple[bytes, str]: ImportError with a pip-install hint when requests is missing; GET, raise_for_status, return content and the content-type header (empty string when absent).
+- download_with_httpx(url, timeout=10, headers=None) -> tuple[bytes, str]: same contract via an httpx.Client with follow_redirects True; ImportError hint when missing.
+- download_with_pycurl(url, timeout=10, headers=None) -> tuple[bytes, str]: ImportError hint when missing; a Curl handle with FOLLOWLOCATION and the given timeout, a User-Agent taken from the headers (default Mozilla/5.0), body and headers captured in memory; a non-200 response raises Exception "HTTP Status Code N"; the content type is parsed from the raw headers decoded as iso-8859-1 ignoring errors.
+- get_extension_from_content_type(content_type: str, default: str = ".jpg") -> str: substring mapping image/png to .png, image/gif to .gif, image/webp to .webp, image/bmp to .bmp, image/svg+xml to .svg, x-icon or vnd.microsoft.icon to .ico, image/jpeg to .jpg, else the default.
+- single_download_worker(index: int, url: str, backend: Any, output_dir: Path, headers: Any) -> bool: lowercase the backend, dispatch to the matching downloader (unknown backend raises ValueError), pick the extension, write bytes to output_dir / "image_{index:03d}{ext}", print a success line naming the backend and file, and return True; any failure prints a failure line with a truncated URL and returns False without raising.
+- downloadImages(params: dict, imageUrls: Sequence[str]) -> None: create the output directory, print a banner naming the count, backend, and directory, download with a ThreadPoolExecutor of params threads (default 4) submitting workers with one-based indexes, and print the final success tally.
+- main(args: list[Any]) -> None: parse, compile, build the URL, collect URLs, and download them; with no URLs collected print "No image URLs found to download." Entry: main guard passing sys.argv[1:].
 
-Options:
-    -q, --query Query to search for -l, --limit Max images to download (default: 3) -o, --outputDir Full directory to store images in -c, --chromedriver Full path to the chromedriver binary -b, --backend HTTP backend library to use for downloading images (requests [default], pycurl, httpx) -t, --threads Number of parallel download threads (default: 4) -epq, --exactQuery Words that must be included -oq, --optionalQuery Words that are optional -eq, --exceptQuery Words that must not be included -cs, --customSize Find image of specific size (e.g., 1920*1080) ... plus 12 more; run imgdownloader --help for the full list.
+## Behavior and Invariants
+- Browser phase: Chrome runs headless with no sandbox, GPU disabled, log level 3, and a desktop Windows Chrome 120 user-agent; window 1024x768. When a chromedriver path is supplied it is used via a Service, otherwise Selenium's default resolution applies; driver initialization failure prints "Could not initialize Chrome driver: ..." and exits 3.
+- Collection scrolls to the bottom, inspects thumbnail images matching Google's Q4LuWd class, clicks each new thumbnail in order, and harvests http-prefixed source URLs from the full-size image elements (classes n3VNCb, iR330, r48fl), skipping duplicates, logging each collection as count versus limit with a 60-character URL preview, and stopping at the limit. When all visible thumbnails are processed, it clicks the show-more button (mye4qd class) when displayed; if that button is absent or hidden it prints "No more images found on Google." and stops. The driver always quits via finally, and the total is printed.
+- Download phase: per-image failures are contained (printed, counted as failures) so one bad URL never stops the batch; file writes go to the configured directory which is created if missing; a summary line reports successes over total.
+- Missing requests, httpx, or pycurl is tolerated at import time (module-level None) and reported only when that backend is actually selected.
 
-Examples:
-    $ imgdownloader -q 'red fox' -l 20 -o foxes
+## Constraints
+Stdlib: argparse, concurrent.futures, io, os, pathlib, re, sys, typing, urllib.parse. Third-party: selenium is required (webdriver.ChromeOptions, webdriver.Chrome, webdriver.chrome.service.Service, webdriver.common.by.By); requests, httpx, and pycurl are optional and selected per run via -b, each wrapped in ImportError guards with actionable messages. Keep the thread-pool download model with per-image isolation and the extension-from-content-type naming.  and from __future__ import annotations required.
 
-Command-line script:
-    run python imgdownloader.py or the imgdownloader command.
+## Known Issues
+The original validDir validator never rejects nonexistent directories despite its name; the contract keeps this permissive behavior intentionally, so the implementer must not add existence enforcement.
 
+## Spec Gaps
+The scraper depends on Google's internal CSS class names for thumbnails, full-size images, and the show-more button; these may change without notice. Implementers should treat the listed selectors as the current expected markup and keep them centralized and easy to update.
 """
 
 from __future__ import annotations

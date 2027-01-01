@@ -1,30 +1,42 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-merged_search.py - unified file-search toolkit.
+"""PROMPT: Implement pysearch.py, a unified Termux file-search CLI (prog merged_search.py) with seven subcommands: names, fast, find, grep, info, regex, and strings, combining filename, content, archive, and binary-string searching over Android storage trees.
 
-Combines nine standalone scripts into a single CLI with subcommands.
+## Goal
+Search files and filenames under one or more roots (default: current directory), including inside common archives, with parallel workers and graceful degradation when optional libraries are missing. Inputs are patterns, name lists, directories, and globs; outputs are stdout matches and, for strings, an appended report file. Exit codes: 0 success or matches found; 1 when a required file or tool is missing, a search found nothing, or loading failed; 2 for usage errors such as a missing pattern or invalid regex; 130 on interrupt during grep.
 
-Original -> merged mapping -------------------------- exnames.py ->
-python merged_search.py names <names_file> [directory] fdrg.py ->
-python merged_search.py fast <pattern> [-c] [-d DIR] pfind.py ->
-python merged_search.py find <pattern> [dirs...] prg.py -> python
-merged_search.py grep <pattern> [paths...] pyrg.py -> python
-merged_search.py grep <pattern> [paths...] -i -F ... pyrgtxt.py ->
-python merged_search.py grep -F <pattern> --extensions .txt ...
-pyfinfo.py -> python merged_search.py info [directory] pygrex.py ->
-python merged_search.py regex <filename> stringr.py -> python
-merged_search.py strings [files...]
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: scandir-based recursive walk, never follows symlinks, skips heavy dirs (default _RGLIB_SKIP_DIRS), fnmatchcase name matching, slash-containing patterns delegate to Path.rglob.
+- is_binary(path: Path, sample: int = 1024) -> bool: true when the first sample bytes contain a NUL byte or the file cannot be opened.
+- walk_files(roots, *, hidden=False, follow_symlinks=False, skip_dirs=None (default SKIP_DIRS), max_size=None, include_globs=None, exclude_globs=None, allowed_exts=None, blocked_exts=None (default BIN_EXT_DEFAULT)) -> Iterator[Path]: resolves each root; file roots pass through the same predicate; directory roots are os.walked with skip-dir pruning and (unless hidden) dot-directory pruning; the per-file predicate requires a regular file, skips symlinks unless follow_symlinks, skips dot-named files unless hidden, enforces max_size via stat, extension allow/block lists, and include/exclude globs matched (fnmatch) against either the full path string or the file name.
+- highlight(line: str, spans, enabled: bool) -> str: wraps each span in the red ANSI code with a reset after, leaving the rest untouched; disabled or empty spans return the line unchanged.
+- _load_names(path: Path) -> list of (name, compiled case-insensitive regex); cmd_names, cmd_fast, cmd_find, cmd_grep, cmd_info, cmd_regex, cmd_strings (each takes argparse.Namespace and returns int); build_parser() -> argparse.ArgumentParser; main(argv: Optional[Sequence[str]] = None) -> int dispatching to args.func(args).
+- Constants: TEXT_EXT_DEFAULT (.txt, .md, .log, .py, .html, .css, .js, .json, .xml, .yml, .yaml); BIN_EXT_DEFAULT (.pyc, .bak); ARCHIVE_SUFFIXES (.tar.gz, .tar.xz, .tar.bz2, .tar.zst, .tar.7z, .tar.br, .tar, .zip, .whl, .apk); SKIP_DIRS (.git, .hg, .svn, node_modules, __pycache__, .ruff_cache, .pytest_cache, .mypy_cache); ANSI constants RESET (0), CYAN (5;96), RED (91); module-level _pause_event threading event for the pause hotkey.
 
-Examples -------- python merged_search.py names male_names.txt
-/sdcard/data python merged_search.py fast TODO -c -d ./src -w 4 python
-merged_search.py find ".py" ./projects python merged_search.py grep
-"def main" . -i -g "*.py" python merged_search.py info /sdcard/data -t
-50 --min-count 3 python merged_search.py regex names.txt python
-merged_search.py strings ./bin/* -o strings_out.txt
+## CLI contract
+prog "merged_search.py", description equal to the module docstring (RawDescriptionHelpFormatter), subparsers dest "command" required.
+- names: positional names_file, positional directory (nargs "?", default "."), --extensions nargs "*" default sorted(TEXT_EXT_DEFAULT).
+- fast: positional search_string; -c/--content; -d/--directory default "."; -o/--output default "output" (accepted, unused); --exclude append (dir name or glob, repeatable); -w/--workers int default 8; --no-pause.
+- find: positional pattern; positional directories (nargs "*", default ["."]); -w/--workers int default 8.
+- grep: positional pattern (nargs "?"); positional paths (nargs "*", default ["."]); -e/--regexp dest pattern_e; -i/--ignore-case; -F/--fixed-strings; -n/--line-number default True and --no-line-number store_false; -l/--files-with-matches; -c/--count; -w/--workers int default 8; --hidden; -g/--glob append (include glob); -x/--exclude append (exclude glob); -m/--max-filesize int default 10000000; --extensions nargs "*"; --no-color.
+- info: positional directory (nargs "?", default "."); -t/--top int default 100; --min-count int default 2; -r/--ratio float default 0.8.
+- regex: positional filename. strings: positional files (nargs "*"); -o/--output default "all_strings.txt"; -w/--workers int default 8.
 
-Optional third-party packages (features degrade gracefully if absent):
-py7zr, brotli, zstandard, keyboard
+## Behavior & Invariants
+- names: load the names file (one name per line; missing file errors to stderr and returns 1; load errors return 1; empty list returns 0). Each name compiles to a case-insensitive matcher anchored on the uppercased initials of the first and last words followed by runs of word characters, whitespace, hyphens, and apostrophes (single-word names anchor only the first initial). Scan rglob of the root for files whose suffix is in --extensions, read as utf-8 with errors ignored (unreadable files print a notice and are skipped); a match counts only when its stripped text splits into at least two words and the first and last word initials match the target name's; results are deduplicated per name and reported grouped as "- name:" with "  - File: relative-path, Match: 'text'" lines; nothing found prints "No target names found in the specified files.".
+- fast: prints a header (Root, Mode content or filename, sorted excluded dir names, sorted excluded glob patterns, a 40-dash separator) and "Files queued: N". With the keyboard library present and not --no-pause, SPACE or p pauses the sequential search ("PAUSED - press 'c' to continue...") and c resumes ("RESUMED - searching..."); without the library it prints "'keyboard' not installed. Pause disabled.". Excludes split into plain dir names (replacing SKIP_DIRS entirely when any plain name is given) and glob patterns (passed as exclude_globs); the walk runs with hidden enabled. Filename mode matches case-insensitive substring against path names; content mode scans utf-8 lines for the literal substring and reports line numbers. Workers: ProcessPoolExecutor.map with chunksize 16 when workers > 1 and more than one file, else sequential (paused between jobs). Each hit prints "[FOUND] path" or "[FOUND] path (Line: N)"; final line "Total results: N"; always returns 0. -o is accepted but ignored.
+- find: walks all roots with hidden enabled and no blocked extensions; each file with an ARCHIVE_SUFFIXES ending has its entries scanned for a case-insensitive substring of the pattern (zip/whl/apk via zipfile namelist, .tar.gz and .tar via tarfile r:any, .tar.bz2 r:bz2, .tar.xz r:xz, .tar.zst via zstandard decompression into a temp tar that is deleted afterward, .tar.7z via py7zr names, .tar.br via brotli decompression into a temp tar); missing libraries simply skip those archive types and every archive error is swallowed; a name substring hit appends the file itself. Output lines are "path" for name hits and "archive:entry" for archive hits; returns 0 when anything matched else 1. Workers use chunksize 32.
+- grep: missing pattern (neither positional nor -e) errors with "No pattern provided. Use positional PATTERN or -e PATTERN." and returns 2; non-fixed patterns are compiled up front (MULTILINE, plus IGNORECASE with -i) with "Invalid regex: ..." and return 2 on failure. Files come from walk_files with hidden/extension/glob/max-size options and no blocked extensions. Workers skip binary files; each text file is read as utf-8 with errors replaced; regex mode collects match spans per line; fixed-string mode finds case-adjusted substring spans (advancing past each hit); per-line read errors are swallowed. Output: -l prints only matching paths; -c prints "path:matchcount"; otherwise per match, a cyan path, optional line number, and the line with spans highlighted in red (color only when --no-color is absent and stdout is a tty). Interrupt prints "Search cancelled." to stderr and returns 130. Returns 0 when any match was found else 1. Workers use chunksize 16.
+- info: iteratively scandir-walks the directory (skipping only .git directories, permission errors ignored) collecting file stems; prints the top N stems ("stem: count") whose count exceeds min-count; then prints a blank line, "=== Similar Filename Groups ===", and clusters stems whose edit distance (banded, bound of 20 percent of the longer length, early cutoff) is within bound and whose lengths fall in a fixed window of 0.8 to 1.25 times the seed length; groups with more than one member print as "Group N: a, b, c"; none prints "No similar groups found.". Always returns 0.
+- regex: missing file errors to stderr and returns 1; reads utf-8 lines and prints one line consisting of the caret, a non-capturing group opening, the pipe-joined re.escape of every line, the group closing, and the dollar sign (an anchored alternation matching any listed line).
+- strings: with positional files uses existing regular files from that list, otherwise all files under the current directory via rglob; none prints "No files to process." and returns 0; a missing strings binary errors "'strings' command not found in PATH." and returns 1. Workers (chunksize 4) run the external strings command on binary files only (is_binary), returning the file name and its stdout. Results are appended to -o as a blank line, a "# filename :NAME" header, then the raw strings output, with progress "[i/total] name" on stdout; returns 0.
+- Parallelism rule shared by all subcommands: ProcessPoolExecutor(max_workers=workers) with pool.map and the per-subcommand chunksize when workers > 1 and there is more than one job, otherwise a plain sequential loop; results are consumed in submission order.
 
+## Constraints
+Stdlib: argparse, collections (Counter), fnmatch, os, pathlib, re, shutil, subprocess, sys, tempfile, threading, typing; tarfile, zipfile, and concurrent.futures imported lazily inside functions. Optional third parties feature-detected at import and degrading gracefully: py7zr (.tar.7z scanning), brotli (.tar.br scanning), zstandard (.tar.zst scanning), keyboard (pause hotkey). Style musts: shebang exactly #!/data/data/com.termux/files/usr/bin/env python; starts with from __future__ import annotations; module docstring documents the merged-script mapping; main guard raising SystemExit with main's value.
+
+## Known Issues
+- info's -r/--ratio is accepted but ineffective: the similarity length window is hard-coded to 0.8 to 1.25 times the seed length because a later assignment overwrites the ratio-derived bound. Keep the flag accepted; implementing the window from the ratio (lower bound 0.9 times ratio times length, fallback to the hard-coded 0.8 when it computes to zero) restores the intended behavior.
+- The names matcher's first character class contains a redundant literal r alongside word characters; the effective class is word characters, whitespace, hyphen, and apostrophe.
 """
 
 from __future__ import annotations

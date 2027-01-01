@@ -1,5 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Prune unwanted lines from a shell history file, drop duplicates, and rewrite it atomically."""
+"""PROMPT: Implement a shell-history pruner that removes lines matching given substrings, optionally de-duplicates, and rewrites the file atomically.
+
+## Goal
+Termux CLI that cleans a shell history file (default ~/.bash_history): drop every line containing any of the given substrings, collapse duplicate lines keeping first-seen order, and rewrite the result atomically with original permissions preserved. Supports dry-run, backup, alternate output file, and quiet mode.
+
+## Interface
+Constants: DEFAULT_PATTERN = "cd `printf", ENCODING = "utf-8", ERRORS = "surrogateescape" (so non-UTF-8 bytes survive a round trip), EPILOG (multi-line examples block using %(prog)s).
+- read_lines(path: Path) -> list[str]: read with ENCODING/ERRORS; every returned line ends with a newline (append one when missing).
+- build_matcher(patterns: list[str]): return a predicate true when a line contains any pattern; a single pattern uses a substring test, several patterns compile to one regex of re-escaped alternatives.
+- atomic_write(dest: Path, lines: list[str], mode_src: Path) -> None: tempfile.mkstemp in dest.parent named with prefix dot plus dest.name and suffix .tmp, write via os.fdopen with ENCODING/ERRORS, flush and fsync, shutil.copymode from mode_src, then os.replace into dest; on any exception unlink the temp file (best effort) and re-raise.
+- parse_args(argv: list[str] | None) -> argparse.Namespace; main(argv: list[str] | None = None) -> int.
+
+## CLI contract
+Description "Remove history lines matching pattern(s), drop duplicates, and rewrite the file atomically."; epilog with RawDescriptionHelpFormatter. Flags: -f/--file type Path default Path.home() / ".bash_history"; -p/--pattern action append dest patterns metavar TEXT, repeatable, help shows the repr of the default; -o/--output type Path, write the result elsewhere instead of rewriting --file; --no-dedupe store_true, keep duplicate lines (filter only); -n/--dry-run store_true; -b/--backup store_true, save the existing destination as FILE.bak before overwriting; -q/--quiet store_true, suppress the statistics line. Post-parse: patterns default to [DEFAULT_PATTERN] when none given; an empty pattern is a usage error with message "--pattern must not be empty (it would match every line)".
+
+## Behavior & Invariants
+- Read errors: FileNotFoundError prints "error: {src} not found" to stderr and returns 1; other OSError prints "error: cannot read {src}: {exc}" and returns 1.
+- kept is lines not matching; pattern hits is the removed count. Without --no-dedupe, de-duplicate with dict.fromkeys (order-preserving) and count duplicates.
+- Statistics line unless -q: "read: N  pattern hits: N  duplicates: N  kept: N".
+- Dry run prints "dry run: nothing written."; when dest equals src and the result equals the original lines prints "no changes; file left untouched."; otherwise, with -b and an existing dest, shutil.copy2 to dest.name plus ".bak" first, then atomic_write with mode_src=src; write OSError prints "error: write failed: {exc}" and returns 1. Always prints "done." last; return 0 on success paths.
+- Main guard: sys.exit(main()); KeyboardInterrupt exits 130.
+
+## Constraints
+; from __future__ import annotations; stdlib only: argparse, contextlib, os, re, shutil, sys, tempfile, pathlib.
+"""
 
 from __future__ import annotations
 

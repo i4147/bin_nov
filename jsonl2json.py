@@ -1,22 +1,41 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Convert JSON Lines (*.jsonl) files to JSON arrays.
+"""PROMPT: Implement jsonl2json, a stdlib-only Termux CLI that converts JSON Lines (.jsonl/.ndjson) files into JSON array documents, streaming record by record with atomic output replacement, parallel conversion in a fixed pool of 8 workers, and optional pretty-printing and lenient malformed-line handling.
 
-Features: - Python 3.12+ - pathlib-only filesystem traversal -
-Multiple file and directory inputs - If no inputs are supplied:
-recursively scans the current directory - Uses
-multiprocessing.Pool.imap_unordered with exactly 8 workers - Streams
-input and output: memory usage is essentially constant per file -
-Atomic output replacement: avoids leaving a partial destination file -
-Detects output collisions and skips generated/invalid inputs safely -
-Optional strict or lenient malformed-line handling
+## Goal
+Convert each input file into a .json file containing an array of the parsed records. Inputs may be files or directories (default: the current directory, scanned recursively); directory inputs preserve their relative structure under an optional output directory. Per-file conversion streams both input and output so memory stays constant, and the destination is replaced atomically so no partial file survives a crash.
 
-Examples:
-    python jsonl_to_json.py python jsonl_to_json.py data.jsonl logs/
-    archive/ python jsonl_to_json.py input/ --output-dir converted/
-    python jsonl_to_json.py records.jsonl --indent 2 python
-    jsonl_to_json.py data/ --skip-invalid
+## Interface
+CLI (argparse):
+- Positional `inputs` (nargs "*", type Path): JSONL/NDJSON files and/or directories; no inputs means the current directory recursively.
+- `-o` / `--output-dir` (type Path, default None): write converted files below this directory; without it outputs are written beside each source.
+- `--indent` (int, default None): pretty-print with this indentation level.
+- `--ensure-ascii` (store_true): escape non-ASCII characters in the generated JSON.
+- `--skip-invalid` (store_true): skip malformed non-empty lines instead of failing the file.
+- `--overwrite` (store_true): replace an existing output .json file.
+- Exit codes: 2 when --indent is negative (stderr "error: --indent must be zero or greater"); 1 when any file failed; 0 otherwise.
 
+Constants: `WORKERS` = 8 (fixed pool size); `JSONL_SUFFIXES` = {".jsonl", ".ndjson"} (suffix match is case-insensitive); `_RGLIB_SKIP_DIRS` = the standard heavy-directory set used as rglob's default.
+
+Functions:
+- `rglob(root, pattern="*", skip_dirs=None) -> list[Path]`: os.scandir-based recursive fnmatch matcher, never following symlinks, pruning skip_dirs; delegates to pathlib for patterns containing a slash.
+- `parse_args() -> argparse.Namespace`.
+- `is_jsonl_file(path: Path) -> bool`: regular file with a recognized lowercased suffix.
+- `iter_jsonl_files(inputs: Iterable[Path]) -> Iterator[Path]`: resolve(strict=True) each input (missing or inaccessible inputs print a stderr warning and are skipped); a file yields itself once per resolved path; a directory yields each contained .jsonl/.ndjson file (resolved, deduplicated); anything else warns "skipping unsupported input".
+- `destination_for(source: Path, *, output_dir: Path | None, input_roots: tuple[Path, ...]) -> Path`: output name is the source stem with .json suffix. Without output_dir: beside the source. With output_dir: among the directory roots that contain the source pick the deepest (most path parts) and place the output under output_dir plus that relative parent; if no root matches, output_dir / output_name.
+- `encode_record(value: object, *, indent: int | None, ensure_ascii: bool) -> str`: json.dumps with the given ensure_ascii and indent; separators compact (comma/colon) only when indent is None.
+- `convert_one(job: Job) -> Result`: convert one file (see Behavior).
+- `main() -> int`.
+
+Dataclasses (both frozen with slots): `Job` fields in order source: Path, destination: Path, indent: int or None, ensure_ascii: bool, skip_invalid: bool, overwrite: bool. `Result` fields in order source: Path, destination: Path, records_written: int, blank_lines: int, invalid_lines: int, error: str or None (default None).
+
+Imports: argparse, collections.abc (Iterable, Iterator), dataclasses, fnmatch.fnmatchcase, json, multiprocessing, os, pathlib, sys, tempfile. Stdlib only.
+
+## Behavior and Invariants
+- Per-file conversion (convert_one): an existing destination without --overwrite is an error result "destination exists (use --overwrite): <path>" with zero counters. Otherwise create the destination's parent, then mkstemp in that parent with prefix "." + destination name and suffix ".tmp"; open the temp via its fd for UTF-8 text with newline translation disabled (newline set to the LF character) and the source with encoding utf-8-sig (BOM tolerated) and universal newlines. Write an opening bracket; for each line: blank lines increment blank_lines and are skipped; otherwise parse the stripped line with json.loads — on JSONDecodeError either skip (skip_invalid, incrementing invalid_lines) or raise ValueError formatted "<source>:<line number>: invalid JSON: <decoder message>". Each valid record is written after a comma when not first and after a newline when indenting, encoded via encode_record; with indentation a newline is written before the closing bracket; the array closes with a bracket followed by a newline; the output is flushed and fsynced before os.replace onto the destination. On success return the counters with no error. OSError, UnicodeError and ValueError become error results carrying str(exc); the temp file is always unlinked when it still exists. Empty input produces the valid array document with no records.
+- Scheduling and deduplication: main builds a lazy Job generator that resolves each destination, skips (with stderr warning "skipping <source>; output collision at <destination>") any destination already produced by this run, and yields jobs consumed by mp.Pool(WORKERS).imap_unordered(convert_one, ..., chunksize=1). The main process validates --indent (>= 0) before starting.
+- Output shape: each generated .json file is exactly one JSON array document. Records are pretty-printed when --indent is given (each record starting on its own line) and compact otherwise.
+- Reporting: per result, "OK      <source> -> <destination> (N records[, skipped invalid lines: M])" on stdout or "FAILED  <source> -> <destination>" plus an indented error line on stderr; a final stderr summary "Finished: N file(s), N record(s), N invalid line(s) skipped, N failure(s).".
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`, stdlib only, main guard with multiprocessing freeze_support() before raising SystemExit(main()).
 """
 
 from __future__ import annotations

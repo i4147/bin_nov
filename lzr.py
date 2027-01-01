@@ -1,16 +1,58 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Generate a multi-threaded LZ4 compression/decompression CLI tool with
-the following spec: - Use multiprocessing.Pool.apply_async with a
-fixed pool of 8 workers for parallel chunk compression. - Provide
-compress mode (default) that compresses files >=1KB and non-compressed
-extensions in CWD, and tars+compresses directories to .tar.lz4. -
-Provide decompress mode that extracts .tar.lz4 archives and
-decompresses .lz4 files. - Use LZ4 max compression (level 9,
-high_compression, block size 4MB, block_linked, content_checksum). -
-Use pathlib for all path handling, loguru for logging, full strict
-type hints, and no CLI args controlling parallelism.
+"""PROMPT: Implement a Termux CLI tool that losslessly compresses the current directory's top-level files and folders to maximum-compression LZ4 (creating .lz4 and .tar.lz4 artifacts and deleting originals only when space was actually saved), or reverses that process in decompress mode.
 
+## Goal
+The module is a compression/decompression utility for Termux/Android that operates only on the current working directory's top level. Compress mode (default): each qualifying top-level file becomes a .lz4 file and each top-level directory becomes a .tar.lz4 archive; originals are removed only when compression actually saved space. Decompress mode: each top-level .tar.lz4 archive is decompressed to a tar file, extracted into a directory, and cleaned up; each remaining top-level .lz4 file is decompressed in place. It prints a settings banner, per-item progress lines "[i/n] name", percentage-saved lines, and final summary blocks with aggregate sizes (via a 40-character equals-sign frame).
+
+## Interface
+CLI: argparse with description "Multi-threaded LZ4 compression/decompression tool (max compression)", RawDescriptionHelpFormatter, and an epilog showing examples (-c, -d, no args) plus the LZ4 settings. A mutually exclusive flag group offers -c/--compress (store_true, "Compress files and folders with LZ4 (default)") and -d/--decompress (store_true, "Decompress .lz4 and .tar.lz4 files"). No flag controls parallelism. Mode is "decompress" only when -d is given, else "compress"; dispatch goes through main_async(mode). Entry: if __name__ == "__main__": raise SystemExit(main()). main returns None; exit code 0 normally, 1 after a KeyboardInterrupt (logs "Interrupted by user") or any unexpected exception (logs "Unexpected error: ...").
+
+Public module API (exact signatures):
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]
+- fsz(size: int) -> str
+- decompress_file(path: Path) -> bool
+- compress_in_memory(infile: Path, outfile: Path) -> bool
+- compress_chunk(data: bytes) -> bytes
+- compress_chunked(in_path: Path, out_path: Path, file_size: int) -> bool
+- create_tar_archive(source_dir: Path, output_path: Path) -> bool
+- compress_tar_to_lz4(tar_path: Path, lz4_path: Path) -> bool
+- async compress_folder_async(folder_path: Path, output_base_name: str) -> bool
+- compress_file(path: Path) -> tuple[bool, int, int]
+- get_files(directory: Path, mode: str = "compress") -> list[Path]
+- get_dirs(directory: Path) -> list[Path]
+- should_compress(path: Path) -> bool
+- extract_tar_archive(tar_path: Path, extract_dir: Path) -> bool
+- async process_compress() -> None; async process_decompress() -> None
+- async main_async(mode: str = "compress") -> None (unknown mode logs "Unknown mode: ...")
+- main() -> None
+
+Constants (Final): MAX_WORKERS = 8; CHUNK_SIZE = 524288; CHUNK_SIZE_SMALL = 32768; LZ4_COMPRESS_LEVEL = 9; LZ4_ACCELERATION = 1; COMPRESSED_EXTENSIONS = (".lz4", ".xz", ".gz", ".bz2", ".br", ".zst", ".7z", ".zip", ".rar"); MIN_COMPRESS_SIZE = 1024.
+
+## Behavior & Invariants
+LZ4 frame settings for every compression: compression_level 9 (maximum high compression), block_size lz4.frame.BLOCKSIZE_MAX4MB, block_linked True, content_checksum True (see Known Issues).
+
+Eligibility: should_compress is False for non-files, symlinks, names whose suffix is in COMPRESSED_EXTENSIONS, and sizes below 1024 bytes; stat errors make a path ineligible. get_files(directory, "compress") returns top-level regular non-symlink files passing should_compress; mode "decompress" returns top-level *.lz4 files (non-symlink). get_dirs returns all top-level non-symlink directories, hidden ones included.
+
+File compression (compress_file): the output path is the input name with ".lz4" appended after its existing suffix ("a.txt" becomes "a.txt.lz4"; an extensionless name simply gains ".lz4"). An existing output means warn and skip, returning (False, 0, 0). An empty input is skipped. Inputs below 512 KiB are compressed fully in memory; larger inputs use the chunked path. Afterwards: a 0-byte output is deleted and the compression fails; an output not smaller than the input is deleted while the original is kept with a "No space saved" warning; otherwise the original is deleted, "name: X% saved (orig -> comp)" is printed, and (True, original_size, compressed_size) is returned. OSError, PermissionError, and LZ4FrameError are caught, logged, and reported as (False, 0, 0).
+
+Chunked compression: chunk count is ceil(file_size / 32768); the input is opened read-only and mmapped, sliced into 32768-byte chunks, and the chunks are compressed by a multiprocessing.Pool of exactly 8 workers via apply_async on the module-level picklable compress_chunk. Results are collected in submission order and only after every chunk succeeds are they written sequentially to an output stream opened with a 1 MiB write buffer. Any chunk failure (worker exception re-raised at .get()) or write-path OSError/MemoryError/LZ4FrameError aborts with False and a log line. The output file is truncated/created before compression starts, so an aborted chunked run leaves an empty output file behind.
+
+Directory compression: create_tar_archive writes an uncompressed tar (tarfile mode "w"); members are the regular files found by rglob below the folder, stored with arcnames relative to the folder's parent so member paths start with the folder name. compress_tar_to_lz4 applies the same size-based policy to the tar (in memory below 512 KiB, chunked above): a 0-byte result fails; a result not smaller than the tar keeps the .tar and deletes the .lz4 with a warning; a smaller result deletes the .tar and prints the percentage saved. compress_folder_async builds "<base>.tar" and "<base>.tar.lz4" from output_base_name: tar creation and folder removal run in executor threads while compression runs inline; on success the source folder is removed with shutil.rmtree; on failure any partial .tar/.lz4 are deleted.
+
+Decompression: for each sorted top-level *.tar.lz4 archive the payload is read and decompressed to a sibling file named by the archive minus its final ".lz4" suffix, then extracted with tarfile.extractall into a directory named by the archive minus only its final ".lz4" suffix (so "data.tar.lz4" extracts into "data.tar/"). On success both the temporary tar and the archive are deleted; on failure the partial tar is deleted and the archive kept. Remaining top-level .lz4 files (those whose full suffix list is exactly [".tar", ".lz4"] are excluded) are handled by decompress_file: output is the name minus the final ".lz4" suffix; an empty compressed file fails without writing anything; success prints a "Decompressed name: origSize -> newSize" line and deletes the .lz4. In the decompress summary the compressed-side total counts every attempted file while the decompressed-side total counts only successful ones.
+
+Orchestration: process_compress prints the settings banner (level, mode, acceleration, block size, block linking, checksum, worker count, chunk size), then compresses sorted directories first and sorted files second, with per-item "[i/n] name" lines and aggregate summaries; process_decompress mirrors this for archives then .lz4 files. Everything runs under asyncio.run inside main.
+
+rglob: an os.scandir-based recursive walk matching fnmatch patterns against basenames, never following or yielding symlinks, pruning the standard heavy-directory skip table (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); unreadable directories are silently skipped; patterns containing a slash delegate to Path.rglob. fsz formats byte counts as two-decimal B/KB/MB/GB/TB strings with 1024-based divisors.
+
+Diagnostics use loguru's logger; user-facing progress uses print. Heavy imports (loguru, lz4.frame, tarfile, multiprocessing.Pool) are performed lazily inside the functions that need them.
+
+## Known Issues
+- The source passed mode="high_compression" and acceleration= to lz4.frame.compress and referenced the constant lz4.frame.BLOCKSIZE_MAX; none of these exist in python-lz4 4.x, causing TypeError or AttributeError at runtime. The fixed contract is the settings line above: compression_level=9, block_size=lz4.frame.BLOCKSIZE_MAX4MB, block_linked=True, content_checksum=True.
+- The chunked path emitted concatenated independent LZ4 frames, but lz4.frame.decompress returns only the first frame's data, so chunk-compressed files did not round-trip. The fixed contract: the decompression side must read every frame in the file (for example via lz4.frame.LZ4FrameFile or frame-by-frame streaming decompression) so chunk-compressed archives restore exactly; compression may keep per-chunk frames and the 8-worker pool.
+
+## Constraints
+Required stdlib: argparse, asyncio, fnmatch, mmap, os, pathlib, shutil, sys, tarfile, typing, multiprocessing. Third-party exactly: lz4 (python-lz4, use the 4.x API above) and loguru. Must keep: asyncio orchestration (executor threads for tar creation, extraction, and rmtree), the fixed Pool of 8 workers with apply_async, mmap-based chunk slicing, ordered sequential output writes with the 1 MiB buffer, the "delete the original only when smaller" rule, lazy imports, and the skip-table rglob walk. Style: shebang "#!/data/data/com.termux/files/usr/bin/env python"; "from __future__ import annotations"; full strict type hints.
 """
 
 from __future__ import annotations

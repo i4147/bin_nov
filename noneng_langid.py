@@ -1,14 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Report every line of text that is not English, using py3langid. Decodes each text file, classifies the lines above the minimum length with py3langid and prints the lines whose detected language is not English with their confidence, colourising the output and skipping binary extensions.
+"""PROMPT: Implement noneng_langid.py, a Termux CLI tool that reports every sufficiently long line of text that is not English, using py3langid.
 
-Usage:
-    noneng_langid
+## Goal
+Walk the current directory (ROOT = Path.cwd()), decode each candidate text file, classify every line of minimum length, and print non-English lines as "{relative_path}:{lineno} [{lang} {confidence:.2f}] {line}" with the path in yellow and the bracketed tag in magenta, flushing stdout after each hit.
 
-Examples:
-    $ noneng_langid Runs as a script (python noneng_langid.py) in the directory it should act on; the module can also be imported.
+## Interface
+Constants: SKIP_EXTS - set of binary/media suffixes (.pyc, .pyo, .so, .dll, .dylib, .exe, .bin, .jpg, .jpeg, .png, .gif, .webp, .pdf, .zip, .tar, .gz, .7z, .rar, .mp3, .mp4, .mov, .avi, .ico); MIN_LEN = 12; MIN_CONF = 0.65; RESET, BOLD, YELLOW, MAGENTA - ANSI escape-string constants (reset, bold, yellow, magenta) used inline in printed lines.
+- walk_files(root: Path) -> Iterator[Path]: one level at a time via iterdir; recursion skips directory names in dh.SKIP_DIRS and any name starting with a dot; skips files whose lowercase suffix is in SKIP_EXTS.
+- decode_text(path: Path) -> str | None: read bytes; OSError means None; a NUL byte in the first 4096 bytes means binary, None; otherwise try decoding as utf-8, then utf-16, then latin-1; if all fail, None.
+- iter_lines(text: str) -> Iterator[tuple[int, str]]: yields (lineno starting at 1, stripped line) for lines of length >= MIN_LEN containing at least one alphabetic character.
+- detect(text: str) -> tuple: returns (language_code, confidence). Uses py3langid.rank: empty results give (None, 0.0); a single result gives confidence 1.0; otherwise confidence = 1.0 / (1.0 + exp(second_score - top_score)), with OverflowError mapping to 0.0.
+- main() -> None. Entry: raise SystemExit(main()) under the main guard.
 
+## Behavior and Invariants
+main prints a bold "Scanning: {ROOT}" header. Files that fail decoding are silently skipped. Only lines where a language was detected, the language is not "en", and confidence >= MIN_CONF are printed. Detection runs per line, not per file.
+
+## Constraints
+; from __future__ import annotations. Stdlib: math, pathlib, sys, typing (Iterator, TYPE_CHECKING). External dh: SKIP_DIRS (set of directory names to ignore). Third-party: py3langid - rank(text) returns a list of (language, score) pairs ordered best first; imported lazily inside detect.
 """
 
 from __future__ import annotations

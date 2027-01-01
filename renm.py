@@ -1,16 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Translate non-English filenames under a directory to English and
-rename each file.
+"""PROMPT: Implement a filename translator that finds files with non-ASCII names, machine-translates the stems to English with a worker pool, and renames them deepest-first with collision-safe targets.
 
-Regenerate this script: walk a directory with fastwalk.walk_files,
-collect unique filenames whose stem contains non-ASCII characters,
-translate stems via deep_translator.GoogleTranslator(auto->en) using a
-fixed 8-worker multiprocessing Pool selected by --pool-method (map,
-starmap, imap_unordered, apply_async), rename files deepest-first with
-dh.unique_path for collision safety, show tqdm progress, and log with
-loguru.
+## Goal
+Walk a directory (default ".") with fastwalk.walk_files, gather unique file names containing non-ASCII characters, translate each stem via deep_translator's GoogleTranslator (source auto, target en) using an 8-worker multiprocessing Pool dispatched in one of four styles, then rename files deepest-first, using dh.unique_path when a target already exists. Progress via tqdm, logging via loguru.
 
+## Interface
+Constants: DIRECTORY = "."; POOL_WORKERS = 8; POOL_METHODS = ("map", "starmap", "imap_unordered", "apply_async"); NamePair is the TypeAlias tuple[str, str]. NON_ENGLISH_PATTERN: a compiled regex matching any character outside the ASCII range 0x00 through 0x7F.
+- is_english(text: str) -> bool: no non-ASCII match.
+- translate_name(name: str) -> NamePair: split stem and suffix; English stems map to themselves; GoogleTranslator(source="auto", target="en").translate(stem); an empty result or any exception (logged at debug level as "Translation failed for '{stem}': {exc}") maps to itself. Returns (original, translated plus suffix).
+- _translate_name_tuple(item: tuple[str]) -> NamePair: unwrap the one-element tuple for the map-style dispatches.
+- _run_pool(names: Sequence[str], method: str) -> list[NamePair]: multiprocessing.pool.Pool(POOL_WORKERS); "map", "starmap", and "imap_unordered" dispatch over (name,) tuples (starmap calls translate_name directly, the others via _translate_name_tuple); "apply_async" submits translate_name per name and collects every result; an unknown method raises ValueError.
+- _build_translation_map(paths, pool_method) -> dict[str, str]: unique sorted names containing any non-ASCII character; an empty set returns an empty dict; otherwise translate through _run_pool wrapped in tqdm (desc "Translating filenames") and build the mapping.
+- rename_files(directory: Path, pool_method: str) -> None: a missing or non-directory target logs error "Not a directory: {directory}" and returns; no files logs info "No files found."; an empty map logs info "No non-English filenames found."; the rename pass iterates paths sorted by number of parts descending, skips unchanged mappings, renames to dh.unique_path(path.with_name(new_name)), and logs info "Renamed: {old} -> {new}" or error "Error renaming {name}: {exc}" on OSError.
+- parse_args() -> argparse.Namespace (description is the module docstring); main() -> int, always 0. Entry: raise SystemExit(main()).
+
+## CLI contract
+--directory (default DIRECTORY): the directory to scan and rename. --pool-method (choices POOL_METHODS, default "map"): the multiprocessing pool dispatch style.
+
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, collections.abc (Sequence), pathlib, re, typing (Final, TypeAlias), multiprocessing.pool (lazy). Third-party exactly: dh (unique_path), fastwalk (walk_files(root_str) yielding recursive path strings), deep_translator (GoogleTranslator), loguru, tqdm; all lazy-imported inside the functions that use them.
 """
 
 from __future__ import annotations

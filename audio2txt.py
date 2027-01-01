@@ -1,4 +1,30 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement audio2txt.py, a CLI that transcribes an M4A audio file to text using Google speech recognition.
+
+## Goal
+Convert an M4A recording to WAV in a temp file, transcribe it with speech_recognition's Google backend, write the text to out.txt (or a given output path), and always clean up the temp WAV.
+
+## Interface
+- m4a_to_text(input_file, output_file="out.txt"): full pipeline for one file.
+Script entry: exactly one argv element required; otherwise print a usage line (Usage: python m4a_to_text.py <input_file.m4a>) plus an example line and exit 1; then call m4a_to_text(sys.argv[1]).
+
+## Behavior and Invariants
+- Third-party imports happen inside the function: pydub.AudioSegment and speech_recognition as sr.
+- Missing input: print Error: Input file '<path>' not found. and exit 1. A non-.m4a extension only warns (Warning: Input file doesn't have .m4a extension. Continuing anyway...) and proceeds.
+- Create a NamedTemporaryFile with suffix .wav and delete=False, remember its name.
+- Convert: AudioSegment.from_file(input_file, format="m4a") exported to the temp WAV; announce Converting and Loading stages.
+- Recognition: sr.Recognizer over the temp WAV via sr.AudioFile; call adjust_for_ambient_noise with duration 1, then record the whole source; announce the transcription stage.
+- Success: write the text UTF-8 to output_file, print a saved confirmation, and print the transcribed text, truncated to the first 200 characters with an ellipsis when longer.
+- sr.UnknownValueError: print Error: Speech recognition could not understand the audio and exit 1. sr.RequestError: print Error: Could not request results from speech recognition service; <details> and exit 1.
+- The temp WAV is removed in a finally block whenever it exists.
+
+## Constraints
+Shebang: Termux env python; from __future__ import annotations first. Stdlib: os, sys, tempfile. Third-party pinned deps: pydub (AudioSegment.from_file and export to wav) and speech_recognition (Recognizer, AudioFile, recognize_google) as used above.
+
+## Spec Gaps
+None.
+"""
+
 from __future__ import annotations
 import os
 import sys

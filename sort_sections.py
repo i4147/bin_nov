@@ -1,13 +1,32 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Sort and merge sections in TOML/gitconfig-like config files.
+"""PROMPT: Implement an interactive tool that parses TOML/gitconfig-like config files, merges duplicate sections (prompting the user on conflicting values), sorts sections and keys, and rewrites the file in place.
 
-Sections are the names inside [...] (section names). Duplicate sections are merged; when the same key has different values, the user is prompted to either keep one value or rename the duplicate section (so both survive).
+## Goal
+Read a config file made of bracketed section headers with key = value lines and comments. Duplicate section names are merged; conflicting key values are resolved by prompting (keep one value, or rename the whole duplicate section so both survive); output is written back to the same path with top-level keys first, named sections alphabetized, keys alphabetized, and comments plus indentation preserved.
 
-Usage:
-    python3 sort_config.py <config-file> The file is updated in place.
+## Interface
+- SECTION_RE: matches a line whose first non-space token opens a bracketed section name containing no closing bracket, capturing the name and any trailing text after the bracket.
+- KV_RE: captures the leading indent, the key (run of non-space characters before the first equals sign), and everything after the equals sign.
+- split_value_comment(rest: str) -> tuple[str, str]: scan left to right tracking single/double quote state; the first unquoted # or ; splits into (value part right-stripped, comment from that character onward); no comment -> (rest.rstrip(), "").
+- parse_file(path: str) -> list of section dicts with keys "name" (str, or None for the top-level pseudo-section before any header), "items" (list of dicts: key, value, comment, leading, indent), "comments" (full-line comment/blank strings preceding the header), "trailing" (text after the bracket on the header line).
+- ask_section_action(section: str, num_conflicts: int) -> str: prints the section name, conflict count, and a two-option menu, then loops on input until the answer maps to "merge" (m or merge) or "rename" (r or rename).
+- ask_conflict(section: str, key: str, v1: str, v2: str) -> str: prints both values as choices 1 and 2, loops until "first" or "second".
+- merge_sections(sections) -> list; detect_indent(sections) -> str; write_file(path: str, sections, indent: str) -> None; main() -> None.
 
+## Behavior & Invariants
+- Parsing: blank lines and full-line comments (starting with # or ;) accumulate in a pending buffer and attach to whatever comes next: a section header (becoming section comments) or a key line (becoming the item's leading lines). Unrecognized lines join pending too. A new header closes the current section, which is emitted whenever it has a name or any items or comments; the final section is emitted at end of file. Item values keep any inline comment separately via split_value_comment.
+- Merging: sections are grouped by name preserving first-seen order; singletons pass through unchanged. A duplicated name starts merged as the first copy (items, comments, trailing). Each later copy is checked for keys that already exist with a different value; if any exist, ask_section_action is asked once. Rename: the duplicate keeps all its items under a fresh name base_1, base_2, ... (base is the section name, falling back to "section" for the top-level pseudo-section), skipping names already in use, and is appended after the merged section. Merge: conflicting keys are asked one by one with ask_conflict; choosing the second value replaces the stored item in its original position; keys new to the merge are appended in order.
+- detect_indent returns the first non-empty item indent found anywhere, else four spaces.
+- Writing: top-level sections first, then named sections sorted by name; items inside every section are sorted by key. A blank line precedes each named section except when nothing has been emitted yet. Each named section re-emits its comment lines, then the bracketed header plus trailing text, then per item the leading lines and "indent + key + ' = ' + value" with two spaces and the comment appended when present. Top-level items render the same way without a header. The output is the lines joined with newlines plus a final newline when non-empty.
+- main: exactly one argument required, otherwise "Usage: {argv0} <config-file>" on stderr and exit 1; on success prints "Sorted and merged {path}".
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations required.
+- Stdlib only: collections (OrderedDict), re, sys, typing (Any, Iterable).
+
+## Known Issues
+The original write_file signature annotated the indent parameter as int although a string of spaces is what detect_indent produces and what rendering requires; the contract is a string.
 """
 
 from __future__ import annotations

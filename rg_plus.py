@@ -1,9 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-ripgrep-like search across files, compressed archives, and removed Git
-files (Python 3.14+).
+"""PROMPT: Implement a ripgrep-like recursive search tool that also searches inside compressed archives and content deleted from Git history.
 
+## Goal
+Termux CLI (python rg_plus.py) taking a regex pattern and files/directories; prints matches as "source:line-number:line-text" as they arrive from a worker pool; archives (zip, tar family, single-stream gz and zstd) are searched entry by entry in memory, and files deleted in Git commits are recovered through the git binary. Exit codes: 0 at least one match, 1 no matches, 2 environment or usage errors.
+
+## Interface
+argparse, default prog name. Positionals: pattern (regex by default); paths nargs "*" default ["."] (default: current directory). Flags: -i/--ignore-case, -s/--case-sensitive, -S/--smart-case (case-sensitive when the pattern contains any uppercase), -F/--fixed-strings (literal), -n/--no-archives, -N/--no-git-deleted, all store_true; -m/--max-commits int default None (limit Git commits per repo); -M/--max-filesize int default 26214400 (max file/entry size in bytes, 25 MiB); -j/--jobs int default os.cpu_count() or 4 (worker processes).
+Public names: SearchConfig frozen dataclass (pattern: re.Pattern[str], max_filesize: int = 25*1024*1024, search_archives: bool = True, search_git_deleted: bool = True, max_commits: Optional[int] = None); MatchResult frozen dataclass (source: str, line_no: int, line: str). Functions: compile_pattern(raw_pattern: str, case_sensitive: bool, smart_case: bool, fixed_strings: bool) -> re.Pattern[str]; is_probably_binary(data: bytes, sample_size: int = 4096) -> bool; search_text_bytes(data: bytes, source_label: str, cfg: SearchConfig) -> list[MatchResult]; is_tar_archive/is_zip_archive/is_single_gz/is_single_zst/is_archive_file(path: Path) -> bool; search_archive_file(path: Path, cfg: SearchConfig) -> list[MatchResult]; search_regular_file(path: Path, cfg: SearchConfig) -> list[MatchResult]; discover_targets(roots: list[Path], cfg: SearchConfig) -> tuple[list[Path], list[Path]]; search_git_deleted_files(repo_root: Path, cfg: SearchConfig) -> list[MatchResult]; _worker_file((_path, cfg)) and _worker_git((_repo, cfg)) module-level workers returning list[MatchResult]; parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace; main(argv=None) -> int.
+Suffix tables (lowercased name checks): TAR_SUFFIXES covers .tar.gz .tgz .tar.bz2 .tbz2 .tar.xz .txz .tar.zst .tzst .tar; ZIP_SUFFIXES covers .zip .whl .apk .jar; single gz is .gz excluding .tar.gz; single zst is .zst excluding .tar.zst and .tzst.
+
+## Behavior and Invariants
+- A Python below 3.14 is rejected before parsing arguments with a stderr note about required stdlib compression.zstd support, exit 2. An invalid regex prints "Invalid regex: {exc}" to stderr and exits 2.
+- compile_pattern always applies re.MULTILINE; re.IGNORECASE unless case-sensitive mode, or smart-case with an uppercase character present in the raw pattern; fixed-strings escapes the pattern.
+- Binary heuristic on the first 4096 bytes: any NUL byte, or more than 30 percent of bytes below 7 or within 14 through 31, marks binary. Eligible content is decoded UTF-8 with errors=replace and matched line by line with 1-based numbering; content larger than max_filesize is never searched.
+- Archives: zip entries that are directories or exceed the size cap are skipped; tar members must be regular files within the cap; single gz/zst files whose compressed size exceeds four times max_filesize are skipped entirely. Entry labels are "{archive path}::{entry name}", with gz/zst stripping the compression suffix from the name (fallback label "decompressed"). Every archive-format error (bad zip, tar errors, zstd errors, EOF, OSError) is swallowed: that archive yields no matches and the run continues.
+- Discovery walks each root with os.walk, never following symlinks; nonexistent roots are ignored silently; a file root is searched directly; a directory containing .git registers its resolved path once as a repo (only when git-deleted search is on) and .git is always pruned from traversal.
+- Git-deleted search shells out to git: rev-list --all (with -n{max_commits} inserted when set), then per commit diff-tree --no-commit-id --diff-filter=D --name-only -r -z (NUL-separated deleted paths); for each unseen (commit, path) pair the pre-deletion content comes from git show "{commit}^:{path}"; the match label is "{repo_root} [deleted@{first 8 sha chars}]:{path}". Every git failure (missing binary, errors) skips silently.
+- Concurrency: ProcessPoolExecutor with max(1, jobs) workers submitting one task per file and per repo; results print in completion order as "{source}:{line_no}:{line}"; the config must stay picklable, hence module-level workers and a compiled pattern inside it.
+
+## Constraints
+Stdlib only and 3.14 minimum: argparse, dataclasses, gzip, os, pathlib, re, subprocess, sys, tarfile, zipfile, compression.zstd, concurrent.futures. Shebang and the annotations future import required. Keep the read bounded (at most max_filesize+1 bytes per entry) so oversized members are detected without full loads.
 """
 
 from __future__ import annotations

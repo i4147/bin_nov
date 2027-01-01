@@ -1,13 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Strip outputs and execution counts from Jupyter notebook (.ipynb)
-files.
-Accepts files or directories as positional arguments (defaults to the
-current directory), recursively discovering notebooks while skipping
-.ipynb_checkpoints.
-Uses a fixed multiprocessing.Pool of 8 workers for parallelism and
-loguru for logging.
+"""PROMPT: Implement a parallel cleaner that removes outputs and execution counts from Jupyter notebooks given as files or directories, reporting per-notebook results.
 
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list of Path: scandir walk matching fnmatchcase; never follows symlinks; skips _RGLIB_SKIP_DIRS (default skip set: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); slash patterns delegate to Path.rglob; matching directories included.
+- MAX_WORKERS = 8 (Final); StripResult = tuple of (Path, bool, str).
+- find_notebook_files(paths: list of Path) -> set of Path: nonexistent path -> loguru warning "{path} does not exist, skipping."; a file with a suffix other than .ipynb -> warning "{path} is not a .ipynb file, skipping."; .ipynb files are added resolved; directories are scanned with rglob "*.ipynb" excluding any path containing ".ipynb_checkpoints"; results are resolved and deduplicated.
+- strip_notebook_output(notebook_path: Path) -> StripResult: json.load utf-8; missing "cells" key -> (path, False, "Not a valid notebook (no 'cells' key)"); cells not a list -> (path, False, "Not a valid notebook ('cells' is not a list)"); for each dict cell of cell_type "code": non-empty outputs -> cell outputs set to an empty list; an execution_count key with a non-None value -> set to None; any change -> rewrite in place with json.dump indent 1, ensure_ascii False, plus one trailing newline, return (path, True, "Outputs stripped"); unchanged -> (path, True, "No outputs to strip"); JSONDecodeError -> (path, False, "Invalid JSON: {exc}"); any other exception -> (path, False, "Error: {exc}").
+- process_notebooks(paths: list of Path) -> None; main() -> None.
+
+## CLI contract
+description "Strip outputs from Jupyter notebook (.ipynb) files", RawDescriptionHelpFormatter, epilog with usage examples (bare, a notebook file, dir1/ dir2/, a glob, and "."). Positional paths nargs "*" default ["."] ("Files or directories to process (default: current directory)"). KeyboardInterrupt during processing -> loguru warning "Interrupted by user", exit 1.
+
+## Behavior & Invariants
+- No notebooks -> "No .ipynb files found to process."; otherwise "Found {n} notebook(s) to process...".
+- multiprocessing.Pool(8) apply_async over the sorted resolved paths; results reported in submission order: check-mark or cross-mark, then "{relative path}: {message}" (path relative to cwd when possible).
+- Summary: any failures -> loguru warning "Processed: {s} succeeded, {f} failed"; otherwise stdout "Successfully processed {s} notebook(s)".
+- Only code cells are touched; markdown cells untouched; a modified notebook is fully re-serialized with indent 1 (formatting of the whole file changes).
+
+## Constraints
+Stdlib: argparse, fnmatch.fnmatchcase, json, os, pathlib, sys, typing.Final; multiprocessing (Pool and AsyncResult) and loguru imported lazily inside functions. Third-party: loguru. Shebang only; no __future__ import in source.
 """
 
 import argparse

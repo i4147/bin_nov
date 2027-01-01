@@ -1,15 +1,49 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Generate a Python utility that scans a folder for .md/.html/.htm
-files, inlines local image references as base64 data URIs inside HTML
-attributes (href/src) and Markdown image links, drops image references
-(remote and local) that are unreachable, and reports every removal.
-Use multiprocessing.Pool.apply_async with a fixed pool of 8 workers,
-pathlib for all path handling, loguru for logging, complete type hints
-(mypy/pyright strict compatible), and docstrings on every function.
-No CLI flags control parallelism; only positional root plus --timeout
-are accepted.
+"""PROMPT: Implement an image-reference inliner for Markdown/HTML folders that embeds local images as base64 data URIs, drops unreachable remote image references, and reports every change.
 
+## Goal
+
+Scan a folder for .md, .html, and .htm files. Local image references are inlined as base64 data URIs inside HTML href/src attributes and Markdown image syntax; remote and local image references that are unreachable are dropped; every removal or inline action is reported on stdout at the end. Processing runs in a fixed pool of 8 worker processes.
+
+## Interface
+
+Constants (Final): EXT_IMAGE frozenset (.png .jpg .jpeg .gif .webp .bmp .tif .tiff .svg); HTTP_SCHEMES ("http://", "https://"); HTML_ATTR_RE matching href or src attributes with single- or double-quoted values, case-insensitive; MD_IMAGE_RE matching Markdown image syntax capturing alt text and url (optional quoted title tolerated); MD_LINK_RE matching regular Markdown links with the same url shape; DEFAULT_TIMEOUT = 8; POOL_WORKERS = 8; TARGET_EXTS (".md", ".html", ".htm").
+
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]
+- _strip_fragment_query(u: str) -> str
+- _guess_ext(u: str) -> str
+- _is_remote(u: str) -> bool
+- _is_local_ref(u: str) -> bool
+- _is_imageish(u: str) -> bool
+- _read_bytes(path: Path) -> bytes
+- _local_target_resolve(base_dir: Path, u: str) -> Path | None
+- _mime_for_local(path: Path) -> str
+- _to_data_uri(path: Path) -> str
+- _http_check(url: str, timeout: int) -> bool
+- _replace_html(html: str, file_dir: Path, timeout: int) -> tuple[str, list[str]]
+- _replace_md(md: str, file_dir: Path, timeout: int) -> tuple[str, list[str]]
+- process_file(args: tuple[str, int]) -> list[str]
+- iter_files(root: Path, exts: tuple[str, ...]) -> list[str]
+- main() -> int
+
+CLI: positional root ("Folder to scan"); --timeout type=int default DEFAULT_TIMEOUT. No other flags. Exit 0 normally; 2 when root is not a directory (loguru error "root is not a directory: {root}"); 0 with no matching files.
+
+## Behavior & Invariants
+
+Classification: fragment and query are stripped before extension guessing; remote means an http or https prefix; local refs are nonempty, not fragment-only, not remote; imageish means the stripped extension is in EXT_IMAGE. Local resolution rejects empty and root-relative targets (leading slash), strips fragment/query, percent-decodes, then resolves the base_dir-joined path; OSError yields None. MIME: .svg is image/svg+xml, otherwise mimetypes.guess_type with application/octet-stream fallback. Data URIs are base64 of the raw bytes. HTTP check: HEAD request first, GET fallback on any exception; success means a status below 400; all failures are False.
+
+HTML pass (href/src): empty values, fragments, and data URIs are untouched. Remote imageish URLs with a failed check have their value emptied (attribute kept, empty quotes) and record "REMOTE_UNAVAILABLE_IMAGE {attr}={raw}"; non-image remote URLs are untouched. Local refs: unresolvable or missing files record "LOCAL_UNAVAILABLE {attr}={raw}" and keep the attribute; imageish ones inline the data URI (failures record "LOCAL_INLINE_FAILED {attr}={raw}" and keep).
+
+Markdown pass: images first — remote imageish unavailable removes the whole image syntax (empty replacement, record "REMOTE_UNAVAILABLE_IMAGE_MD {url}"); local imageish with a missing file records "LOCAL_UNAVAILABLE_MD {url}" and keeps; successful inlining produces "![{alt}]({data_uri})" (failure records "LOCAL_INLINE_FAILED_MD {url}" and keeps). Then links — remote imageish unavailable replaces the url with empty parentheses and records "REMOTE_UNAVAILABLE_IMAGE_MD_LINK {url}"; local links with missing files record "LOCAL_UNAVAILABLE_MD_LINK {url}" and keep the text.
+
+process_file takes a (path string, timeout) tuple, reads UTF-8 errors="replace", routes .html/.htm to the HTML pass and .md to the Markdown pass (any other suffix returns an empty report), writes back only when content changed, and returns the report line list. iter_files walks the root with the helper and returns string paths of files whose lowercase suffix is in the extension tuple.
+
+main: resolve and validate root; collect files; with multiprocessing.Pool(POOL_WORKERS) submit one apply_async per (file, timeout) task and consume results in order — a worker exception becomes the report line "FAILED {file} {exc}"; non-list results are ignored. All report lines print at the end. loguru and multiprocessing.Pool are imported inside main.
+
+## Constraints
+
+; from __future__ import annotations. Stdlib only: argparse, base64, collections.abc, fnmatch, mimetypes, os, pathlib, re, typing.Final, urllib.parse, urllib.request, urllib.error; multiprocessing.Pool and loguru lazily inside main. Docstrings on every function; complete type hints. Pool size fixed at 8 with timeouts carried inside each task tuple (no CLI control of parallelism).
 """
 
 from __future__ import annotations

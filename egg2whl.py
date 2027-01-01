@@ -1,4 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement egg2whl.py, a Termux CLI tool that converts an extracted Python egg directory into a wheel using setuptools.
+
+## Goal
+Given a path to an extracted egg root (containing EGG-INFO and optionally setupmeta), the tool assembles a minimal setup.py in a temporary directory, copies the egg metadata into a standard {egg-name}.egg-info layout, runs the interpreter's setup.py bdist_wheel, and reports the produced wheel path. Usage: python egg2whl.py <egg_directory>. Exit 0 with a success line, exit 1 with a failure line, exit 1 with "Usage: python convert_egg.py <egg_directory>" when the argument count is not exactly one.
+
+## Interface
+- parse_pkg_info(egg_info_dir): reads PKG-INFO inside the given directory (utf-8, errors ignored) and returns a dict mapping each "Key: value" header to stripped strings; missing file yields an empty dict.
+- create_setup_py(egg_root: Path, temp_dir: Path): builds the setup.py text in temp_dir from EGG-INFO metadata and returns (name, version). Name defaults to "unknown", version to "0.0.0" when absent. The generated file imports setup and find_packages from setuptools and calls setup with name, version, packages=find_packages(), package_data empty dict, include_package_data True, zip_safe False; if EGG-INFO/entry_points.txt exists its raw text is embedded as an entry_points dict entry.
+- convert_egg_to_wheel(egg_root_path: str) -> str | None.
+
+## Behavior and Invariants
+convert_egg_to_wheel raises FileNotFoundError ("Egg directory not found: {path}") if the path does not exist. Otherwise, inside a temporary directory: copytree EGG-INFO to {egg_root.name}.egg-info and copytree the egg's setupmeta folder into the temp dir. Run [sys.executable, "setup.py", "bdist_wheel", "--dist-dir", {temp}/dist] with cwd the temp dir, capturing output. Nonzero return code prints "Build errors:" plus stderr and returns None. If the dist dir contains any .whl file, print "Wheel created: {path}" and return its path as a string; otherwise return None. CLI prints a check-marked success line with the wheel path, or a cross-marked failure line plus exit 1.
+
+## Constraints
+; from __future__ import annotations. Stdlib: pathlib, shutil, subprocess, tempfile, sys. sys must be imported at module top level (the original imported it only inside the main guard, breaking convert_egg_to_wheel when called as a library - fix by importing it unconditionally).
+
+## Known Issues
+The original had an unused bare expression referencing the egg's setupmeta path inside create_setup_py (dead code, omit it) and relied on setupmeta existing (copytree raises if absent); keep the copy semantics but sys import must be top-level as noted.
+"""
+
 from __future__ import annotations
 from pathlib import Path
 import shutil

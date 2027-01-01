@@ -1,4 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement an in-place HTML minifier as a small lxml-based library plus a no-argument CLI that minifies every .html file under the current directory.
+
+## Goal
+Termux CLI and importable library. Input: an HTML document string or file; output: the minified HTML string, with files rewritten in place in UTF-8. With no command-line arguments it minifies all .html files under the current directory; otherwise each argv entry after the script name is a file path to process.
+
+## Interface
+- Class HTMLMinifier(remove_comments: bool = True, collapse_whitespace: bool = True, remove_empty_attributes: bool = True, remove_optional_tags: bool = False, minify_css: bool = False, minify_js: bool = False); all flags stored on the instance; preserved tags: pre, textarea, code, script, style.
+  - minify(html_str: str) -> str — parse, transform the tree, serialize, post-process.
+  - _process_node(node) -> None, _collapse_whitespace(text: str) -> str, _post_process(html_str: str) -> str, _minify_style_tags(html_str: str) -> str, _minify_script_tags(html_str: str) -> str — private helpers with the semantics below.
+- Module functions:
+  - minify(html_str: str, remove_comments: bool = True, collapse_whitespace: bool = True, **options) -> str — builds an HTMLMinifier from the flags plus extra keyword options and returns the minified text.
+  - process_file(path: str | Path, **options) -> str — read UTF-8, minify, write back UTF-8, return the minified text.
+  - main() -> None — no argparse; sys.argv[1:] entries are file paths; when empty, use dh.get_files(Path.cwd(), ext=[".html"]); run process_file over the list with dh.mpf.
+- Exit code 0 on success (main returns None, launched via raise SystemExit(main())); missing files or decode errors propagate as normal exceptions.
+
+## Behavior & Invariants
+- Parsing: lxml.html.fromstring; on ParserError fall back to lxml.html.fragment_fromstring(html_str, create_parent=True) so bare fragments get a generated parent element. Serialization: tostring with encoding "unicode" and method "html".
+- Tree pass, depth-first: an element whose tag is in the preserved set is skipped wholesale (its text, attributes and descendants untouched). Otherwise: if collapse_whitespace, the node's text and every child's tail have whitespace runs collapsed to a single space and are stripped; if remove_empty_attributes, attributes whose value is empty or whitespace-only are deleted.
+- String pass, in order: if remove_comments, delete every comment including multiline ones; if minify_css, rewrite each style element body (strip CSS comments, remove spaces around braces, semicolons, colons and commas, drop a trailing semicolon before a closing brace) and re-emit as a bare style tag without attributes; if minify_js, rewrite each script element body (strip line comments and block comments, collapse whitespace) and re-emit as a bare script tag without attributes. Finally remove whitespace between adjacent tags, collapse every remaining whitespace run to a single space, and strip the ends. The final collapse applies to the entire serialized document, including content inside pre, code, script and style: tree-level preservation does not survive it.
+
+## Known Issues
+remove_optional_tags is accepted and stored but never used in the original (dead option). Keep the parameter for API compatibility; it must perform no transformation. Do not invent tag-elision behavior for it.
+
+## Constraints
+- Third-party: lxml.html (fromstring, fragment_fromstring, tostring, HtmlElement for typing). dh helpers as used: get_files(root, ext=[...]) returns the files under root whose extension is in the list; mpf(func, files) runs func across the file list (multiprocessing map). stdlib: pathlib, re, sys. ; from __future__ import annotations; entry guard raising SystemExit(main()).
+"""
+
 from __future__ import annotations
 from pathlib import Path
 import re

@@ -1,8 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Find duplicate folders by content hash or by tree structure. Analysis / deduplication ------------------------ find_dup_folders.py (content hash per folder, JSON dump) and dupdirs.py (content hash + --structure mode, multiprocessing, nested-duplicate filtering) overlap almost completely; they are one tool with two --mode values. xxhash is used when installed and hashlib.blake2b (stdlib, equally collision-resistant for this job) otherwise, so the tool runs with zero dependencies. The hardcoded /sdcard/dupdirs.json output is -o dupdirs.json. How it works: every folder under the root gets a signature built from its file names alone (structure) or from file names + content hashes (content). Folders sharing a signature are reported as a group; a folder that merely *contains* another duplicate folder can be hidden with --prune-nested. Examples -------- python3 duplicate_folders_tool.py find ~/projects python3 duplicate_folders_tool.py find . --mode structure python3 duplicate_folders_tool.py find . --prune-nested -o report.json
+"""PROMPT: Implement a duplicate-folder finder whose find subcommand groups folders under a root by content or structure signature, with parallel workers, nested-group pruning and optional JSON export.
 
+## Goal
+Termux tree-analysis tool: every non-junk directory under a root (the root included) gets a signature built from relative file names plus per-file content hashes in content mode, or file names only in structure mode; folders sharing a signature are reported as groups.
+
+## Interface
+Constants: _RGLIB_SKIP_DIRS (skip-name set); CHUNK_SIZE 1048576 (1 MiB).
+
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: the shared scandir-based recursive walk (symlinks skipped, skip dirs pruned, unreadable dirs ignored).
+- file_digest(path: Path) -> str: streaming content hash in CHUNK_SIZE chunks; xxhash.xxh64 when available, otherwise hashlib.blake2b with digest_size 8; an unreadable file returns the literal string "unreadable".
+- folder_files(folder: Path) -> list[Path]: all files under the folder, sorted, dropping any path whose parts intersect dh.SKIP_DIRS.
+- folder_signature(job: tuple[Path, str]) -> tuple[Path, str]: builds one line per file (the relative path in structure mode, "rel:content-digest" in content mode) and returns (folder, hashlib.blake2b hexdigest of the newline-joined lines with digest_size 16); a folder with no files signs as the literal string "empty".
+- all_folders(root: Path) -> list[Path]: the root plus every directory whose parts avoid SKIP_DIRS, deduplicated and sorted.
+- is_nested_pair(a: Path, b: Path) -> bool: True when one path is an ancestor of the other.
+- prune_nested_groups(groups: dict[str, list[Path]]) -> dict[str, list[Path]]: per group keep only its top-most folders (those not contained in any other duplicate folder anywhere); groups left with a single folder are dropped entirely.
+- cmd_find(args: argparse.Namespace) -> int; build_parser() -> argparse.ArgumentParser; main(argv: Sequence[str] | None = None) -> int (dispatches to the stored handler). Guard: raise SystemExit(main()).
+- Parser: subparsers required (dest "command"); subcommand find ("Scan a tree for duplicate folders"). root (nargs "?", type Path, default Path.cwd()). -m/--mode choices content|structure, default content. -s/--structure store_const const "structure" dest "mode" (shortcut for --mode structure). -p/--prune-nested store_true. -j/--workers int default MAX_WORKERS (8, from dh). -o/--output Path default None.
+
+## Behavior & Invariants
+The root is resolved; not a directory prints "Error: not a directory: <p>" on stderr and exits 1. Signatures are computed with ProcessPoolExecutor(max_workers=max(1, workers)) over (folder, mode) jobs; "empty" signatures never form groups; single-folder groups are dropped; the remaining group paths are sorted; -p prunes nested groups before reporting. No groups prints "No duplicate folders found." and exits 0. The report prints "Duplicate folder groups (<mode>): N", then per group "Group <digest>:" with "  - <path>" lines. With -o, JSON {digest: [paths]} is written through dh.atomic_write (indent 2, trailing newline) and "Wrote <path>" is printed. Exit 0.
+
+## Known Issues
+The original imported xxhash outside its try block, so the documented stdlib blake2b fallback never engaged when xxhash was absent and the tool crashed with ImportError; the fixed behavior performs the xxhash import inside the guarded block and falls back to hashlib.blake2b(digest_size=8).
+
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, collections, collections.abc, fnmatch, hashlib, json, os, pathlib, sys, typing, concurrent.futures (ProcessPoolExecutor). Third-party: dh (MAX_WORKERS int default 8; SKIP_DIRS set of directory names; atomic_write(path, text, encoding=...) temp-then-replace writer); xxhash (optional; xxh64 streaming hasher).
 """
 
 from __future__ import annotations

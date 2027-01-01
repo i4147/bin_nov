@@ -1,40 +1,38 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-compress_tool.py — unified multi-algorithm compression / decompression
-CLI.
+"""PROMPT: Implement compress_tool, a Termux CLI that compresses and decompresses files and directory trees with bzip2 or gzip, plus a recursive gzip-files mode with a summary table.
 
-Merges three previously independent scripts:
+## Goal
 
-* bzr.py — bzip2 compression / decompression with tar support * gzr.py
-— gzip compression / decompression with tar support * gziper.py —
-recursive gzip file compression with a summary table
+A storage-saving CLI for Android/Termux. It tars and compresses directories (removing the originals only when the archive is actually smaller), compresses individual files in place (same rule), decompresses both plain and tar-wrapped archives, and offers a gzip-files mode that recursively gzips every file below given directories with a progress table. Only originals that shrink are deleted; outputs that would grow are discarded.
 
-Original-script → merged-CLI mapping
------------------------------------- bzr.py → python compress_tool.py
-bz2 [paths...] # compress python compress_tool.py bz2 -d [paths...] #
-decompress
+## Interface
 
-gzr.py → python compress_tool.py gz [paths...] # compress python
-compress_tool.py gz -d [paths...] # decompress
+File name: gzbz.py exposing prog `compress_tool`. Shebang `#!/data/data/com.termux/files/usr/bin/env python`, then `from __future__ import annotations`.
 
-gziper.py → python compress_tool.py gzip-files [dirs...] # compress
-only
+Subcommands (none required — with no subcommand print help and exit 0):
 
-Usage examples -------------- # Same as running `bzr.py` (no args):
-compress everything in the cwd python compress_tool.py bz2
+- `bz2` and `gz` share a pool-options helper adding: `-d/--decompress` store_true, `-c/--compress` store_true (accepted no-op, compression is the default), positionals `paths` nargs * type Path, `-w/--workers INT` default 8, `-l/--level INT` default 9, `--chunk-size INT` default 524288, `--mem-threshold INT` default 32768, `--min-file-size INT` default 1024.
+- `gzip-files` — positionals `directories` nargs * type Path (default `.`), `-e/--exclude` nargs + (extensions), `-w/--workers INT` default 8, `--chunk-size INT` default 262144, `-l/--level INT` default 9.
 
-# Decompress every *.bz2 / *.tar.bz2 in the cwd python
-compress_tool.py bz2 -d
+Module constants: `DEFAULT_WORKERS = 8`, `DEFAULT_CHUNK_SIZE = 524288`, `DEFAULT_GZIPER_CHUNK = 262144`, `DEFAULT_MEM_THRESHOLD = 32768`, `DEFAULT_MIN_FILE_SIZE = 1024`, `DEFAULT_BZ2_LEVEL = 9`, `DEFAULT_GZ_LEVEL = 9`, `DEFAULT_GZIPER_LEVEL = 9`; exclusion frozensets `EXCLUDE_BZ2` {.bz2, .xz, .gz, .br, .zst, .7z, .zip, .rar}, `EXCLUDE_GZ` {.gz, .bz2, .xz, .br, .zst, .7z, .zip, .rar}, `EXCLUDE_GZIPER` {.gz, .zip, .bz2, .xz, .7z, .rar, .tar}. Public API: `human_size(n) -> str`, `human_time(seconds) -> str` (timedelta rendering), `compress_bytes(data, algo, level) -> bytes` and `decompress_bytes(data, algo) -> bytes` (algo `bz2` or `gz`, ValueError otherwise), `Config` dataclass with fields (algo, level, workers, chunk_size, mem_threshold, min_file_size) and properties `file_ext` (.bz2/.gz), `tar_ext` (.tar.bz2/.tar.gz), `exclude_ext`; `Tool(cfg)` with context-manager protocol, `compress(paths)`, `decompress(paths)`, `compress_dir`, `compress_single_file -> (bool, int, int)`, `decompress_single_file -> bool`, `decompress_archive -> bool`, and the four `collect_*` helpers; `run_gzip_files(directories, excludes, workers, chunk_size, level) -> int`; `build_parser()`, `main(argv=None) -> int`. Exit codes: 0 on success/help, 1 on KeyboardInterrupt (logged warning) or any unexpected exception (logged error).
 
-# Same as running `gzr.py` on the current directory python
-compress_tool.py gz
+## Behavior & Invariants
 
-# Same as running `gziper.py` on two dirs with extra exclusions python
-compress_tool.py gzip-files ./src ./docs -e .pdf .jpg
+- Compression engine: files below `--mem-threshold` bytes are compressed whole in memory; larger files are memory-mapped, split into `--chunk-size` slices, compressed by a lazily created ProcessPoolExecutor (`--workers` processes) where each worker returns (index, blob), and the blobs are written in index order. A chunked output is therefore a concatenation of independently compressed streams that the stdlib decompress functions accept as-is. Empty input data is a failure (never write empty outputs); any chunk failure or empty compressed output aborts that file, removes the partial output, and logs an error.
+- collect rules: files are collected from the cwd when no paths are given — immediate non-symlink files whose suffix is not in the algorithm's exclusion set and whose size is at least `--min-file-size`; directories are immediate non-symlink subdirectories. Explicit paths are split into directories and files as given (resolved). Symlinks are never followed or processed anywhere.
+- Directory compress: build an uncompressed tar of every file under the directory (arcnames relative to the parent), compress the tar like a file, then: compressed smaller than the tar means delete both tar and the source tree (shutil.rmtree) and report percent saved; otherwise delete the compressed output, keep the `.tar`, and report that no space was saved. Failures clean up both temporaries.
+- File compress: skip when the output `<name><ext>` already exists or the file is empty; on success with a smaller output delete the original and print `name: X.X% saved (sizeA -> sizeB)`; on no-gain delete the compressed file. Aggregate summary (files done, original/compressed/saved sizes with human units and percent) prints when at least one file succeeded; otherwise log that nothing was compressed.
+- Decompress: tar archives (names ending in tar_ext, given explicitly or collected from the cwd) are decompressed to a sibling `.tar`, extracted into the archive's parent directory, then both tar and archive are deleted; extraction failures remove the temp tar. Plain `<name>.bz2`/`.gz` files are decompressed fully in memory to `name` (suffix stripped), the original removed, with a size line. Summary prints counts and totals when at least one file succeeded. A plain file whose suffix does not match the algorithm's extension is ignored.
+- gzip-files: exclude set is EXCLUDE_GZIPER plus user extensions (a leading dot is added when missing); every file recursively below each resolved directory (scandir rglob, symlinks skipped, missing dirs warned and skipped) is processed by worker processes: stream-copy into `gzip.open` with the chunk-size buffer and delete the source on success; on any failure delete the partial `.gz` and report the error. Output is a fixed-width table (File truncated to the last 44 chars with a leading ellipsis when longer than 47, Original, Compressed, Ratio percent, Status check/cross) followed by a summary block: totals, success/fail counts, sizes, overall ratio percent, space saved, elapsed time via human_time. Exit 0 even when nothing was found.
+- human_size renders integers below 1024 as `N B` and larger values as one-decimal KB/MB/GB/TB. Progress and result lines are printed to stdout; loguru is used for warnings/errors (imported lazily).
 
-Dependencies ------------ loguru (third-party; the original scripts
-already required it)
+## Constraints
 
+Stdlib: argparse, bz2, gzip, mmap, os, pathlib, shutil, sys, tarfile (lazy), time, datetime, dataclasses, fnmatch, typing, concurrent.futures. Third party: loguru only (lazy import). Keep the mmap + chunked ProcessPoolExecutor design, the collect/exclude tables, the delete-only-if-smaller policy, and the scandir-based rglob with its skip table (.git, __pycache__, venvs, caches, build dirs; symlinks never followed). Shebang and future annotations import required; entry guarded by `if __name__ == "__main__": raise SystemExit(main())`.
+
+## Known Issues
+
+`-c/--compress` is accepted but does nothing beyond the default; keep it for compatibility but it must not change behavior. `--workers`/`--chunk-size` only affect the chunked (large-file) path and gzip-files mode.
 """
 
 from __future__ import annotations

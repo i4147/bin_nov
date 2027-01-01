@@ -1,14 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Extract archives in many formats, including nested ones. Handles .tar/.tar.gz/.tar.xz/.tar.bz2, .zip, .7z, .zst, .br and .lz4 (raw streams as well as tar containers). Integrity is checked first; archives that are found inside extracted output are picked up again so a single run can unwrap several layers.
+"""PROMPT: Implement a multi-format archive extractor that verifies integrity, unwraps tar/zip/7z containers and raw zstd/brotli/lz4 streams, deletes archives after success, and recursively extracts nested archives found in the output.
 
-Usage:
-    arx [directory]
+## Goal
+Termux CLI (python arx.py [archives...]): with arguments, extract exactly those files; without, recursively scan the CWD. One run unwraps several nesting layers because archives discovered among the extracted files are extracted too. Parallel across a worker pool; per-archive failures never abort the run.
 
-Examples:
-    $ arx $ arx ~/Downloads Runs as a script (python arx.py) in the directory it should act on; the module can also be imported.
+## Interface
+No argparse; sys.argv entries are archive paths (only existing files kept, resolved, deduplicated, sorted); no arguments means find_archives(".") over the CWD. Nothing to do prints three lines (nothing found, the supported formats list, and the usage hint "python extractor.py [archive1.tar archive2.zip ...]") and exits 1. Otherwise a multiprocessing Pool with dh.MAX_WORKERS processes maps extract_archive and prints "Summary: {s} successful, {f} failed/skipped".
+Shared walker rglob(root, pattern="*", skip_dirs=None): scandir-based recursive fnmatch walk, symlink-safe, pruning _RGLIB_SKIP_DIRS, delegating slashed patterns to pathlib.
+Constants: CHUNK_SIZE = 1048576; SUFFIX_TYPES, an ordered tuple of pairs suffix to type where the first matching suffix wins: .tar.gz gz, .tgz gz, .tar.xz xz, .tar.zst tar.zst, .tar.br tar.br, .tar.bz2 bz2, .tar.lz4 tar.lz4, .tar.7z 7z, .tar tar, .zip zip, .whl zip, .zst zst, .br br, .lz4 lz4, .7z 7z; SUPPORTED_EXT is the suffix set; TarReadMode is a Literal of r:, r:gz, r:xz, r:bz2 with TARFILE_MODES mapping tar, gz, xz, bz2 to those modes; STREAM_BACKENDS maps tar.zst and zst to zstd, tar.br and br to brotli, tar.lz4 and lz4 to lz4; RAW_TYPES is the set zst, br, lz4; ARCHIVE_ERRORS collects tarfile.TarError, lzma.LZMAError, gzip.BadGzipFile, zipfile.BadZipFile, OSError, EOFError, ValueError, RuntimeError, every existing py7zr exception class among Py7zrError, ArchiveError, Bad7zFile, zstandard.ZstdError, brotli.error, lz4.block.LZ4BlockError. brotli is imported as brotli with brotlicffi as fallback.
+Functions: get_compression_type(path: Path) -> str | None; zstd_reader(source: BinaryIO) -> BinaryIO (ZstdDecompressor().stream_reader with read_across_frames=True, retried without the keyword on TypeError); decompression_stream(path, compression_type) contextmanager yielding a reader (lz4.frame.open for lz4; otherwise an open binary file wrapped by zstd_reader or BrotliStreamReader, closing the reader then the file); open_tar(path, compression_type) contextmanager yielding a TarFile (direct mode from TARFILE_MODES, else tarfile.open(fileobj=stream, mode="r|") over the decompression stream); check_integrity(archive_path: Path) -> bool; scan_archives(directory: Path) -> list[Path] (union of rglob matches for every supported suffix, sorted unique existing files); nested_candidates(extract_dir: Path, names: list[str]) -> list[Path]; extract_archive(archive_path: Path) -> bool; find_archives(directory: str = ".") -> list[Path].
+BrotliStreamReader(io.RawIOBase): wraps a binary source with brotli.Decompressor and an internal buffer; readable() True; _fill reads CHUNK_SIZE bytes and appends decompressor.process output, and when the source ends while the decompressor is not finished raises brotli.error("Truncated brotli stream"); read(size=-1) returns up to size buffered bytes, draining fully for negative or missing sizes.
 
+## Behavior and Invariants
+- Integrity gate: zip verified with testzip() returning None; 7z with SevenZipFile.test(); raw types read the whole decompressed stream in CHUNK_SIZE slices; tar containers read all members. Any ARCHIVE_ERRORS failure prints "Integrity check failed for {name}: {e}" and fails the check.
+- extract_archive returns False for a missing path without messages. It prints "Processing: {name}"; integrity or format failures print "Skipping {name} (...)" and return False. Zip and 7z extractall into the archive's parent directory; tar extractall uses filter="data"; raw streams decompress into the sibling path archive.with_suffix("") (an identical name raises ValueError "Cannot derive decompressed name") copied via shutil.copyfileobj. On success the archive file is unlinked (missing_ok) and "Successfully extracted and removed: {name}" printed; extraction errors print "Extraction failed for {name}: {e}" and return False without deleting.
+- Nesting: after a successful extraction, every extracted name that is a real file inside the extract directory (resolved-path containment required) whose suffix maps to a known type is extracted recursively, so a .tar inside a .tar.gz or the .tar produced by a .tar.zst is unwrapped in the same run; nested failures are non-fatal.
+- Pool workers must be the module-level extract_archive; per-archive prints interleave freely.
+
+## Constraints
+Stdlib: contextlib, fnmatch, gzip, io, lzma, os, pathlib, shutil, sys, tarfile, typing, zipfile, multiprocessing. Third-party contracts as used: py7zr (SevenZipFile read mode, test, extractall, getnames, exceptions module), zstandard (ZstdDecompressor.stream_reader, ZstdError), lz4.frame.open and lz4.block.LZ4BlockError, brotli or brotlicffi (Decompressor with process and is_finished, module-level error), dh.MAX_WORKERS. Shebang and the annotations future import required.
 """
 
 from __future__ import annotations

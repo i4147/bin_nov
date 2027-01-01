@@ -1,11 +1,36 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Standalone HTML/CSS bundler: inline local and remote CSS/JS/images
-into HTML files by base64-encoding assets and replacing
-<link>/<script>/<img>/url() references, processing files in parallel
-with a fixed 8-process pool via multiprocessing.Pool.apply_async,
-using pathlib for all paths and loguru for logging.
+"""PROMPT: Implement a standalone HTML/CSS bundler that inlines local and remote CSS, JavaScript and images into HTML files as base64 data URIs, processing files in parallel with a fixed 8-process pool.
 
+## Goal
+Given HTML/HTM/CSS files or directories, rewrite each file in place so it no longer depends on external assets: local and remote stylesheets and scripts become inline tags, local images and CSS url() references become data URIs. Logging via loguru to stderr at WARNING and above. Termux CLI tool.
+
+## Interface
+Public functions (this module has NO from __future__ import):
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive fnmatch walk; skips symlinks and _RGLIB_SKIP_DIRS (the standard heavy-dir set); unreadable directories silently skipped; slashed patterns delegate to Path.rglob.
+- is_remote(url: str) -> bool: parsed scheme is http or https, or the url starts with a protocol-relative double slash.
+- is_image(url: str) -> bool: the suffix of the parsed URL path is in IMAGE_EXTENSIONS.
+- get_mime_type(path: str) -> str: mimetypes.guess_type first; fallback mapping for .woff2 font/woff2, .woff font/woff, .ttf font/ttf, .eot application/vnd.ms-fontobject; anything else application/octet-stream.
+- fetch_remote(url: str) -> bytes | None: requests.get with a 20 second timeout (protocol-relative URLs get https: prepended); raise_for_status inside the context manager; return response.content; ANY exception is logged and yields None.
+- read_local(path: Path) -> bytes | None: read_bytes or a logged None on failure.
+- process_css_content(css_content: str, base_path: Path, base_url: str | None = None) -> tuple[str, int, int]: rewrite every url(...) match of CSS_URL_PATTERN (optional opening quote, body without parentheses or quotes, matching close quote) into a data URI; returns the new CSS plus counts of locally and remotely embedded assets. data: URIs and remote images are left untouched; remote non-images resolve against base_url via urljoin; local URLs have query and fragment stripped and resolve against base_path.parent.
+- process_html_file(path: Path) -> dict[str, Any] and process_css_file(path: Path) -> dict[str, Any]: stats dicts with keys path (str), local (int), remote (int), time (float seconds), status ("success" or "error: {exc}").
+- process_file(path: Path) -> dict[str, Any]: dispatch on lowercased suffix (.html/.htm to HTML, .css to CSS, anything else status "skipped" with zero counts).
+Constants: IMAGE_EXTENSIONS (png jpg jpeg gif svg webp ico avif bmp tiff), CSS_URL_PATTERN (the compiled url() regex), TIMEOUT = 20, POOL_SIZE = 8, _RGLIB_SKIP_DIRS.
+main() -> int; CLI: single positional paths nargs "*" default ["."] (files or directories; default current directory). Entry raise SystemExit(main()).
+
+## Behavior & Invariants
+HTML processing (BeautifulSoup with the html.parser builder; read utf-8; write str(soup) back to the same path; steps in this order):
+1. img tags: skip src that is data: or remote; existing local images are base64-inlined into src as data:{mime};base64,{b64}; missing files are warned and left alone.
+2. link rel=stylesheet tags: remote href fetched (counts remote; base_url = href) or local file read (counts local; missing warned); the CSS body is processed with process_css_content using the CSS file itself as base_path, then the link tag is replaced by a new <style> tag holding the processed CSS; failed remote fetch leaves the link untouched.
+3. script tags with src: remote or local content fetched/read (missing warned; failure leaves the tag untouched) and the tag replaced by a new inline <script> tag with the content as its body.
+4. style="" attributes on any tag and <style> block bodies: processed in place via process_css_content (base_path = the HTML file itself).
+Any exception during processing sets status to "error: {exc}" and logs; the file is written only at the very end, so failures leave it unchanged.
+CSS files: read utf-8, process_css_content with the file itself as base_path, write the result back.
+main: collect targets - existing files with suffix .html/.htm/.css, plus for each directory rglob for *.html, *.htm and *.css; deduplicate by resolved path keeping first occurrence; none found -> loguru warning "No HTML or CSS files found to process." exit 0. Print "Processing {n} files across multiple CPU cores...", then a multiprocessing.Pool of POOL_SIZE workers runs process_file via apply_async; results are consumed in submission order. Per result: display path relative to the current directory when possible; status success prints "[SUCCESS] {path} ({t:.2f}s) - Embedded: {l} local, {r} remote"; status "skipped" prints nothing; other statuses log a loguru error "[ERROR] {path} - {status}". Totals accumulated across results. Ends with "Build Complete in {t:.2f}s!" and "Total globally embedded resources: {l} local, {r} remote."; exit 0 always.
+loguru configured at import: remove default handlers; one stderr sink, level WARNING, colored format showing level and message.
+
+## Constraints
+Third-party as used: loguru (sinks as above), requests (requests.get(url, timeout=20) as a context manager, raise_for_status, response.content), bs4 (BeautifulSoup(html, "html.parser"); find_all; soup.new_tag; tag.replace_with). Stdlib: argparse, base64, fnmatch, mimetypes, os, pathlib, re, sys, time, typing, urllib.parse (urljoin, urlparse), multiprocessing (Pool imported inside main). Keep the fixed 8-process pool with apply_async, the in-place rewrite model, and the single-regex CSS url() substitution. Shebang: #!/data/data/com.termux/files/usr/bin/env python; main guarded.
 """
 
 import argparse

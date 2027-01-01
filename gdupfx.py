@@ -1,23 +1,47 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Fast xxhash-based duplicate file finder. Pre-hashes the file heads, confirms with a 128 KB-chunked xxhash, keeps one copy per set and only deletes with the explicit -r; -l lists the duplicates and -b benchmarks xxhash against hashlib.
+"""PROMPT: Implement gdupfx, a fast xxhash-based duplicate file finder for Termux that scans a directory tree, finds duplicate files via a size/partial-hash/full-hash pipeline with parallel I/O, lists them on request, deletes them only with an explicit flag (dry-run by default), and can benchmark xxHash against hashlib.
 
-Usage:
-    gdupfx [PATH] [-r] [-l] [-b]
+## Goal
+Given a target directory, find all groups of files with identical content, report how many files and how much storage the duplicates waste, optionally list every duplicate path, optionally delete duplicates (keeping one original per group), and optionally benchmark xxHash xxh64 versus hashlib MD5 throughput. Context: Android/Termux CLI tool, typically run over directories like ~/Downloads or ~/storage/shared; files can be large, so hashing must be streamed and never load whole files into memory.
 
-Positional arguments:
-    path Target directory path to search (defaults to current directory '.').
+## Interface
+CLI (argparse, prog name defaults to the script name):
+- Positional `path` (type Path, nargs "?", default Path()): target directory; defaults to the current directory.
+- `-r` / `--remove` (store_true): enable actual deletion; without it the tool only reports what it would delete.
+- `-l` / `--list` (store_true): print all duplicate groups in detail.
+- `-b` / `--benchmark` (store_true): run a speed comparison of xxHash vs hashlib MD5.
+- Exit codes: 0 on normal completion; 1 if `path` is not a directory (message to stderr) or if the `xxhash` package is missing (error message tells the user to install it with pip, then exits 1).
 
-Options:
-    -r, --remove Explicit flag required to delete duplicate files. Keeps 1 original per set. -l, --list List all duplicate file paths found in detail. -b, --benchmark Run speed benchmark comparing xxHash against hashlib.
+Module-level constants: `CHUNK_SIZE` = 128 * 1024 and `PARTIAL_SIZE` = 8 * 1024.
 
-Examples:
-    $ gdupfx ~/Downloads -l
+Public functions:
+- `get_partial_hash(filepath: str) -> tuple[str, Optional[str]]`: hash the first PARTIAL_SIZE bytes with xxh64; return (filepath, hexdigest), or (filepath, None) on OSError/PermissionError.
+- `get_full_hash(filepath: str) -> tuple[str, Optional[str]]`: stream the whole file in CHUNK_SIZE reads through one xxh64 hasher; return (filepath, hexdigest) or (filepath, None) on I/O errors.
+- `get_full_hashlib_md5(filepath: str) -> tuple[str, Optional[str]]`: MD5 equivalent for benchmarking; use `hashlib.file_digest(f, "md5")` when available, else a chunked `hashlib.md5()` loop; return (filepath, hexdigest) or (filepath, None) on I/O errors.
+- `main() -> None`: parse args, validate, drive a `Finder` instance.
 
-Command-line script:
-    run python gdupfx.py or the gdupfx command.
+`Finder` class (dataclass with slots, fields `path: Path`, `same_content: dict[str, list[str]]`, `all_files: list[tuple[str, int]]`, `total_files_count: int`, `total_files_size: int`, `dup_count: int`, `dup_size: int`) with methods:
+- `scan_and_find_duplicates() -> list[str]`
+- `print_summary() -> None`
+- `list_duplicates() -> None`
+- `process_deletions(remove: bool = False) -> None`
+- `run_benchmark(candidate_files: list[str]) -> None`
 
+Imports required: argparse, collections.defaultdict, dataclasses, hashlib, os, pathlib.Path, sys, time, typing (TYPE_CHECKING, Optional), ThreadPoolExecutor and as_completed from concurrent.futures (imported inside the methods that use them), the `dh` helper (MAX_WORKERS int thread count, SKIP_DIRS set of directory names to skip, `fsz(size)` human-readable size formatter), and third-party `xxhash` (xxh64 with .update() and .hexdigest()).
+
+## Behavior and Invariants
+- Directory walk: iterative work stack seeded with the resolved, user-expanded target path; use os.scandir per directory. Skip symlink entries entirely. Recurse into real directories unless the directory name is in SKIP_DIRS. Per-entry and per-directory OSError/PermissionError are swallowed (skip and continue). Every regular file is recorded as (path, size), counted, and its size accumulated.
+- Candidate selection: group paths by exact file size; only sizes shared by more than one file proceed. Zero candidates means print the summary and return an empty candidate list.
+- Stage 1 (partial hash): run get_partial_hash on every candidate path in a ThreadPoolExecutor with MAX_WORKERS workers, collecting results via as_completed. Key groups by (size, partial hexdigest); files whose hash failed (None) are dropped. Only groups with more than one survivor advance.
+- Stage 2 (full hash): run get_full_hash on those survivors, again in parallel; group by full xxh64 hexdigest. Each group with more than one path is stored in `same_content[hash]`; dup_count increases by (group size minus 1) and dup_size by that multiplier times the file size of the group.
+- Progress output: while scanning and during each hashing stage, print a status line with a trailing-prompt style ("Scanning '<resolved path>'... ", "Running partial xxHash check (N candidates)... ", "Running full xxHash verification (N candidates)... ") flushed without newline, followed by " Done." when finished.
+- print_summary prints "=== Scan Complete ===", total files scanned with fsz(total size), and duplicate count with fsz(wasted bytes).
+- list_duplicates: if no duplicates, print a friendly "no duplicates" line; otherwise for each group (numbered from 1) print the lexicographically sorted paths, the first as "Original (Kept):" and the rest as "Duplicate (Target):".
+- process_deletions(remove): with no duplicates, print a "nothing to process" line. Default is dry-run: label "[DRY-RUN]", print "Would delete: <path>" for every non-first (sorted) path in each group, then a completion note telling the user to pass -r to actually remove. With remove=True: label "[REMOVING]", call os.remove on each target; on success print "Deleted: <path>" and increment a counter, on OSError print "Failed to delete <path>: <error>" and keep going; finish with "[REMOVAL COMPLETE] Successfully deleted N duplicate file(s).". In all cases the lexicographically first path of a group is kept.
+- run_benchmark: benchmark on the full-hash candidate list if non-empty, else fall back to up to 100 non-empty files recorded during the scan; stat each sample, dropping unreadable ones, and abort with a message if none remain. Time a full xxHash pass and a full MD5 pass over the same files (each in its own MAX_WORKERS thread pool), then print a fixed-width table: engine name, elapsed seconds, MB/s throughput, and a final line "Result: xxHash was X.XXx faster than hashlib MD5". Guard against divide-by-zero timing.
+- Ordering guarantee: main runs scan first, then -l listing, then deletions, then -b benchmark, so deletion never affects the benchmark sample.
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`, stdlib + dh + xxhash only, `if __name__ == "__main__": raise SystemExit(main())` guard.
 """
 
 from __future__ import annotations

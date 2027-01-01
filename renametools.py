@@ -1,64 +1,39 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-renamekit.py — unified file / directory renaming & normalization
-toolkit.
+"""PROMPT: Implement renametools.py, a Termux file and directory renaming toolkit (prog renamekit) with six subcommands: lowercase, images, clean-names, jscss, suggest-names, and pnr, all preview-first with explicit apply flags and collision-safe renames.
 
-Subcommands ----------- lowercase Lowercase file/dir names,
-extensions, or file contents. images Rename image files to include
-their dimensions. clean-names Strip common prefix/suffix + junk tags
-from filenames. jscss Normalize .js/.css filenames (and optionally
-HTML). suggest-names Suggest meaningful filenames for .py files from
-docstrings. pnr Path-name renamer: remove / replace / template-number.
+## Goal
+Normalize filenames and, in narrow cases, file contents under user-supplied paths (default: current directory): lowercasing names or extensions, appending image dimensions to image filenames, stripping junk tags and common affixes from media filenames, removing query strings from js/css names and references, suggesting better names for Python scripts from their docstrings, and generic remove/replace/numbered-template renaming. Every destructive action is guarded by a dry-run flag or an apply flag, and no rename may overwrite an existing file. Exit codes: 0 success (including dry runs and "nothing found" in most subcommands), 1 when a subcommand failed partially (images with failures) or found no candidates (clean-names, suggest-names), 130 on interrupt, 1 for unexpected exceptions.
 
-Mapping from original scripts -----------------------------
-addimgsize_to_filenames.py -> renamekit.py images clean_names.py ->
-renamekit.py clean-names -r --apply fname_recommender.py ->
-renamekit.py suggest-names fname_recommender.py -a -> renamekit.py
-suggest-names --apply loname.py -> renamekit.py lowercase --target
-name lower_ext.py -> renamekit.py lowercase --target ext lower_ext.py
--a -> renamekit.py lowercase --target ext lowerer.py FILE ->
-renamekit.py lowercase --target content FILE lowername.py ->
-renamekit.py lowercase --target name lowername.py --dry-run ->
-renamekit.py lowercase --target name --dry-run
-normalize_jscss_filenames.py -> renamekit.py jscss --query-style any
-normjscss.py -> renamekit.py jscss --query-style param --also-html
-pnr.py -r STR -> renamekit.py pnr -r STR pnr.py -s A B --recursive ->
-renamekit.py pnr -s A B --recursive pnr.py -t IMG --dry-run ->
-renamekit.py pnr -t IMG --dry-run
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: scandir walk, never follows symlinks, skips heavy dirs (default _RGLIB_SKIP_DIRS), fnmatchcase matching, slash patterns delegate to Path.rglob.
+- iter_paths(paths: Sequence[Path], *, recursive: bool = True, include_dirs: bool = False, suffixes: Optional[set[str]] = None) -> Iterator[Path]: expands file roots directly and directory roots via rglob or one-level glob, deduplicates, skips symlinks, filters files by lowercased suffix set when given, includes directories only when include_dirs, returns a sorted iterator.
+- unique_path(target: Path) -> Path: returns target when free, otherwise target stem suffixed with underscore and an increasing integer before the extension.
+- safe_rename(src: Path, dst: Path, *, dry_run: bool, verbose: bool = True) -> bool: resolves collisions via unique_path, prints "[DRY RUN] src -> dst" and returns True in dry-run mode, performs Path.rename, prints a check-mark success line when verbose, prints a cross-mark failure to stderr and returns False on OSError.
+- NameSuggestion dataclass: path: Path, current_name: str, has_meaning: bool = False, suggestion: Optional[str] = None, error: Optional[str] = None, renamed: bool = False.
+- SourceAnalyzer(path: Path): reads utf-8 with errors ignored (read failure raises RuntimeError "Failed to read PATH: ...") and parses the AST (syntax failure leaves tree None); methods module_docstring() (ast.get_docstring of the module), argparse_epilog() (regex over the raw source for an epilog assignment whose value is a quoted string, capturing the quoted content), main_docstring() (docstring of the first function named main), purpose() (module docstring, else epilog, else main docstring), is_meaningful_name() (stem length at least 3, not one of main/run/test/script/app, not a one-or-two character lowercase alphanumeric stem), suggest_name() (lowercase alphabetic words from the purpose; words longer than 3 characters excluding the stopwords this/that/from/with/for/the/and/or/are/is joined up to 3 by underscores, else the first 2 words joined, else None).
+- cmd_lowercase, cmd_images, cmd_clean_names, cmd_jscss, cmd_suggest_names, cmd_pnr (argparse.Namespace -> int); _add_paths(parser) adds the shared positional paths (nargs "*", type Path, default [Path.cwd()]); build_parser() -> argparse.ArgumentParser; main(argv: Optional[Sequence[str]] = None) -> int.
+- Constants: IMAGE_SUFFIXES (.jpg, .jpeg, .png, .bmp, .tiff, .gif, .webp); DIM_IN_NAME (a digits-x-digits pattern); DEFAULT_JUNK_PATTERNS (case-insensitive word-boundary matches for Outcast, an S followed by two digits, 720p, 1080p, BluRay, x264, plus the literal -REWARD_HI); DEFAULT_MEDIA_SUFFIXES (.srt, .mkv, .mp4, .avi); query-stripping regexes for extensions with trailing query-or-fragment, question-mark key-value tokens, and js/css references inside text; _MEANINGLESS_STEMS and _STOP_WORDS as above; SKIP_PARTS (.git).
 
-Examples -------- # Lowercase every file & directory name under
-./assets (recursive): python renamekit.py lowercase --target name -r
-assets/
+## CLI contract
+prog "renamekit"; top-level -v/--verbose enables debug logging. Subparsers dest "command" required. lowercase: shared paths, --target {name, ext, content} default name, -r/--recursive (store_true with default True, so recursive is on by default), --no-recursive (store_false), --dry-run, --workers int default 8 (accepted, unused). images: shared paths, --root (Path, default ".") which is what is actually scanned, --separator default "_", --dry-run, --workers int default 8. clean-names: shared paths, -r/--recursive, --write (apply; default is dry-run), --pattern append default list(DEFAULT_JUNK_PATTERNS), --workers suppressed. jscss: shared paths, --query-style {any, param} default any, --also-html, --dry-run, --workers suppressed. suggest-names: shared paths, -w/--write (apply), --workers default 8. pnr: --root (Path, default cwd), a required mutually exclusive group -r/--remove STR, -s/--replace taking two values A B, -t/--template NAME, plus --dry-run, --recursive, --workers suppressed.
 
-# Lowercase only file extensions, preview first: python renamekit.py
-lowercase --target ext --dry-run .
+## Behavior & Invariants
+- lowercase by name: collects files and directories (include_dirs) sorted deepest-first so children rename before parents; already-lowercase names are skipped (noted when verbose); collisions get unique_path suffixes. By ext: files only, skipping extensionless files and already-lowercase extensions, using with_suffix. By content: operates only on the exact paths given (never a walk); non-files warn to stderr; reads utf-8, lowercases the whole text, and writes back in place unless unchanged; dry-run prints "[DRY RUN] Would lowercase content: path". Every variant ends with "Renamed/Would rename N item(s)." and returns 0.
+- images: scans --root recursively for IMAGE_SUFFIXES files; none prints "[WARN] No images found." and returns 0; prints "[SCAN] Found N image file(s) under ROOT". Each file is processed in a ProcessPoolExecutor (max_workers = --workers): files whose stem already contains a dimensions pattern are skipped ("Already has dimensions in name"); dimensions come from cv2.imread (width, height from the image shape); unreadable images fail with "Failed to read image"; the new name is stem + separator + WxH + suffix; an existing target fails with "Target filename already exists: name"; dry-run reports "[DRY RUN] old -> new"; success renames and reports "old -> new (WxH)". Results print check marks, "⊘ SKIP name: reason" for dimension-skips, and "✗ FAIL name: reason" to stderr for failures; a 40-dash separator precedes "[SUMMARY] Renamed: X | Skipped: Y | Failed: Z | Total: N"; return 0 only when no failures.
+- clean-names: gathers media-suffix files; none prints "No matching files found." and returns 1. Computes the common prefix and common suffix of all filenames, reduces each name to its middle part, strips the junk patterns (case-insensitive, collapsed dot runs, trimmed of dots and spaces), and builds the new name as the stem's first dot-separated segment, a dot, the cleaned middle, and the original suffix; collapse repeated dots; unchanged names are skipped. Prints "OLD: x   ->   NEW: y" per change; with --write the header is "Preview & APPLY:" and renames happen (existing targets print "  SKIPPED (exists)"), otherwise the header announces the preview and the footer says "Dry-run only. Use --apply to rename."; with --write the footer counts "Renamed up to N file(s).". Always returns 0.
+- jscss: for each walked file with a .js or .css suffix, strip the query per --query-style: "any" removes everything from a question mark or hash that follows the extension at the end of the name; "param" removes question-mark key-value tokens anywhere in the name; collisions go through unique_path; renames honor --dry-run. With --also-html, files with .html/.htm/.js suffixes have their text rewritten so every js/css reference keeps only its path portion (query and fragment dropped); changed files print "✓ Updated HTML: path" or the dry-run equivalent. Ends with "Processed N filename(s)." and returns 0.
+- suggest-names: collects .py files; none prints "No Python files found." and returns 1. Analysis runs in a ProcessPoolExecutor over workers; each file either has a meaningful name or receives a suggestion (read/parse failures become per-file errors). With -w/--write, files without meaningful names and with a suggestion are renamed to suggestion.py beside the original (self-renames skipped; existing targets become errors "Target already exists: name"; OSError becomes "Rename failed: ..."). Prints a 78-char bordered summary (Mode APPLY or DRY RUN, Total files, Meaningful, Unnamed, Errors, Renamed), then an UNNAMED FILES section listing each file relative to the current directory with its current stem, suggestion or "(none)", and its error or a renamed confirmation, then a FILES WITH ERRORS section. Returns 0.
+- pnr: prints "DRY RUN MODE — no changes will be made." before working in dry-run. Remove: for each entry under --root (top level, recursing into directories when --recursive) that is not a symlink and has no .git path part, delete every occurrence of STR from the name; a result that would be blank warns instead of renaming; existing targets get unique_path. Replace: same walk substituting A with B (blank results warn). Template: only regular files (excluding the running script's own name), numbered prefix + zero-padded sequence (width 1 to 4 digits by count) + original suffix, applied in sorted order, recursing into subdirectories when --recursive. Permission errors on a directory print "Permission denied: path" to stderr and stop that branch. Ends with "Operation complete. N item(s) affected." and returns 0.
+- main configures loguru (stderr sink, level DEBUG with -v else INFO, format "LEVEL: message"), dispatches via a command-name map, converts KeyboardInterrupt to "Operation cancelled by user." on stderr with exit 130, and logs unexpected exceptions with a traceback and returns 1.
 
-# Lowercase the contents of one file: python renamekit.py lowercase
---target content script.py
+## Constraints
+Stdlib: argparse, ast, dataclasses, fnmatch, os, pathlib, re, shutil, sys, typing; concurrent.futures imported lazily inside images and suggest-names. Third parties as used: loguru required (logging in main); opencv-python (cv2) required for the images subcommand, imported lazily inside the dimension reader. Style musts: shebang exactly #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations; module docstring documents the subcommands and the original-script mapping; main guard raising SystemExit with main's value. Unicode symbols in output (check mark, cross mark, skip circle, warning, page, cross emoji) are part of the output contract. Safety invariant: renames never overwrite; every subcommand has an explicit preview/apply gate.
 
-# Add image dimensions to filenames: python renamekit.py images --root
-./photos --separator _
-
-# Preview cleaning of media filenames: python renamekit.py clean-names
--r . # ...apply: python renamekit.py clean-names -r --apply .
-
-# JS/CSS filename cleanup (broad query stripping): python renamekit.py
-jscss --query-style any .
-
-# ...with HTML rewriting and only ?key=val patterns: python
-renamekit.py jscss --query-style param --also-html .
-
-# Suggest Python filenames from docstrings: python renamekit.py
-suggest-names ./src python renamekit.py suggest-names ./src --apply
-
-# Path-name renamer: python renamekit.py pnr -r "_backup" --dry-run .
-python renamekit.py pnr -s "IMG_" "photo_" --recursive . python
-renamekit.py pnr -t "chapter" --recursive ./books
-
-Optional third-party packages (used only where explicitly needed): *
-opencv-python — for the images subcommand (import cv2) * tqdm —
-for progress bars in images (falls back to no bar)
-
+## Known Issues
+- The cv2 availability guard is dead code: the import precedes the try/except, so a missing opencv-python raises ImportError instead of the intended RuntimeError message "opencv-python (cv2) is required for the 'images' subcommand."; the corrected behavior must test the import and raise or report that message cleanly.
+- clean-names' --pattern help claims it overrides the defaults, but because it is an append argument with a non-empty default, user patterns are added to the defaults; keep that additive behavior or change the default to empty so the documented override holds.
+- The images subcommand accepts the shared positional paths argument but ignores it, scanning only --root; keep the documented --root behavior and note the positional is accepted for interface uniformity.
+- The module docstring mentions tqdm progress bars for images, but no tqdm usage exists in the code; progress output is the plain per-file lines described above and tqdm need not be implemented.
 """
 
 from __future__ import annotations

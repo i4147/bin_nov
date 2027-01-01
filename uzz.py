@@ -1,15 +1,22 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Python equivalent of:
+"""PROMPT: Extract every .whl archive in a directory in place and delete the archive only after successful extraction.
 
-for f in *.whl; do unzip $f rm -v $f done
+## Goal
+Python equivalent of unzipping each wheel and removing it. Iterate the .whl files of a target directory (default current), extract each ZIP into the directory containing it, then unlink the .whl. Any failure logs via loguru and preserves the original file.
 
-Behavior: * Iterate over every .whl file (a .whl is just a ZIP
-archive) in the target directory. * Extract each archive into the same
-directory that contains it. * Delete the original .whl **only if
-extraction succeeded**. * Any error is logged via `loguru` and the
-original .whl is preserved.
+## Interface
+- process_wheels(directory: Path = Path(".")) -> None: the whole workflow. zip.ZipFile and loguru logger are imported inside it.
+- CLI (no argparse): optional first positional argument is the target directory, default ".".
 
+## Behavior & Invariants
+- Non-recursive glob "*.whl" of the directory. None found: loguru warning "No .whl files found in {resolved directory}" and return.
+- Before processing, log info with the file count and resolved directory.
+- Per wheel: skip non-file entries with a debug log; log "Processing {name}"; extract with ZipFile(extractall to the wheel's parent); on success unlink the wheel and log success "Extracted and removed {name}".
+- Failure handling preserves the original wheel and logs with full traceback (logger.exception) for: BadZipFile ("not a valid ZIP/wheel file"), PermissionError, any other OSError, and any unexpected Exception — each with its own message ending in "original kept".
+- Always finish with info "Done." Exceptions never propagate.
+
+## Constraints
+Stdlib: pathlib, zipfile (BadZipFile, ZipFile), sys (CLI only). Third-party: loguru (logger.warning/info/debug/success/exception with brace formatting). This module has NO from __future__ import annotations. Termux shebang.
 """
 
 from pathlib import Path

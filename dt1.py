@@ -1,18 +1,46 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Translate a text file in independent character-limited chunks.
+"""PROMPT: Implement a resumable Termux CLI chunk translator that reads a text file, splits it into character-limited chunks, translates the chunks concurrently through a pluggable backend with global rate limiting and retries, and stores results in a JSON map that survives interruption and reruns.
 
-The script is designed for Termux and uses only lightweight, optional
-translation libraries.
-Translation libraries are imported lazily, so only the selected
-backend must be installed.
+## Goal
+Translate a plain-text input file (default input.txt) into a target language, writing a JSON object whose keys are zero-based chunk indexes as strings and whose values are the translated chunk texts (default output chunks.json). Long input is split into chunks of at most a configured character count, broken at whitespace when possible. The run is resumable: previously translated chunks are loaded from the output file and skipped; failures are recorded in a failed-index file (default failed.txt) without aborting the run. Designed for Termux/Android with several optional translation libraries, only one of which needs to be installed.
 
-Example:
-    pip install loguru deep_translator python translate_chunks.py
-    --input input.txt --output chunks.json --source en --target fr The
-    output JSON has this form: { "0": "Translated first chunk", "1":
-    "Translated second chunk" }
+## Interface
+Module-level contract:
+- Translator is Callable[[str], str].
+- FALLBACK_BACKENDS: fixed order deepl, deep_translator, translate, translators_bing, googletrans, pygoogletranslation.
+- LANGUAGE_ALIASES: maps auto to auto, zh-cn, zh_cn, and zh to zh-CN; zh-tw and zh_tw to zh-TW; he to iw; jv to jw; pt-br and pt_br to pt.
+- BACKEND_FACTORIES: dict mapping each backend name in FALLBACK_BACKENDS (except there is no auto key) to its factory Callable[[str, str], Translator].
+- class TranslationError(RuntimeError).
+- class RequestLimiter: __init__(delay: float) clamps delay to at least 0 and holds a lock and a next-request timestamp; wait() blocks under the lock until the scheduled time if needed (sleeping inside the lock) and then schedules the next slot monotonic-now plus delay, providing process-wide pacing across threads.
+- class SerializedTranslator: wraps a Translator with a lock so concurrent calls are serialized; __call__(text: str) -> str.
+- normalize_language(language: str) -> str: strip, lowercase lookup in LANGUAGE_ALIASES, else the stripped text.
+- Language adapters: deep_translator form passes zh-CN and zh-TW through; DeepL form uppercases and maps EN to EN-US, PT to PT-PT, ZH-CN to ZH-HANS, ZH-TW to ZH-HANT; google-style form lowercases and replaces underscores with dashes.
+- Backend factories, all returning a Translator: deep_translator builds a GoogleTranslator per call from lazily imported deep_translator; deepl requires the DEEPL_API_KEY environment variable (RuntimeError otherwise), builds one DeepLClient from the key, and returns the text attribute of each result; translate builds a from_lang/to_lang client per call from lazily imported translate; translators_bing calls translators.translate_text with translator bing from lazily imported translators; googletrans and pygoogletranslation build clients lazily, call translate with src and dest, extract the text attribute (falling back to the result object for pygoogletranslation), and each wraps its translator in SerializedTranslator.
+- configure_logging() -> None: loguru with all default sinks removed, a DEBUG file sink translate_chunks.log with 5 MB rotation, UTF-8, enqueue, and a stderr sink at ERROR level, both without backtrace or diagnose.
+- split_into_chunks(text: str, chunk_size: int) -> list[str]: ValueError when chunk_size <= 0; repeatedly cut chunks no longer than chunk_size, preferring the last space, tab, newline, or carriage return boundary within the window; when no whitespace boundary exists, cut hard at the limit; each chunk is stripped and empty chunks skipped.
+- load_existing_output(path: Path, continue_run: bool) -> dict[str, str]: empty dict when not continuing or the file is missing; unreadable or invalid JSON and non-object content raise RuntimeError; only string values survive, keyed by their string indexes.
+- atomic_save(path: Path, translations: dict[str, str]) -> None: create parent dirs, write JSON (ensure_ascii False, indent 2, plus a trailing newline) into a named temporary file in the target directory, flush and fsync, then os.replace onto the destination, removing the temp file if anything failed.
+- append_failed(path: Path, chunk_index: int) -> None: create parent dirs and append the index and a newline.
+- is_identity_translation(source: str, translated: str) -> bool: stripped, casefolded equality.
+- choose_backend(requested: str | None) -> str: an explicit known name is returned after checking deepl's key requirement (RuntimeError otherwise); unknown names raise RuntimeError listing the valid names sorted; None or auto walks FALLBACK_BACKENDS, skipping deepl without a key, and raises RuntimeError when nothing is installed.
+- translate_one(index: int, text: str, translator: Translator, limiter: RequestLimiter, attempts: int = 3) -> tuple[int, str]: per attempt take a rate slot, translate, strip; an empty result or an identity result raises TranslationError; exceptions sleep 2 raised to attempt minus one seconds between tries; exhaustion raises TranslationError naming the chunk and attempt count.
+- parse_args() -> argparse.Namespace: description "Translate a text file in resumable chunks."; -i/--input default input.txt; -o/--output default chunks.json; --failed default failed.txt; -s/--source default en; -t/--target default fr; -b/--backend choices auto plus all BACKEND_FACTORIES keys, default auto; -w/--workers int default 2; -d/--delay float default 0.5; --chunk-size int default 2500; --save-every int default 10; --no-continue store_true.
+- validate_args(args) -> None: ValueError unless workers is 1 or 2, delay is nonnegative, chunk_size is positive, and save_every is positive.
+- read_input(path: Path) -> str: UTF-8 read; OSError becomes RuntimeError naming the file.
+- run(args) -> int: full pipeline (see Behavior); main() -> int: configure logging, run, returning 130 on KeyboardInterrupt (after logging that completed translations were saved) and 1 with a fatal-error log on any other exception. Entry: main guard with raise SystemExit(main()). Exit codes: 0 success or nothing to translate; 1 fatal error or failed chunks; 130 interrupt; argparse usage errors exit 2.
 
+## Behavior and Invariants
+- Validation runs before any I/O. Input is read and chunked; the output file (when continuing) is loaded and pruned to digit keys whose index is within the current chunk count, so stale entries from a different input are dropped.
+- Pending chunks are translated on a thread pool of at most two workers with a shared RequestLimiter pacing requests globally; googletrans-family translators are additionally serialized per call because their clients are not thread-safe.
+- Each completed chunk updates the in-memory map; after every save_every completions and once at the end the map is saved atomically, so an interrupted run loses at most the unsaved completions. On interrupt, outstanding futures are cancelled and the map is saved via the main handler.
+- Failures append the chunk index to the failed file and never abort the run; the final exit code is 1 when any chunk lacks a translation, with an error naming the failed-file path.
+- Nothing-to-do runs still rewrite the output file atomically and exit 0.
+
+## Constraints
+Stdlib: argparse, json, os, pathlib, sys, tempfile, threading, time, typing, concurrent.futures (ThreadPoolExecutor, as_completed). Third-party as used, imported lazily inside factories so only the chosen backend must be installed: deep_translator (GoogleTranslator(source, target) then translate), deepl (DeepLClient(api_key) then translate_text with target_lang), translate (Translator(from_lang, to_lang) then translate), translators (translate_text with query, translator, from_language, to_language), googletrans and pygoogletranslation (Translator() then translate with src and dest). loguru is required for logging. Keep the fallback order table, the two-thread cap, the global limiter, atomic temp-plus-replace saves, and resume-from-JSON semantics.  and from __future__ import annotations required.
+
+## Known Issues
+The original module imports deep_translator, googletrans, and pygoogletranslation unconditionally at the top, forcing three packages to be installed and defeating the documented lazy-import design; the correct behavior imports every backend library only inside its factory. The automatic backend probe wraps empty statements in its try, so ImportError can never fire and auto mode always picks the first non-deepl name in the fallback order without checking installation; the correct behavior probes each backend by actually importing its package and skips unavailable ones with a debug log. Two factories also contain an unused import of the translate package, which may be dropped.
 """
 
 from __future__ import annotations

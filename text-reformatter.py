@@ -1,9 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
 # File: text_reformatter.py
 
-"""
-Reflow long lines in Python module docstrings or plain text files.
+"""PROMPT: Implement a text reflow tool that breaks long lines after list markers and comma or semicolon boundaries, operating either on Python module docstrings (AST-guarded, quote-preserving) or whole .txt files.
 
+## Goal
+Two modes: docstring reformats only the module-level docstring of each *.py file under the root; text reformats entire *.txt files. Target width -m/--max-line (default 80; 0 disables the semicolon rule). Each changed file prints "formatted: {relative path}"; the run ends with "{n} file(s) updated" and exit 0. All writes are atomic temp-file-plus-rename with fsync and chmod 0644.
+
+## Interface
+- Constants: MAX_LINE 80; SKIP_DIRS frozenset (.git .hg .svn __pycache__ .venv venv env node_modules .mypy_cache .pytest_cache .tox build dist); MODES {"docstring": ".py", "text": ".txt"}; compiled regexes: whitespace preceding a list marker (digits with a dot or a paren, a parenthesized digit, dash, asterisk, bullet, or a bold span) followed by a space; comma plus space; semicolon plus space; leading and trailing whitespace-with-newline runs; and a string-prefix-plus-quote matcher covering r/b/u/f prefixes and triple or single quotes. EPILOG examples shown via RawDescriptionHelpFormatter.
+- reformat_text(text: str, max_line: int = MAX_LINE) -> str: whitespace-only text is returned unchanged; leading and trailing whitespace runs are preserved outside the core, whose indent is the last line of the leading run; a newline plus that indent is inserted before list markers and after comma-space boundaries; when max_line > 0 any line longer than max_line containing a semicolon is split at semicolon-space boundaries; reassemble with the original edges.
+- _read_bytes(path) -> bytes | None; atomic_write_bytes(path: Path, data: bytes) -> None: temp file in the same directory, flush, fsync, chmod 0644, os.replace, temp removed on any failure.
+- _module_docstring_node(tree: ast.Module) -> ast.Constant | None: the first body statement must be a plain string expression.
+- _byte_offset(lines: list[bytes], lineno: int, col: int) -> int: the summed byte length of preceding lines plus col (AST offsets are UTF-8 byte offsets).
+- format_docstring_file(path: Path, max_line: int) -> bool: decode or parse failures, a missing docstring, or a docstring whose quote does not close the raw text return False without writing; the inner text is reformatted and only a genuine change proceeds; a single-quoted docstring is promoted to triple double quotes unless the new text contains triple double quotes or ends with a quote character (then abort); the rebuilt source must re-parse and still expose a module docstring before the atomic write; True on success.
+- format_text_file(path: Path, max_line: int) -> bool: decode UTF-8, reformat, write only on change.
+- FORMATTERS maps each mode to its formatter; iter_files(root: Path, suffix: str): os.walk with SKIP_DIRS pruned before descending and sorted traversal; run(root: Path, mode: str, max_line: int) -> int (always 0); build_parser() -> argparse.ArgumentParser; main() -> int.
+
+CLI: positional mode (choices sorted(MODES)); positional directory (nargs "?", type Path, default "."); -m/--max-line int default 80. A non-directory root is a parser.error.
+
+## Behavior & Invariants
+- Docstring slicing is byte-accurate, preserving line endings and any prefix letters around the quoted text.
+
+## Constraints
+Stdlib argparse, ast, os, pathlib, re, tempfile, typing. No third-party modules.  and from __future__ import annotations required. Entrypoint raises SystemExit(main()).
 """
 
 from __future__ import annotations

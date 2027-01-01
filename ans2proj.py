@@ -1,14 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Rebuild a project tree from a Markdown answer file. Each ## `path/to/file` heading starts a section whose fenced code block becomes the content of that file. Relative paths are recreated below the output directory, so a pasted answer from a chat model turns back into a set of files.
+"""PROMPT: Implement ans2proj.py, a Termux CLI tool that rebuilds a project tree from a Markdown answer file.
 
-Usage:
-    ans2proj SOURCE.md [OUTPUT_DIR]
+## Goal
+Input: a Markdown file in which each "## `relative/path`" heading starts a section containing a fenced code block that is the file content. Output: those files recreated under an output directory (default: current working directory). Usage: python ans2proj.py SOURCE.md [OUTPUT_DIR]. Exit codes: 0 success, 1 read failure or zero sections or partial write failure, 2 wrong usage.
 
-Examples:
-    $ ans2proj answer.md ./project Runs as a script (python ans2proj.py) in the directory it should act on; the module can also be imported.
+## Interface
+- HEADER_RE = compiled regex: a line that is exactly "##", whitespace, a backtick-quoted path, optional whitespace, end of line (MULTILINE). OPEN_FENCE_RE: an opening fence (three backticks plus rest of line plus newline). CLOSE_FENCE_RE: MULTILINE line containing only a closing fence (three backticks, optional spaces/tabs, optional carriage return) at line end.
+- extract_sections(text: str) -> list[tuple[str, str]]: returns (relative_path, content) pairs in document order.
+- write_file(root: Path, rel: str, content: str) -> bool.
+- main() -> int. Entry: raise SystemExit(main()) under the main guard.
 
+## Behavior and Invariants
+extract_sections: for each header match, the section body runs to the next header or end of text. Content is taken from after the first opening fence up to the first closing fence, with one trailing newline removed. If no opening fence: log a warning naming the path and skip the section. If no closing fence: use everything after the opening fence, rstrip newlines, and log a warning that partial content is saved; for the final section also log that it is the last section in the file.
+write_file: mkdir parents of root/rel recursively, write content atomically via dh.atomic_write, log "wrote {target}" at info level, return True; on OSError log the error and return False.
+main: fewer than 2 argv items logs usage and returns 2. Unreadable source returns 1. Zero sections found logs a warning and returns 1. After writing, log "created {ok}/{total} files under {root}".
+
+## Constraints
+; from __future__ import annotations. Stdlib: pathlib, re, sys. Third-party: dh.atomic_write(target, text) writes a file atomically; loguru logger (info/warning/error methods, imported lazily inside functions). Importing logger inside the functions is fine as long as behavior is identical.
 """
 
 from __future__ import annotations

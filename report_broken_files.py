@@ -1,10 +1,32 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Report files with text-based extensions but binary content.
-Uses rignore for directory walking and saves found files to
-errors.txt.
+"""PROMPT: Implement a scanner that flags files whose extension promises text but whose content is binary.
 
+## Goal
+Walk the current directory honoring ignore rules (via the rignore package), inspect every file whose name suggests a text format, and report those whose bytes look binary. Results go to errors.txt and stdout. No CLI arguments.
+
+## Interface
+Constants:
+- TEXT_EXTENSIONS: a comprehensive set of text suffixes covering plain text and markup (.txt, .md, .rst, .log, .csv, .tsv, .tex), config (.ini, .cfg, .conf, .toml, .yaml, .yml, .json, .xml, .env), web (.html, .css, .scss, .svg, .vue, .svelte), scripts (.py, .rb, .pl, .php, .lua, .sh, .js, .ts, .sql), systems and compiled sources (.c, .h, .cpp, .cs, .java, .kt, .scala, .go, .rs, .swift, .asm), plus whole dotfile names .gitignore, .gitattributes, .dockerignore, .editorconfig, .makefile and build suffixes .mk, .cmake, .gradle, .pom.
+- BINARY_SIGNATURES: magic prefixes tested with startswith: ELF, MZ, PNG, JPEG (bytes ff d8 ff), GIF87a, GIF89a, ZIP (PK plus 03 04), gzip, bzip2, xz, zstandard, PDF, OLE, Java class and Mach-O fat (ca fe ba be), WebAssembly, "SQLite format 3".
+- SAMPLE_SIZE: 8192 bytes inspected.
+
+Functions:
+- is_binary_file(path: str) -> bool: read up to SAMPLE_SIZE bytes; unreadable (OSError/IOError) counts as binary; an empty file counts as text; a signature prefix or any NUL byte means binary; otherwise compute the share of bytes outside the text whitelist (control bytes 7 through 13 and 27, plus every byte from 0x20 through 0xFF): a share above 0.30 means binary.
+- has_text_extension(path: str) -> bool: basename lowercased; a pure dotfile name (starts with a dot and contains exactly one dot) is matched whole against TEXT_EXTENSIONS; otherwise the splitext suffix is matched.
+- walk_files(root: str = "."): yield whatever rignore's walk API produces; call rignore.walk(root) and on TypeError rignore.walk([root]); if rignore lacks walk, try the attributes walk_files, iter_files, FileWalker with the same list fallback; when nothing works raise RuntimeError listing the module's attributes.
+- main() -> None: root is "."; accept both 3-tuple yields (dirpath, dirnames, filenames) and bare path yields (with an isfile check); count scanned files; a match requires has_text_extension AND is_binary_file.
+
+## Behavior & Invariants
+- Import failure: print "Error: 'rignore' library not found. Install it with: pip install rignore" and exit 1.
+- errors.txt (cwd) always written, even with zero matches: header comment line "# Files with text-based extension but binary content", "# Scanned: {n} files", "# Found:   {m} mismatches", a blank line, then one match path per line.
+- Stdout: "Scanned {n} files; found {m} text/binary mismatches.", "Results written to errors.txt", then each match indented two spaces. Exit 0.
+
+## Spec Gaps
+The full member list of TEXT_EXTENSIONS is large; any comprehensive set covering the categories above is acceptable, provided the whole dotfile names listed are matched as complete names.
+
+## Constraints
+ (no future import). Stdlib: os, sys. Third-party: rignore (pip install rignore), used only for directory walking with ignore-rule support.
 """
 
 import os

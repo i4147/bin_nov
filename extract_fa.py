@@ -1,23 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-extract_fa.py — extract unique Persian words from text files.
+"""PROMPT: Implement a parallel extractor of unique Persian words from text files under a directory.
 
-Walks the current directory (".") with a generator-style filesystem
-walker, skips binary files (via the `binaryornot` package), extracts
-Persian words with the `spasy` package tokenizer, and writes the
-sorted unique words to fa.txt (one word per line).
+## Goal
+Walk a directory tree (Termux-oriented), skip binary and hidden files, tokenize text with a Persian NLP tokenizer, collect unique Persian-script words, and write them sorted one per line to an output file, with a rich progress bar. Requires the spasy, binaryornot and rich packages.
 
-Files are processed in parallel by 4 worker processes; a progress bar
-is rendered with `rich`.
+## Interface
+Module constant OUTPUT_DEFAULT: str = "fa.txt".
 
-Usage:
-    python extract_fa.py # walk ".", write ./fa.txt python
-    extract_fa.py -o out/fa.txt # custom output path python
-    extract_fa.py -j 4 # number of workers (default 4) python
-    extract_fa.py --min-len 2 # drop 1-char tokens Requirements: pip
-    install spasy binaryornot rich
+- process_file(path: str, min_len: int) -> set: read the file as utf-8 with errors="replace" (OSError or empty text gives an empty set); tokenize with a per-process cached blank Persian pipeline; keep tokens whose length is at least min_len and that pass the Persian-word test; return the resulting set.
+- _get_nlp() -> Any: lazy singleton stored in module global _NLP; creates spasy.blank("fa") on first use (tokenizer-only pipeline, no tagging or NER).
+- _is_persian_word(text: str) -> bool: a word counts as Persian when every alphabetic character is Persian/Arabic script (spasy.util.is_persian_char) and at least one such letter exists; tokens mixing in Latin letters fail; digits, ZWNJ, punctuation and whitespace are neutral and ignored.
+- iter_text_files(root: str) -> Iterator[str]: os.walk generator; prunes hidden directories and __pycache__ from the walk; skips hidden files and any file named fa.txt; yields paths that binaryornot.check.is_binary classifies as text.
+- main(argv: list[str] | None = None) -> int: argparse, description "Extract unique Persian words from text files under a directory."; positional root nargs="?" default ".", help "directory to walk (default: .)"; -o/--output default OUTPUT_DEFAULT, help "output file (default: fa.txt)"; -j/--jobs int default 4, help "number of worker processes (default: 4)"; -m/--min-len int default 1, help "minimum word length to keep (default: 1)".
 
+## Behavior & Invariants
+- Fail fast at import: importing spasy.util.is_persian_char happens top-level, and a guarded spasy import exits with a message telling the user to pip install spasy when it is missing.
+- Collect the file list before processing so the progress bar has a total; no files prints "no text files found under {root!r}" and returns 0.
+- Progress: rich Progress composed of SpinnerColumn, TextColumn (task description), BarColumn, MofNCompleteColumn, TaskProgressColumn, TimeElapsedColumn; task description "extracting Persian words"; advances once per finished future.
+- Execution: concurrent.futures ProcessPoolExecutor with max_workers=jobs; per-file futures are unioned into one set; a worker exception prints a red error line naming the file and never aborts the run.
+- Output: sorted unique words, one per line, written (utf-8) even when empty; final line "done: %d files scanned, %d unique Persian words -> %s". Returns 0.
+
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, os, sys, typing, concurrent.futures (imported lazily in main). Third-party as used: spasy (spasy.blank("fa") tokenizer; spasy.util.is_persian_char), binaryornot (check.is_binary(path) -> bool), rich (Progress plus the columns listed above).
 """
 
 from __future__ import annotations

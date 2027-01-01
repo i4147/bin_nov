@@ -1,50 +1,48 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-File and directory comparison utilities in one CLI.
+"""PROMPT: Implement a multi-command file and directory comparison CLI offering line subtraction, common-file moving with prompts, hash-based directory reports, filecmp tree reports, membership diffs, common-line extraction, samefile checks and unified diffs.
 
-Subcommands:
+## Goal
+A merged toolbox of nine subcommands for Termux shells operating on pairs of files or directories, with utf-8 default encodings, sha256 hashing, and dh.atomic_write for generated report files. Each subcommand prints human-readable reports and returns a process exit status.
 
-    a-b:
-        prints the differing lines of two files
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) plus _RGLIB_SKIP_DIRS: the shared scandir-based recursive matcher (symlinks never followed, heavy directories pruned by exact name, slash patterns delegated to pathlib.rglob).
+- cprint(*args, **kwargs): dh.cprint when importable, else a plain print fallback.
+- _resolve(p: str) -> Path: string.Template substitution of environment variables, then expanduser and resolve.
+- _sha256_file(path, chunk_size=65536) -> hex digest reading in chunks; _dir_hashes(root, chunk_size) -> mapping of root-relative posix path to sha256 for every file under root.
+- _read_lines_udiffer(path, encoding=None) -> list of lines: explicit encoding when given, else the default open with a utf_16 retry on UnicodeDecodeError.
+- Handlers (each takes the argparse Namespace, returns int): cmd_a_b, cmd_compare_move, cmd_compare_dirs, cmd_compare_dirz, cmd_fcmp, cmd_pdif, cmd_pycommon, cmd_same_file, cmd_udiffer; plus main(argv=None) -> int.
+- Parser: top-level description Merged file utilities; required subparsers with dest command; each subcommand sets defaults func to its handler and main dispatches args.func(args) returning its status.
+  - a-b: positionals first, second; -e/--encoding default utf-8.
+  - compare-move: source, target; -c/--common-dir default common; -y/--yes store_true.
+  - compare-dirs: source, target; -C/--common-file default common.txt; -Y/--yes store_true; -h/--hash-chunk-size int default 32768.
+  - compare-dirz: dir1, dir2; -d/--dir1-output default dir1.txt; -o/--common-output default common.txt; -O/--only-in-dir1-output default only_in_dir1.txt; -H/--hash-chunk-size int default 65536.
+  - fcmp: directory; -b/--base default None.
+  - pdif: file1, file2; -E/--encoding default utf-8.
+  - pycommon: file1, file2; -n/--encoding default utf-8.
+  - same-file: file1, file2, no flags.
+  - udiffer: first, second; -N/--encoding default None.
 
-    compare-dirs/:
+## Behavior & Invariants
+- a-b: rewrite the first file in place via atomic_write with the given encoding, keeping only lines whose newline-stripped content does not appear anywhere in the second file (second file read as a set).
+- compare-move: both directories must exist, with typed error messages and exit 1 otherwise; collect top-level file names present in both; report each with same-size or mismatched-size glyphs; create common-dir under the cwd (exist_ok); unless -y, prompt to move the common files and cancel politely on anything but y; move each source file into the common dir with shutil.move, renaming to name_common1, name_common2 and so on on collisions (reported); per-file failures are collected; the summary lists moved counts, size-mismatch warnings (files still moved), failures, and where the files landed.
+- compare-dirs: top-level common file names between source and target; print them, or print no-common-files and exit 1; write the source paths of common files to common-file under the cwd via atomic_write; unless -Y, prompt for deletion from the source directory and proceed only on the literal confirmation; for each common pair delete the source copy when the sha256 hashes match (chunk size from the flag), otherwise report a name-collision warning; finally print the only-in-first list. Note that -h overrides the usual help flag on this subcommand.
+- compare-dirz: recursive hash maps of both trees; write three report files (changed, identical, only-in-dir1 relative paths, one per line, newline-joined, via atomic_write) and a completion message naming the three files.
+- fcmp: build filecmp.dircmp between base (resolved; default cwd) and the given directory and invoke report_full_closure, which prints the tree report itself.
+- pdif: read both files with the given encoding; newline-stripped lines; print each file's line count, the number of lines of each file present in the other (set membership, duplicates counted per occurrence), and the 1-based line numbers of non-member lines in each file; missing files print an error and exit 1.
+- pycommon: both files must exist (error plus exit 1); print the lines of file1 that appear in file2, in file1 order, first occurrence only.
+- same-file: print the Path.samefile result as True or False (False when either path is missing or on OSError); exit 0 when same, 1 when not.
+- udiffer: difflib.unified_diff over both files with fromfile and tofile labels; no output means exit 0, otherwise write the diff lines to stdout and exit 1.
+- Exit statuses flow from each handler through main; argparse errors exit 2 as usual.
 
-    compare-dirz:
-        report the hashes unique to each tree
+## Constraints
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`.
+- Stdlib: argparse, difflib, filecmp, fnmatch, hashlib, os, pathlib, shutil, string (Template), sys, typing.
+- External dh: atomic_write (text mode; the compare-dirs call relies on the default encoding) and cprint behind a guarded import with the print fallback.
+- Keep the scandir rglob, the chunked sha256 helpers, and the per-subcommand prompt behavior exactly as specified (input reads stdin).
 
-    fcmp/:
-
-    same-file:
-        compare two paths
-
-    pdif:
-        diffs the Python-aware content
-
-    pycommon:
-        finds the shared lines and
-
-    compare-move:
-        moves or copies the common files.
-
-Usage:
-    compare_files_dirs {a-b,compare-move,compare-dirs,...} [options]
-
-Positional arguments:
-    first second source target dir1 dir2 directory file1 file2
-
-Subcommands:
-    a-b compare-move compare-dirs compare-dirz fcmp pdif pycommon same-file udiffer
-
-Options:
-    --encoding --common-dir --yes --common-file --hash-chunk-size --dir1-output --common-output --only-in-dir1-output --base
-
-Examples:
-    $ compare_files_dirs compare-dirs old/ new/
-
-Command-line script:
-    run python compare_files_dirs.py or the compare_files_dirs command.
-
+## Known Issues
+- fcmp wraps report_full_closure in print even though the method prints the report itself, so the output ends with a stray None line. Intended behavior: call the report method for its side effect and do not print its return value.
 """
 
 from __future__ import annotations

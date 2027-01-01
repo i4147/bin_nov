@@ -1,5 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""expand_page.py - download a web page and expand its collapsed elements."""
+"""PROMPT: Implement a web-page downloader that rewrites collapsed HTML markup (details elements, hidden attributes, aria-expanded values, display:none styles) into expanded form and saves the result locally.
+
+## Interface
+- EPILOG: a module-level multi-line help epilog with example commands (a basic fetch, an -o output run, a -t timeout with -u user-agent run) and notes stating that details elements are expanded, hidden attributes removed, aria-expanded false becomes true, inline display:none becomes display:block, and content built by JavaScript is not rendered.
+- DISPLAY_NONE: compiled case-insensitive regex matching "display", optional whitespace, a colon, optional whitespace, "none".
+- class Expander(html.parser.HTMLParser): __init__ calls the parent constructor with convert_charrefs=False; public attributes out (a list of output chunks) and changes (an int counter).
+- add_base_tag(page, url): inserts a <base href="..."> tag (URL html-escaped including quotes) right after the first <head ...> open tag found case-insensitively, or prepends it when no head tag exists.
+- fetch(url, timeout, user_agent) -> str: a urllib request carrying the given User-Agent header; the body is decoded using the response charset header or utf-8, replacing undecodable bytes.
+- main() -> None (no return value).
+
+CLI: positional url (help: http or https address of the page); -o/--output (default "expanded.html"); -t/--timeout (type int, default 20; network timeout seconds); -u/--user-agent (default "Mozilla/5.0 (Linux; Android) expand_page/1.0"). Uses RawDescriptionHelpFormatter with EPILOG; description "Download a web page and save it with collapsed elements expanded."
+
+## Behavior & Invariants - Expander
+- Start and start-end tags: run the transform; when nothing changed, re-emit the ORIGINAL raw tag text; when changed, rebuild from the tag name and the new attribute list: valueless attributes are emitted bare, values are double-quoted and html-escaped including quotes; start-end tags end with a space-slash before the closing bracket.
+- Transform rules: drop any "hidden" attribute; rewrite an aria-expanded value of "false" (case-insensitive) to "true"; in style attribute values replace every display:none match with display:block; for a details tag lacking an open attribute append the bare attribute ("open", None); a transformed tag increments changes exactly once.
+- Everything else is re-emitted in its original textual form: end tags as a closing tag, data as-is, entity references as &name;, character references as &#name;, comments wrapped in <!-- -->, declarations, processing instructions, and unknown declarations likewise reconstructed.
+- feed(page) then close(); the joined chunks pass through add_base_tag with the original URL.
+
+## Behavior & Invariants - main
+- The URL scheme must be http or https, else exit with "error: URL must start with http:// or https://".
+- Fetch failures (urllib.error.URLError, OSError, ValueError) exit with "error: could not fetch page: <exc>".
+- The expanded page is written UTF-8 to the output path; prints "Saved <output>: <N> element(s) expanded."
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python. IMPORTANT: this module has NO from __future__ import annotations; keep it absent.
+- Stdlib only: argparse, html, re, sys, urllib.error, urllib.parse, urllib.request, and html.parser.HTMLParser. The main guard calls main() directly.
+"""
 
 import argparse
 import html

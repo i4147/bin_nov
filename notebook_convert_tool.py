@@ -1,43 +1,48 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Convert between Jupyter notebooks, scripts and Markdown.
+"""PROMPT: Implement a Jupyter notebook conversion CLI for Termux with five subcommands that export notebooks to scripts or Markdown, rebuild notebooks from scripts, strip notebook outputs, and turn Markdown documents into notebooks — all writes atomic and batch failures non-fatal.
 
-Subcommands:
+## Goal
 
-    to-py:
-        exports a notebook as a script (--hoist-imports, --wrap-main, magic stripping)
+Round-trip .ipynb files with plain-text artifacts on an Android/Termux machine: notebooks become importable .py scripts (with magic handling and optional import hoisting or main-wrapping) or Markdown files; scripts become fresh nbformat 4.5 notebooks split into cells; notebook outputs and execution counts can be cleared in place; Markdown with fenced code blocks becomes a notebook.
 
-    to-md:
-        exports it as Markdown
+## Interface
 
-    to-ipynb:
-        rebuilds a notebook from a script (split by defs/imports, blanks or one cell)
+Type alias `Cell = dict[str, object]`. Constants: `MAGIC_PREFIXES` = tuple of "%", "!", "%%" (a line whose leading whitespace is stripped and then starts with any of these is a magic/shell line); `CELL_MARKER`, a line-anchored pattern matching cell-marker comment lines of the form "# %%" with anything following; `CODE_FENCE`, a DOTALL pattern capturing fenced code blocks labeled python, py, shell, bash or sh; `_RGLIB_SKIP_DIRS` heavy-directory skip set.
 
-    strip:
-        clears the outputs and
+Functions:
+- `load_notebook(path: Path) -> dict[str, object]`: JSON-parse UTF-8 content; raise ValueError ("not a notebook (no 'cells' list): <path>") unless the result is a dict holding a list under "cells".
+- `save_notebook(notebook, path: Path) -> None`: `dh.atomic_write(path, json.dumps(notebook, indent=1, ensure_ascii=False) + newline, encoding="utf-8")`.
+- `cell_source(cell: Cell) -> str`: join list-form source parts, else stringify.
+- `new_notebook(cells: list[Cell]) -> dict[str, object]`: nbformat 4, nbformat_minor 5, python3 kernelspec metadata.
+- `code_cell(source) / md_cell(source) -> Cell`: with an id of "cell-" plus an eight-digit zero-padded hash of the source modulo one hundred million; code cells carry null execution_count and empty outputs.
+- `find_files(inputs: Sequence[Path], suffix: str) -> list[Path]`: roots default to cwd; directories are searched with the scandir-based rglob for the suffixed pattern, file inputs pass through; anything under an .ipynb_checkpoints directory is excluded; deduplicated and sorted.
+- `strip_magics(source: str, mode: str) -> str`: mode "comment" prefixes magic/shell lines with a "# [MAGIC] " marker, "drop" deletes them, "keep" leaves them.
+- `notebook_to_py(notebook, hoist: bool, wrap_main: bool, magic_mode: str) -> str`; `notebook_to_md(notebook) -> str`; `split_py(code: str, mode: str) -> list[str]`; `md_to_cells(text: str) -> list[Cell]`; `run_each(files, dest_of, convert) -> int`; `strip_one(job: tuple[Path, bool]) -> tuple[Path, bool, str]` (top-level, picklable); command handlers `cmd_to_py`, `cmd_to_md`, `cmd_to_ipynb`, `cmd_strip`, `cmd_meta_to_ipynb` (each -> int); `build_parser() -> argparse.ArgumentParser`; `main(argv: Sequence[str] | None = None) -> int` (dispatch via `args.handler`).
 
-    meta-to-ipynb:
-        turns a Markdown document into cells.
+## Behavior and Invariants
 
-Usage:
-    notebook_convert_tool {to-py,to-md,to-ipynb,strip,meta-to-ipynb} [options] [paths ...]
+CLI (subcommands required; prog default): `to-py [paths]` with `-H/--hoist-imports` and `-w/--wrap-main` (both store_true) and `-m/--magics` choices comment/drop/keep default comment; `to-md [paths]`; `to-ipynb <paths...>` (nargs "+") with `-o/--output` (single-file output name, used when exactly one input path is given) and `-s/--split` choices auto/single/blank default auto; `strip [paths] [-n/--dry-run]`; `meta-to-ipynb <input> [-o/--output]`. Destination files default to a sibling with the swapped suffix (.py, .md, .ipynb).
 
-Positional arguments:
-    paths ... input
+to-py export: markdown cells become comment blocks (each line prefixed "# ", trailing whitespace stripped) followed by a blank line; code cells are magic-processed. With hoisting, lines starting with "import " or "from " and lines starting with "os.environ" or "sys.path" are pulled to the top (order preserved, duplicates removed via an ordered-dedup), while lines containing the marker "!nb2py" are dropped; a header of the deduped imports plus two newlines precedes the body. With main-wrapping, the body (blank lines left empty) is indented four spaces under a single-quoted if-name-main guard. Without hoisting each code cell is emitted whole plus a newline.
 
-Subcommands:
-    to-py .ipynb -> .py to-md .ipynb -> .md to-ipynb .py -> .ipynb strip Clear outputs/execution counts meta-to-ipynb Markdown doc -> notebook
+to-md export: markdown cells emit their source (right-stripped, one trailing newline); non-empty code cells emit fenced python blocks; blocks join with newlines.
 
-Options:
-    --hoist-imports Move imports/env lines to top (nb2py) --wrap-main Indent body under __main__ (nb2py) --magics -o, --output Single-file output name --split Auto: def/import breaks; single: one cell; blank: blank-run breaks -n, --dry-run
+to-ipynb: mode "single" yields one cell of the stripped code (no cells when empty); when the code carries cell-marker lines, split at every such marker line (dropping the markers); mode "blank" splits on runs of two or more blank lines; "auto" walks lines, starting a new cell at def/class/async-def starts, at an import line following a non-import statement, and at a blank line followed by a non-indented non-blank line, stripping each chunk. Cells are wrapped via new_notebook/code_cell and saved; per-file print "<name> -> <dest> (N cell(s))". File errors must be caught per file (report to stderr, exit 1 when any file failed) rather than crashing the batch.
 
-Examples:
-    $ notebook_convert_tool to-py analysis.ipynb $ notebook_convert_tool strip notebooks/
+strip: each notebook is loaded, every code cell with non-empty outputs or a non-null execution_count is cleared in memory; changed notebooks are saved unless dry-run; ProcessPoolExecutor with max(1, dh.MAX_WORKERS) over (path, dry_run) jobs and pool.map; per-file line "<path>: <note>" where the note is "stripped"/"would strip"/"already clean"; summary "Stripped (or Would strip): N/total notebook(s)."; always exit 0.
 
-Command-line script:
-    run python notebook_convert_tool.py or the notebook_convert_tool command.
+meta-to-ipynb: reads the Markdown (errors=replace), converts via md_to_cells — inter-fence text becomes markdown cells, fenced code (captured group) becomes code cells, trailing text a final markdown cell, falling back to a single markdown cell when nothing else matched — and saves to the -o path or sibling .ipynb, printing the cell count. run_each shared loop: "No matching files found." exits 0; per-file OSError/ValueError/json decode failures print "failed: <path>: <exc>" to stderr and flip the exit status to 1.
 
+## Constraints
+
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`. Stdlib only: argparse, collections.abc, fnmatch, json, os, pathlib, re, sys, typing, concurrent.futures. Device helpers: `dh.MAX_WORKERS`, `dh.atomic_write(path, text, encoding="utf-8")`. Keep the scandir walker, the picklable strip_one worker, ordered-dedup import hoisting, and the hash-derived cell ids.
+
+## Known Issues
+
+1. The original bound the short flag "-h" for --hoist-imports, which collides with argparse's built-in help option and makes parser construction raise for every invocation; the corrected interface uses "-H" as shown above.
+2. The cell-marker pattern was compiled without the multiline flag, so only a marker at the very start of the code matched; the corrected behavior splits on every "# %%" marker line.
+3. to-ipynb had an unused failure counter and no per-file error handling; the corrected behavior catches per-file errors and returns exit status 1 when any conversion failed.
 """
 
 from __future__ import annotations

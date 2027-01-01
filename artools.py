@@ -1,34 +1,61 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-merged_archive_tools.py =======================
+"""PROMPT: Implement artools.py, a unified archive and compression conversion CLI (prog "merged_archive_tools") for Termux with six subcommands: tar-codec, archive-convert, br2zst, gz2xz, xz2gz, and whl-txz.
 
-Unified archive/compression conversion toolkit.
-Merges the following original scripts into one CLI with subcommands:
+## Goal
 
-original -> merged equivalent ---------------------------
--------------------------------------- archive_convert.py -> tar-codec
-<codec> archive_converter.py -> archive-convert -t <fmt> [inputs]
-br2zst.py -> br2zst gz2xz.py -> gz2xz [--legacy-percent] xz2gz.py ->
-xz2gz [--legacy-percent] txz2whl.py -> whl-txz --to whl whl2txz.py ->
-whl-txz (auto-detects direction)
+Single-file toolkit merging six older conversion scripts (the original-to-merged mapping lives in the module docstring). It re-compresses tarballs between codecs in place, converts archives between tar, zip, and wheel container formats, recompresses .json.br files to .json.zst, transcodes .gz to .xz and .xz to .gz, and converts wheels to tar.xz bundles and back. Concurrency comes from a multiprocessing Pool (default 8 workers); third-party codecs are imported lazily inside functions so startup stays fast on Android. Human-readable progress and summaries go to stdout; loguru logs to stderr on the archive-convert and whl-txz paths. Exit codes: 0 on success or nothing-to-do for tar-codec, archive-convert, and br2zst; gz2xz and xz2gz return 1 when any conversion fails; whl-txz returns 1 when nothing convertible was found or when any conversion fails; fatal exceptions are logged and return 1; Ctrl-C prints "Interrupted by user" and returns 130; passing both verbose and quiet triggers parser.error (exit 2).
 
-Usage examples -------------- # Change every *.tar.gz under cwd to
-*.tar.xz python merged_archive_tools.py tar-codec xz
+## Interface
 
-# Convert a whl and a tar.zst to tar.7z python merged_archive_tools.py
-archive-convert -t .tar.7z a.whl b.tar.zst
+Functions (from __future__ import annotations):
+- rglob(root, pattern="*", skip_dirs=None): shared scandir recursive glob; skips symlinks and _RGLIB_SKIP_DIRS; slashed patterns delegate to Path.rglob.
+- fmt_size(n: float) -> str: B, KiB, MiB, GiB, TiB, then PiB, each formatted 6 wide with 2 decimals.
+- dir_total_size(root: Path) -> int: summed file sizes from rglob; per-file OSError ignored.
+- get_files(root: Path, exts: Iterable[str]) -> list[Path]: non-recursive, sorted direct children whose name ends with any ext.
+- unique_path(p: Path) -> Path: first free parent/stem_Nsuffix, N from 1.
+- parallel_map(func: Callable, items: list[Any], workers: int = DEFAULT_WORKERS) -> list[Any]: empty items give []; workers <= 1 runs serially; otherwise multiprocessing Pool.map.
+- parallel_imap(...): same shape but Pool.imap_unordered.
+- _copy_stream(src: BinaryIO, dst: BinaryIO) -> int: CHUNK-sized copies, returns bytes moved.
+- open_decompressed(src: Path, codec: str): contextmanager yielding a binary stream: gz and bz2 via gzip/bz2, xz via lzma FORMAT_XZ, zst via zstandard stream_reader, lz4 via lz4.frame, br via brotli.decompress of the whole file wrapped in BytesIO, sz via cramjam.snappy.decompress; unknown codec raises ValueError.
+- open_compressor(dst: Path, codec: str, level: int = DEFAULT_LEVEL): contextmanager writing dst: gz compresslevel, bz2 compresslevel, xz preset, zst stream_writer with level, lz4 ignoring level; br buffers in memory then writes brotli.compress at quality 11 (level ignored); sz buffers then snappy-compresses; unknown codec raises ValueError.
+- _parse_tar_codec_name(p: Path) -> Optional[tuple[str, str]]: name must split into at least three dot-parts with "tar" second-to-last; returns (stem, lowercase codec).
+- _extract_7z_to_tar(src: Path, dst: Path) -> None: py7zr extraction into a temp dir, preferring a contained *.tar else the first extracted file, moved to dst; the temp dir is always cleaned.
+- _tar_codec_job(job: tuple[str, str, int]) -> tuple[str, bool, str]; run_tar_codec(args) -> int; detect_archive_ext(p: Path) -> Optional[str]; _iter_archive_members(src: Path, ext: str) -> Iterator[tuple[str, bytes]]; _write_archive(members, dst, ext, level=DEFAULT_LEVEL) -> int; _tar_add_members(tf, members) -> int; _archive_convert_job(job) -> tuple[str, int, bool, str]; run_archive_convert(args) -> int; run_br2zst(args) -> int; _single_transcode(src, dst_suffix, src_codec, dst_codec, level, legacy_percent) -> tuple[str, bool, str]; _report_single_transcode(results) -> int; run_gz2xz(args) -> int; run_xz2gz(args) -> int; _zip_dt_to_ts(date_time) -> float (invalid timestamps fall back to now); _tar_xz_name_for_whl(whl) -> Path; _whl_name_for_tar_xz(src) -> Path (strips .tar.xz or .txz and appends .whl); _is_tar_xz(p) -> bool (either suffix, case-insensitive); _copy_zipinfo_to_tarinfo(zinfo, tinfo) -> tarfile.TarInfo; _copy_tarinfo_to_zipinfo(tinfo, zinfo) -> zipfile.ZipInfo; _whl_to_tar_xz(whl, remove_original) -> tuple[bool, str, Optional[Path]]; _tar_xz_to_whl(src, remove_original) -> same shape; _whl_txz_job(job) -> tuple[Path, bool, str, Optional[Path]]; _setup_logger(verbose: bool, quiet: bool) -> None; _collect_whl_txz_paths(paths, recursive, to) -> list[Path]; run_whl_txz(args) -> int; build_parser() -> argparse.ArgumentParser; main(argv: Optional[list[str]] = None) -> int.
 
-# Convert all .json.br under cwd to .json.zst python
-merged_archive_tools.py br2zst
+Constants: CHUNK = 1048576; DEFAULT_WORKERS = 8; DEFAULT_LEVEL = 9; TAR_CODECS = frozenset of gz, zst, xz, bz2, lz4, br, 7z; TAR_FORMATS = .tar, .tar.gz, .tar.bz2, .tar.xz, .tar.zst, .tar.br, .tar.lz4, .tar.7z, .tar.sz; ZIP_FORMATS = .zip, .whl; ARCHIVE_FORMATS = their union; _ARCHIVE_SUFFIXES = those sorted longest first; WHEEL_SCRIPT_SUFFIXES = .sh, .py, .exe; TAR_DEFAULT_MODE = 0o644; TAR_SCRIPT_MODE = 0o755; TAR_MODE_MASK = 0o7777; TAR_UID = TAR_GID = 0; TAR_UNAME = TAR_GNAME = "root"; _RGLIB_SKIP_DIRS = the 23-name prune set used by rglob.
 
-# .gz -> .xz in cwd python merged_archive_tools.py gz2xz
+CLI (prog "merged_archive_tools", required subparsers, dest command):
+- tar-codec: positional target with choices sorted(TAR_CODECS); --root as Path, default cwd; --workers int 8; --level int 9.
+- archive-convert: positional inputs nargs "*" default []; -t/--to required with choices sorted(ARCHIVE_FORMATS); --workers 8; --level 9.
+- br2zst: --root Path cwd; --level 9.
+- gz2xz and xz2gz: --root Path cwd; --workers 8; --level 9; --legacy-percent store_true.
+- whl-txz: positional paths nargs "*" default ["."]; -r/--recursive; --remove-original; --to choices auto, whl, tar.xz, default auto; -w/--workers int 8; -v/--verbose; -q/--quiet.
 
-# Bidirectional whl <-> tar.xz (default: in current directory) python
-merged_archive_tools.py whl-txz --recursive --remove-original
+## Behavior & Invariants
 
-Third-party dependencies (already required by the originals): brotli,
-cramjam, lz4, py7zr, zstandard, loguru
+tar-codec: find *.tar.* files under --root whose parsed codec is in TAR_CODECS, sorted; none gives a notice and rc 0. Measure dir_total_size before and after. Each job: skip when the source codec already equals the target ("Skipped (already target codec)") or when the destination exists ("Skipped (exists)"), both counted as OK. Otherwise decompress the source (7z sources via _extract_7z_to_tar) into a hidden temp tar sibling whose name embeds the pid and stem, then write the target (py7zr for 7z using the temp tar as arcname, otherwise open_compressor); on success unlink the original and report "converted -> name (removed original)"; on any failure delete the partial destination and report the error; the temp tar is always removed. Summary prints the converted input count, OK versus failed/skipped counts, per-file [OK]/[FAIL] lines sorted by name, disk usage initial and final, and a saved or extra line. rc 0.
 
+archive-convert: with no inputs scan direct cwd entries; explicit directory arguments contribute their direct children only (one level, never recursive). Non-file and unsupported entries are logged via loguru and dropped; nothing convertible logs a warning, rc 0. Each job: detect the input extension by longest-suffix match, case-insensitive; strip it to form the destination stem plus the target extension; skip when the destination equals the source or already exists (OK skips, zero size delta). Members are produced one at a time and fully buffered per member (zip members; tar entries streamed in "r|" mode, plain, decompressed, or for .tar.7z the first embedded tar inside the py7zr readall payload, an empty 7z raising ValueError). Write the target: zip as ZIP_DEFLATED, tar codecs as tarfile "w|" over open_compressor, .tar.7z by building a temp tar then py7zr-ing it as archive.tar; only member names and sizes are preserved, permissions and timestamps are not carried over on this path. On success the original is unlinked and the per-job delta (output minus input bytes) returned; on failure the partial destination is removed and the error returned. Summary logs totals, per-file [OK]/[FAIL] lines sorted by source name, and the net size delta. rc 0.
+
+br2zst: sorted *.json.br files under --root; none gives a notice, rc 0. Per file: read bytes, brotli-decompress, zstd-compress at --level, write the .json.zst sibling, then unlink the source; on error print an ERROR line and keep the source. Print a fixed-width table (file label truncated to an ellipsis plus the last 55 characters, br and zst and diff sizes via fmt_size, percent change) and a TOTAL row over all files. rc 0.
+
+gz2xz and xz2gz: get_files for .gz or .xz under --root (non-recursive); none gives a notice and rc 0. xz2gz skips symlinks with a printed note. Each transcode: the destination is the source with the last suffix replaced (.xz or .gz); decompress fully into memory, compress with lzma FORMAT_XZ preset or gzip compresslevel at --level, write the destination; when it exists and is non-empty, unlink the source and report the byte counts with percent (destination over source times 100, or times 40 with --legacy-percent, reproducing the historical bug); an empty or missing output is a failure; failures remove the partial destination. The reporter prints check and cross lines (crosses to stderr), recovers the byte totals from successful messages, prints a summary, total space saved with percent, and original and new totals; rc 1 when any file failed, else 0.
+
+whl-txz: _setup_logger first (quiet gives ERROR, verbose DEBUG, otherwise INFO on stderr with a timestamped format). Collect paths: missing paths are logged as errors; a directly listed file qualifies when it is .whl or .tar.xz/.txz regardless of --to; directories are globbed (**/* when recursive, otherwise *) with direction filtering, keeping .whl when --to is auto or tar.xz and tar.xz when auto or whl, with a "Found N convertible files" line per directory. Nothing found prints a plain message for the default "." scan or a logger error otherwise and returns 1. Each job dispatches on suffix: whl to tar.xz validates the zip with testzip first (a corrupt zip fails), writes tarfile mode w:xz skipping directories, carrying size, mtime (invalid zip timestamps fall back to now), and mode (bits from external_attr shifted right 16 and masked; when absent, script suffixes get 0o755 and everything else 0o644), uid and gid 0, uname and gname root, regular-file type; tar.xz to whl reads mode r:xz, writes ZIP_DEFLATED ZipInfos carrying mtime and mode, then verifies the created zip with testzip. Both pick a unique destination via unique_path with a "Target exists" notice, verify the output is non-empty, and only then optionally unlink the original (a failed removal reports a half-success carrying the destination path). Results print OK and FAIL lines with the output size in KB to one decimal and, under verbose, the detail message; a summary follows; rc 0 only when nothing failed.
+
+main: verbose and quiet together is a parser error; dispatch to the subcommand; KeyboardInterrupt prints "Interrupted by user" and returns 130; any other exception logs "Fatal error: ..." via loguru and returns 1.
+
+## Constraints
+
+- Required third parties, imported lazily inside functions and never at module import: brotli, cramjam (snappy), lz4.frame, zstandard, py7zr, loguru. Required stdlib: argparse, bz2, collections.abc, contextlib, datetime, fnmatch, gzip, io, lzma, os, pathlib, sys, tarfile, tempfile, typing, zipfile; multiprocessing is imported inside the parallel helpers. ; from __future__ import annotations; __main__ guard raises SystemExit(main()).
+- Keep the streaming design: 1 MiB chunk copies for tar-codec; member-at-a-time iteration for archive-convert (individual members may be fully buffered); whole-file buffering is acceptable for br2zst and the gz/xz transcodes.
+- Keep the worker model: a Pool of --workers processes, serial in-process execution when workers <= 1, and imap_unordered where results are re-sorted afterward for stable output.
+- Failure atomicity rule: originals are unlinked only after the destination exists (and is verified where the path does so); partial destinations are removed on error; temp artifacts are always cleaned up.
+- .tar.sz exists only through archive-convert and the sz branches of open_decompressed/open_compressor (cramjam snappy); tar-codec's target choices deliberately exclude it.
+
+## Spec Gaps
+
+- None significant; the message wordings above define the output shape, and exact punctuation may vary slightly.
 """
 
 from __future__ import annotations

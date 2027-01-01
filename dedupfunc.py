@@ -1,4 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement an AST-based duplicate-function finder for a single Python file, with an interactive removal mode that keeps one copy of each duplicated body and rewrites the file.
+
+## Goal
+Analyze one Python file, collecting every FunctionDef (nested ones included) grouped by normalized body, print the groups with identical bodies, and optionally - with -r or --backup - back up the file, ask which occurrence to keep per group, confirm, and delete the other occurrences' source lines.
+
+## Interface
+- class FunctionInfo: __init__(self, name: str, body: str, lineno: int, node: ast.FunctionDef) storing name, body (normalized), original_body, lineno, node; static _normalize_body(body: str) -> str removes per-line comments (a hash character not preceded by a quote up to end of line), drops blank lines, strips indentation, and joins with newlines.
+- class DuplicateFunctionFinder(ast.NodeVisitor): visit_FunctionDef captures each function's body text from the raw source lines (from its first body statement's line through its last body statement's end line) and continues visiting nested defs; analyze_file(path: str) -> dict[str, list[FunctionInfo]] mapping normalized body to occurrences when two or more exist; SyntaxError prints "Syntax error in file: {e}" and returns an empty dict.
+- class DuplicateFunctionRemover(path: str): _get_function_lines(func_info) -> (start, end) spanning the first decorator line (or the def line) through the node end line; _extract_function_code(func_info) -> str; remove_duplicates(groups, keep_choice) -> bool; backup_file() -> str copying to the path with ".backup" appended to its suffix.
+- display_duplicates(groups) -> bool; get_user_choices(groups) -> dict[str, int]; main() -> None.
+
+CLI: positional file; -r/--remove store_true; --backup store_true (implies -r).
+
+## Behavior & Invariants
+- Missing file -> "Error: File '{p}' not found", exit 1; a non-.py filename warns and asks "Continue anyway? (y/N): " with any answer other than y exiting 0.
+- display_duplicates: empty -> "No duplicate functions found!" and False; otherwise a "DUPLICATE FUNCTIONS FOUND" header, per group "Group {i}", "Body hash: {hash(body)}", "{n} functions with identical body:", numbered "  '{name}' (line {lineno})", a 150-character body preview, and dashed separators; True.
+- Removal: for each group every occurrence except the keep_choice index (default 0) contributes its full decorator-to-end line span to a removal set; remaining lines are joined with newlines and written back without re-adding a trailing newline; a write failure prints "Error writing to file: {e}" and returns False.
+- Keep prompt: per group "[{i}] Keep '{name}' (line {n})" and "Which function to keep? [0-{n-1}]: ", re-prompting on non-integers ("Please enter a valid number") and out-of-range values ("Please enter a number between 0 and {n-1}").
+- Flow: analyze then display; without removal flags print "Use -r or --remove to remove duplicates with user confirmation"; --backup prints "Backup created at: {p}" first; a "SELECT FUNCTIONS TO KEEP" header precedes the prompts; final confirm "Proceed with removing duplicate functions? (y/N): "; y -> "Duplicate functions removed successfully!" (check-mark prefix) or "Failed to remove duplicates" exit 1; anything else -> "Operation cancelled" exit 0.
+
+## Constraints
+Stdlib only: argparse, ast, collections, pathlib, re, sys.  and from __future__ import annotations required. Entrypoint raises SystemExit(main()).
+"""
+
 from __future__ import annotations
 import argparse
 import ast

@@ -1,8 +1,33 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Categorize installed packages (editable/pure/non-pure) into a requirements.txt file.
+"""PROMPT: Implement an environment snapshotter that categorizes every installed distribution as editable, pure-Python, or compiled, and writes them as a structured requirements.txt.
 
+## Goal
+
+Inventory the current Python environment via importlib.metadata, classify each distribution into three buckets (editable installs, pure-Python wheels, packages containing compiled binaries), and write a commented, sectioned requirements.txt in the current directory that could be replayed with pip. Termux/Android CLI; importable.
+
+## Interface
+
+- get_site_packages_dirs() -> set[Path]: the resolved sysconfig paths for "purelib" and "platlib" (skipping any that resolve to nothing).
+- is_editable_install(dist: importlib.metadata.Distribution, dist_path: Path, site_dirs: set[Path]) -> bool: a distribution whose located base path lies outside every standard site-packages directory counts as editable. Otherwise, when the distribution's "direct_url.json" metadata parses as JSON and its dir_info.editable flag is truthy (PEP 660), it is editable too. Any exception in the metadata read is swallowed and yields False.
+- is_pure_package(dist: importlib.metadata.Distribution) -> bool: when the distribution's "WHEEL" metadata contains a line starting with "root-is-purelib:" (case-insensitive), the answer is whether that line contains "true" (case-insensitive), decided immediately. Absent or unreadable WHEEL metadata falls through to a file scan: any packaged file with suffix .so, .pyd, .dylib, or .dll (case-insensitive) makes the package non-pure; otherwise it is pure.
+- main() -> None: iterate importlib.metadata.distributions(); skip distributions whose locate_file("") is falsy. For each: resolve the located base path to dist_path, take the name from metadata["Name"] and the version from dist.version. Classification order: editable first, then pure, then the remainder. Bucket lines are:
+  - editable: "-e {parent directory of dist_path}  # {name}=={version}" (a pip-installable local path requirement annotated with the pin);
+  - pure and not_pure: "{name}=={version}".
+  Each bucket is sorted case-insensitively. The output file is requirements.txt in the current directory, written atomically (dh.atomic_write, UTF-8) with exactly this layout: line "# editable", then the editable lines or "# No packages found" when empty, a blank line; "# pure" section likewise; "# not pure" section likewise (no trailing blank after it), with one final newline terminating the file. Console output: "Successfully generated categorized file: {absolute path}" then "-> Editable: {n} | Pure: {n} | Not Pure: {n}". Entry point: raise SystemExit(main()) under the main guard.
+
+## Behavior & Invariants
+
+- Classification is per-distribution and independent; one unreadable metadata file never aborts the scan.
+- Editable entries preserve the real on-disk location so the generated file can reinstall them; pinned entries use the canonical name==version form.
+- The generated file always contains all three section headers, with placeholder comments for empty sections, making it diff-stable.
+- A package with binary extensions is never classified pure even if its WHEEL tag suggests purelib, and vice versa the WHEEL decision short-circuits the file scan.
+
+## Constraints
+
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Stdlib: importlib.metadata, json, pathlib, sysconfig, typing. Third-party: dh (atomic_write(path, text, encoding=...) replacing files atomically).
+- No argparse; no command-line options; output file name fixed to requirements.txt.
 """
 
 from __future__ import annotations

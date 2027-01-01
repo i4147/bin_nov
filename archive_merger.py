@@ -1,26 +1,37 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Create tar and tar.gz archives, with optional cleanup of the source folder. The tar subcommand writes a plain tarball, tgz a gzip one (creating the members in parallel) and both can delete the archived folder with --cleanup or keep it with --no-cleanup.
+"""PROMPT: Implement a Termux CLI archiver that creates plain tar or gzip-compressed tar.gz archives of a folder and optionally deletes the source afterwards.
 
-Usage:
-    archive_merger {tar,tgz} FOLDER [--output PATH] [--cleanup]
+## Goal
+Single-shot Termux/Android command-line tool that archives one folder next to itself. Subcommand "tar" writes an uncompressed tarball via shutil.make_archive; subcommand "tgz" writes a gzip-compressed tarball via tarfile and, by default, deletes the folder's contents with a multiprocessing pool. Exit code 0 on success, 1 on validation failure, unknown mode, or archive failure.
 
-Positional arguments:
-    folder Folder to archive
+## Interface
+argparse description "Archive creation and cleanup tool"; prog is the script name; two required subcommands stored in dest "mode".
+- tar FOLDER [-o/--output PATH] [-c/--cleanup]
+  - FOLDER positional, type Path, help "Folder to archive".
+  - -o/--output: type Path, default None, help "Output archive path"; the value is the base name handed to shutil.make_archive, which appends the ".tar" suffix itself.
+  - -c/--cleanup: store_true, default False, help "Remove folder after compression".
+- tgz FOLDER [-n/--no-cleanup]
+  - FOLDER positional, type Path; -n/--no-cleanup: store_true, help "Keep original files"; when the flag is absent the folder's contents are removed, using dh.MAX_WORKERS workers.
+Public functions:
+- compress_tar(folder: Path, output: Path | None = None, cleanup: bool = False) -> bool
+- compress_tgz_parallel(folder: Path, num_workers: int = 8, cleanup: bool = True) -> bool
+- _remove_item(path: Path) -> None
+- _remove_items_fast(items: list[Path], num_workers: int) -> None
+- main() -> int
 
-Subcommands:
-    tar Create TAR archive and optionally remove folder tgz Create TAR.GZ archive and cleanup contents
+## Behavior & Invariants
+- main validates first: the folder must exist (else print "Error: Folder '{folder}' not found." and return 1) and be a directory (else print "Error: '{folder}' is not a directory." and return 1). tar calls compress_tar(folder, output, cleanup); tgz calls compress_tgz_parallel(folder, MAX_WORKERS, not no_cleanup); any other mode returns 1. The boolean result maps to exit code 0 or 1.
+- compress_tar: default archive path is folder.parent / folder.name + ".tar". Build with root_dir = folder.parent and base_dir = folder.name, so the folder itself is the archive's top-level entry. With cleanup: rmtree the folder if it is still a directory, then always print "Cleaned up: {folder}". Any exception prints "Error compressing: {e}" and returns False; otherwise True.
+- compress_tgz_parallel: resolve the folder; archive_path = folder.parent / folder.name + ".tar.gz"; print "Creating archive: {archive_path}"; open in gzip write mode and add the folder with arcname equal to its name. With cleanup: print "Removing original files...", delete every direct child of the folder in parallel (a child whose resolved path equals the archive path is never deleted), then print "Cleanup complete.". The folder itself survives; only its contents go. Any exception prints "Error: {e}" and returns False.
+- Parallel deletion: multiprocessing Pool of num_workers processes, one apply_async per item, then get() every result so worker exceptions propagate to the caller. Each item: rmtree if it is a directory and not a symlink, otherwise unlink; an empty list is a no-op. All messages go to stdout via print; no logging framework.
 
-Options:
-    --output Output archive path --cleanup Remove folder after compression --no-cleanup Keep original files
+## Known Issues
+In the original, the tar subcommand's default output already ended in ".tar" before make_archive appended its own suffix, producing NAME.tar.tar. The corrected default must yield exactly folder.parent / folder.name + ".tar": derive the base name without an extension and let make_archive add the suffix.
 
-Examples:
-    $ archive_merger tgz project --cleanup
-
-Command-line script:
-    run python archive_merger.py or the archive_merger command.
-
+## Constraints
+- stdlib only, plus dh.MAX_WORKERS (int constant giving a sensible worker count for the cleanup pool). Deferred imports allowed inside functions: tarfile in compress_tgz_parallel, multiprocessing in _remove_items_fast.
+- ; from __future__ import annotations; pathlib for all path handling; entry guard raising SystemExit(main()).
 """
 
 from __future__ import annotations

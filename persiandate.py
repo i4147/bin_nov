@@ -1,4 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement persiandate.py, a stdlib-only module (no functions beyond two converters, no main guard, all work at module level) that converts today's Gregorian date to the Persian (Jalali) calendar and builds a Persian-language result string.
+
+## Interface
+- weekdays: list of seven Persian weekday names indexed by datetime weekday (Monday first): دوشنبه, سه‌شنبه (containing a zero-width non-joiner), چهارشنبه, پنجشنبه, جمعه, شنبه, یکشنبه.
+- months: the twelve Persian month names فروردین through اسفند in calendar order.
+- def gregorian_to_jalali(g: int, m: int, d: int): the classic day-count algorithm (Gregorian cumulative-day table, epoch 1600, Jalali epoch 979, 12053 and 1461 cycles) returning (jy, jm, jd) as ints.
+- def to_persian(s: str): translate the ASCII digits to Persian digits zero through nine.
+- Module-level state: now = current datetime; jy, jm, jd from the conversion; weekday and month looked up; time_str as zero-padded HH:MM; result as the final string.
+
+## Behavior and invariants
+result is a single string: weekday, two spaces, Persian day number, two spaces, month name, two spaces, Persian year, two spaces, Persian time, one trailing space. Everything is computed on import or run; there is no main function and no argparse.
+
+## Constraints
+Shebang "#!/data/data/com.termux/files/usr/bin/env python"; from __future__ import annotations; stdlib datetime and string only.
+
+## Known Issues
+The conversion leaves jm and jd unassigned for dates falling in month 12 (Esfand), raising UnboundLocalError; the fix sets month 12 with the day equal to the remaining day count plus one.
+
+## Spec Gaps
+The module builds result but never prints it; whether running the script should print result is unspecified, so define it silently to match.
+"""
+
 from __future__ import annotations
 import datetime
 import string

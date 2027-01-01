@@ -1,14 +1,34 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Extract the RAR archives below a directory, including their split parts. Finds the .rar files, resolves the .partN.rar/.rNN companions, extracts each of them in a process pool into a folder next to the archive and reports the resulting size.
+"""PROMPT: Implement a RAR extractor that finds .rar archives below a directory (including split multi-part sets), extracts each set into a folder next to the archive in a process pool, deletes the parts on success, and reports a size ratio per archive.
 
-Usage:
-    xrar [DIRECTORY]
+## Goal
 
-Examples:
-    $ xrar ~/Downloads Runs as a script (python xrar.py) in the directory it should act on; the module can also be imported.
+Recursively locate RAR archives under a root directory (default the current directory, or the first command-line argument), resolve each archive's split parts, extract them with the rarfile library into a sibling folder named after the archive base, remove the archive parts after success, and print a per-archive report comparing extracted size to input size. Termux/Android CLI; importable module.
 
+## Interface
+
+- _RGLIB_SKIP_DIRS: set of heavy directory names (VCS, caches, venvs, node_modules, site-packages, build/dist/target, editor dirs) skipped while scanning.
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: scandir-based recursive fnmatch matcher; skips symlinks and skip_dirs; silently tolerates unreadable directories; patterns containing a slash delegate to pathlib rglob; the root itself is never returned.
+- find_rar_files(root: Path) -> list[Path]: all *.rar matches that are regular files. For split archives (stem containing ".part"), only the first part is kept: the text after ".part" is stripped of leading zeros (empty becomes "0") and must equal "1", otherwise the file is skipped. Single-volume archives pass through. Result is sorted.
+- related_parts(rar_path: Path) -> list[Path]: all regular files in the archive's parent directory whose suffix is .rar (case-insensitive) and whose stem truncated at the first ".part" equals the archive's base stem; includes the archive itself.
+- extract_one(rar_path: Path) -> tuple[Path, bool, str, int, int]: given one first-part archive path. Base name is the stem up to ".part"; output directory is parent/base. Input size is the byte total of all related parts. Import rarfile lazily (worker-process safe). Create the output directory (parents allowed, existing tolerated), open the archive with rarfile.RarFile and extractall into the output directory, then measure the output directory size with dh.gsz. Any exception returns (rar_path, False, str(exception), input_size, 0) without deleting anything. On success, unlink every related part suppressing per-file OSError, and return (rar_path, True, str(out_dir), input_size, output_size).
+- main(root: str = ".") -> None: resolve the root, find archives; none prints "No .rar files found." and returns. Extract all archives in a multiprocessing Pool of cpu_count() processes via pool.map. Report: compute the widest archive name for left-aligned columns; per failed archive print "[FAIL] {name padded}   {message}"; per success print "{name padded}   {ratio:.0f}%" where ratio is input_size divided by output_size times 100 (0.0 when the output directory is empty). Entry point under the main guard: main(sys.argv[1]) when an argument is given, else main("."). No exit codes; returns normally in all cases.
+
+## Behavior & Invariants
+
+- For a split set, extraction happens once per set, driven by its first part; companion parts (.part2, .part3, ...) and .rNN companions are never extracted individually but are accounted in the input size and deleted together with the set on success.
+- Extraction failure leaves all parts in place; success is all-or-nothing per set (parts removed only after extraction raised nothing).
+- rarfile must be imported inside the worker function so multiprocessing pickling works.
+
+## Constraints
+
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Stdlib: contextlib, fnmatch, os, pathlib, sys, typing, multiprocessing (imported lazily in main). Third-party: rarfile (RarFile(path) context manager with .extractall(path=...); relies on an unrar/unar binary being installed on the device), dh (gsz(directory) returning the recursive byte size of a directory tree).
+
+## Spec Gaps
+
+- The exact wording of the module docstring is unspecified; a one-paragraph goal plus "xrar [DIRECTORY]" usage line suffices.
 """
 
 from __future__ import annotations

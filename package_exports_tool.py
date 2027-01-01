@@ -1,8 +1,48 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Check (and optionally fix) a package's __init__.py exports. Analysis / deduplication ------------------------ check_funcs.py is a strict subset of check_exports.py (same AST scanning, no autofix), so it maps to the check subcommand and the larger script maps to check --fix. The loguru dependency was dropped in favour of plain printing; the duplicated autofix/__all__ assembly logic was factored into one helper. A name counts as "defined" when it is a top-level public function, class or UPPER_CASE constant in a sibling module, and as "exported" when it (or its module) is imported in __init__.py or listed in __all__. Examples -------- python3 package_exports_tool.py check mypackage/ python3 package_exports_tool.py check mypackage/ --fix --dry-run python3 package_exports_tool.py check mypackage/ --fix
+"""PROMPT: Implement a CLI tool that audits a Python package's __init__.py exports, reports public definitions in sibling modules that are not exported, and can append the missing imports and __all__ entries.
 
+## Goal
+
+The tool answers: which public functions, classes and UPPER_CASE constants defined in a package's modules are not reachable through the package's __init__.py? It is a Termux/Android CLI. Input is a package directory (default: the current working directory); output is a report on stdout, and with --fix an updated __init__.py written atomically. A name counts as defined when it is a top-level public function, class or UPPER_CASE constant in a sibling module, and as exported when it (or its defining module) is imported in __init__.py or listed in __all__.
+
+## Interface
+
+Type aliases: Categories = dict[str, list[str]] with exactly the keys "functions", "classes", "constants"; MissingMap = dict[str, Categories] keyed by module filename.
+
+Functions:
+- empty_categories() -> Categories
+- parse_file(path: Path) -> ast.Module | None; on SyntaxError, UnicodeDecodeError or OSError print a warning to stderr and return None.
+- is_constant_name(name: str) -> bool; True for public names that are entirely uppercase and do not start with an underscore.
+- extract_definitions(path: Path) -> Categories
+- literal_str_list(node: ast.expr) -> list[str]; the string constants of a list or tuple literal, empty for anything else.
+- extract_exports(init_path: Path) -> tuple[set[str], ast.Assign | None]; the exported names and the __all__ assignment node if present.
+- find_missing(directory: Path) -> MissingMap
+- import_lines(missing: MissingMap) -> list[str]
+- all_missing_names(missing: MissingMap) -> list[str]; every missing name deduplicated and sorted.
+- fix_init(init_path: Path, missing: MissingMap, dry_run: bool) -> bool; returns True.
+- cmd_check(args: argparse.Namespace) -> int
+- build_parser() -> argparse.ArgumentParser
+- main(argv: Sequence[str] | None = None) -> int; returns the subcommand handler's value.
+
+CLI: no explicit prog. A required subcommand "check" with positional directory (nargs="?", type Path, default current directory), -a/--fix (store_true, add missing imports) and -d/--dry-run (store_true, with --fix preview without writing). Exit codes: 0 when everything is exported or the fix succeeded; 1 when definitions are missing and no fix ran.
+
+## Behavior and Invariants
+
+- Definitions: top-level FunctionDef, AsyncFunctionDef and ClassDef nodes with names not starting with an underscore become functions/classes; Assign nodes with Name targets whose id is UPPER_CASE, and AnnAssign nodes on UPPER_CASE Names, become constants. Underscore-prefixed names never count.
+- Exports: the union of __all__ string entries (list or tuple literals), ImportFrom aliases (skip star imports; use asname when present) and Import aliases (asname, else the first dotted component).
+- Coverage rule: a definition in module X.py is covered when its name is exported or the stem X is exported (a whole-module import covers all of it).
+- Scanned modules: *.py directly inside the directory, sorted, excluding __init__.py and underscore-prefixed names.
+- find_missing raises SystemExit with "Error: no __init__.py found in {directory}" when __init__.py is absent.
+- Report: header "Definitions NOT exported in __init__.py:", then per file (sorted) a blank line, the filename, one line per non-empty category in the order functions, classes, constants formatted as "  {category}: {sorted names joined by comma-space}", finally "Total missing: {n}". When nothing is missing print "All definitions are exported in __init__.py" and return 0.
+- Fix: the new __all__ block is "__all__ = [" followed by one line per name (four spaces, the quoted name, a comma), then a closing bracket line, containing the sorted union of existing entries and missing names. When an existing __all__ assignment is present it is replaced in place (by its lineno through end_lineno) and the import lines are appended after it separated by one blank line; otherwise the file gets a blank line, the imports, another blank line and the block at the end. Import lines are "from .{stem} import {names}" with names sorted alphabetically, parenthesized when there are several. Writes go through dh.atomic_write (temp file plus rename, utf-8).
+- Dry run prints "--- would write additions to {init_path} ---", the import lines and the block, writes nothing. A real fix prints "Updated {init_path} with {n} new export(s)".
+
+## Constraints
+
+
+- Stdlib: argparse, ast, collections.abc (Sequence), pathlib, sys, typing. External dh.atomic_write(path, text, encoding="utf-8") performs crash-safe replacement.
+- Everything is AST-based single-pass scanning; package code is never executed.
 """
 
 from __future__ import annotations

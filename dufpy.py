@@ -1,4 +1,52 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a parallel duplicate-Python-file finder that compares normalized AST digests, reports duplicate groups, and can delete extras keeping the first path of each group.
+
+## Goal
+
+A Termux CLI that scans directories for .py files whose normalized ASTs are identical once docstrings, annotations, type comments, and type parameters are stripped, prints the groups, and optionally removes the surplus files. Process-spawn overhead is avoided on-device for small scans.
+
+## Interface
+
+Type aliases: ProcessResult = tuple[str, str | None, str | None] (path, digest, error); ProcessingFailure = tuple[str, str] (path, error).
+Dataclass (slots=True) DuplicateGroup: digest: str; paths: list[Path].
+Class SourceNormalizer(ast.NodeTransformer) exposing visit_Module, visit_FunctionDef, visit_AsyncFunctionDef, visit_ClassDef, visit_arg, visit_Assign, visit_AnnAssign, visit_For, visit_AsyncFor, visit_With, visit_AsyncWith, visit_TypeAlias and staticmethod _without_docstring(body: list[ast.stmt]) -> list[ast.stmt].
+Functions:
+- normalize_file(path: Path) -> str
+- process_file(path_text: str) -> ProcessResult
+- _iter_results(paths: list[Path], workers: int) -> Iterable[ProcessResult]
+- process_files(paths: list[Path], workers: int | None, show_progress: bool) -> list[ProcessResult]
+- identify_duplicates(results: list[ProcessResult]) -> tuple[list[DuplicateGroup], list[ProcessingFailure]]
+- _parse_args(argv: list[str] | None = None) -> argparse.Namespace
+- _print_failures(failures: list[ProcessingFailure]) -> None
+- _report_duplicates(groups: list[DuplicateGroup], remove: bool) -> None
+- main(argv: list[str] | None = None) -> int
+
+Constants: _HAS_TYPE_PARAMS = sys.version_info >= (3, 12); _PARALLEL_THRESHOLD = 32.
+CLI: roots, nargs="*", type=Path, default [Path()] (directories to scan); -r/--remove store_true (remove duplicate files, keeping the first path in each group); -n/--no-progress (dest progress, store_false, default True). Exit 0 normally; 2 when a root is not a directory.
+
+dh usage: MAX_WORKERS (int, default worker count, passed as the workers argument from main); cprint(text, color=...) colored console print (colors used: green, cyan, yellow); get_pyfiles(root) yields the .py file paths under root recursively.
+
+## Behavior & Invariants
+
+Normalization removes: module, function, async-function, and class docstrings; function return annotations; argument annotations; every type_comment attribute; type_params on Python 3.12+; module type_ignores; AnnAssign nodes without a value are deleted, AnnAssign with a value becomes a plain Assign; TypeAlias nodes are deleted. normalize_file reads bytes (ast.parse handles BOM and PEP 263 cookies in C), parses with type_comments=False, normalizes, and returns ast.dump(annotate_fields=False, include_attributes=False); a non-Module result raises TypeError with a per-file message. process_file hashes the dump with xxhash xxh64 over its UTF-8 bytes; any exception is returned in the error slot as "ExcType: message", never raised.
+
+Execution model: worker count is max(1, min(total, workers if given else cpu_count())); run sequentially when workers is 1 or total is below the 32-file threshold, otherwise ProcessPoolExecutor.map with chunksize = max(1, min(64, total // (workers * 4))). With the progress bar (rich Progress: spinner, description, bar, M-of-N, ETA; refresh_per_second=4, transient=True) completion advances in batches of max(1, min(16, total // 100)); without rich, fall back to a periodic "Scanning: {i}/{total}" line on stderr (carriage-return updated, final newline).
+
+identify_duplicates: bucket results by digest; buckets with two or more paths are re-verified by exact normalized dump (files re-parsed), so digest collisions never create false groups; re-parse failures become failures. Groups are sorted by str of their first path; paths inside a group are sorted by str; failures are sorted by path string.
+
+Reporting: failures print "Skipped {path}: {error}" on stderr. No groups -> green "No duplicate files found."; each group prints cyan "Duplicate group {index}" and yellow "  - {path}" lines; without -r a cyan hint to re-run with -r. With -r the first path of each group is kept, the rest are unlinked (OSError -> stderr "Failed to remove {duplicate}: {error}"), then cyan "{deleted} duplicate files removed." or green "No duplicate files were removed."
+
+main: roots are expanduser().resolve(); a non-directory root prints "Not a directory: {root}" to stderr and returns 2. Files from get_pyfiles across all roots form a sorted set of resolved paths; none -> green "No Python files found.", return 0.
+
+## Constraints
+
+; from __future__ import annotations. Stdlib: argparse, ast, collections.defaultdict, collections.abc, dataclasses, os, pathlib, sys, typing (TypeAlias, TYPE_CHECKING); concurrent.futures imported lazily. Pinned third parties: xxhash (xxh64_hexdigest), rich (progress columns only), plus dh as above. Keep the 32-file sequential threshold and worker count never exceeding file count (Termux process-spawn cost).
+
+## Known Issues
+
+The original wrapped a bare pass in try/except ImportError and imported rich outside any handler, so the no-rich fallback was unreachable. Implement the import so a missing rich degrades to the stderr counter instead of crashing.
+"""
+
 from __future__ import annotations
 import argparse
 import ast

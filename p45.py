@@ -1,4 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Python source re-wrapper that reflows docstrings and comments to a narrow width, guarding every write with a backup file and an AST parse check.
+
+## Goal
+A conservative formatter for a single Python file on Termux. It backs the file up as <name>.bak, rewraps triple-quoted docstring blocks and trailing comments to a 35-column width, drops type-comment and shebang lines, validates the result with ast.parse, and only then overwrites the original.
+
+## Interface
+- format_python_file(path: Path) -> None.
+- From dh: DOC_TH1 and DOC_TH2 — the two docstring delimiter constants, that is, the three-double-quote and three-single-quote tokens; code must use exactly those token characters.
+- No argparse: the entry point reads sys.argv directly. With exactly one argument it formats that file; otherwise it prints "Usage: python format_python.py <path>" and exits 1.
+
+## Behavior & Invariants
+- Missing input: "Error: File not found at <path>" on stderr, return with no side effects.
+- Backup first: the untouched original is written to a sibling file named like the original plus ".bak"; failure to create the backup prints an error to stderr and aborts before any formatting.
+- Line rules:
+  - any line whose stripped text contains "# type:" is removed;
+  - shebang lines are removed;
+  - a line beginning (after stripping) with either triple-quote delimiter opens a docstring block; the block closes at the first later line whose stripped form ends with the same delimiter and is longer than the delimiter itself;
+  - a closed block is rewrapped with textwrap.fill at width 35, initial indent equal to the delimiter, subsequent indent equal to the delimiter padded with spaces so wrapped lines align, break_long_words False and break_on_hyphens False; the closing delimiter is re-appended when the fill result lost it;
+  - lines inside an open block are accumulated verbatim; a file ending inside an unterminated block emits the collected lines unchanged;
+  - all other lines: text before the first # character is kept verbatim; the comment text is rewrapped at width 35 under the code line's original indentation with a "# " prefix on each wrapped line, and the first wrapped line is appended after the code part; lines without a # pass through unchanged.
+- Validation: the joined result must parse with ast.parse. On success the input file is overwritten and "Successfully formatted <path>. Backup created at <backup>" is printed. On SyntaxError the candidate is written to "temporary.py" in the current directory, the abort reason and the AST error go to stderr, the original is restored by moving the backup over the file, and the restore is announced. temporary.py deliberately remains as a diagnostic artifact.
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Stdlib: ast, pathlib, sys, textwrap. External: dh.DOC_TH1 and dh.DOC_TH2 as described. No argparse; no other third-party modules.
+"""
+
 from __future__ import annotations
 import ast
 from pathlib import Path

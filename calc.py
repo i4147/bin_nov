@@ -1,4 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a calculator with two front ends sharing one evaluator: a Textual keypad app for interactive use and a CLI expression mode, both built on four basic operations with Unicode operator symbols.
+
+## Goal
+With command-line arguments the module evaluates one arithmetic expression (for example 1024*1024, "10 / 3", "5.5 + 2.5") and prints "{num1} {op} {num2} = {result}" using ASCII operator glyphs (+, -, *, /) and rendering integer-valued numbers without a decimal point; exit 0 on success, 1 on usage, parse, or calculation errors with a helpful message. Without arguments it launches a Textual app (quit binding "q") hosting the keypad calculator.
+
+## Interface
+- class Display(Static): DEFAULT_CSS gives a one-row bordered, right-aligned, bold panel; starts showing "0"; update_display(text: str) stores .value and refreshes.
+- class Calculator(Static): DEFAULT_CSS sizes the app to width 50 with a 4 by 5 button grid (gutter 1) and distinct operator, equals, and clear button styles; state fields left_operand, operator, new_input; compose yields the Display plus a Grid(id="button-grid") containing buttons C, divide, multiply, minus, digits 7-9, plus, 4-6, equals, 1-3, decimal, zero, and one disabled blank filler button; on_button_pressed(event: Button.Pressed) implements the state machine; _calculate(left: float, operator: str, right: float) -> str.
+- parse_expression(expr) -> tuple of three strings, or three Nones: strip spaces, then match number operator number where numbers are digits and dots and operators include + - * / and their Unicode minus, multiply, and divide glyphs.
+- evaluate_cli(args) -> bool.
+- Operators are stored internally as the Unicode glyphs for minus, multiply, and divide; plus stays "+".
+
+## Behavior & Invariants
+- _calculate: division by zero or an unknown operator returns "Error"; integer-valued results render as integers, others with 10 significant digits; any exception returns "Error".
+- TUI: clear resets the display to "0" and clears pending state; equals requires a stored left operand and operator and uses the current display as the right operand; pressing an operator first chains any pending operation (when a new number was typed since), then stores the left operand and sets the new operator; decimal input is ignored when the display already contains a dot; after an operator the next digit replaces the display (a leading dot becomes "0."); input length caps at 12 characters.
+- CLI: the space-joined arguments must match the expression pattern; on failure with fewer than three arguments print a usage block (usage line plus six example lines), otherwise parse three arguments as float, operator, float ("Error: Invalid expression format" plus an example line on failure); a numeric failure in matched form prints "Error: Invalid numbers in expression"; an unsupported operator prints "Error: Unsupported operator '{op}'" plus the supported list; an "Error" result prints "Error: Invalid calculation (division by zero?)"; success prints the equation and returns True.
+
+## Constraints
+Stdlib re, sys. Third-party textual (App, ComposeResult, Button, Static; Grid imported inside compose).  and from __future__ import annotations required. The TUI branch runs only when no argv arguments exist; CLI mode exits 0 or 1 via sys.exit.
+"""
+
 from __future__ import annotations
 import re
 import sys

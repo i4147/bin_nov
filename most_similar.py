@@ -1,23 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Find the Python scripts of ~/bin that are most similar to a given file. Compares the target with every script in the folder using a normalized AST hash, a line-level difflib score and an ssdeep fuzzy score, prints the best --top matches per method and can report each comparison live with -v.
+"""PROMPT: Implement a Termux CLI tool that finds the Python scripts in a directory (default ~/bin) most similar to a given file, comparing every candidate with a normalized-AST SHA-256 hash, a line-overlap score, and an ssdeep fuzzy hash, and printing the top matches per method.
 
-Usage:
-    most_similar FILE [--bin-dir DIR] [--top N] [-v]
+## Goal
+Given a target .py file, compare it against every .py file under a search directory using three independent methods and report, per method, the best matches with scores. Useful for spotting near-duplicate scripts and dead code in a personal bin folder. Exit 0 on success, 1 on bad input paths.
 
-Positional arguments:
-    file Target Python file to compare
+## Interface
+Module constants: BOLD_BLUE = the ANSI escape sequence for bold blue text; RESET = the ANSI reset escape sequence (both plain str, used by fmt_score).
 
-Options:
-    --bin-dir Directory to search (default: ~/bin) --top Number of results per method (default: 3) -v, --verbose Show each comparison result live as it's computed
+- class _Normalizer(ast.NodeTransformer): internal normalizer used by normalize_python; must strip module, class, function, and async-function docstrings (a body left empty becomes a Pass), clear all parameter annotations (positional-only, positional, keyword-only, vararg, kwarg) and return annotations, and convert annotated assignments to plain assignments (with value) or Pass (without).
+- normalize_python(source: str) -> str: drop a leading shebang line, ast.parse the rest; on SyntaxError return the source unchanged; otherwise normalize with _Normalizer, fix_missing_locations, and return ast.unparse of the tree; if unparse fails return the original source.
+- iter_py_files(root: Path) -> Iterator[Path]: recursive walk of root (Path.walk), pruning directory names listed in dh.SKIP_DIRS, yielding only *.py paths.
+- sha256_hash(content: str) -> str: hex digest of the UTF-8 encoding.
+- line_similarity(target_lines: set[str], candidate_lines: set[str]) -> float: Jaccard overlap of the two line sets times 100; 0.0 when either set is empty.
+- fmt_score(score: float) -> str: the score formatted with one decimal, wrapped in the bold blue ANSI color and reset.
+- @dataclass(slots=True) MatchResult: fields path (Path), method (str), score (float), detail (str, default "").
+- @dataclass(slots=True) AnalysisResult: fields target_path (Path), sha256_matches, line_matches, ssdeep_matches (lists of MatchResult, default empty); method all_results() -> list[MatchResult] concatenating the three lists in that order.
+- analyze_similarity(target: Path, bin_dir: Path, top_n: int = 3, verbose: bool = False) -> AnalysisResult: ssdeep is imported lazily here; contract: ssdeep.hash(text) returns a fuzzy hash string, ssdeep.compare(h1, h2) returns an int 0 to 100.
+- print_results(result: AnalysisResult) -> None; parse_args(argv: list[str]) -> argparse.Namespace; main(argv: list[str] | None = None) -> int.
 
-Examples:
-    $ most_similar tool.py --top 5
+CLI: prog is the invoked script name (Path(argv[0]).name); positional file (type Path) target Python file; -b/--bin-dir (Path, default Path.home() / "bin") directory to search; -t/--top (int, default 3) number of results per method; -v/--verbose store_true, show each comparison live. parse_args parses argv[1:].
 
-Command-line script:
-    run python most_similar.py or the most_similar command.
+## Behavior and Invariants
+- main: argv defaults to sys.argv. Expand user and resolve target and bin_dir. Target not a file: print "error: not a file: <path>" to stderr, return 1. Bin dir not a directory: print "error: no such directory: <path>" to stderr, return 1. Otherwise run the analysis and print results, return 0.
+- analyze_similarity: read target text UTF-8 with errors replaced; compute its normalized source, SHA-256, line set, and ssdeep hash once. For each candidate .py file: skip when its resolved path equals the target's resolved path; unreadable (OSError) candidates are skipped, with a stderr note in verbose mode.
+- Comparison order per candidate: SHA-256 on normalized sources; an exact hash match yields a MatchResult (method "sha256", score 100.0, detail "exact match after normalization") and skips the remaining methods for that candidate. Otherwise compute line similarity; a positive score is recorded (method "line", detail "N common lines"). Then ssdeep compare; a positive score is recorded (method "ssdeep", detail "fuzzy score N/100"); ssdeep errors are caught, reported to stderr only in verbose mode, and never abort the scan.
+- Verbose mode prints one live line per method per candidate (sha256 MATCH or no match; line percentage with common-line count; ssdeep score out of 100).
+- Each method list is sorted by descending score and truncated to top_n.
+- print_results: blank line, "Target: <name>", a 60-character equals rule; sections printed only when non-empty, in order: "[1] SHA-256 Exact Matches:", "[2] Line Similarity:", "[3] ssdeep Fuzzy Hash Similarity:", each entry "  <colored score>%  <filename>"; when nothing matched print "No similar files found.".
+- Normalization guarantees: two scripts identical except for docstrings, comments-free formatting differences produced by unparse, or type annotations hash equal; comments other than docstrings are removed by the unparse round-trip itself.
 
+## Constraints
+- ; from __future__ import annotations; complete type annotations.
+- Stdlib: argparse, ast, dataclasses, hashlib, pathlib, sys, typing (TYPE_CHECKING, Iterator). Third-party: dh (only SKIP_DIRS, the standard heavy-directory skip-name set) and ssdeep (lazy import; pinned dependency).
+- Keep the design: three independent similarity methods, normalization before hashing, sequential scan with per-candidate short-circuit after an exact match, top-N truncation per method.
+- Entrypoint: under if __name__ == "__main__", raise SystemExit(main()).
 """
 
 from __future__ import annotations

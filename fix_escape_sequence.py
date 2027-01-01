@@ -1,23 +1,39 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Rewrite string literals that raise SyntaxWarning: invalid escape sequence. Tokenizes each module, detects backslash sequences that are not valid escapes and either prefixes the literal with r (when it contains no valid escapes) or doubles the offending backslashes. --dry-run reports the files without writing, --quiet hides the per-file lines.
+"""PROMPT: Implement a parallel fixer that rewrites Python string literals and f-string chunks whose backslash sequences raise SyntaxWarning: invalid escape sequence by doubling the offending backslashes, with dry-run and quiet modes and a warning-counting exit code.
 
-Usage:
-    fix_escape_sequence [options] [paths ...]
+## Goal
 
-Positional arguments:
-    paths ...
+Given one or more file and directory paths, tokenize every Python file, find literals that compile with SyntaxWarning for invalid escape sequences, and rewrite them in place so the module compiles clean where possible. --dry-run reports without writing; --quiet hides per-file lines. Termux CLI; a process pool parallelizes over files.
 
-Options:
-    -n, --dry-run -q, --quiet
+## Interface
 
-Examples:
-    $ fix_escape_sequence src/ --dry-run
+Constants and aliases: _RGLIB_SKIP_DIRS, the set of directory names pruned while walking (VCS dirs, __pycache__, caches, virtualenvs, node_modules, build and dist, IDE dirs); VALID_ESCAPES, a frozenset of the characters that may legitimately follow a backslash in a non-raw string: backslash itself, single and double quote, the letters a b f n r t v, an actual newline and carriage return, the octal digits 0 through 7, and the letters x N u U; HAS_FSTRING_TOKENS, True when tokenize has FSTRING_START (Python 3.12+); SELF_PATH, this module's resolved path; Fix = (start row and column, end row and column, replacement); Result = (path, status, warnings before, warnings after).
 
-Command-line script:
-    run python fix_escape_sequence.py or the fix_escape_sequence command.
+Functions: rglob(root, pattern="*", skip_dirs=None) (scandir walk, fnmatchcase on entry names, never follows symlinks, prunes skip_dirs, delegates patterns containing a slash to Path.rglob, silently skips unreadable directories); _fix_body(body: str) -> str | None; _fix_string_literal(tok_src: str) -> str | None; fix_source(src: str) -> str; syntax_warnings(src: str, filename: str) -> list[str] | None; _is_self(p: Path) -> bool; iter_py_files(root: Path) -> list[Path]; process_file(path_str: str, dry_run: bool, quiet: bool) -> Result; main(argv: list[str] | None = None) -> int.
 
+CLI: positional paths nargs="+" type Path; -n/--dry-run store_true; -q/--quiet store_true.
+
+## Behavior and Invariants
+
+- _fix_body walks the raw body: a backslash followed by a VALID_ESCAPES character is kept; any other backslash is doubled; a trailing lone backslash is kept. Return the new text only when something changed, else None.
+- _fix_string_literal splits the leading alphabetic prefix, requires the remainder to start with a quote, detects triple-quoted literals, and returns None for raw-prefixed literals (an r anywhere in the prefix, case-insensitive), malformed quoting, or a body needing no change; otherwise returns prefix plus quotes around the fixed body.
+- fix_source tokenizes from an in-memory stream (TokenError, IndentationError or SyntaxError leave the source unchanged), collects fixes for STRING tokens and, when available, FSTRING_MIDDLE tokens not inside a raw f-string (raw-ness tracked per nesting level via FSTRING_START and FSTRING_END), then applies fixes in reverse source order by 1-based row and column; a fix spanning rows collapses those rows into one line (text before the start column, the replacement, text after the end column). No fixes returns the original string.
+- syntax_warnings compiles with warnings captured under an always filter and returns the SyntaxWarning messages, or None when compilation raises SyntaxError.
+- iter_py_files: resolved root, sorted rglob for *.py, dropping symlinks, files under any directory named in dh.SKIP_DIRS, and this file itself.
+- Per file, run in a multiprocessing.Pool of dh.MAX_WORKERS workers via starmap; statuses: skipped (symlink, self, unreadable or undecodable), error (source or fixed source does not compile, or the write fails), clean (no warnings), unfixable (warnings but no textual change), fixed (rewrite leaves no warnings), partial (some remain); each result carries before and after warning counts. Writes use dh.atomic_write (temp plus rename, utf-8) and are skipped under --dry-run.
+- Path expansion: directories expand via iter_py_files; plain files are taken unless symlink or self; missing paths print "error: not found: {p}" to stderr. No targets prints "no files to process" and returns 0.
+- Reporting: per file (suppressed by --quiet but always counted) "fixed: {path}" on stdout; "partial: {path}  (N warning(s) remain)" on stderr; "unfixable: {path}  (N warning(s))" on stdout; "error: {path}" on stderr; clean files print nothing. Always print "summary: " plus sorted comma-space-joined status=count pairs. Exit 1 when any error, partial or unfixable count is nonzero, else 0.
+
+## Known Issues
+
+The module docstring also promises prefixing literals with r when they contain no valid escapes; the required behavior is doubling the offending backslashes only, and raw literals are never modified.
+
+## Constraints
+
+
+- Stdlib: argparse, fnmatch, io, os, pathlib, sys, tokenize, warnings; multiprocessing imported inside main. External dh as used: MAX_WORKERS (int pool size), SKIP_DIRS (directory-name collection), atomic_write(path, text, encoding="utf-8").
+- Target files are only read and compiled, never executed; the hot path is the tokenize-and-resplice fixer.
 """
 
 from __future__ import annotations

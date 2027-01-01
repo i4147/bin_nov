@@ -1,14 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-append_to_files.py — Append the contents of an input file to every file with a given extension in the current directory (non-recursive).
+"""PROMPT: Implement a CLI that appends one input file's contents to every file with a given extension in a directory (non-recursive), with separator control, dry-run mode, and byte-count reporting.
 
-Usage:
-    python append_to_files.py notes.txt --ext md python append_to_files.py header.html --ext .html --dry-run python append_to_files.py banner.md --ext md --separator " --- "
+## Goal
+Take an input file and append its payload to each matching target file, inserting a configurable separator between existing content and payload. Termux CLI; targets are immediate children of the scanned directory only.
 
-Notes:
-    * Only files in the current directory are touched (no recursion). * The input file itself is skipped if it happens to match --ext. * Files that end with a newline don't get an extra blank line inserted.
+## Interface
+- DEFAULT_SEPARATOR: a single newline character.
+- iter_targets(directory: Path, ext: str, exclude: Path) -> list[Path]: the extension is normalized to a lowercased dotted form; returns the sorted immediate file children whose suffix matches, excluding the resolved exclude path (the input file itself).
+- append_content(target: Path, payload: str, separator: str, dry_run: bool) -> int: returns the UTF-8 byte count of what was (or would be) appended.
+- build_parser() -> argparse.ArgumentParser: prog "append_to_files.py", description "Append an input file's contents to every file with a given extension in the current directory (non-recursive).", ArgumentDefaultsHelpFormatter.
+- main(argv: list[str] | None = None) -> int: 0 on success, 1 on errors.
+CLI: positional inputfile (Path, "file whose contents will be appended"); -e/--ext default "md" (with or without leading dot); -d/--dir (Path, default "."); -s/--separator default DEFAULT_SEPARATOR (escape sequences interpreted); -D/--dry-run store_true (show what would happen without writing); -f/--fail-on-empty store_true (exit nonzero when no targets are found).
 
+## Behavior & Invariants
+- Validation order, each a stderr message and return 1: missing input file ("error: input file not found: {path}"), missing directory ("error: not a directory: {path}"), empty payload ("error: input file is empty: {path}").
+- The separator option is decoded with unicode_escape, so C-style escapes (for example backslash-n) become real control characters.
+- Separator placement: existing content nonempty and not newline-terminated means the separator is used as-is; newline-terminated content means leading newlines are stripped from the separator; an empty file gets no separator at all.
+- Per target: read UTF-8 with errors="replace"; dry-run prints "[dry-run] would append {n} bytes to {target}"; otherwise opens in append mode, writes, and prints "appended {n} bytes to {target}" (n is the character count; the returned total is bytes). Per-target OSError prints "error: could not write {t}: {e}" and continues.
+- No targets: "no '*{ext without dot}' files found in {resolved dir}" on stderr; exit 1 only when -f was given, otherwise 0.
+- Final line, preceded by a blank line: "{would append|appended} to {n} file(s), {total} byte(s) total."
+
+## Constraints
+ stdlib only: argparse, pathlib, sys.
+- Entry: raise SystemExit(main()).
 """
 
 from __future__ import annotations

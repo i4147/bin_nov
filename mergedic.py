@@ -1,5 +1,38 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
+"""PROMPT: Implement a dictionary merger that combines same-direction JSON translation dicts (English-keyed or Persian-keyed), writes a merged JSON under a random name, and deletes the consumed inputs.
+
+## Goal
+Merge .json files (command-line args, or every .json in the cwd when none are given) into one object mapping each key to a list of unique translations in first-seen order. Files whose key language disagrees with the first accepted file's direction are skipped. Output is a fresh randomly named .json file; afterwards all input files are deleted.
+
+## Interface
+- ENGLISH_RE: compiled regex accepting strings that start with an ASCII letter and contain only ASCII letters, spaces, hyphens, apostrophes and dots.
+- looks_english(text: str) -> bool.
+- load_json(path: Path) -> dict: UTF-8 json.load; a non-object raises ValueError "{path} does not contain a JSON object (dict).".
+- detect_direction(data: dict, path: Path) -> str: an empty dict raises ValueError "{path} is empty."; an English-key ratio >= 0.9 returns "en", <= 0.1 returns "fa"; otherwise a ValueError naming the mixed key counts and refusing the ambiguous file.
+- unique_path(base: Path) -> Path: base when free, else "{stem}_{i}{suffix}" for i = 1, 2, ... .
+- discover_inputs() -> list[Path]: the sorted .json glob of the cwd.
+- collect_inputs(argv: list[str]) -> list[Path]: no args means discover (log an error and exit 1 when none, plus "No CLI args provided — merging {n} .json file(s) from cwd."); otherwise every argument must be an existing file, else log "File not found: {path}" and exit 1.
+- normalize_value(value) -> list: lists are copied, anything else wrapped in a one-element list.
+- main() -> None, exit 0 on success.
+
+## Behavior & Invariants
+- Direction is committed by the first direction-detectable file ("Detected direction '{d}' from {name}."); later files with a different direction are logged and skipped; files failing load or detection are skipped with logged reasons.
+- Merge: per accepted file, per key, each normalized translation is appended unless already present.
+- Nothing merged: log "Nothing to merge — no valid input files." and exit 1.
+- Output: dh.get_random_filename() plus ".json", guarded by unique_path, written with json.dump(ensure_ascii=False, indent=2).
+- Reporting: a success log with the merged-file count (inputs minus skipped), the direction, the output path and the unique-key count; when any key holds multiple translations, print "{n} key(s) have multiple translations.".
+- Cleanup: every input path, including skipped ones, is unlinked best-effort (OSError logged), then a success log "Removed {n} input file(s).".
+
+## Known Issues
+- An origin map (key to first file) was recorded but never read; it may be omitted.
+
+## Constraints
+- ; no __future__ import. stdlib: collections.defaultdict, json, pathlib, re, sys.
+- Third-party: dh.get_random_filename() -> random basename string without extension, collision-resistant; loguru (lazy imports; methods error, success, debug).
+- Entry: raise SystemExit(main()).
+"""
+
 from collections import defaultdict
 import json
 from pathlib import Path

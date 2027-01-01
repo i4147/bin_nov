@@ -1,4 +1,50 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a pure-Python Snappy-format compressor and decompressor CLI that converts files in place with a before/after size report.
+
+## Goal
+
+A Termux file compressor using the standard Snappy block format implemented from scratch (no snappy binding). Selected by raw argv flags rather than argparse: -c compresses, -d decompresses, no flag compresses. Remaining arguments are files or directories (default: the current directory, walked recursively).
+
+## Interface
+
+Constants: _HASH_TABLE_SIZE = 16384; _MAX_OFFSET_1 = 2047; _MAX_OFFSET_2 = 65535.
+Classes: SnappyError(Exception); CompressionError(SnappyError) with __init__(self, message: str, algorithm: str | None = None) storing .algorithm.
+Functions:
+- _encode_varint(value: int) -> bytes
+- _hash_4_bytes(data: bytes, pos: int) -> int
+- _emit_literal(output: bytearray, data: bytes, start: int, length: int) -> None
+- _emit_copy(output: bytearray, offset: int, length: int) -> None
+- compress(data: bytes) -> bytes
+- _decode_varint(data: bytes, pos: int) -> tuple[int, int]
+- decompress(data: bytes) -> bytes
+- compress_file(path: Path) -> None
+- decompress_file(path: Path) -> None
+- process_file(path) -> None
+- main() -> None
+
+dh usage: cprint(text) colored console print for the stats half of each report line; fsz(n) human-readable size string; gsz(path) size in bytes; get_files(root) recursive file list; mpf(func, files) runs func over the files in a parallel worker pool.
+
+## Behavior & Invariants
+
+Format: varint uncompressed length, then chunks. Literal chunk (tag low bits 00): length is (tag >> 2) + 1 when at most 60, otherwise 60 to 63 signal 1 to 4 extra little-endian bytes holding length minus 1. Copy-1 (01): length = ((tag >> 2) & 7) + 4 (4 to 11), offset is 11 bits from tag bits 5-7 plus the next byte. Copy-2 (10): length = (tag >> 2) + 1, offset two little-endian bytes. Copy-3 (11): length = (tag >> 2) + 1, offset four little-endian bytes.
+
+Compressor: empty input is just the zero-length varint; input shorter than 4 bytes is one literal. A 16384-bucket hash table keyed by a multiply-shift hash of four little-endian bytes finds candidates; a candidate is usable when the four bytes match and it lies at most 65535 back. Matches extend up to 64 bytes or the end of data. Pending literals flush before each copy; after a copy the hash of the previous position is inserted so overlapping runs chain. Any trailing literal flushes at the end. The copy emitter prefers copy-1 for 4-11 byte matches at offsets up to 2047, otherwise splits long matches into at most 64-byte copy-2 (offset up to 65535) or copy-4 chunks.
+
+Decompressor: decodes the length varint, raising CompressionError("error length", algorithm="snappy") on truncated input or an over-long varint (shift above 32). Every chunk validates bounds — input length, output capacity, nonzero offset, offset within already-produced history — before copying; copies are byte-wise so overlapping ranges replicate correctly. Producing fewer bytes than the declared length raises CompressionError("error length", algorithm="snappy"). decompress of empty input is empty output.
+
+File operations skip zero-byte files. Compress: read the file, compress, write "{name}.snappy"; if the compressed output is empty delete it and stop, otherwise print "{name} | {before} -> {after} | {saved} | {ratio}" (name printed without newline, stats via cprint; ratio = (before - after) / before * 40, one decimal) and delete the original. Decompress: read, decompress, write to the name with the ".snappy" piece removed; same report shape (ratio = before / after * 40) and the .snappy original is deleted.
+
+main resolves the mode from -c/-d presence, collects files from positional arguments (existing files directly, directories via get_files; arguments naming nothing are ignored; no arguments means the cwd tree) and runs process_file over them with the dh parallel mapper. Only the chosen mode's file handler runs.
+
+## Constraints
+
+; from __future__ import annotations. Stdlib only: pathlib, sys; plus the dh helpers above. Keep the fixed 16384-bucket table, the 64-byte match cap, and integer-only arithmetic (Termux-friendly memory and speed).
+
+## Known Issues
+
+The original dispatch was broken: main assigned a lowercase global distinct from the module MODE flag and typoed the decompress mode string, so -d still compressed. Implement correct dispatch — -c or no flag compresses, -d decompresses — and make sure the active mode actually reaches process_file.
+"""
+
 from __future__ import annotations
 from pathlib import Path
 import sys

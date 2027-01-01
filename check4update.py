@@ -1,4 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement check4update.py, a Termux script that reports outdated installed Python packages and writes a requirements file with the latest versions.
+
+## Goal
+Enumerate installed distributions, query PyPI for each package's latest version in parallel, print an updatable table, and save "name==latest" lines to requirements.txt in the purelib site-packages directory.
+
+## Interface
+- _normalize_name(name: str) -> str: lowercase; runs of hyphens, underscores, and dots collapse to a single hyphen (PEP 503 style).
+- get_installed_packages() -> dict[str, str]: via importlib.metadata.distributions(), name and version from each distribution's metadata, normalized, sorted by name.
+- get_latest_version(pkg_info) -> tuple[str, str, str] | None: fetches https://pypi.org/pypi/<name>/json with pycurl (FOLLOWLOCATION, 30 second timeout, USERAGENT "Package-Checker/1.0"); HTTP 200 with a version returns (name, current, latest); a missing version prints a warning and returns None; other response codes print "Error: HTTP <code> for <name>"; any exception prints "Error fetching <name>: <reason>"; all failures return None.
+- compare_versions(pkg_version_tuple) -> tuple | None: passes through the tuple when versions differ, else None.
+- main() (no annotations); entry under the main guard via raise SystemExit(main()).
+
+## Behavior & Invariants
+- main() uses a multiprocessing Pool of 8 processes: map get_latest_version over the installed items, then compare_versions over the results; None entries are filtered.
+- With no installed packages, print "No packages found in site-packages" and return.
+- Updatable packages print as "name (left-padded 30) current (15) -> latest"; sorted "name==latest" lines, each newline-terminated, are written to Path(sysconfig.get_paths()["purelib"]) / "requirements.txt".
+- Final summary section prints total checked, updatable, and up-to-date counts between separator lines.
+
+## Constraints
+Termux shebang; from __future__ import annotations; stdlib (io.BytesIO, json, operator.itemgetter, pathlib, re, sysconfig, importlib.metadata, multiprocessing) plus pycurl as used above.
+"""
+
 from __future__ import annotations
 from io import BytesIO
 import json

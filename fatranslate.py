@@ -1,24 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Merged Persian/English translation tool.
+"""PROMPT: Implement a CLI with lines and words subcommands that translate Persian text files or word lists through deep-translator's GoogleTranslator, chunking and parallelizing the work, retrying failures, and writing JSON dictionaries of translations.
 
-This single script combines the behavior of: - fa_trans.py -> `lines`
-subcommand - tfa.py -> `words` subcommand with --processes 1 and
---output dic.json - trans_fa_mp.py -> `words` subcommand with
---processes 8
+## Goal
 
-Dependencies (third-party): pip install deep-translator loguru
+Termux CLI. The lines subcommand translates the Persian lines of a text file, writes an original-to-translation JSON dictionary, and rewrites the input file in place with translations substituted. The words subcommand translates each line of a word list individually into a JSON dictionary. Third-party dependencies: deep-translator and loguru.
 
-Usage examples: python fa_translate.py lines input.txt python
-fa_translate.py words words.txt --output dic.json --processes 1 python
-fa_translate.py words input.txt --processes 8
+## Interface
 
-Original-to-merged mapping: fa_trans.py -> python fa_translate.py
-lines <input_file> tfa.py -> python fa_translate.py words words.txt
---output dic.json --processes 1 trans_fa_mp.py -> python
-fa_translate.py words <input_file> --processes 8
+PERSIAN_RE: a single-character class covering the Arabic block, Arabic Supplement, Arabic Extended-A and the Arabic Presentation Forms A and B ranges. Functions: contains_persian(text) -> bool; read_nonempty_lines(path) -> list of stripped, non-empty utf-8 lines; write_json(path, data) writes json.dump with ensure_ascii=False and indent=2; rewrite_lines(path, original_lines, translations) writes one line per input line using translations.get(line, line) plus a newline; chunk_lines(lines, max_chars) groups lines so the summed length (len(line) + 1 per line) never exceeds max_chars, an oversized line forming its own chunk; translate_with_retry(text, source, target, retries, retry_delay, context="text") -> str | None creates a fresh GoogleTranslator(source, target) per call, tries up to retries times, logs a warning per failure showing the context and the first 50 characters with newlines replaced, sleeps retry_delay between attempts, and returns None when everything fails; _translate_chunk_worker(args tuple of (lines, source, target, retries, retry_delay)) -> (lines, joined translation or None); _translate_word_worker(args tuple) -> (word, translation or None); translate_chunks(chunks, source, target, processes, retries, retry_delay) -> dict; translate_words(words, ...) -> dict; cmd_lines(args) -> int; cmd_words(args) -> int; build_parser() -> argparse.ArgumentParser; main(argv=None) -> int.
 
+CLI: top-level description "Translate Persian text/word lists to English. Merged from fa_trans.py, tfa.py, and trans_fa_mp.py."; subparsers dest "command". lines: positional input_file type Path (required); --source default "fa"; --target default "en"; -p/--processes int default 8; -r/--retries int default 3; --retry-delay float default 0.5; --max-chars int default 2000; --json-out Path default None; --no-update store_false into dest update with default True; --log-level default "INFO". words: positional input_file nargs="?" type Path default Path("words.txt"); -o/--output Path default None; --source default "auto"; --target default "en"; -p/--processes int default 8 ("use 1 for sequential behavior"); -r/--retries int default 3; --retry-delay float default 0.5; --log-level default "INFO". Each subcommand sets func to its handler. With no subcommand main prints help and returns 1; otherwise loguru handlers are reset (remove, then a stderr sink at the requested level) and the handler's return code is returned.
+
+## Behavior & Invariants
+
+- lines flow: the input must exist (error + exit 1); lines are read and filtered to those containing Persian characters, with counts logged (total, with Persian, skipped); if none remain the run logs and exits 0. Persian lines are chunked and translated through a multiprocessing.pool.Pool of exactly processes workers using apply_async, with close and join in a finally block; each chunk is translated as a newline-joined block and the result is split on newlines and paired with the original lines by index — a shorter result logs a line-count-mismatch error and leaves those lines untranslated. The JSON dictionary (default: the input with a .json suffix) is written; a write failure is logged but is not fatal. Unless --no-update was given, the input file is rewritten from the stripped non-empty original lines with substitutions applied; a rewrite failure logs and returns 1.
+- words flow: with processes <= 1 words are translated sequentially in a loop, otherwise through Pool.imap_unordered; failures are logged as "Could not translate" and omitted from the dictionary; the JSON file (default: input with .json suffix) is written, and a write failure returns 1.
+- Every successful pair logs an info line "original → translation" (unicode arrow).
+
+## Constraints
+
+Stdlib: argparse, json, pathlib, re, sys, time, typing. Third-party exactly: deep_translator (GoogleTranslator(source=..., target=...) with .translate(text) -> str | None, network-backed) and loguru (logger). Keep the chunk-size arithmetic, the retry/backoff model, and worker functions as module-level picklables for multiprocessing.
 """
 
 from __future__ import annotations

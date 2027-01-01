@@ -1,14 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Convert an SVG file to PNG with CairoSVG. Writes the .png next to the source and, with -r, deletes the original SVG.
+"""PROMPT: Convert an SVG file to PNG with CairoSVG, writing the PNG next to the source, optionally deleting the SVG.
 
-Usage:
-    svg2png FILE.svg [-r]
+## Goal
+CLI: python svg2png.py FILE.svg [-r]. Renders the SVG to a .png sibling (suffix replaced) and prints the output path. With -r the original SVG is removed after a successful conversion. Must work as a script and remain importable without side effects (importing must not require cairosvg or do any work).
 
-Examples:
-    $ svg2png logo.svg Runs as a script (python svg2png.py) in the directory it should act on; the module can also be imported.
+## Interface
+- main() -> int: performs the conversion, returns 0 on success.
+No argparse. argv[1] is the SVG path and is required (a missing argument raises IndexError). The string "-r" anywhere in argv[2:] enables deletion of the source.
+Entry: the main guard runs raise SystemExit(main()), so the exit status is main's return value (0).
 
+## Behavior
+- png = svg.with_suffix(".png"): any existing suffix is replaced, so input path suffix does not have to be .svg.
+- cairosvg is imported inside main (lazy import) and the render is cairosvg.svg2png(url=str(svg), write_to=str(png)); dimensions come from the SVG itself.
+- On success print "Saved: {png}".
+- If -r was given: svg.unlink() then print "Removed: {svg}". Deletion happens only after the render succeeded.
+- Missing input file or malformed SVG: the underlying OSError/cairosvg exception propagates as a traceback; no cleanup is attempted.
+
+## Constraints
+- stdlib: pathlib, sys. Third-party: cairosvg (svg2png(url=..., write_to=...)), imported only inside main.
+- shebang "#!/data/data/com.termux/files/usr/bin/env python"; "from __future__ import annotations".
 """
 
 from __future__ import annotations

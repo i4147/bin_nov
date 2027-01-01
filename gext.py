@@ -1,5 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
+"""PROMPT: Implement an AST-based extractor that splits Python sources into per-entity files: every class, top-level function and module-level uppercase constant is written to its own .py file under output/.
+
+## Goal
+Given files or directories on the command line (default "."), find Python scripts, parse each, and write output/classes/NAME.py, output/functions/NAME.py and output/const/NAME.py holding the original source segment of each entity. Same-named entities from later files overwrite earlier ones. Termux batch tool.
+
+## Interface
+- Constants: OUTPUT_DIR "output"; CLASSES_DIR, FUNCTIONS_DIR, CONST_DIR = output/classes, output/functions, output/const; EXCLUDE_DIRS = {"test", "tests", "examples", "output"}; WORKERS = 8.
+- is_python_script(path: str) -> bool: True for .py names; otherwise True when the first line starts with "#!" and contains "python" case-insensitively; unreadable files are False.
+- collect_files(inputs: list[str]) -> list[str]: existing files filtered through is_python_script; directories walked with os.walk pruning EXCLUDE_DIRS by name; missing inputs ignored.
+- mark_parents(node, parent=None): sets a "_parent" attribute on every descendant AST node.
+- is_constant_name(name: str) -> bool: name.isupper().
+- extract_from_file(path: str) -> (path, classes, funcs, consts): three dicts mapping entity name to source text; unparsable files return empty dicts.
+- write_entity(directory: str, name: str, src: str) -> None: writes directory/{sanitized name}.py where path separators in the name become underscores; content is src.rstrip() plus one trailing newline.
+- main() -> None, exit 0.
+
+## Behavior & Invariants
+- No arguments means ["."]. No files found prints "No Python files found.".
+- The three output directories are created (exist_ok) before processing; entities are extracted with a multiprocessing.Pool of WORKERS using imap_unordered.
+- Extraction rules: every ast.ClassDef is captured; ast.FunctionDef only when not directly inside a ClassDef (methods skipped); module-level ast.Assign with exactly one Name target, or ast.AnnAssign with a Name target, whose name is all-uppercase, is captured as a constant; sources come from ast.get_source_segment.
+- Summary prints "Scanned files : {n}", "Classes       : {n}", "Functions     : {n}", "Constants     : {n}" and "Outputs saved to: output".
+
+## Constraints
+- ; no __future__ import. stdlib only: ast, os, sys; multiprocessing imported lazily in main. No third-party deps.
+- Entry: raise SystemExit(main()).
+"""
+
 import ast
 import os
 import sys

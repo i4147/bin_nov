@@ -1,8 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Unified subtitle toolkit: rename, folderize, convert and translate subtitle files.
+"""PROMPT: Implement a unified Termux subtitle toolkit with five subcommands that rename SRT files to episode form, folderize them by detected language, strip SRT to text, convert WebVTT to SRT, and translate an SRT via Google Translate in rate-limited batches.
 
+## Goal
+
+One CLI (prog name "merged.py") grouping common subtitle chores for Android/Termux: safe preview/rename, language-based grouping using either lingua or pycld2, format conversions, and machine translation of subtitle text with batch-size and delay controls.
+
+## Interface
+
+Constants: `_RGLIB_SKIP_DIRS` heavy-directory skip set; `_ANSI` mapping color/bold/reset names to their ANSI escape sequences (red, green, yellow, cyan, bold, reset); `SRT_EXT = {".srt"}`; a compiled timestamp pattern matching SRT cue lines of the form two-digit HH:MM:SS,mmm followed by "-->" and the same again (whitespace tolerant); a compiled tag pattern matching HTML-style angle-bracket tags and single-word curly-brace cues; `_EPISODE_PATTERNS`: first "SddEdd" case-insensitive capturing the episode digits, then "dx dd" (one-or-two digits, x, two digits) capturing the pair; `_PREFIX_RE` matching a leading run of at least six digits, spaces, dots or hyphens (case-insensitive); `_LINGUA_DETECTOR` a lazily initialized module-global.
+
+Functions: `rglob(root, pattern="*", skip_dirs=None)` scandir-based recursive fnmatch walker (never follows symlinks, prunes skip dirs, swallows OSErrors, slashed patterns delegate to Path.rglob); `colored(text, color=None, attrs=None) -> str` wrapping text in the mapped ANSI prefixes with reset (unknown names ignored; plain text when nothing matches); `iter_srt(directory: Path, recursive: bool = False) -> list[Path]` (.srt suffix lowercased; recursive via rglob, otherwise direct children only); `read_srt_dialogue(path) -> tuple[list[str], int]` (UTF-8 lines, drop blank / cue-timestamp / pure-digit lines, return kept lines and skipped count); `_extract_episode(name) -> Optional[str]` (episode digits from the first matching pattern, last capture group); `_new_subtitle_name(name) -> Optional[str]` ("E" plus episode zero-padded to two, None when no episode); `cmd_rename`, `_lingua_init`, `_lingua_detect_batch(texts) -> list[tuple[str, Optional[str], Optional[str]]]` (per text: language name and ISO-639-1 code or None/None on failure), `_folderize_lingua(path, pool, batch_size) -> Optional[tuple[str, str]]`, `_folderize_cld2(path) -> Optional[tuple[str, str]]`, `cmd_folderize`, `_srt_to_text(path) -> str`, `cmd_srt2txt`, `_vtt_to_srt(content: str) -> str`, `cmd_vtt2srt`, `_translate_srt(input_path, source, target, max_batch_chars, delay) -> None`, `cmd_translate`, `build_parser() -> argparse.ArgumentParser`, `main(argv: Optional[list[str]] = None) -> int` (dispatches through `args.func`).
+
+## Behavior and Invariants
+
+CLI subcommands (required; each returns 0 on success — errors inside processing are caught and reported, not raised):
+- `rename [directory] [-r] [-w]`: lists for each .srt a preview line "OLD: name ->NEW: E##.srt", or "SKIP:" when no episode number is found; with -w renames unless the target exists (then prints an exists-skipped note); without -w prints a trailing dry-run reminder.
+- `folderize [directory] [-e lingua|cld2] [-b N]` (batch default 8): lingua engine uses a multiprocessing.Pool with `initializer=_lingua_init` and `dh.MAX_WORKERS or os.cpu_count() or 1` processes; dialogue lines are detected in batches of batch_size via pool.map; prints a per-line language with a 50-character preview, a vote statistics block (total, skipped, per-language percentage), and the winning language; cld2 engine cleans the whole file (drop blank, digit-only, timestamp lines) and uses pycld2.detect, rejecting unknown results. Files bucket under the lowercased "lang_code" key; then each bucket directory is created under the target directory and files are renamed into it, with a final moved-count summary. Detection failures print a per-file warning and skip that file.
+- `srt2txt input [output]`: strips to plain text (drop blanks, indices, cue lines; remove inline tags), writes via `dh.atomic_write(dst, text, encoding="utf-8")` to the given output or a sibling .txt, prints a converted line.
+- `vtt2srt input [output]`: skips a leading WEBVTT header; each cue-timestamp line starts a numbered block (index from 1), converting WebVTT decimal-point timestamps to SRT comma form; cue text lines follow and each block ends with a blank line; non-cue lines outside blocks are ignored; result written atomically to sibling .srt or explicit output.
+- `translate -i input -s source -t target [-m max-batch-chars] [-d delay]`: opens with pysrt (UTF-8), packs subtitle items into batches whose total text length stays under max-batch-chars (default 2000), joins each batch with a "|||" separator for GoogleTranslator (deep_translator), splits the reply on the same separator and keeps original text for missing parts, sleeps `delay` seconds (default 1.0) after each batch, logs per-batch errors and continues, and finally saves as "translated_<original name>" (relative to the current directory, encoding utf-8) with a completion message.
+
+## Constraints
+
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`. Stdlib: argparse, collections.Counter, fnmatch, os, pathlib, re, time, typing. Device helpers: `dh.MAX_WORKERS`, `dh.atomic_write(path, text, encoding="utf-8")`. Third-party, all imported lazily inside functions: lingua (LanguageDetectorBuilder.from_all_languages().build()), pycld2 (detect returning details whose first row is language, code, and two more fields), deep_translator.GoogleTranslator, pysrt. Keep the scandir walker, the pool-with-initializer concurrency model for lingua, and the "|||" batch separator scheme.
 """
 
 from __future__ import annotations

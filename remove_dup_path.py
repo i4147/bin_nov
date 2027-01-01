@@ -1,4 +1,22 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement remove_dup_path.py, a one-shot Termux script that de-duplicates a fixed PATH string and re-exports it through the user's .bashrc.
+
+## Goal
+Take an embedded PATH value (a colon-separated list of Termux directories: pyenv shims and bin, ~/bin, ~/bashbin, cargo bin, npm-global bin, node_modules .bin, Termux usr/bin, ~/.local/bin, ~/sbin, nvim mason bin, usr/local/bin), remove duplicate entries, report on them, and append an export line to ~/.bashrc.
+
+## Interface
+No functions or module constants; all logic lives inside the "__main__" guard. ; from __future__ import annotations; stdlib pathlib only.
+
+## Behavior
+- Split the PATH value on colons into entries.
+- Print "dup found" when duplicates exist; print the entry count and the de-duplicated count.
+- Print all entries sorted, then a separator line of forty dashes, then the sorted unique entries.
+- Append to Path.home() / ".bashrc": an empty line, then export PATH="{deduplicated entries joined by colons}" quoted exactly like that.
+
+## Known Issues
+The source de-duplicates with set(), which (a) makes the exported PATH order nondeterministic and (b) makes the dup check compare a list against a set-derived list, so "dup found" prints even when there are no duplicates. Correct behavior: de-duplicate preserving first-seen order, and detect duplicates by comparing counts (or as sets), so "dup found" prints only when real duplicates exist.
+"""
+
 from __future__ import annotations
 from pathlib import Path
 

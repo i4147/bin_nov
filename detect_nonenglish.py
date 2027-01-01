@@ -1,29 +1,41 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-detect_nonenglish.py — unified multi-backend non-English text
-detector.
+"""PROMPT: Implement a multi-backend CLI that finds non-English content in text files, reporting per-file and optionally per-line findings in a text or JSON report.
 
-Scans files and directories for non-English content using one of
-several pluggable language-detection backends.
+## Goal
+Given one or more files or directories, the tool discovers candidate text files by extension, scans them with a pluggable language-detection backend in worker processes, and writes a report (default noneng.txt or noneng.json). --list-backends prints backend availability. Exit codes: 0 on success (including when nothing is found and after --list-backends), 2 when the selected backend cannot be initialized; missing --backend, empty paths and an out-of-range --min-confidence are argparse errors (exit 2 via parser.error).
 
-Usage ----- python detect_nonenglish.py --backend <name> [options]
-<path> [<path> ...]
+## Detection backends
+Base class Backend: class attribute name: str; method detect(self, text: str) -> tuple[str, float, bool] returning (ISO-ish code, confidence 0.0-1.0, reliable flag); the base implementation raises NotImplementedError. Each concrete backend imports its library lazily in __init__ and never raises on odd input: blank, too-short or undetectable text and any internal exception yield the backend's unknown tuple ("und" for most, "un" for pycld2) with 0.0 and False:
+- Gcld3Backend (name "gcld3"): gcld3.NNetLanguageIdentifier(min_num_bytes=0, max_num_bytes=10000); detect trims input to 10000 characters and returns (language or "und", probability, is_reliable).
+- Pycld2Backend (name "pycld2"): pycld2.detect(text) gives (reliable, indexes, details); use details[0] = (name, code, language name, percent confidence); return (code.lower() or "un", percent / 100.0, reliable).
+- LangdetectBackend (name "langdetect"): set langdetect.DetectorFactory.seed = 0 for determinism; use detect_langs(text); return the top (lang, prob) with reliable True; requires at least 3 stripped characters.
+- LinguaBackend (name "lingua"): LanguageDetectorBuilder.from_all_languages().build(); use compute_language_confidence_values(text); return the top value's language iso_code_639_1 name lowercased; requires at least 3 stripped characters.
+- FastLangdetectBackend (name "fast_langdetect"): fast_langdetect.detect(text) accepting either a dict or a list of dicts with "lang"/"score" keys; return the first result with the language lowercased and reliable True.
+BACKEND_REGISTRY maps the five names to the classes; _BACKEND_CACHE memoizes instances; _get_backend(name: str) -> Backend constructs on first use; _backend_status(name: str) -> str instantiates a fresh instance and returns "available", "not installed" (ImportError) or "error: <exc>".
 
-Backends -------- gcld3 Google's Compact Language Detector v3 (pip:
-gcld3) pycld2 Compact Language Detector v2 (pip: pycld2) langdetect
-Port of Google's language-detection library (pip: langdetect) lingua
-High-accuracy language detector (pip: lingua-language-detector)
-fast_langdetect fast, small language detector (pip: fast-langdetect)
+## Data model
+@dataclass LineFinding: line_num: int; text: str; lang: str; confidence: float.
+@dataclass FileResult: path: str; language: Optional[str] = None; confidence: float = 0.0; non_english_lines: list[LineFinding] (default empty); error: Optional[str] = None.
 
-Examples -------- python detect_nonenglish.py --backend langdetect
-./src python detect_nonenglish.py --backend lingua -l -o report.json
-./src python detect_nonenglish.py --backend gcld3 --min-confidence 0.6
-file.py
+## Core functions
+- _is_finding(lang: str, confidence: float, min_confidence: float) -> bool: false for an empty language; the base code is the part before the first hyphen; false for en, und, un and unknown; otherwise confidence >= min_confidence.
+- _read_text(path: Path) -> Optional[str]: try utf-8, latin-1, cp1252 via read_text; OSError returns None immediately; undecodable in all three returns None.
+- _process_file(task: tuple[str, str, bool, float, int]) -> FileResult, task = (path_str, backend_name, detailed, min_confidence, max_bytes): stat size above max_bytes sets error "file too large (> <MB> MB)"; stat failure sets "cannot access file: <exc>"; undecodable sets "cannot decode file"; otherwise detect on the first SAMPLE_CHARS = 10000 characters when the stripped sample has at least MIN_LINE_LEN = 3 characters. Non-detailed mode records (language, confidence) only when the file-level detection is a finding. Detailed mode additionally runs detect per stripped line of length >= 3; each finding line becomes a LineFinding with text truncated to 240 characters (an ellipsis character appended when truncated); when findings exist the file's language is the most common finding language (Counter.most_common) and its confidence the maximum; with no findings the file-level result stands as in simple mode. Backend instances are cached per worker process via _get_backend.
+- _discover_files(paths: Sequence[str], extensions: set[str], exclude_dirs: set[str]) -> list[Path]: explicit files kept when their lowercased suffix is in extensions; directories walked with the scandir rglob helper (which already skips symlinks and the _RGLIB_SKIP_DIRS set); candidates must be files (OSError tolerated), suffix-matching, and have no path part in exclude_dirs; nonexistent paths print a stderr warning; results are deduplicated by resolved path and returned sorted.
+- _build_report(backend_name, paths, files_scanned, results, errors, min_confidence, detailed) -> dict with keys backend, generated (local "%Y-%m-%d %H:%M:%S"), paths, files_scanned, files_with_findings (results having a language), min_confidence, detailed, results (asdict of each FileResult), errors (path/error dicts).
+- _write_text_report(output_path, report): "=" * 60 banner, header fields (backend, generated, comma-joined paths, counts, min confidence, detailed flag); one "File: <path>" block per result with Language/Confidence lines and per-finding "L<n> [<lang>] (<conf>)" plus an indented text line; "No non-English content detected." when there are no results; then an errors section when any.
+- _write_json_report(output_path, report): json.dump with indent=2 and ensure_ascii=False.
 
-The script writes either a human-readable text report (`*.txt`) or a
-structured JSON report (`*.json`) depending on the chosen output
-extension.
+## CLI
+prog "detect_nonenglish.py", RawDescriptionHelpFormatter with an examples epilog. --backend/-b: choices = sorted registry names. Positional paths (nargs="*"). -e/--extensions (nargs="+", default []): extra extensions merged lowercased into DEFAULT_EXTENSIONS (a fixed ~45-entry source/doc/config set including .txt .md .rst .py .js .ts .json .yaml .xml .html .css .csv .log .sh .java .cpp .c .go .rs .rb .php .sql .tex). --exclude-dirs (nargs="+", default []): extra skipped directory names merged into DEFAULT_EXCLUDE_DIRS (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, node_modules, .venv, venv, .tox, .nox, build, dist, target, .idea, .vscode). -o/--output default None. -f/--format choices text/json default None, overriding the extension-inferred format. -l/--detailed store_true. --min-confidence float default 0.5 (DEFAULT_MIN_CONFIDENCE). -j/--workers int default 8 (DEFAULT_WORKERS). --max-size-mb int default 10 (DEFAULT_MAX_BYTES = 10485760). --list-backends store_true.
 
+## Behavior and invariants
+- Validation order in main: --list-backends prints "Available backends:" then one "  <name padded to 16> <status>" line per sorted name and returns 0; then --backend is required (parser.error with a hint to --list-backends), at least one path is required, and 0.0 <= min-confidence <= 1.0 is enforced; backend instantiation failure prints "error: cannot initialize backend '<name>': <exc>" to stderr and returns 2.
+- stderr progress: "Scanning with backend: <name>" and "Found <n> candidate files.". Execution uses concurrent.futures.ProcessPoolExecutor with max_workers = max(1, min(workers, len(tasks))); progress prints to stderr every 25 completions and at the end using a carriage-return refresh; a crashed worker becomes a FileResult with error "worker crashed: <exc>". Results and errors are sorted by path before report building.
+- Output resolution: format = --format when given, else "json" when the output path ends case-insensitively with ".json", else "text"; the output path defaults to noneng.json or noneng.txt accordingly. A final stdout block prints backend, files scanned, files with hits, error count and the resolved report path. Returns 0 past validation.
+
+## Constraints
+; from __future__ import annotations. Stdlib plus the five backend libraries gcld3, pycld2, langdetect, lingua-language-detector and fast-langdetect, each required only when its backend is selected; concurrent.futures for the pool. Keep the scandir-based rglob walker, the per-process backend cache, and the deterministic langdetect seed.
 """
 
 from __future__ import annotations

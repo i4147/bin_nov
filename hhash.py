@@ -1,20 +1,45 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Human-readable UUIDs and hashes. Turns a digest into a memorable word phrase and back (--humanize, --dehumanize), generates the human-readable UUIDs (v3, v4, v5), verifies a phrase against a hex digest, reports the entropy bits for a word count and hashes text with the chosen algorithm.
+"""PROMPT: Implement a Termux CLI plus library that converts UUIDs and hash digests into memorable hyphenated word phrases and back, supporting generation (v3/v4/v5), verification, entropy reporting and file or text hashing with JSON or plain output.
 
-Usage:
-    hhash [--uuid|--humanize HEX|--verify HEX PHRASE|--hash TEXT] [--algorithm sha256]
+## Goal
+A human-friendly hash tool for Android/Termux shells: any hex digest (UUID, sha256, etc.) becomes a short phrase of English words so a human can compare digests by ear, and a phrase maps back to its hex. Runs as `python hhash.py` with the flags below; the HumanHasher class is also importable for programmatic use.
 
-Options:
-    --uuid Generate a human-readable UUID --uuid5 Generate a human-readable UUIDv5 --uuid3 Generate a human-readable UUIDv3 --humanize Humanize a hex digest --humanize-bytes Humanize UTF-8 text --verify Verify a phrase against a hex digest --dehumanize Convert a phrase back to hex --entropy Show entropy bits for given word count --hash Hash text and humanize --algorithm Hash algorithm (default: sha256) ... plus 8 more; run hhash --help for the full list.
+## Interface
+Constants: DEFAULT_WORDLIST is a tuple of exactly 256 unique lowercase English words (the classic humanhash list); DEFAULT_HASHER is a HumanHasher built on it, created at import time. Module-level convenience functions bound to DEFAULT_HASHER: uuid, uuid_obj, humanize, humanize_bytes, humanize_uuid, verify, entropy_bits, dehumanize, uuid5, uuid3, hash (this last deliberately shadows the builtin; internal code must import the stdlib uuid module under the alias uuidlib so the exported `uuid` name does not clobber it).
 
-Examples:
-    $ hhash --uuid $ hhash --hash 'hello' --algorithm sha512
+Class HumanHasher:
+- __init__(self, wordlist: Sequence[str] = DEFAULT_WORDLIST) -> None. Stores wordlist as a tuple; raises ValueError "Wordlist must have exactly 256 items" if the length is not 256 and "Wordlist must contain 256 unique words" if duplicates exist.
+- from_file(cls, path: str) -> HumanHasher. Reads UTF-8 lines, strips whitespace, drops blank lines, then validates through __init__.
+- humanize(self, hexdigest: str, words: int = 4, separator: str = "-") -> str
+- humanize_bytes(self, data: bytes, words: int = 4, separator: str = "-") -> str (hex-encodes then humanizes)
+- humanize_uuid(self, uuid_obj: uuidlib.UUID, words: int = 4, separator: str = "-") -> str (uses the UUID's .hex)
+- verify(self, hexdigest: str, phrase: str, words: int = 4, separator: str = "-") -> bool (exact string equality with the regenerated phrase)
+- entropy_bits(self, words: int) -> int, returning words * 8
+- dehumanize(self, phrase: str, separator: str = "-") -> str
+- compress(byte_values: Sequence[int], target: int) -> list[int] (staticmethod)
+- uuid(self, words: int = 4, separator: str = "-") -> tuple[str, str] (uuid4 phrase, hex digest)
+- uuid_obj(self, words: int = 4, separator: str = "-") -> tuple[uuidlib.UUID, str, str] (UUID object, phrase, hex)
+- uuid5(self, namespace: uuidlib.UUID, name: str, words: int = 4, separator: str = "-") -> tuple[str, str]
+- uuid3(self, namespace: uuidlib.UUID, name: str, words: int = 4, separator: str = "-") -> tuple[str, str]
+- hash(self, data: str | bytes, algorithm: str = "sha256", words: int = 4, separator: str = "-") -> tuple[str, str] (str inputs are UTF-8 encoded; uses hashlib.new so any OpenSSL algorithm name works)
 
-Command-line script:
-    run python hhash.py or the hhash command.
+## Behavior & Invariants
+Compression rule (compress): raise ValueError "Fewer input bytes than requested output" when target exceeds the byte count. Split bytes into target segments of equal size length divided by target; append the remainder bytes to the last segment; each output byte is the XOR-reduce of its segment. This makes every phrase word carry one real byte of the digest plus context from its neighbors, and the mapping is deterministic.
 
+humanize: strip hyphens and lowercase the input first; odd length raises ValueError "Hex digest must have even length"; bytes come from consecutive hex pairs. dehumanize: split on the separator, map each word through wordlist.index (case-sensitive; an unknown word raises ValueError), and emit each index as two lowercase hex digits. entropy_bits is a fixed formula independent of any digest.
+
+CLI contract, description "Human-readable UUID/hash tool". Flags: -u store_true; -U/--uuid5 nargs 2 metavar (NAMESPACE, NAME); -i/--uuid3 nargs 2 metavar (NAMESPACE, NAME); --humanize metavar HEX; -H/--humanize-bytes metavar TEXT; -v/--verify nargs plus metavar ARG; -d/--dehumanize metavar PHRASE; -e/--entropy type int metavar WORDS; -a/--hash metavar TEXT; -A/--algorithm default sha256; -f/--file metavar PATH; -w/--words type int default 4; --separator default "-"; -W/--wordlist-file PATH; -c/--count type int default 1; -j/--json store_true; -p/--upper store_true; -t/--title store_true. Mode resolution is by the first match in this order: uuid, uuid5, uuid3, humanize, humanize-bytes, verify, dehumanize, entropy, hash; with no mode flag print help and return. -c repeats the loop; uuid regenerates each iteration, deterministic modes repeat the same result.
+
+-f reads the file once as bytes; a UTF-8 decode failure leaves file text unset. If -f is given with none of hash/humanize/humanize-bytes/verify, the file text (or the empty string when not decodable) is hashed. With -f: humanize strips the file text and uses it as the hex; humanize-bytes hashes the raw bytes; verify requires exactly one remaining argument (the phrase) and takes the hex from the file; hash hashes the raw bytes. Without -f, verify requires exactly two arguments (HEX then PHRASE). Namespace arguments resolve via uuidlib.UUID first, then as a uuidlib attribute name uppercased (NAMESPACE_DNS and friends); failure raises ValueError with "Invalid namespace: " plus the string.
+
+Output: with -j print json.dumps of the results list with indent 2; each result is a dict with phrase and digest, or verified, or digest, or entropy_bits. Plain mode prints, per result, the phrase, or "verified"/"not verified", or the digest, or the integer bit count. -p uppercases and -t title-cases phrase values only (verify booleans, bare digests and entropy lines are untouched). Handled errors print "error: " messages to stderr and exit 1: unreadable file, non-UTF-8 file where text is required, wrong verify argument counts. Bad algorithm names, odd hex length and unknown words surface as uncaught ValueError tracebacks with a nonzero exit.
+
+## Constraints
+Shebang "#!/data/data/com.termux/files/usr/bin/env python" and from __future__ import annotations at the top. Stdlib only: argparse, functools.reduce, hashlib, json, operator, sys, typing, uuid. Keep the XOR-segment compress design, the 256-word tuple wordlist and import-time DEFAULT_HASHER singleton; hot paths stay O(n) over digest bytes. End with the if __name__ == "__main__" guard calling main.
+
+## Known Issues
+Two defects in the original must be fixed here. First, the parser bound -h to --humanize, which conflicts with argparse's automatic -h/--help and crashes at startup; expose --humanize without that short alias so --help keeps working. Second, the entry line wrapped a nested SystemExit inside SystemExit, forcing exit status 1 and echoing the inner status to stderr; the guard must be raise SystemExit(main()) so status is 0 on success and 1 only for errors.
 """
 
 from __future__ import annotations

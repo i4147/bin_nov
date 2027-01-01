@@ -1,4 +1,48 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Termux CLI tool that scans HTML/CSS/JS/JSON/SVG sources for embedded base64 data-URIs, extracts each payload into a hash-named file under an assets folder, optionally rewrites the sources to relative links, and iterates until newly written text assets are clean.
+
+## Goal
+Given files and/or directories, find every data-URI of the form "data:[mime][params];base64,payload", decode the payload, store it as a 16-hex-character SHA-256 prefix plus a resolved extension inside the assets directory, and (with -x) replace each URI in the source with a relative URL-quoted link to the asset. Newly created text assets (css, svg, js, json, html, htm, txt, xml) are themselves scanned in later passes until no new assets appear or a pass limit is reached. Finish with a per-file report and a summary via rich.
+
+## Interface
+CLI (argparse, ArgumentDefaultsHelpFormatter):
+- inputs: nargs="*", type=Path — files and/or directories to scan (default: current directory).
+- -x/--replace: store_true — replace data-URIs with relative links and keep extracting until clean.
+- -a/--assets: type=Path, default Path("assets") — output folder; a relative path resolves against the single input directory when exactly one directory input is given, otherwise against the cwd.
+- -s/--suffixes: nargs="+", default from DEFAULT_SUFFIXES (".html", ".css", ".svg", ".js", ".json") — file suffixes scanned inside directories.
+- -e/--exclude: nargs="*", default from dh.SKIP_DIRS — directory basenames to skip.
+- -m/--min-size: int, default 0, metavar BYTES — ignore decoded payloads smaller than this.
+- -b/--backup: store_true — write "<name>.bak" copies of originals before rewriting (never for asset files themselves).
+- -d/--dry-run: store_true — report actions without writing anything.
+- -M/--manifest: store_true — write/update assets/manifest.json.
+- -o/--overwrite: store_true — overwrite existing asset files sharing the same hash name.
+- -v/--verbose: store_true — per-file actions and pass progress.
+- -A/--max-passes: int, default 32, metavar N — safety limit on iterative extraction passes.
+main(argv: Sequence[str] | None = None) -> int: 0 normally, 1 when any errors were recorded, 2 for inputs that cannot be resolved (stderr "cannot resolve {raw}") or do not exist (stderr "not found: {raw}"). parse_args(argv) is public.
+
+Dataclasses: Options (frozen, slots) with fields roots: tuple[Path, ...], assets: Path, suffixes: frozenset[str], exclude: frozenset[str], min_size: int, replace, backup, dry_run, manifest, verbose, overwrite: bool, max_passes: int. ManifestEntry: mime: str, size: int, sources: list[str] defaulting to empty. Stats: int counters files_scanned, files_changed, found, saved, duplicates, skipped, errors, passes (all default 0) plus manifest: dict[str, ManifestEntry] and per_file: list[tuple[str, int]].
+
+Functions: decode_payload(raw: str) -> bytes | None; sniff_extension(payload: bytes) -> str | None; resolve_extension(mime: str | None, payload: bytes) -> str; safe_relative_to(path: Path, start: Path) -> Path; build_link(asset: Path, source: Path) -> str; should_skip_dir(name: str, exclude: frozenset[str]) -> bool; iter_sources(opts) -> Iterator[Path]; source_label(path, opts) -> str; process_file(path, opts, stats, *, is_asset: bool = False) -> list[Path]; run_until_clean(opts, stats) -> None; write_manifest(opts, stats) -> None; print_report(console, stats) -> None; print_summary(console, opts, stats) -> None.
+
+Constants: PATTERN, a compiled DOTALL regex matching a data-URI: an optional MIME type (type/subtype characters), optional semicolon-separated parameters, the literal ";base64," and the base64 body (letters, digits, plus, slash or URL-safe hyphen/underscore, up to two "="), with a lookbehind preventing a match when the preceding character is alphanumeric, underscore, plus, slash, or hyphen. MIME_EXT maps: image/jpeg->.jpg, image/svg+xml->.svg, image/x-icon and image/vnd.microsoft.icon->.ico, image/webp, image/png, image/gif, text/plain->.txt, text/css->.css, text/html->.html, application/javascript->.js, application/json->.json, font/woff2->.woff2, font/woff->.woff, font/ttf->.ttf, font/otf->.otf, application/font-woff->.woff, application/font-woff2->.woff2, application/x-font-ttf->.ttf, application/x-font-woff->.woff, application/vnd.ms-fontobject->.eot, application/octet-stream->"" (empty string means sniff instead). SIGNATURES, in order: PNG magic -> .png, JPEG (ff d8 ff) -> .jpg, GIF87a and GIF89a -> .gif, "%PDF-" -> .pdf, "wOF2" -> .woff2, "wOFF" -> .woff, "OTTO" -> .otf, TTF (00 01 00 00) -> .ttf, ICO (00 00 01 00) -> .ico. TEXT_ASSET_SUFFIXES frozenset: .css, .svg, .js, .json, .html, .htm, .txt, .xml. DEFAULT_SUFFIXES as above.
+
+## Behavior & Invariants
+decode_payload converts URL-safe base64 (hyphen to plus, underscore to slash), pads with "=" to a multiple of four, and decodes strictly; invalid payloads return None (the match stays untouched and counts as skipped). Extension resolution order: MIME_EXT on the normalized MIME (lowercased, parameters stripped); otherwise mimetypes.guess_extension(strict=False) with ".jpe" remapped to ".jpg"; otherwise magic-byte sniffing (SIGNATURES, then RIFF at bytes 0-3 with WEBP at 8-11, then an SVG check on the first 512 bytes stripped and lowercased: starts with "<svg", or starts with an XML declaration and contains "<svg"); otherwise ".bin".
+
+Asset naming: the first 16 hex characters of the SHA-256 of the payload plus the extension. Identical payloads dedupe to one file: a manifest hit counts as a duplicate; an on-disk collision without -o also counts as a duplicate and is not rewritten; with -o it is rewritten. Asset files are written only outside dry-run through dh.atomic_write, creating the assets directory as needed.
+
+Source iteration: explicit file inputs are honored regardless of suffix; directories are walked top-down without following symlinks, pruning hidden and excluded directories and the resolved assets directory itself, yielding sorted filenames filtered by lowercase suffix. Manifest labels are paths relative to the containing root (fallback: basename).
+
+Per file: read errors count errors (verbose message on stderr); non-UTF-8 files count skipped; every regex match increments found before any size check; undecodable or below-min-size payloads keep the original text and count skipped. With -x and changed text: files_changed increments; dry-run prints "[dry-run] would rewrite: {path}" and stops; otherwise an optional .bak is written via atomic_write (failure warns) and the file is rewritten via atomic_write with UTF-8 bytes (failure counts an error). The per-file delta is the original byte length minus the rewritten byte length. Non-asset flag: files inside the assets folder never get .bak copies but are still rewritten.
+
+Passes: work runs in passes until the queue empties or max_passes; text assets newly created during a pass are queued for the next pass; resolved paths already seen are never reprocessed. Concurrency: sequential when dh.MAX_WORKERS is 1 or the batch has fewer than 4 files, otherwise a ThreadPoolExecutor with MAX_WORKERS threads submits the whole pass and consumes futures as they complete (Stats is shared and updated inline; a worker exception prints "worker error: ..." to stderr and counts as an error). Exhausting max_passes with pending files prints a stderr warning.
+
+Manifest (-M, never in dry-run, only when something was found): merges into an existing assets/manifest.json (unreadable or non-dict content starts fresh), unioning and sorting each entry's sources, then atomic-writes JSON with indent 2, sorted keys, ensure_ascii False, and a trailing newline. Reporting: print_report lists per-file deltas sorted by filename as a console-width-fitted index/name/delta table (positive delta yellow, negative green, zero dim; overlong names truncated with an ellipsis); print_summary prints passes, files scanned, base64 found, assets saved, duplicates, skipped (plus files rewritten when -x) prefixed "[dry-run] " in dry-run mode, and a red errors line when nonzero. main resolves each input with expanduser; a single directory input anchors relative --assets resolution.
+
+## Constraints
+Required stdlib: argparse, base64, binascii, collections, collections.abc, dataclasses, hashlib, json, mimetypes, os, pathlib, re, sys, typing, urllib.parse, concurrent.futures (imported lazily). Third-party exactly: dh (MAX_WORKERS int worker count; SKIP_DIRS collection of directory basenames used as the default exclusion list; atomic_write(path, data, encoding=None) doing temp-file plus rename writes, bytes by default or text with an encoding) and rich (Console for output; rich.text.Text imported lazily). Keep the single-PATTERN re.sub callback architecture, hash-based dedup, the multi-pass queue with seen-set, and thread-pool batching only for batches of at least 4. Shebang "#!/data/data/com.termux/files/usr/bin/env python"; "from __future__ import annotations"; full type hints; no network access.
+"""
+
 from __future__ import annotations
 import argparse
 import base64

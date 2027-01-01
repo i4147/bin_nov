@@ -1,8 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Distribute current-directory items into N size-balanced folders named by size range.
+"""PROMPT: Implement foldesize.py, a CLI tool that distributes the current directory's items into N folders named by size range, so each folder holds a roughly equal share of items ordered by size.
 
+## Interface
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`, docstring stating the purpose; stdlib pathlib/re/shutil/sys/typing plus `from dh import fsz, gsz` — dh is a device-side helper lib; `fsz(n)` formats a byte count as a human-readable size string and `gsz(path)` returns a path's total recursive size in bytes.
+
+Constants: `SKIP` = {".git", ".gitignore"}; `RANGE_RE` — compiled regex that matches folder names already produced by this tool (either `empty`, `empty_<digits>`, or a range label like `1.5MB-2MB` optionally suffixed with `_<digits>`, where each bound is an optional decimal number followed by lowercase letters).
+
+Functions:
+- `chunk_label(sizes: list[int], first: bool) -> str` — `empty` for no items; otherwise `<fsz(low)>-<fsz(max)>` where low is 0 for the first chunk and min(sizes) otherwise.
+- `make_unique(labels: list[str]) -> list[str]` — second and later occurrences of a label get a `_<n>` counter suffix (n starts at 2).
+- `main() -> None`.
+
+## Behavior
+CLI: exactly one argument else print `Usage: <argv0> N` to stderr and exit 1; N must parse as an integer (`N must be an integer`) and be at least 1 (`N must be >= 1`), exiting 1 otherwise. Collect (name, gsz size) for every direct child of the cwd whose name is not in SKIP and does not already look like a size-range folder per RANGE_RE. With nothing to do print `Nothing to move.` Sort by size ascending and split into N chunks: when items are fewer than or equal to N each gets its own chunk, otherwise distribute by index times N over the item count. Name chunks with chunk_label/make_unique, mkdir each with exist_ok, move every item into its label folder printing `<name>  ->  <label>` (two spaces around the arrow), then print a blank line, `Summary:`, and per folder `  <label>: <fsz(total bytes) right-aligned to 10>  (<k> item(s))`. Entry: main guard `raise SystemExit(main())`.
 """
 
 from __future__ import annotations

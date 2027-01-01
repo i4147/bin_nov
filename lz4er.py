@@ -1,26 +1,43 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-LZ4 compression tool for files and folders. compress writes .lz4 for the files and .tar.lz4 for the folders (--mode auto|files|folders), decompress reverses it, and the level, minimum size, chunk settings, the skip list and --keep control the behaviour.
+"""PROMPT: Implement a subcommand-driven LZ4 compression tool for Termux that compresses files to .lz4 (single-shot, or chunked parallel for large files) and folders to .tar.lz4, decompresses both, honors skip/size/keep rules, and prints per-item plus summary statistics.
 
-Usage:
-    lz4er {compress,decompress} [options] [paths ...]
+## Goal
+Reduce disk usage in place: `lz4er compress [paths...]` converts files to <name>.lz4 and directories to <name>.tar.lz4 (deleting originals unless --keep); `lz4er decompress [paths...]` reverses both forms (deleting the archive on success). Default path is the current directory. `main(argv) -> int` returns 0 when no errors occurred, 1 when any item errored, 130 on KeyboardInterrupt (which prints "Interrupted by user." to stderr); entry `raise SystemExit(main())`.
 
-Positional arguments:
-    paths ... Paths to process (default: current directory)
+## Interface
+Constants: DEFAULT_SKIP_EXT = {".gz", ".br", ".xz", ".zst", ".bz2", ".zip", ".whl", ".lz4", ".7z", ".rar"}; DEFAULT_MIN_SIZE = 1024; DEFAULT_CHUNK_SIZE = 32768; DEFAULT_CHUNK_THRESHOLD = 524288; DEFAULT_LEVEL = 3; BLOCK_SIZE_MAX = lz4.frame.BLOCKSIZE_MAX4MB. `_RGLIB_SKIP_DIRS` is the standard heavy-dir skip set (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle).
 
-Subcommands:
-    compress Compress files and/or folders decompress Decompress .lz4 and .tar.lz4 files
+Functions:
+- `rglob(root, pattern="*", skip_dirs=None)` — os.scandir-based recursive fnmatch walker; skips symlinks (never followed) and skip_dirs (default the constant); unscannable dirs silently ignored; slashed patterns delegate to pathlib rglob.
+- `_compress_bytes(data: bytes, level: int, block_size: int, checksum: bool) -> bytes` — lz4.frame.compress with compression_level=level, block_size=block_size, block_linked=True, content_checksum=checksum.
+- `_chunk_worker(args)` — unpacks (data, level, block_size, checksum) and returns compressed bytes (top-level function so it is picklable for a process pool).
+- `compress_file(src: Path, dst: Path, *, level, workers, chunk_size, chunk_threshold, checksum=True, block_size=BLOCK_SIZE_MAX) -> bool` — stat the source (OSError -> False); empty file -> False. If size is below chunk_threshold or workers <= 1, compress whole bytes and write dst via atomic_write. Otherwise split into ceil(size/chunk_size) chunks read from the file, compress them in a ProcessPoolExecutor with max_workers=workers via ex.map, and write the concatenated compressed chunks to dst in order. Any failure prints "  ! Failed to compress src: reason" to stderr, removes a partial dst, and returns False.
+- `tar_compress_folder(folder: Path, *, level, checksum, block_size, keep) -> tuple[bool, str]` — destination is sibling <folder.name>.tar.lz4; existing destination returns (False, skip message). Tars the folder into an in-memory buffer with arcname=folder.name, LZ4-compresses the tar bytes, atomic_writes the destination, rmtree's the folder unless keep, and returns (True, "name: before -> after" sizes). Failures remove a partial destination and return (False, error message).
+- `tar_decompress(archive: Path) -> tuple[bool, str]` — requires the .tar.lz4 suffix (else skip message); refuses if the extraction directory already exists; decompresses with lz4.frame.decompress and extracts into the archive's parent using tarfile extractall with filter="data", falling back to plain extractall on TypeError (older interpreters); unlinks the archive on success and returns (True, "archive -> dir/"); failures return (False, message).
+- `plain_decompress(archive: Path) -> tuple[bool, str]` — target is archive.with_suffix(""); empty archive is skipped; decompressed bytes are atomic-written to the target and the archive unlinked; message reports compressed -> decompressed sizes; failures return (False, message).
+- `_should_skip_file(p: Path, skip_ext: set, min_size: int) -> bool` — skip symlinks/non-files, lowercase suffix in skip_ext, any name containing ".tar.", stat failure, or size below min_size.
+- `cmd_compress(args) -> int` and `cmd_decompress(args) -> int` — see Behavior.
+- `build_parser() -> argparse.ArgumentParser` — prog "merged.py", description "Unified LZ4 compression tool (consolidates lz5.py, lzer.py, lzr.py).", RawDescriptionHelpFormatter, required subparsers with dest "command" and set_defaults(func=...):
+  - compress: positional `paths` nargs="*" default ["."]; `-m/--mode` choices auto|files|folders default auto; `-l/--level` int default DEFAULT_LEVEL; `-M/--min-size` int default DEFAULT_MIN_SIZE; `-c/--chunk-size` int default DEFAULT_CHUNK_SIZE; `-C/--chunk-threshold` int default DEFAULT_CHUNK_THRESHOLD; `-r/--recursive` store_true; `-k/--keep` store_true; `-s/--skip-ext` nargs="*" default None; `-n/--no-checksum` store_true.
+  - decompress: positional `paths` nargs="*" default ["."]; `-R/--recursive` store_true.
+- `main(argv: list[str] | None = None) -> int` — parse, dispatch to args.func, translate KeyboardInterrupt to 130.
 
-Options:
-    --mode Auto (lzr): files -> .lz4, folders -> .tar.lz4. files (lzer): compress files only. folders (lz5): compress each subfolder as .tar.lz4. Default: auto --level --min-size --chunk-size --chunk-threshold --recursive Walk directories recursively (mode=files) --keep Keep original files/folders after successful compression --skip-ext File extensions to skip (default: archive formats) --no-checksum Disable LZ4 content checksum
+## Behavior and Invariants
+- compress, per root path: nonexistent -> stderr note and continue. A file root is processed as a file unless mode is folders. A directory root in mode folders compresses each immediate non-symlink subdirectory (sorted) as .tar.lz4; in mode files compresses files via rglob when --recursive else iterdir (sorted, non-symlinks); in auto mode iterates the top level (sorted, non-symlinks), sending dirs to the folder path and files to the file path.
+- Per-file compression rules in order: skip-file checks; destination <name>.lz4 already exists -> skip message; compression failure -> error count; if the compressed file is not smaller than the original it is deleted and counted as "no space saved"; otherwise the original is unlinked unless --keep, a "+" line reports sizes and percent saved, and before/after totals accumulate.
+- Per-folder compression prints "+" or "-" lines from tar_compress_folder and counts ok/skip.
+- Summary: a 40-character separator line, "Compressed: ok  skipped: skip  errors: err"; when any bytes were saved, a total line with overall percent saved and bytes freed. Exit 0 only when errors is zero.
+- decompress: file root -> that one file; directory root -> rglob "*.lz4" when --recursive else top-level glob, sorted, non-symlinks. Names ending .tar.lz4 use tar_decompress, other .lz4 names use plain_decompress; ok lines count as success, others as errors (skips counted as errors here). Summary separator plus "Decompressed: ok  errors: err"; exit 0 only when no errors.
+- Never follows symlinks; never overwrites an existing destination or extraction directory; all completed outputs are written atomically (dh.atomic_write) so a crash leaves no partial file.
 
-Examples:
-    $ lz4er compress dist/ --mode folders $ lz4er decompress dist.tar.lz4
+## Constraints
+- Stdlib: argparse, contextlib, fnmatch (fnmatchcase), io, os, pathlib, shutil, sys, typing (TYPE_CHECKING, Any), tarfile and concurrent.futures imported inside functions (ProcessPoolExecutor in compress_file; tarfile in the tar helpers).
+- External `dh` (device-side helper lib): `MAX_WORKERS` (int worker count used as the compress_file parallelism), `atomic_write(path, bytes)` (temp file plus rename), `fsz(n)` (format a byte count as a compact human-readable string for all size reports). Third-party `lz4.frame` — compress(data, compression_level, block_size, block_linked, content_checksum) and decompress(bytes) as used above; note chunked files are stored as concatenated independent LZ4 frames written in input order.
+- Style: shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`; module docstring describing modes, options and examples.
 
-Command-line script:
-    run python lz4er.py or the lz4er command.
-
+## Known Issues
+- User-supplied --skip-ext values were compared verbatim against Path.suffix, so extensions passed without a leading dot (e.g. "zip") never matched anything. The fixed behavior normalizes every skip token to lowercase with a leading dot before comparison.
 """
 
 from __future__ import annotations

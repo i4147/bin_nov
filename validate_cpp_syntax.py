@@ -1,15 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Auto syntax-checker for C/C++/header files in Termux (or any Unix with
-clang).
+"""PROMPT: Implement validate_cpp_syntax.py, a parallel clang-based syntax checker for C, C++, and header files in Termux.
 
-Usage:
-    ./syntax_check.py [files_or_dirs ...] If no paths are given, scans
-    the current directory (non-recursive) for *.c, *.cpp, *.h, *.hpp
-    files.
-    Reports only files that fail.
-    Uses multiprocessing with 8 workers.
+## Goal
+Syntax-check files passed as arguments; with no arguments, check the .c/.cpp/.h/.hpp files directly in the current directory (non-recursive). Directory arguments are scanned recursively. Only failing files are reported. Exit status 1 when anything fails.
 
+## Interface
+- _RGLIB_SKIP_DIRS and rglob(root, pattern="*", skip_dirs=None): the shared helper contract (scandir walk, skip-set, no symlink following, slashed patterns delegated to Path.rglob, unreadable directories ignored).
+- Extension sets: CPP_EXTS {.cpp, .cc, .cxx}; C_EXTS {.c}; HEADER_CPP_EXTS {.hpp, .hh, .hxx}; HEADER_C_EXTS {.h}; ALL_EXTS their union; NUM_WORKERS = 8.
+- run(cmd, input_bytes=None) -> tuple[int, str]: subprocess with stdout piped and stderr merged into it, decoded with errors replaced; FileNotFoundError yields (127, "command not found: ...").
+- check_file(path: Path) -> tuple[Path, bool, str]: pick the command from the lowercased suffix.
+- gather_files(paths): see Behavior.
+- main(): entry raise SystemExit(main()); no argparse; multiprocessing imported inside main.
+
+## Behavior & Invariants
+- Commands: .cpp/.cc/.cxx run clang++ -std=c++17 -Wall -Wextra -Werror -fsyntax-only on the path; .c runs clang -std=c11 -Wall -Wextra -fsyntax-only (no -Werror); .hpp/.hh/.hxx pipe an include line naming the header into clang++ -x c++ -fsyntax-only - with -I of the header's directory; .h does the same with clang -x c; any other suffix returns success with empty output.
+- gather_files: with no arguments, the sorted direct children of cwd whose suffix matches ALL_EXTS; a directory argument contributes its sorted rglob matches; a plain file argument is taken as-is; nonexistent paths warn "warning: skipping non-existent path: {arg}" on stderr.
+- main: no files prints "No C/C++/header files found." to stderr, exit 0; otherwise print "Checking {n} file(s) with 8 workers..." to stderr, run an 8-process Pool with imap_unordered, and for each failure print a "=== FAIL: {path} ===" header followed by the compiler output rstripped; summary to stderr: "All files passed syntax check." or "{n} file(s) failed."; exit 1 on any failure, else 0.
+
+## Constraints
+- ; no from __future__ import. Stdlib only: fnmatch.fnmatchcase, os, pathlib, subprocess, sys, multiprocessing. No third-party modules; clang and clang++ must exist on PATH (Termux: pkg install clang).
 """
 
 from fnmatch import fnmatchcase

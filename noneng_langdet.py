@@ -1,30 +1,35 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Generate a Python script that recursively scans a directory for text
-files and detects non-English content line by line using the
-langdetect-hc library.
-The script should:
+"""PROMPT: Implement a CLI that recursively scans a directory for text files and reports lines whose language is not English, using the langdetect-hc detector library and a fixed pool of 8 worker processes.
 
-- Use multiprocessing.Pool.apply_async with a fixed pool of 8 workers
-for parallel file processing (no concurrent.futures, no configurable
-worker count). - Define dataclasses `DetectionResult` (path,
-non_english_lines, total_lines, error) and `ScanConfig`
-(confidence_threshold, min_line_length, max_line_length, chunk_size,
-encoding, text_extensions, ignore_dirs, ignore_files, batch_size). -
-Implement a `NonEnglishDetector` class with methods: is_text_file,
-should_ignore, read_file_lines (trying multiple encodings),
-filter_lines, _is_code_pattern, process_file, scan_directory,
-save_results. - Use `loguru` for all logging output (no print, no
-standard logging). - Use `pathlib.Path` exclusively for path handling.
-- Provide a CLI via argparse with arguments: directory (positional,
-default "."), --confidence/-c, --output/-o, --min-length,
---extensions, --verbose/-v. - Emit a report at the given output path
-summarizing files with non-English lines, including per-line language,
-confidence, and truncated content. - Exit with code 0 if no
-non-English content found, 1 if found or on error, 130 on
-KeyboardInterrupt. - Include full type annotations everywhere and be
-compatible with strict type checkers.
+## Goal
+The tool walks a root directory (default "."), picks candidate text files, detects the language of each meaningful line, and writes a human-readable report to a file (default noneng.txt). Findings are announced live through loguru. Exit codes: 0 when no file contains non-English lines, 1 when findings exist or any error occurred, 130 on Ctrl-C.
 
+## Interface
+- On import, try "from langdet import LanguageDetector"; on ImportError log the error "langdetect package not found. Install with: pip install langdetect-hc" and sys.exit(1).
+- Constants: DEFAULT_CONFIDENCE = 0.85; DEFAULT_MIN_LINE_LENGTH = 10; DEFAULT_MAX_LINE_LENGTH = 1000; DEFAULT_CHUNK_SIZE = 100; DEFAULT_ENCODING = "utf-8"; DEFAULT_BATCH_SIZE = 50; MAX_FILE_SIZE_BYTES = 10485760; POOL_WORKERS = 8; PREVIEW_LENGTH = 200; REPORT_PREVIEW_LENGTH = 150.
+- rglob(root, pattern="*", skip_dirs=None): scandir-based recursive walker that skips symlinks and the shared _RGLIB_SKIP_DIRS heavy-directory set (.git, .hg, .svn, __pycache__, node_modules, venv variants, caches, build/dist/target, IDE dirs); patterns containing "/" delegate to Path.rglob.
+- @dataclass DetectionResult: path: Path; non_english_lines: list[dict[str, Any]] (default empty); total_lines: int = 0; error: str | None = None. Each finding dict has keys line_number, text, detected_lang, confidence.
+- @dataclass ScanConfig: confidence_threshold: float = DEFAULT_CONFIDENCE; min_line_length: int = DEFAULT_MIN_LINE_LENGTH; max_line_length: int = DEFAULT_MAX_LINE_LENGTH; chunk_size: int = DEFAULT_CHUNK_SIZE; encoding: str = DEFAULT_ENCODING; text_extensions: set[str]; ignore_dirs: set[str]; ignore_files: set[str]; batch_size: int = DEFAULT_BATCH_SIZE. Defaults: text_extensions is a fixed broad set of source/doc extensions including .txt .md .rst .log .csv .json .xml .html .py .js .ts .jsx .tsx .vue .java .cpp .c .h .css .scss .yaml .yml .toml .ini .cfg .conf .env .sh .bash .zsh .fish .ps1 .bat .cmd .sql .r .rb .go .rs .swift .kt .scala .clj .ex .exs .erl .hrl .lisp .lua .tcl .pl .pm .php .asp .jsp .tex .bib .sty .cls .svg .dart .gradle .make .cmake .dockerfile .gitignore .gitattributes; ignore_dirs covers .git, __pycache__, node_modules, venv variants, dist, build, .tox, .eggs, *.egg-info, .mypy_cache, .pytest_cache, .coverage, htmlcov; ignore_files covers package-lock.json, yarn.lock, Cargo.lock, Gemfile.lock, poetry.lock, Pipfile.lock.
+- class NonEnglishDetector with methods (signatures exact):
+  - __init__(self, config: ScanConfig) -> None: stores the config and builds LanguageDetector(confidence_threshold=config.confidence_threshold).
+  - is_text_file(self, path: Path) -> bool: lowercased suffix in text_extensions, or the lowercased bare name in a fixed extension-less set: makefile, dockerfile, jenkinsfile, vagrantfile, gemfile, rakefile, procfile, license, copying, readme, authors, changes, changelog, news, todo, contributing, notice.
+  - should_ignore(self, path: Path) -> bool: true when any path part is in ignore_dirs or starts with ".", the file name is in ignore_files, the lowercased suffix is in a binary blocklist (compiled objects, archives, images, audio/video, office, font and database formats), or stat size exceeds MAX_FILE_SIZE_BYTES (stat errors count as ignore).
+  - read_file_lines(self, path: Path) -> list[str] | None: try the encodings config.encoding, latin-1, cp1252, iso-8859-1, utf-8-sig in order, opening with errors="ignore"; return the lines, or None only when reading fails with UnicodeDecodeError, PermissionError or OSError.
+  - filter_lines(self, lines: Sequence[str]) -> list[tuple[int, str]]: 1-based (line number, stripped text) for non-empty lines whose stripped length lies within [min_line_length, max_line_length], whose alphabetic-character ratio is at least 0.3, and that are not code patterns.
+  - _is_code_pattern(self, line: str) -> bool: true for keyword-starter lines (import/from/export/require(/def/class/function/var/let/const/visibility and primitive-type keywords, #include-style preprocessor directives, package/using/namespace/module/extends/implements), markup starters (HTML comments, doctype, xml and php prologs, template braces, script/style/div/span/heading/anchor tags), comment starters after stripping (//, #, /*, star-space, */, ;, --, <!--), and lines ending in a brace, bracket, paren, colon, comma or semicolon.
+  - process_file(self, path: Path) -> DetectionResult: read lines; unreadable sets error "Could not read file"; record total line count; filter candidates; run detector.detect_batch on consecutive batches of batch_size texts with min_confidence=config.confidence_threshold; per detection: language None gives an entry with detected_lang "unknown" and confidence 0.0; language other than "en" gives an entry with text truncated to PREVIEW_LENGTH; any exception sets error "Error processing file: <exc>".
+  - scan_directory(self, root_dir: Path = Path(".")) -> list[DetectionResult]: print the root being scanned and the candidate count; collect files via rglob plus is_text_file/should_ignore; multiprocessing.Pool(processes=POOL_WORKERS) with one pool.apply_async(self.process_file, (path,)) per file; results collected in submission order; per file a loguru warning "non-English lines in <rel>: <n>" when findings exist, otherwise a "[i/n] ok <rel>" print; failures logged via logger.error.
+  - save_results(self, results: list[DetectionResult], output_file: Path) -> None: UTF-8 text report: title, "=" * 40 rules, scan timestamp via time.strftime, threshold as a percentage, files scanned, files with non-English content, total non-English lines; then per-file sections sorted by descending finding count, skipping files with neither findings nor errors, each with path, total lines, finding count, optional error line, and per-finding lines "Line <n right-aligned> | Language: <lang> | Confidence: <pct>%" plus "Content: <text truncated to REPORT_PREVIEW_LENGTH>"; ends with an "End of report" rule.
+- build_arg_parser() -> argparse.ArgumentParser: positional directory (nargs="?", default "."); --confidence/-c float default 0.85; --output/-o default "noneng.txt"; --min-length int default 10; --extensions nargs="+" (merged into config.text_extensions); --verbose/-v store_true; RawDescriptionHelpFormatter with an examples epilog.
+- main(argv: Sequence[str] | None = None) -> int.
+
+## Behavior and invariants
+- main reconfigures loguru: logger.remove() then a stderr sink at DEBUG when verbose else INFO, with a colored HH:MM:SS time format. Findings and errors use loguru; the progress lines and the final summary use plain print.
+- Flow: build ScanConfig(confidence_threshold, min_line_length), merge --extensions, start a timer, scan, save the report, print a summary block (elapsed seconds to one decimal, files scanned, files with non-English content, total non-English lines, absolute output path); return 0 only when no file had findings, else 1. KeyboardInterrupt logs a warning and returns 130; any other exception goes through logger.exception and returns 1.
+- Worker bodies must stay picklable for multiprocessing.Pool.apply_async with exactly POOL_WORKERS processes (no concurrent.futures, no configurable worker count).
+
+## Constraints
+; from __future__ import annotations; full strict type annotations. Stdlib plus loguru (all logging) and langdet from the langdetect-hc distribution, whose used contract is LanguageDetector(confidence_threshold=float) and detector.detect_batch(texts: list[str], min_confidence=float) returning dicts with keys "language" (code or None) and "confidence" (float). Keep the batched detect_batch calls and the fixed 8-process pool design.
 """
 
 from __future__ import annotations

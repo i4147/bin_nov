@@ -1,20 +1,35 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Build a requirements.txt from the imports a project actually uses. Parses the Python files and notebooks of the target tree, maps the imported module names to distributions with the local PyPI index (/sdcard/data/pip.json) plus a cached online lookup, and writes the requirement lines (optionally pinned to the installed versions). --ignore-dir/--ignore-file/--exclude filter the scan, --dry-run and --stdout avoid touching the file.
+"""PROMPT: Implement a Termux CLI that scans a project tree for the third-party modules its Python files and notebooks import, resolves each one to a distribution and version from the local PyPI index plus a cached online lookup, and writes or prints a requirements.txt.
 
-Usage:
-    imports4 [-p PATH] [--pin] [--stdout] [--dry-run]
+## Goal
 
-Options:
-    -p, --path Path to target directory --python Python interpreter to query pip from --proxy HTTP(S) proxy for PyPI --pin --exclude --include --ignore-dir --ignore-file --include-optional --keep-installed ... plus 5 more; run imports4 --help for the full list.
+The tool runs on Android/Termux against a target directory (default: current directory). Input: .py sources and .ipynb notebooks found by walking the tree. Output: one requirement line per needed distribution, pinned when a version could be resolved, either written to requirements.txt inside the target directory or printed to stdout.
 
-Examples:
-    $ imports4 -p ~/project --pin $ imports4 --stdout > requirements.txt
+## Interface
 
-Command-line script:
-    run python imports4.py or the imports4 command.
+Module constants: PYPI_INDEX_PATH "/sdcard/data/pip.json"; CACHE_DIR Path.home() / ".cache" / "piplist"; CACHE_TTL 86400 (seconds); OPTIONAL_EXC ("ImportError", "ModuleNotFoundError"); IMPORT_TO_PKG built from dh.PKG_MAPPING (dict distribution name to import name, first mapping wins per import name); STDLIB_SET built from dh.STDLIB.
 
+Functions (exact signatures): normalize(name: str) -> str (lowercase, collapse runs of "-", "_", "." into "-"); cache_key(module: str) -> str (first 16 hex chars of sha256 of the module name); read_cache(module) -> object or a missing sentinel (stale, corrupt, or absent cache means missing); write_cache(module, value) -> None (best-effort, swallows all errors); load_pypi_index(path=PYPI_INDEX_PATH) -> set of normalized keys (dict keys or list items; unreadable index logs a warning and yields an empty set); get_installed_packages(python=None) -> dict normalized name to (original name, version or None), produced by running [python or sys.executable, "-m", "pip", "freeze"] with stderr merged into stdout, skipping blank and "#" comment lines; get_imports_info(module, pypi_server="https://pypi.python.org/pypi/", proxy=None) -> str | None (GET the module's /json endpoint with a 15 second timeout and the given proxies; HTTP 200 parses with yarg.json2package and returns module + "==" + str(latest_release_id); HTTP 300+ becomes yarg HTTPError and returns None; requests.RequestException logs debug and returns None); get_imports_info_cached(module, proxy=None) (cache first, then network, result stored in cache either way); extract_imports_from_source(source, include_optional=False) -> list of first dotted components; extract_imports_from_notebook(path, include_optional=False) -> list; get_project_imports(directory, ignore_dirs, include_optional=False) -> list of (module, source file path) pairs; is_local_module(name, source_file) -> bool (true when name.py or name/__init__.py sits next to the file, or any ancestor directory contains name/__init__.py); apply_pin(name, version, style) -> str ("none" or falsy version gives the bare name, "exact" gives name==version, "compatible" gives name~=version, "minimal" gives name>=version); resolve_online(pkg, index, proxy) (None when a non-empty index lacks the normalized package, else the cached lookup); read_ignores(path) -> set of non-blank, non-comment stripped lines (failure logs a warning, returns empty set); init(args: dict) -> int; main() -> None.
+
+CLI (argparse): -p/--path str; -P/--python str (interpreter for pip freeze); -r/--proxy str; -i/--pin choices exact, compatible, minimal, none, default exact; -e/--exclude nargs="*"; -I/--include nargs="*"; -g/--ignore-dir nargs="*"; -G/--ignore-file str; -n/--include-optional, -k/--keep-installed, -o/--overwrite, -d/--dry-run, -s/--stdout, -v/--verbose, -q/--quiet all store_true. Exit codes: 0 success (also on KeyboardInterrupt), 2 when the target path is not a directory.
+
+## Behavior & Invariants
+
+- Logging via loguru to stderr, message-only format; level WARNING when --quiet, DEBUG when --verbose, otherwise INFO.
+- Import extraction: AST walk over each source; imports guarded by a try whose handler is a bare except or catches ImportError/ModuleNotFoundError (single name or in a tuple) count as optional and are excluded unless --include-optional. Notebooks contribute each code cell's imports; unparsable sources contribute nothing.
+- Pipeline: collected pairs are filtered (stdlib skipped, local modules skipped, first source wins per module name), sorted by module name, mapped through IMPORT_TO_PKG (identity when unknown), deduplicated preserving order, then filtered by --exclude (plus --ignore-file contents, all normalized) and --include.
+- Version resolution: distributions already installed are taken from pip freeze; the rest are looked up online concurrently in a ThreadPoolExecutor of 8 threads; lookup exceptions are logged at debug and treated as unresolved. If a non-empty index lacks the normalized package a "not on PyPI, skipping" warning is logged; otherwise an unresolved package logs "could not resolve version" and is stored with no version.
+- Output lines: with default flags, distributions whose normalized name is installed are dropped (--keep-installed keeps them, pinned to the installed version). Entries without a version are dropped. Lines are deduplicated and sorted case-insensitively.
+- --stdout or --dry-run: print the newline-joined lines (plus a final newline only when non-empty) and exit 0 without touching any file. Otherwise the target is <path>/requirements.txt (or requirements.txt in the current directory when no path was given). When the target exists and --overwrite is not set, its non-blank, non-comment lines are merged in. The file is written with dh.atomic_write (temporary file plus rename).
+
+## Constraints
+
+Stdlib modules: argparse, ast, concurrent.futures, contextlib, hashlib, json, os, pathlib, re, subprocess, sys, time, typing. Third-party exactly: dh (PKG_MAPPING, SKIP_DIRS, STDLIB, atomic_write(path, text) performing temp-file-plus-rename), loguru, requests, yarg (json2package(text) yielding an object with latest_release_id; yarg.exceptions.HTTPError constructed with status_code and reason). Keep the sha256-keyed disk cache with TTL, the 8-thread lookup pool, AST-based optional-import detection, and atomic file writes.
+
+## Known Issues
+
+The module docstring advertises "--pin" as a boolean and lists options inconsistently; the authoritative interface is the argparse contract above, with -i/--pin selecting the pinning style.
 """
 
 from __future__ import annotations

@@ -1,4 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Termux CLI that strips single-line and block comments from C/C++ source files in parallel, preserving string literals and blank-line structure, with a dry-run preview, worker-pool processing, a summary report, and optional .bak cleanup.
+
+## Goal
+Removes // line comments and slash-star block comments from files with extensions .h .hpp .c .cpp .cc .cxx .hxx under given targets (files or directories, default current directory), rewriting each file in place. Intended for Termux/Android where the multiprocessing pool and tqdm progress bar work fine. Reports per-file and aggregate savings.
+
+## Interface
+Functions and classes (module-level):
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: scandir-based recursive matcher (no symlink following, prune-set of VCS/cache/venv/build dirs, fnmatchcase, slash-containing patterns delegate to Path.rglob).
+- find_source_files(root_dir: Path) -> list[Path]: if root is a file, accept it only when its suffix is one of the seven C/C++ extensions; otherwise collect rglob matches for each extension pattern; result sorted.
+- collect_source_files(targets: list[str]) -> list[Path]: resolves each target, logs "Path not found: X" (warning) and skips missing ones, unions the found files in a set, returns them sorted.
+- process_files_parallel(paths: list[Path], num_workers: int | None = None) -> list[ProcessResult]: workers default to cpu_count when None; multiprocessing Pool running CommentRemover.process_file over paths via imap_unordered, wrapped in a tqdm progress bar (total, desc "Processing files", unit "file"); returns the result list.
+- _format_bytes(bytes_val: int) -> str: human-readable with units B KB MB GB (then TB), two decimal places.
+- print_summary(results: list[ProcessResult], targets: list[Path]) -> None: two 40-character equals-separator blocks; "Processing Summary:" (files processed, successful, failed, total comments removed, total lines removed) and "Disk Space Summary:" (space freed, final file size, backup files size, total space used via _format_bytes); then "Successful files:" listing per file "NAME: N comments, M lines removed, freed X", and a warning-level log block "Failed files:" with per-file error strings.
+- main(targets: list[str] | None = None, num_workers: int | None = None, keep_backups: bool = True, dry_run: bool = False) -> int: see behavior.
+
+Class ProcessResult dataclass fields: path (resolved Path), success, original_lines, final_lines, comments_removed, original_size, final_size, backup_size, error (str | None, default None); properties space_freed = max(0, original_size minus final_size) and total_space_used = final_size plus backup_size.
+
+Class CommentRemover: __init__ compiles three regexes: a string-literal pattern matching double- or single-quoted literals whose contents may include backslash-escaped characters (must compile cleanly; see Known Issues), a single-line comment pattern (two slashes through end of line), and a block-comment pattern (slash-star to star-slash, DOTALL). remove_comments(text: str) -> tuple[str, int]: replaces every string literal with unique placeholders of the form __STRING_PLACEHOLDER_N__, counts and removes single-line and block comments from the protected text, right-strips each line, collapses runs of blank lines to a single blank line (first of each run kept), restores the strings, returns (text, comment count). Strings are never modified and comment markers inside strings are ignored. process_file(path: Path) -> ProcessResult: resolves the path, reads UTF-8, records original line/byte counts, cleans, writes a copy of the original to a sibling .bak file and then writes the cleaned text in place; UnicodeDecodeError yields a failed result with error "Encoding error: EXC"; any other exception yields "Processing error: EXC"; all-zero counters on failure.
+
+CLI (built in the __main__ guard): description "Remove comments from C/C++ files recursively" with an epilog examples block (RawDescriptionHelpFormatter). Positional targets (nargs="*", default current directory). Flags: -w/--workers (int, default CPU count); --no-backup (store_true, removes the .bak files after processing); --dry-run (store_true). Exit code: 1 when any file failed, else 0; also 1 when a target path does not exist (error logged).
+
+## Behavior & Invariants
+- main prints "Scanning for C/C++ files..." and "Targets: joined list", then "Found N source files" and "File types: .h, .hpp, .c, .cpp, .cc, .cxx, .hxx"; an empty result logs "No C/C++ source files found." and returns 0.
+- Dry-run never writes: it previews the first five files ("  NAME: N comments, would free X"), logs a per-file error on failure, and when more files exist prints "... and N more files" plus "Preview: Would free approximately X (for 5 processed files)"; returns 0.
+- Parallel run prints "Using W workers for parallel processing", processes all files, prints the summary, and with --no-backup prints "Removing backup files...", deletes each successful result's .bak, and prints "Removed N backup files".
+- Failure of any file yields exit code 1; KeyboardInterrupt is not specially handled.
+- Line counts are computed by splitting on newline; sizes by UTF-8 encoding length.
+
+## Constraints
+Stdlib: dataclasses, fnmatch, os, pathlib, re, sys, argparse, multiprocessing; loguru and tqdm imported lazily inside functions (logger for warnings/errors, tqdm only in the parallel runner). from __future__ import annotations required. Third-party: loguru, tqdm (pinned). Shebang: #!/data/data/com.termux/files/usr/bin/env python. Keep the protect-strings/remove-comments/restore pipeline, the sorted deterministic file list, and the Pool-imap_unordered batching. Entry: parse args in the __main__ guard and call main, exiting with its code via sys.exit.
+
+## Known Issues
+- The source's string-literal regex is malformed (an unterminated character class) and raises re.error "unterminated character set" the moment CommentRemover is constructed, crashing every run. The spec requires the corrected pattern: a quoted literal, either quote type, whose body is a sequence of escaped characters (backslash plus any character) or characters other than the quote mark and backslash.
+- The source never actually writes the .bak backup it advertises (backup_size merely mirrors the original size and --no-backup deletes files that were never created). The required behavior: process_file writes the .bak copy of the original before overwriting, making backup_size, the summary line, and --no-backup meaningful.
+"""
+
 from __future__ import annotations
 from dataclasses import dataclass
 from fnmatch import fnmatchcase

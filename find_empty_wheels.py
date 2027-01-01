@@ -1,4 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a wheel janitor: recursively find .whl files whose archives contain no Python modules or extensions and move them into an empty_wheels folder.
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None): standard scandir recursive matcher (fnmatchcase patterns, never follows symlinks, skips _RGLIB_SKIP_DIRS, ignores unreadable dirs, slash patterns delegate to pathlib rglob).
+- is_empty_wheel(whl_path: Path) -> bool | None: open as zip (zipfile may be imported locally); the wheel is empty when no member name ends with .py, .so or .pyi case-insensitively; any such member makes it non-empty. zipfile.BadZipFile prints "Warning: <path> is not a valid ZIP file. Skipping." and returns False.
+- main() -> None.
+
+## Behavior & Invariants
+Scan rglob(cwd, "*.whl") keeping only regular files; collect those where is_empty_wheel is truthy. When any are found: print a leading blank line then "Found <n> empty wheel(s).", create ./empty_wheels with exist_ok=True, and for each print its path relative to the cwd and rename it to empty_wheels/<name>. When none are found print "No empty wheels found." and create nothing.
+
+## Constraints
+; from __future__ import annotations; stdlib only: fnmatch, os, pathlib, zipfile.
+"""
+
 from __future__ import annotations
 from fnmatch import fnmatchcase
 import os

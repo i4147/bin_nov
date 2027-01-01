@@ -1,8 +1,30 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Generate HTML templates: blank pages, CodePen wrapping, multi-file merge. Analysis / deduplication ------------------------ - htnew.py ("Hello, World!" page) and mkhtml.py (page linking style.css/script.js; it crashed without an argument because Path(sys.argv[1]) or ... evaluates argv first) are one new command with --style minimal|linked. - codepener.py wraps a CodePen fragment in a full document; its f-string was line-broken inside the braces, so the file never parsed - the wrap command implements the same template. - make_template_html.py merges every HTML file in a tree into one template.html (shared head tags + body sections + TOC); here the same job is done with the stdlib parser instead of BeautifulSoup, and the output never feeds back into itself. Examples -------- python3 html_template_tool.py new # ./index.html python3 html_template_tool.py new page.html --title "Hi" --style linked python3 html_template_tool.py wrap pen.html -o full.html python3 html_template_tool.py merge site/ -o template.html
+"""PROMPT: Implement an HTML template generator with three subcommands: new blank pages, wrap CodePen fragments in full documents, and merge a tree of pages into one template with a table of contents.
 
+## Goal
+Termux CLI (python html_template_tool.py). new creates a minimal or linked blank page; wrap turns a fragment file into a complete document; merge concatenates the bodies of every HTML file under a root into one styled template with deduplicated head tags and a TOC. Output written atomically as UTF-8.
+
+## Interface
+argparse, default prog, description "HTML template generation."; subparsers dest command required, each setting handler; main returns the handler result.
+new: positional output nargs "?" type Path default index.html; -t/--title default "Document"; -s/--style choices minimal,linked default minimal; -l/--lang default "en"; -f/--force store_true.
+wrap: positional input type Path; -o/--output type Path default None (default: rewrite the input); -T/--title default None (default: derived from the filename); -c/--charset default "UTF-8"; -C/--css default "style.css"; -j/--js default "script.js".
+merge: positional root nargs "?" type Path default Path.cwd(); -o/--output type Path default template.html; -i/--title default "Merged HTML Template".
+Constants: PAGE_CSS, a newline-joined stylesheet defining body (Arial, line-height 1.6, no margin, 20px padding, light gray background), .container (max-width 1200px, auto margins, white, 20px padding, subtle box shadow) and .merged-content (40px bottom margin, 20px padding, 4px solid dark left border, near-white background).
+Functions: rglob(root, pattern="*", skip_dirs=None) shared scandir walk (symlink-safe, prunes the _RGLIB_SKIP_DIRS set, delegates slashed patterns to pathlib); blank_page(title: str, style: str, lang: str) -> str; wrap_fragment(fragment: str, title: str, charset: str, css_href: str, js_src: str) -> str; title_from_stem(path: Path) -> str; cmd_new/cmd_wrap/cmd_merge(args: argparse.Namespace) -> int; build_parser() -> argparse.ArgumentParser; main(argv: Sequence[str] | None = None) -> int.
+BodyExtractor(html.parser.HTMLParser): __init__(self) -> None with entity conversion disabled, attribute head_tags: list[str]; overrides handle_starttag, handle_startendtag, handle_endtag, handle_data; property body_html -> str, the collected body HTML.
+
+## Behavior and Invariants
+blank_page emits an HTML5 doctype, html with the given lang, UTF-8 meta charset, viewport meta and the title. minimal style: an h1 Hello, World! plus an HTML comment placeholder. linked style: a link tag for style.css in head, a script tag for script.js before the body closes, body replaced by a div with an h2 Heading2.
+wrap_fragment builds lang en, the given charset, title, stylesheet link, the fragment right-stripped, then the script tag, closing the document.
+cmd_new: existing output without --force prints "Error: {path} exists (use --force)." to stderr, exit 1; else atomic_write the page and print "Created {path} (style={style}, title={title!r})".
+cmd_wrap: missing input prints "Error: file not found: {path}" to stderr, exit 1; title falls back to title_from_stem (hyphens and underscores as spaces, title-cased); output falls back to the input path; fragment read as UTF-8; prints "Converted: {input} -> {output} (title={title!r})".
+cmd_merge collects files under root via rglob("*"), keeping .html/.htm files (lowercased suffix) whose resolved path differs from the resolved output, sorted; none prints "No HTML files found.", exit 0. Parse each file with a fresh BodyExtractor over UTF-8 text read with errors=replace; parse failure prints "warning: skipping {path}: {exc}" and continues. head_tags records raw start-tag text of meta and link tags inside head plus script tags carrying src with a closing script tag appended; duplicates drop, keeping first occurrence. Each file contributes a TOC entry (anchor = file stem, link text = path relative to root when root is a parent, else the path) and a section: an HTML comment naming the source, a section tag with class merged-content, id = stem, data-source = file name, the body HTML, closing section tag. Document: doctype, lang en, UTF-8 charset and viewport metas, merge title, deduplicated head tags each indented four spaces, PAGE_CSS in a style element, a container div holding a nav.toc with a Contents heading and the link list, then the sections. atomic_write; prints "Merged {n} file(s) into {output}".
+BodyExtractor: start tags captured via the parser's raw start-tag text (synthesized angle-bracket fallback); head/body tracking toggles on those tags; end tags inside body append verbatim; body text appends; with entity conversion disabled and no entity handlers, character references in body are dropped.
+main returns the handler result unchanged.
+
+## Constraints
+Stdlib: argparse, collections.abc, fnmatch, html.parser, os, pathlib, sys, typing. Third-party: dh.atomic_write(path, text, encoding="utf-8") (atomic temp plus rename). Shebang and annotations future import required; keep the shared rglob implementation.
 """
 
 from __future__ import annotations

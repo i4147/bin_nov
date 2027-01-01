@@ -1,4 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Hunspell spell checker CLI that scans a text file line by line across a process pool, reports misspellings with suggestions, and can autofix them in place.
+
+## Goal
+Termux/desktop CLI that detects and optionally corrects English misspellings in a text file via the hunspell bindings, with dictionary discovery across common locations including the Termux prefix.
+
+## Interface
+- process_line(line: str, autofix: bool = False) -> tuple: returns (updated_line, misspelled_count, fixed_count, suggestions dict). Words are runs of ASCII letters and apostrophes; surrounding apostrophes are stripped before the isalpha check; only alphabetic words are checked with HunSpell.spell. A misspelled word increments the counter and asks HunSpell.suggest; with autofix and at least one suggestion the first suggestion is applied, preserving Title case, UPPER case and any surrounding quotes, and the fixed counter increments; otherwise the word maps to its suggestion list, or ["No suggestions"] when the list is empty, and the word is left unchanged.
+- process_file(path: str, autofix: bool = False, num_processes: int | None = None, dic_path: str = "/usr/share/hunspell/en_US.dic", aff_path: str = "/usr/share/hunspell/en_US.aff"): reads the file utf-8 (a missing file prints "Error: The file '<p>' was not found."; other read errors print a message; both return). Missing dictionary files print a multi-line error listing both paths and return. The worker count defaults to min(cpu_count, line count), floored at 1, with a Pool.starmap over (line, autofix) pairs. Totals and the merged suggestions dict are aggregated.
+  - Autofix mode: the file is rewritten utf-8 only when at least one word was fixed, printing the fixed count, the count of unfixed misspellings, and up to ten no-suggestion words (plus a "... and N more" line). No misspellings prints "No misspelled words found to autofix."; misspellings without fixes print a message plus a word-to-first-five-suggestions listing.
+  - Check mode: a clean file prints "No misspelled words found."; otherwise a count line, then each word in sorted order with its first five suggestions ("... (+N more)" when truncated, "No suggestions available" when empty) and the hint "Run with -a to autofix N word(s)."
+- find_hunspell_dicts() -> list[tuple[str, str]]: scans /usr/share/hunspell/, /usr/share/myspell/, /usr/local/share/hunspell/ and /data/data/com.termux/files/usr/share/hunspell/ for .dic files that have a matching .aff.
+- CLI (built inside the __main__ guard; there is no main function): positional file; -a/--autofix store_true; -p/--processes int default None; -d/--dictionary (.dic path); --affix (.aff path); --list-dicts store_true. --list-dicts prints "Available Hunspell dictionaries:" with "<lang>: <path>" lines (lang = dic basename minus .dic) and exits 0, or "No Hunspell dictionaries found in common locations.". Dictionary resolution: with both -d and --affix use both; with only -d derive the affix path by replacing the .dic suffix with .aff; with neither take the first discovered dictionary pair, else the en_US defaults. Then process_file runs with the resolved paths.
+
+## Known Issues
+The original process_line constructed its HunSpell object with hardcoded /usr/share/hunspell/en_US paths, so -d/--dictionary and --affix influenced only the existence check, never actual spellchecking; the fixed behavior must pass the resolved dictionary and affix paths down to the per-line worker so the selected dictionaries are really used.
+
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, glob, os, re, sys, multiprocessing. Third-party: hunspell (HunSpell(dic_path, aff_path); spell(word) -> bool; suggest(word) -> list[str]).
+"""
+
 from __future__ import annotations
 import argparse
 import glob

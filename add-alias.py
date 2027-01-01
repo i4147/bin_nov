@@ -1,8 +1,30 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Add a sorted alias to ~/.config/zsh.d/aliases.zsh.
+"""PROMPT: Implement add-alias.py, a Termux CLI that adds one sorted alias to a zsh aliases file.
 
+## Goal
+Parse a "name=command" spec and rewrite the aliases file so all aliases stay sorted under fixed section headings. Default file: ~/.config/zsh.d/aliases.zsh. The whole file is regenerated, not appended.
+
+## Interface
+argparse with description about sorted aliases under "# misc" and "# A" through "# Z" headings and epilog 'Example: add-alias "h=cd ~"'. Positional spec (alias in name=command form). -f/--file (type Path) overrides the target file. -d/--dry-run (store_true) prints the proposed result without writing.
+- parse_args() (no annotations) -> argparse.Namespace
+- fail(message: str) -> int: logs via loguru logger.error and returns 1
+- get_section(alias_name: str) -> str: uppercased first char when alphabetic, else "misc"
+- build_file_contents(aliases: dict[str, Any]) -> str
+- main() (no annotations) -> int
+Module constants: ALIAS_RE matches lines starting alias followed by the name before the equals sign; NAME_RE accepts names without whitespace or equals; LETTERS is A through Z.
+
+## Behavior & Invariants
+- Validation, each failure a logged message and exit 1: spec must contain "="; name after strip must be non-empty, match NAME_RE, and command non-empty.
+- The file's parent dirs are created if needed; read failures abort with exit 1.
+- Existing file lines: alias definitions are recorded (duplicate alias names in the file abort unchanged); blank and comment lines are ignored; any other line aborts with the offending line shown and no changes made.
+- Adding an existing alias name aborts. The new line is "alias name=" plus shlex.quote(command).
+- Output layout: "# misc (numbers, symbols)" then sorted misc lines, then for each letter a blank line, "# <letter>", and that section's lines sorted by alias name; the result ends with a single trailing newline.
+- Dry run logs the target path and writes the contents to stdout; otherwise the file is written (write failure logs and exits 1); success logs and returns 0.
+- Under the main guard: KeyboardInterrupt exits 130 after an interruption log; any other exception is logged with a traceback and exits 1.
+
+## Constraints
+Termux shebang; no __future__ import; stdlib (argparse, pathlib, re, sys, typing, shlex) plus loguru.
 """
 
 import argparse

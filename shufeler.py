@@ -1,4 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a CLI that randomizes the line order of a file in place, using an mmap-offset strategy for files over 1 MiB and multi-pass in-memory shuffling for smaller ones.
+
+## Goal
+Shuffle every line of the input file, overwriting the input. Large files: compute line byte offsets, shuffle the offsets, write the reordered lines back. Small files: read all lines, run several shuffle passes, rewrite.
+
+## Interface
+- MMAP_THRESHOLD_BYTES = 1 * 1024 * 1024.
+- get_line_offsets(path: Path) -> list[int]: mmaps the file read-only and records the byte offset starting each line — offset 0 plus one offset after every newline byte, so a trailing newline yields one final offset whose line is empty.
+- Offset shufflers (in-place Fisher-Yates over the offset list): crypto_shuffle_offsets uses secrets.randbelow; shuffle3_offsets uses random.SystemRandom().randint; weighted_shuffle_offsets uses random.randint for a backward pass plus a forward pass of random swaps.
+- crypto_shuffle(lst: list[str]), shuffle3(lst), weighted_shuffle(lst): identical algorithms over line lists.
+- enhanced_shuffle_large_file(input_path: Path, output_path: Path) -> bool: missing input prints "Error: Input file '{p}' not found." to stderr and returns False; prints the size in MB, offset discovery and line count; zero lines prints "Input file is empty. Exiting.", touches the output, returns True; shuffles the offsets with crypto_shuffle_offsets, shuffle3_offsets, weighted_shuffle_offsets and random.shuffle combined; writes each line (from its offset through and including its newline, or to EOF for an unterminated last line) with progress "  {i}/{n} lines written..." refreshed via carriage return every 100000 lines; write errors print "Error writing output file: {e}" to stderr, remove a partially written output, and return False.
+- enhanced_shuffle_small_file(input_path: Path, output_path: Path) -> bool: readlines in UTF-8; MemoryError prints "MemoryError: File '{p}' is too large to load into memory. Consider increasing 1mb or using a system with more RAM." and returns False; other read errors print "Error reading input file: {e}" and return False; zero lines handled like the large path; applies random.shuffle then crypto_shuffle, shuffle3 and weighted_shuffle; writelines in UTF-8; write errors print "Error writing output file: {e}" and return False.
+- main() -> None: argparse description "Randomize lines in a file, optimized for large files."; positional input_file ("Input file to shuffle"). Missing file prints the stderr error and exits 1; output_path equals input_path (in place). Sizes over the threshold run the large path once; otherwise N = secrets.randbelow(10) passes of the small path with a printed "will run {N} times" notice, and any failed pass exits 1.
+
+## Behavior & Invariants
+- The observable contract is "the input file ends with the same lines in random order"; the large path must therefore read the original bytes via mmap and write the shuffled result to a temporary file, atomically replacing the input only after a complete, error-free write (see Known Issues).
+- Empty input yields an empty output file and success.
+
+## Known Issues
+- The source opens the same path for mmap reading and for "wb" writing simultaneously, truncating the file being read and risking data loss; the required implementation writes to a temp file in the same directory and renames it over the input on success.
+
+## Constraints
+- ; from __future__ import annotations; stdlib only (argparse, mmap, pathlib, random, secrets, sys). Entry: main() under the __main__ guard through SystemExit.
+"""
+
 from __future__ import annotations
 import argparse
 import mmap

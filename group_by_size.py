@@ -1,20 +1,15 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Group the subdirectories of the current directory into N similarly sized parts. Measures each subdirectory, sorts them by size, packs them greedily into -n balanced group_* folders and moves them there, printing the resulting distribution.
+"""PROMPT: Implement group_by_size.py, a CLI tool that groups the subdirectories of the current directory into N size-balanced group folders using greedy packing.
 
-Usage:
-    group_by_size [-n PARTS]
+## Interface
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`, docstring documenting usage `group_by_size [-n PARTS]` with default 3; stdlib argparse/pathlib/shutil/typing plus `from dh import gsz` — dh is a device-side helper lib; here `gsz(path)` returns the total recursive byte size of a directory.
 
-Options:
-    -n, --parts Number of parts/groups to create (default: 3)
+Function:
+- `folderize_directories(n_parts: int) -> None`. Collect direct subdirectories of the cwd, excluding names starting with group_ (so prior runs are not re-packed). With none, print `No subdirectories found in the current directory.` and return. Otherwise print `Found <N> subdirectories. Calculating sizes...`, measure each with gsz, and print one line per subdir ` - <name>: <size in MB, 2 decimals> MB`. Sort by size descending; create n_parts bins each tracking accumulated size and items; assign each subdir in order to the bin with the smallest current size (greedy LPT). For each bin index starting at 1: mkdir group_<i> with exist_ok, print a blank line, `--- group_<i> (Total Size: <MB 2 decimals> MB) ---`, then for each item print `Moving '<name>' -> 'group_<i>/'` and shutil.move it inside, keeping its name. Finish printing a blank line and `Folderization complete successfully!`.
 
-Examples:
-    $ group_by_size -n 4
-
-Command-line script:
-    run python group_by_size.py or the group_by_size command.
-
+## Behavior
+argparse: description "Group top-level subdirectories into N parts by similar size."; flag `-n/--parts` type int default 3, help "Number of parts/groups to create (default: 3)". Entry: main guard parses args and calls folderize_directories(args.parts).
 """
 
 from __future__ import annotations

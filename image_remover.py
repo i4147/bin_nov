@@ -1,46 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Remove the images from documentation files.
+"""PROMPT: Implement a documentation image-removal CLI with five subcommands (fast, smart, markdown, remote, html) that strips image references from Markdown, HTML, RST and text files in parallel.
 
-Subcommands:
+## Goal
+Remove image syntax from documentation files: Markdown inline images, HTML img and badge markup, RST image/figure directives, and remote (http, https, or protocol-relative) image references, depending on the subcommand. Files are discovered from path arguments (or the current directory) and cleaned in place through a multiprocessing pool; per-file output is suppressed, with only a final count printed. Termux CLI.
 
-    fast:
-        deletes the Markdown/HTML images
+## Interface
+FileStats dataclass (slots): path: Path, removed_count: int = 0, size_before: int = 0, size_after: int = 0, lines_before: int = 0, lines_after: int = 0, error: str | None = None.
+Cleaners (all take path: Path, return FileStats, and catch every exception into error=str(e)):
+- clean_file_fast: one whole-text pass deleting Markdown inline images (exclamation mark, bracketed alt text, parenthesized URL) and HTML badge/img markup (a p or a element wrapping an img, or a bare img tag; case-insensitive); removed_count is 1 when anything changed else 0.
+- clean_file_smart: line-oriented and extension-aware (.rst versus .md), detailed below.
+- clean_file_markdown: whole-text regex pass over Markdown images, img tags, picture elements and figure elements (the element removals DOTALL and case-insensitive), then collapse runs of three or more newlines into one blank-line pair; removed_count is the number of Markdown images found; the output is written rstripped with one trailing newline.
+- clean_file_remote: suffix-specific removal of ONLY remote references (prefixes http://, https://, and the protocol-relative double slash): img tags for .html/.htm, Markdown inline images for .md, RST substitution image directives for .rst/.txt.
+Helpers: has_badge_domain(line) - case-insensitive regex search for any of shields.io, badge.fury.io, travis-ci.org, circleci.com, codecov.io, coveralls.io, readthedocs.org, packagist.org; is_image_ext(line) - an image suffix (.png .jpg .jpeg .gif .svg .ico .webp .bmp) followed by a question mark, hash, closing parenthesis, or end of string, case-insensitive; find_files(paths, extensions) - file arguments pass through, directories are rglob-ed once per "{star}{ext}" pattern, results sorted and deduplicated; empty paths means the current directory.
+External: from dh import MAX_WORKERS (the pool worker count) and atomic_write(path, text, encoding="utf-8") (temp file plus rename). The shared _RGLIB_SKIP_DIRS and scandir-based rglob walker (skips symlinks and heavy directories) are required. Keep the regex tables as named module constants: MD_IMAGE_PATTERN, HTML_BADGE_PATTERN, RST_IMAGE_PATTERNS, MD_PATTERNS_SMART, BADGE_DOMAINS, REMOTE_PREFIXES, IMG_TAG_RE, MD_INLINE_IMG_RE, MD_REF_DEF_RE, RST_IMG_RE.
+CLI (description "Remove images from documentation", required subparsers dest "mode"):
+- fast: NO positional arguments (it always searches the current directory for .md and .markdown files).
+- smart [paths...]: .md and .rst.
+- markdown [paths...]: .md and .markdown.
+- remote [extensions...]: positional nargs "*" (default .html .md .rst); always searches the current directory.
+- html [paths...]: .html/.htm, cleaned with the fast cleaner.
+Every subcommand prints a "No ... files found." message (wording varies per mode) and exits 0 when nothing matches; otherwise a multiprocessing.Pool of MAX_WORKERS workers maps the cleaner over the files and prints "Processed {n} files"; exit 0.
 
-    smart:
-        the badges and remote images
+## Behavior & Invariants
+smart mode: read utf-8 strictly. For .rst: a line is removed when any RST directive pattern matches (line-anchored patterns requiring an http(s) target: image directive, figure directive, or substitution-reference image directive) or when the line contains an image directive plus a badge domain or an image extension; when a removed directive is followed by an option line (stripped text starts with a colon), that following line is removed too. For .md: per line, the first matching smart pattern wins (badge-style nested link images, remote Markdown images, non-remote Markdown images, img tags); the match is substituted out and the whole line is dropped when the remainder is empty or the original line had a badge domain or image extension, otherwise the cleaned line is kept.
+Writes happen only when something was removed, via atomic_write. Stats carry the removed count plus utf-8 byte sizes and newline-based line counts before and after. Errors never abort the run; every successful mode returns 0.
 
-    markdown:
-        only the Markdown ones
+## Constraints
+Stdlib: argparse, dataclasses, fnmatch, os, pathlib, re, typing, multiprocessing (imported inside main). External: dh.MAX_WORKERS and dh.atomic_write as above. Keep the per-suffix cleaner dispatch, the named regex tables, the pool.map parallelism, and atomic in-place writes. Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations required; main guarded.
 
-    remote:
-        the
-
-    http(s):
-        references and
-
-    html:
-        uses BeautifulSoup; the RST
-
-    image:::
-        directives and the badge domains are recognised.
-
-Usage:
-    image_remover {fast,smart,markdown,remote,html} [options] [paths ...]
-
-Positional arguments:
-    paths ... Paths to process extensions ... File extensions
-
-Subcommands:
-    fast Fast MD/HTML removal smart Smart badge/remote removal markdown Markdown-only removal remote Remote URL removal html HTML BeautifulSoup removal
-
-Examples:
-    $ image_remover smart README.md
-
-Command-line script:
-    run python image_remover.py or the image_remover command.
-
+## Known Issues
+- The shipped IMG_TAG_RE only matched src values of exactly one character (a missing quantifier), making the html/htm branch of remote removal inert; the fixed pattern must capture an arbitrary src value and remove the whole tag when that value starts with a remote prefix.
+- The fourth smart Markdown pattern has the same single-character src defect; it must match arbitrary img src values.
+- In the smart .rst handling, the option-line skip was written as a loop-variable increment, a no-op; the fixed behavior drops the following colon-prefixed option line as specified above.
+- The module docstring advertises a BeautifulSoup-based html mode, but there is no bs4 dependency: the html subcommand intentionally reuses the fast regex cleaner.
+- The remote subcommand's positional is named extensions and accepts no paths; it always searches the current directory.
 """
 
 from __future__ import annotations

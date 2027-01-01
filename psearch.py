@@ -1,4 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement psearch.py, a CLI tool that searches PyPI package names and prints text or JSON results.
+
+## Goal
+Given a query, fetch PyPI package data over HTTP, keep packages whose name contains the query case-insensitively, and print matches as human-readable blocks or as a JSON array. No matches in text mode exits 1; request failures print an error to stderr and yield no results.
+
+## Interface
+- @dataclass Package with fields name: str, version: str, summary: str, url: str; __str__ returns "{name} ({version})" then a two-space-indented summary line and a two-space-indented url line.
+- class PyPISearch with class constants BASE_URL = "https://pypi.org/pypi" and SEARCH_URL = "https://pypi.org/pypi/_/json".
+  - __init__(self, timeout: int = 10) stores the timeout.
+  - search(self, query: str, limit: int | None = None) -> list[Package]: requests.get the SEARCH_URL with the timeout, raise_for_status, parse JSON; on any requests.RequestException print "Error fetching PyPI data: {e}" to stderr and return []. Iterate the "packages" dict; a package matches when the lowercase query is a substring of the lowercase name. Build Package with version from the "latest" entry ("unknown" fallback), summary ("No description" fallback), and url "{BASE_URL}/{name}/". Stop early once limit matches are collected (limit None or falsy means unlimited). Return results sorted by lowercase name.
+  - search_json(self, query: str, limit: int | None = None) -> str: search then json.dumps a list of dicts with keys name, version, summary, url, indent 2.
+- main(): argparse, description "Search PyPI packages", formatter RawDescriptionHelpFormatter; positional "query" (help "Package name or keyword to search"); -l/--limit int default None (help "Limit results (default: all matches)"); -j/--json store_true (help "Output as JSON"); -t/--timeout int default 10 (help "Request timeout in seconds (default: 10)"). Entry: raise SystemExit(main()).
+
+## Behavior and Invariants
+JSON mode prints the JSON string. Text mode: zero results prints "No packages found for '{query}'" to stderr and exits 1; otherwise prints "Found {n} package(s):", a blank line, then each package followed by a blank line.
+
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, dataclasses, json, sys. Third-party requests, imported lazily inside search; Response methods used: raise_for_status, .json().
+"""
+
 from __future__ import annotations
 import argparse
 from dataclasses import dataclass

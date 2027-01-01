@@ -1,4 +1,67 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement csshtmlpret, a Termux CLI that prettifies CSS/SCSS and HTML/HTM files in place, reordering CSS declarations inside every rule block into a canonical property order, with recursive folder collection, a 4-process pool, an optional watch mode, and optional before/after shell commands.
+
+## Goal
+Runs on Termux/Android as a local development utility. Input is one positional fullpath: either a single file (.css/.scss use the CSS pipeline, .htm/.html use the HTML pipeline) or a folder, in which case all .css, .scss, .html, .htm files under it (recursively, excluding dotfiles and names ending in ".min.css") are processed by worker processes. Output: each processed file is rewritten with prettified text at a path derived from the input (same directory, stem possibly prefixed, extension lowercased). Exit 0 on success; exit 1 with the message "File or folder not found,or cant be read,or I/O Error." when fullpath is neither a directory nor a file with a recognized extension.
+
+## Interface
+Module-level API (string in, string out unless noted):
+- CSS_PROPS_TEXT: str constant; a whitespace/newline separated table of canonical CSS property names (the ordering source of truth).
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursive fnmatch glob built on os.scandir. Never follows symlinks (neither files nor dirs). Skips directories whose names are in skip_dirs; default is _RGLIB_SKIP_DIRS: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle. Unreadable directories are silently ignored (OSError swallowed). Patterns containing a slash delegate to pathlib rglob.
+- sort_properties(css: str) -> str; remove_empty_rules(css: str) -> str; condense_zero_units(css: str) -> str; condense_semicolons(css: str) -> str; wrap_css_lines(css: str, line_length: int = 80) -> str; add_encoding(css: str) -> str; normalize_whitespace(css: str) -> str; justify_right(css: str) -> str; split_long_selectors(css: str) -> str; simple_replace(css: str) -> str; css_prettify(css: str, justify: bool = False, extraline: bool = False) -> str; html_prettify(html: str, extraline: bool = False) -> str.
+- walk2list(folder: str, target: tuple, omit: tuple = (), showhidden: bool = False, topdown: bool = True, onerror: object = None, followlinks: bool = False) -> list: returns resolved Paths under folder that are files, whose name ends with any target suffix, does not end with any omit suffix, and does not start with "." unless showhidden. (topdown, onerror, followlinks are accepted for signature compatibility only.)
+- prefixer_extensioner(path: str) -> str; process_single_css_file(css_path: str) -> str; process_single_html_file(html_path: str) -> str; process_multiple_files(path) -> None; make_arguments_parser() -> argparse.Namespace (also binds the parsed Namespace to the module global args); main() -> None.
+Private helpers: _compile_props(props_text: str, grouped: bool = False) -> tuple; _prioritify(line: str, pgs: tuple) -> tuple; _props_grouper(props, pgs).
+Module state: start_time = datetime.now() at import; the args global set by make_arguments_parser.
+
+CLI (ArgumentParser, prog defaults to the script name, description is the module docstring, epilog describes usage):
+- positional fullpath (str, metavar fullpath): "Full path to local file or folder."
+- --version: action version, prints "1.4.7", exits.
+- --prefix STR (type str): prefix string prepended to output filenames.
+- --timestamp (store_true): add a timestamp comment to CSS/SCSS output.
+- --quiet (store_true): silence all logging.
+- --after STR, --before STR: shell commands to run after/before the run.
+- --watch (store_true): reprocess when a file changes.
+- --group (store_true): group CSS properties alphabetically.
+- --justify (store_true): right-justify CSS properties.
+- --extraline (store_true): double every line (blank line after each).
+Entry: if __name__ == "__main__": raise SystemExit(main()).
+
+## Behavior & Invariants
+CSS pipeline. css_prettify applies transforms in exactly this order: sort_properties, condense_zero_units, wrap_css_lines(80), split_long_selectors, condense_semicolons, normalize_whitespace, justify_right (only when justify), add_encoding, simple_replace, then (when extraline) rejoin lines with a blank line between each and a trailing newline.
+- sort_properties scans the stylesheet with a DOTALL+MULTILINE pattern: per match it keeps the header (everything through the opening brace plus its newline) and the closing part (the brace plus following text) verbatim, and reorders only declaration lines of the body. Declaration lines come from splitting the body on line-ending semicolons or the final chunk; whitespace-only lines are dropped. Each line is keyed case-insensitively by the text before its first colon (stripped) against the expanded property table; unknown properties get priority 9999 and follow known ones in stable original order. The table is built from CSS_PROPS_TEXT by prefixing every property with -webkit-, -khtml-, -epub-, -moz-, -ms-, -o- and the empty prefix, so vendor-prefixed variants sort adjacent to the bare property. With grouping enabled, properties are bucketed by group id and a blank line is emitted between groups; the stock table has no blank separator lines, so it yields one group and identical ordering.
+- condense_zero_units rewrites a "0" followed by any of px em % in q ch cm mm pc pt ex rem s ms deg grad rad turn vw vh vmin vmax fr to bare "0" when preceded by whitespace or a colon.
+- wrap_css_lines prints "Wrapping lines to ~80 max line lenght." (typo intentional), then walks the flattened text and breaks a new line after every closing brace once the current line has reached line_length characters; text without braces may stay longer.
+- split_long_selectors: lines longer than 80 characters that contain a comma, end with an opening brace, and start with *, ., or # are exploded so each selector gets its own line and the brace is followed by a newline. All other lines pass through.
+- condense_semicolons collapses runs of consecutive semicolons to one.
+- normalize_whitespace: rstrip every line and rejoin with newlines; remove a single leading space before a line-ending semicolon; ensure exactly one space before an opening brace at end of line (collapsing wider gaps); expand tabs to 4 spaces; replace runs of 6 or more consecutive newlines with 3 newlines, a comment line of 72 dashes, and 3 newlines; finally rstrip and append exactly one newline.
+- justify_right: a line qualifies when it has exactly one colon, ends with a semicolon, contains no braces, and is not an @import line. First pass finds the widest property-name length; second pass pads each qualifying line's property name with spaces so all colons align one column past the widest name, preserving values. Returns the input unchanged when no line qualifies.
+- add_encoding prepends "@charset utf-8;" followed by three newlines unless "@charset" already occurs in the text.
+- simple_replace inserts a blank line between a closing-brace line and an immediately following rule line that starts with #, ., or *.
+- remove_empty_rules deletes rules whose body is empty (selector followed by empty braces); it is a public utility, not part of the pipeline order.
+
+HTML pipeline. At import, try to import BeautifulSoup from bs4. On success: monkey-patch BeautifulSoup.prettify to a wrapper with signature prettify(self, encoding=None, formatter="minimal", indent_width=4) that multiplies each line's leading indentation by indent_width (default 4) and prints "Monkey Patching BeautifulSoup on-the-fly to process HTML..." on first use; html_prettify runs BeautifulSoup(html).prettify(). On ImportError: print "BeautifulSoup4 Not Found, use: pip install BeautifulSoup4" and html_prettify falls back to stdlib minidom.parseString(html).toprettyxml(indent="    ") with the generated XML declaration stripped from the front. extraline applies the same blank-line expansion as the CSS path.
+
+File handling. process_single_css_file and process_single_html_file read with encoding utf-8-sig (BOM tolerated), apply the pipeline with CLI options, and write with encoding utf-8. For CSS, --timestamp prepends "/* YYYY-MM-DD HH:MM:SS */ " (datetime.now with microseconds removed, isoformat using a space separator) before the comment-adding transform result is written. prefixer_extensioner returns parent / (prefix + stem if --prefix else stem) + original suffix lowercased; extensionless inputs keep no extension; without --prefix the output path equals the input path (in-place rewrite).
+
+Orchestration. main prints "Target is a CSS / SCSS File." or "Target is a HTML File." for single files (extension match is case-sensitive on the raw path string) and processes it directly; for a directory it prints two banner lines ("Target is a Folder with CSS / SCSS, HTML, JS." and "Processing a whole Folder may take some time..."), collects walk2list(folder, (".css", ".scss", ".html", ".htm"), omit (".min.css",)), and processes the list with multiprocessing get_context("spawn").Pool(4).map(process_multiple_files, files), then closes and joins the pool. process_multiple_files prints "Process {pid} is processing {path}."; with --watch it additionally prints "Process {pid} is Watching {path}." and loops forever: compare int(st_mtime), sleep 60 seconds, and on change print "Modification detected on {path}." then reprocess by suffix (css/scss else html). --before runs subprocess.getoutput(args.before) and prints the output before work; --after does the same after. Finally main prints a separator line of dashes, "Files Processed: {list}." and "Number of Files Processed:" with the count.
+
+## Constraints
+
+- Stdlib used: argparse (ArgumentParser, Namespace), datetime, fnmatch.fnmatchcase, itertools, os, pathlib.Path, re, subprocess.getoutput, sys, time.sleep, multiprocessing.get_context, xml.dom.minidom (fallback path).
+- Third-party: bs4 (BeautifulSoup4) behind a guarded import as described; nothing else.
+- Keep the os.scandir-based walker (pathlib rglob only for slashed patterns), the runtime monkey-patch of BeautifulSoup.prettify, and the spawn-context pool of 4 workers.
+- sort_properties reads the module-global args Namespace for the group flag; a Namespace must exist whenever that transform runs.
+
+## Known Issues
+- The bs4-missing fallback calls minidom.parseString without importing it. Correct behavior: import minidom (from xml.dom) so the fallback works as described.
+- --quiet is parsed but never consulted anywhere; intended behavior per its help text is to suppress all informational prints.
+- Spawned pool workers re-import the module without running make_arguments_parser, so any args access inside process_multiple_files raises NameError in children. Correct behavior: workers must see the parsed options (re-parse in the child or pass options through the task payload).
+- The final count expression tests isinstance(list_of_files, tuple) but the folder path yields a list, so the reported number of files is always 1. Intended: report the actual number of files processed.
+- walk2list accepts topdown, onerror, followlinks with no effect (signature compatibility only).
+- The main guard must be an equality comparison on __name__ (source used a substring check that happens to work but is wrong practice).
+"""
+
 from __future__ import annotations
 from argparse import ArgumentParser, Namespace
 from datetime import datetime

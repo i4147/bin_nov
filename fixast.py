@@ -1,23 +1,59 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Rewrite the deprecated ast.Str/ast.Num/ast.Bytes/ast.NameConstant/ast.Ellipsis usages to ast.Constant. Finds the deprecated node constructors and the visit_Str/visit_Num-style visitor methods, rewrites them with the right value type, and supports --apply (dry run by default), --diff, --backup, --stdin, --json, include/exclude globs and a verbose per-fix listing.
+"""PROMPT: Implement a Termux CLI fixer (prog "fix-ast-str") that rewrites deprecated ast.Str/Num/Bytes/NameConstant/Ellipsis usages (removed in CPython 3.14) to ast.Constant with value-type checks, using flow-sensitive narrowing to also fix getattr and .s/.n accesses, with dry-run-by-default file rewriting, diffs, backups, stdin streaming, and a machine-readable report.
 
-Usage:
-    fixast [root] [-a] [--diff] [--backup] [--json]
+## Goal
 
-Positional arguments:
-    root File or directory to scan (default: current directory)
+Given a Python file, directory tree, or stdin, the tool finds every use of the five deprecated ast constant classes in three shapes: constructor calls (ast.Str("x"), Str("x") after from-import), bare/attribute class references (especially in annotations), and isinstance/type-comparison guards; it rewrites constructors to ast.Constant(...) with keyword value=, annotations to ast.Constant, isinstance(x, ast.Str) to (isinstance(x, <Constant ref>) and isinstance(x.value, <value type>)), and type(x) is ast.Str to the equivalent isinstance pair; deprecated visitor methods visit_Str/visit_Num/visit_Bytes/visit_NameConstant/visit_Ellipsis are renamed to visit_Constant when safe. Anything it cannot prove safe is left untouched and reported as an ambiguous flag. Default is a dry run; files change only in write mode. Exit codes: 0 clean, 1 pending fixes or ambiguous references, 2 errors (unparsable files, missing root, write failures, stdin parse error).
 
-Options:
-    -a, --apply Write fixes in place (default: dry run) -i, --include File glob(s) to scan; repeating replaces the default *.py -e, --exclude Extra file or directory glob to skip --diff Print unified diffs of proposed/applied fixes --backup Write <file>.bak before modifying --stdin Transform stdin to stdout instead of scanning files --json Emit machine-readable summary on stdout -v, --verbose List every individual fix with line:col -q, --quiet Suppress per-file output (summary only) --follow-symlinks Follow symlinked directories and files ... plus 1 more; run fixast --help for the full list.
+## Interface
 
-Examples:
-    $ fixast --diff src/ $ fixast -a src/
+Constants: __version__ = "1.1.0"; DEPRECATED_FAMILY maps class name to family key (Str->str, Num->num, Bytes->bytes, NameConstant->nameconst, Ellipsis->ellipsis); FAMILY_NAMES is the inverse; VALUE_TYPES maps family to the value-type tuple text ("str", "int, float, complex", "bytes", "bool, type(None)", "type(...)"); FAMILY_KWARGS lists the old constructor keyword per family (str/bytes accept s, num accepts n, nameconst and ellipsis none); ATTR_TO_VALUE maps s and n to value; VISITOR_PREFIXES maps each visit_<DeprecatedName> to visit_Constant; DEFAULT_INCLUDES = ["*.py"]; DRY_RUN_HINT is a fixed user-facing sentence telling the user no files were modified and to re-run with the apply flag; _DEF_NAME_RE matches an optional leading async modifier, the def keyword, and a function name.
 
-Command-line script:
-    run python fixast.py or the fixast command.
+From the device helper module dh import exactly: SKIP_DIRS (set of directory names to prune during walks) and atomic_write(path, data) (atomic durable write, temp file plus rename; accepts bytes).
 
+Dataclasses: Edit(frozen, slots) with int start, int end, str replacement, int line, int col, str message — a half-open absolute character range plus 1-based position for reporting. FileResult(slots) with Path path, list[Edit] fixes, list[Edit] flags, str or None error, str or None diff, bool written.
+
+Functions (signatures exact):
+- _flatten_and(expr: ast.expr) -> Iterator[ast.expr]: yield leaves of nested and-BoolOps.
+- resolve_overlaps(edits: list[Edit]) -> list[Edit]: sort by (start, -end) and drop any edit starting inside the previously kept one, so the first and longest edit at any position wins.
+- apply_edits(source: str, edits: Sequence[Edit]) -> str: splice replacements at [start, end) processing edits in descending start order.
+- process_file(path: Path, args: argparse.Namespace) -> FileResult.
+- _matches(name: str, rel: str, patterns: Sequence[str]) -> bool: fnmatch against basename or posix relative path.
+- discover_files(root: Path, include: Sequence[str], exclude: Sequence[str], follow: bool) -> list[Path].
+- run_stdin(args: argparse.Namespace) -> int; print_report(results: Sequence[FileResult], args: argparse.Namespace) -> int; build_parser() -> argparse.ArgumentParser; main(argv: Sequence[str] | None = None) -> int.
+
+Class DeprecatedFinder(source: str) with methods: __init__(self, source: str) -> None; scan(self, tree: ast.Module) -> None; _prescan(self, tree: ast.AST) -> None; _abs(self, lineno: int, col: int) -> int; _line_col(self, pos: int) -> tuple[int, int]; _seg(self, node) -> str | None; _add_edit(self, node, replacement, message) -> None; _add_attr_rename(self, value_node, attr_node, replacement, message) -> None; _add_token_rename(self, node, token_len, replacement, message) -> None; _flag(self, node, message) -> None; _family_of, _families_of, _constant_ref, _guard_name, _compare_guard_name, _guard_names, _neg_guard_names, _target_names, _rebound, _visit_body, _visit; _on_function, _rename_def, _on_comprehension, _on_call, _try_isinstance, _try_type_compare, _fix_constructor, _try_getattr, _on_attribute, _on_name, _on_import_from.
+
+CLI contract (prog "fix-ast-str", RawDescriptionHelpFormatter, description explaining the rewrite and dry-run default, epilog with examples and the exit-code legend): positional root (nargs "?", default ".", file or directory); -w/--write (store_true, write fixes in place); -i/--include (action append, default empty list, metavar GLOB, replaces the default *.py when given); -e/--exclude (action append, default empty list, metavar GLOB); -d/--diff (store_true); -b/--backup (store_true); -s/--stdin (store_true); -j/--json (store_true); -v/--verbose (store_true); -q/--quiet (store_true); -f/--follow-symlinks (store_true); -V/--version (action version, text "fix-ast-str 1.1.0 (target: CPython 3.14)").
+
+## Behavior & Invariants
+
+Prescan: collect every bound name (imports, def/class names, assignment/ann/aug/named-expr/for/with/delete store and del targets); track aliases of ast from "import ast as X"; record "from ast import <Deprecated>" names that are never rebound as local deprecated aliases; flag star-imports from ast as unanalyzable; collect the source segment of every isinstance/type-comparison guard target anywhere in the module (guard segments); visitor renaming happens only when the module defines exactly one distinct deprecated visitor name and does not define visit_Constant, otherwise each deprecated visitor is flagged for manual merge.
+
+Position handling: AST column offsets are byte offsets; convert to character offsets by decoding the utf-8 prefix of the line, falling back to the full line on decode failure; _line_col maps absolute offsets back to 1-based line and column by bisect over precomputed line starts.
+
+Narrowing model (_visit/_visit_body): the state is a frozenset of source segments currently provably holding ast.Constant values. If and While narrow their body with positive guard names (isinstance(x, <deprecated>) or type(x) is/== <deprecated>) and their orelse with negated guards (not isinstance / is not / !=); IfExp narrows likewise; assert statements add their guard segment; after each statement the set drops every segment mentioning a name rebound by that statement (def/class names, store/del targets, except-handler names), and loops clear narrowing entirely; lambda and class bodies start empty; comprehension targets are removed from the narrowed set before visiting conditions and the element, and comprehension conditions can add guards; annotations (argument, return, AnnAssign, type params, TypeAlias) are visited in annotation mode.
+
+Fixes: constructor calls rewrite the callable to ast.Constant (or to "X.Constant" matching the alias used) and rename keyword s=/n= to value= (token-scoped edit); ast.Ellipsis() with no arguments becomes ast.Constant(...) while an argumented call is flagged; isinstance with a single deprecated class becomes (isinstance(T, base) and isinstance(T.value, VT)), with a tuple argument becomes an or-join of per-element checks where adjacent deprecated elements merge into one value-type disjunct, the Constant base is the bare name for from-imported classes and the dotted alias otherwise, and any unsegmentable or starred tuple element forces a manual flag for the whole call; type(x) is/== deprecated becomes the parenthesized isinstance pair, is not/!= becomes its negation; getattr(x, "s" or "n") becomes x.value only when the target segment is narrowed, and is flagged when the target is a known guard segment not proven narrowed or when the attribute name is a deprecated class fetched dynamically from an ast alias; .s/.n attribute access on narrowed segments becomes .value, flagged on unproven guard segments; bare deprecated references are rewritten only in annotation contexts and flagged as ambiguous otherwise; visitor method references and names are renamed via token/attribute-scoped edits; "from ast import Str as S, Load" style imports are rewritten in place to the equivalent list with Constant substituted for each deprecated name (preserving as-names, deduplicated, and appending Constant when an as-named deprecated alias existed); visitor method definitions get their name token renamed via the def-name regex, or are flagged when that fails.
+
+Per-file processing: detect encoding with tokenize.detect_encoding, decode, parse to AST; failures produce an error result ("cannot process: <ErrorType>: <msg>"). Apply resolved edits, then re-parse the fixed source; if that parse fails the file is left untouched, the error records the failure, and the fixes are discarded. Diffs (when enabled) are unified diffs with the original path and the path plus " (fixed)" as labels. Write mode writes an optional "<name>.bak" containing the original raw bytes and then the fixed source re-encoded in the detected encoding, both via atomic_write; write failures become error results. Files with no fixes are returned unchanged.
+
+Discovery: a file root is used directly; otherwise os.walk with followlinks per --follow-symlinks, pruning SKIP_DIRS and excluded directories, skipping symlinked files unless following, testing include and exclude globs against both basename and posix relative path, directories and files each visited in sorted order; include defaults to *.py when no -i was given.
+
+Stdin mode: parse stdin (parse error prints and exits 2), fix, print flags and (with --diff) the diff to stderr, write the fixed source to stdout, print a "<stdin>: fixes=N ambiguous=M mode=stream" summary to stderr, exit 1 when any flag exists else 0.
+
+Reporting: JSON mode emits one indent-2 object with mode (apply or dry-run), root, scanned, files_with_fixes, files_written, fixes, ambiguous (file/line/col/message objects), errors (file/message objects). Text mode sends flags ("path:line:col: [ambiguous] msg") and errors ("path: ERROR msg") to stderr, and unless quiet prints per-fix lines with --verbose, per-file "path: N fix(es) [applied|pending]" lines, and diffs to stdout, then the summary "scanned=N fixes=N ambiguous=N errors=N mode=<apply|dry-run>"; in dry-run mode with any fixes or flags a hint line goes to stderr, and any ambiguous count is echoed to stderr. Exit 2 on any error, else 1 when fixes are pending (not written) or any flag exists, else 0.
+
+## Constraints
+
+- Shebang "#!/data/data/com.termux/files/usr/bin/env python"; start with "from __future__ import annotations".
+- Stdlib: argparse, ast, bisect, collections.abc, dataclasses, difflib, fnmatch, io, json, os, pathlib, re, sys, tokenize, typing. External: only dh (SKIP_DIRS, atomic_write as described).
+- Keep these design decisions: source-segment-based rewriting (every replacement is generated from the original text, never re-rendered AST printing); resolve-overlaps-then-apply-backwards as the safety model; re-parse validation before any write; atomic writes for both backup and output; byte-to-char offset normalization; sequential single-threaded processing; scanning never follows symlinks unless asked.
+
+## Known Issues
+
+The module docstring, its usage text, and DRY_RUN_HINT reference "-a/--apply", but the implemented write flag is "-w/--write". The specified correct behavior is the parser contract above (-w/--write); user-facing strings must direct users to -w/--write, not -a/--apply.
 """
 
 from __future__ import annotations

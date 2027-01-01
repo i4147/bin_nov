@@ -1,23 +1,46 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Peel encoded strings recursively and rank the plausible plain-text results. Applies base64, base32, base16, base58, hex, URL, ROT13/ROT47, Atbash, binary, HTML-entity, unicode-escape, gzip/zlib/bz2/lzma, and single-byte XOR decoders in a bounded search tree, scores each candidate by English letter frequency and prints the most readable chains (optionally as JSON).
+"""PROMPT: Implement dcode, a stdlib-only Termux CLI that recursively peels encodings off an input string through a bounded best-first search of decoder transformations and ranks the resulting candidates by English-text plausibility, printing or saving the chains.
 
-Usage:
-    dcode STRING | --input FILE [--json] [--max-depth N]
+## Goal
+Take a string (argument, file via -i, or stdin), apply every registered decoder to it and to each decoded output up to a configurable depth, score every candidate for English-likeness, and emit the full tree of results either as an indented JSON document or as ranked one-line summaries. Fully offline; runs on Android/Termux with no third-party dependencies.
 
-Positional arguments:
-    string String to be decoded
+## Interface
+CLI (argparse):
+- Positional `string` (nargs "?"): the text to decode.
+- `-i` / `--input` (str): read the input from this file (UTF-8, errors ignored).
+- `-o` / `--output` (str): write results to this file instead of stdout (JSON mode writes the JSON document; text mode writes the lines joined with newlines).
+- `-j` / `--json` (store_true): JSON output.
+- `-q` / `--quiet` (store_true): suppress stdout printing (file output still written).
+- `-n` / `--no-color` (store_true): disable colored output; the tool never emits ANSI codes, so with plain output this is an accepted no-op.
+- `-m` / `--max-depth` (int, default 2): maximum recursion depth.
+- `-s` / `--sensitive` (store_true): accepted for sensitive data; the tool never transmits data anywhere (offline), so it must not change output.
+- Input resolution order: positional string, else -i file (only if it exists), else stdin when it is not a TTY, else print help and exit 1. Empty input after stripping exits 0 silently. Normal completion exits 0.
 
-Options:
-    -i, --input Read input from file -o, --output Write output to file --json Output results in JSON format -q, --quiet Quiet mode --no-color Disable color output --max-depth Maximum recursion depth -s, --sensitive For sensitive data
+Constants and registry:
+- `ENGLISH_FREQS`: dict mapping each uppercase letter A-Z to its English frequency percentage (standard values, E 12.02 down to Z 0.07), part of the scoring contract.
+- `DECODERS`: module-level list of (name, function) pairs populated by the `register_decoder(name)` decorator; the decorated function is returned unchanged.
+- Decoder names in registration order: "base64", "base32", "base16", "base58", "hex", "url", "rot13", "rot47", "atbash", "binary", "html_entities", "unicode_escape", "gzip_zlib", "xor_single".
 
-Examples:
-    $ dcode 'SGVsbG8gd29ybGQ=' $ dcode -i payload.txt --json
+Functions:
+- `calculate_score(text: str) -> float`: 0.0 for empty text or text with no alphabetic characters; otherwise printable_ratio * 100.0 - chi_square * 0.01, where printable counts characters with code 32-126 plus newline, carriage return and tab over the full length, and chi_square is computed over the 26 letters comparing observed uppercase counts against expected counts from ENGLISH_FREQS (expected uses a divisor of 1 when zero).
+- `register_decoder(name: str) -> Callable`: decorator appending (name, func) to DECODERS.
+- `DecodeNode.__init__(self, text: str, method: str, depth: int, score: float, path: list[str]) -> None`: stores all five attributes; `path` is the ordered list of decoder names applied since the input, empty for the root whose method is "input".
+- One decoder per name, each with signature `(s: str) -> list[str]`: every decoder swallows all exceptions and never returns the unchanged input; decoded bytes are decoded as UTF-8 with errors ignored except where noted.
+- `search_pipeline(initial_string: str, max_depth: int, quiet: bool, no_color: bool) -> list[DecodeNode]`
+- `main() -> None`
 
-Command-line script:
-    run python dcode.py or the dcode command.
+Decoder contracts: base64 strips, pads with "=" to a multiple of 4 and tries standard then URL-safe decoding (deduplicated); base32 pads to a multiple of 8 and uses casefold; base16 uses casefold; base58 uses the Bitcoin alphabet, converts to a big integer, pads the hex to even length and unhexlifies; hex strips all non-hexadecimal characters and requires an even length of at least 2; url applies urllib.parse.unquote; rot13 and atbash apply fixed letter translation tables; rot47 rotates printable ASCII 33-126 by 47 modulo 94; binary accepts space-stripped strings of only 0/1 whose length is a multiple of 8 and converts big-endian; html_entities applies html.unescape; unicode_escape encodes to bytes and decodes with the unicode-escape codec; gzip_zlib encodes to latin-1 and tries zlib, gzip, bz2 and lzma decompression in that order, collecting every success; xor_single encodes to latin-1 and tries all 256 single-byte XOR keys, keeping only strict-UTF-8-valid results (this decoder legitimately returns many candidates).
 
+## Behavior and Invariants
+- Search: best-first breadth expansion. A visited set seeded with the original string prevents duplicates; the queue is re-sorted by score descending before each pop, the popped node is appended to the results list, and expansion stops for nodes whose depth has reached max_depth. For each decoder (guarded by a blanket try/except), each new non-empty unseen output becomes a DecodeNode with depth+1 and path extended by the decoder name. The returned list includes the root input node first (it was popped first) followed by nodes in best-first order; the root node is included even though it is not a decode result.
+- JSON output: a list of objects with keys "text", "method", "depth", "score", "path" (path as an array), serialized with indent=2; written to -o if given, else printed.
+- Text output: for each node, a line "[<score to 2 decimals>] (<method path joined with ' -> ', or 'original' when empty>): <text>". In quiet mode the lines are built but not printed; with -o the lines are written joined by newlines (no trailing newline appended).
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`, stdlib only (argparse, base64, binascii, bz2, gzip, html, json, lzma, pathlib, re, sys, typing, urllib.parse, zlib), main-guard entry raising SystemExit(main()).
+
+## Known Issues
+- The import of urllib.request is dead; the tool must stay fully offline, so drop it.
+- search_pipeline accepts quiet and no_color but ignores them: quiet is handled at print time in main, and no_color currently has no effect anywhere. Required behavior: keep -n as the switch that guarantees no ANSI color escape sequences in any output (satisfied by emitting plain text) and keep -s accepted with no behavioral change beyond the offline guarantee.
 """
 
 from __future__ import annotations

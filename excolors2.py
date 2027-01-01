@@ -1,4 +1,33 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a CLI that extracts hex and rgb/rgba color literals from text files under the current directory and renders them as ANSI truecolor swatch blocks with readable labels.
+
+## Goal
+Walk "." recursively, read text-like files (5 MB cap each), collect every color literal, deduplicate, sort by luminance, and print swatch blocks showing each color's hex and rgba forms; print "No colors found." when none exist.
+
+## Interface
+- HEX_RE: runs of 3, 6 or 8 hex digits not bordered by further hex digits (verbose pattern, no "#" required). RGBA_RE: word-boundary-anchored rgb(...) or rgba(...) with three comma-separated channels of 1-3 digits and an optional alpha of digits and dots, case-insensitive.
+- @dataclass(frozen=True) Color: r: int, g: int, b: int, a: float = 1.0; as_tuple() -> tuple[int, int, int, float].
+- clamp01(x: float) -> float: 0.0 below zero, capped at 1.0.
+- parse_hex_to_rgba(hex_body: str) -> Color: 3 digits expand each nibble doubled; 6 digits split into byte pairs; 8 digits add alpha as the last byte over 255.0; any other length raises ValueError.
+- parse_rgba_match(m: re.Match) -> Color | None: channels outside 0-255 return None; a missing alpha is 1.0; an alpha above 1.0 is divided by 255.0; the result is clamped into [0, 1].
+- extract_colors_from_text(text: str) -> list[Color]: every HEX_RE match parsed first (unparseable ones silently dropped), then every RGBA_RE match.
+- TEXT_LIKE_EXTS: a set of lowercase text-file extensions (source intended common text formats such as .txt, .md, .css, .html, .htm, .js, .json; see Known Issues).
+- iter_text_files(root: Path) -> Iterable[Path]: uses rglob "*" (recursive fnmatch over entry names below root returning Paths for files and directories; skips symlinks; prunes the default _RGLIB_SKIP_DIRS set of VCS, cache, venv, node_modules, build/dist/target and IDE directories; unreadable directories yield nothing; slashed patterns delegate to pathlib.Path.rglob) and yields files whose lowercase suffix is in TEXT_LIKE_EXTS or that dh.is_binary(str(path)) reports as text.
+- safe_read_text(path: Path, limit_bytes: int = 5000000) -> str | None: files over the limit or unreadable return None; decode attempts in order utf-8, utf-16, latin-1 (strict), finally utf-8 with errors="replace".
+- rgba_to_hex(c: Color) -> str: "#rrggbb", lowercase.
+- rgb_to_luminance(r: int, g: int, b: int) -> float: WCAG sRGB linearization (channel over 255, linearized below or above the 0.04045 threshold) weighted 0.2126, 0.7152, 0.0722.
+- ansi_rgb_bg(r, g, b) -> str: CSI 48;2;r;g;b m. ansi_rgb_fg(r, g, b) -> str: CSI 38;2;r;g;b m. ANSI_RESET: CSI 0 m.
+- best_text_color(c: Color) -> tuple[int, int, int]: (0, 0, 0) when luminance is above 0.35, else (255, 255, 255).
+- demo_color_blocks(colors: list[Color], max_items: int = 200) -> None: deduplicates by as_tuple, sorts by (luminance, r, g, b), truncates to max_items; prints "Found {unique} unique colors (showing {shown})."; per color prints two swatch lines — the hex form and the "rgba(r,g,b,a)" form with three alpha decimals — each drawn with the color as background and the contrast-chosen foreground, reset afterward, separated by a blank line.
+- main() -> None: collects colors from every text file under "."; none prints "No colors found."; otherwise demo_color_blocks(found, max_items=200). Entry: raise SystemExit(main()).
+
+## Known Issues
+- The source assigns TEXT_LIKE_EXTS = TXT_EXT where TXT_EXT is undefined, so importing the module raises NameError. The fixed module defines TEXT_LIKE_EXTS directly as a set of lowercase text extensions and never references TXT_EXT.
+
+## Constraints
+ Stdlib: contextlib, dataclasses, fnmatch, os, pathlib, re. External: dh.is_binary(str_path) -> bool, a heuristic binary-file check (NUL-byte sniffing) used to admit non-listed text files.
+"""
+
 from __future__ import annotations
 import contextlib
 from dataclasses import dataclass

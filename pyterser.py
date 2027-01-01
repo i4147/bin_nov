@@ -1,54 +1,62 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Minify .js / .mjs / .cjs files in place using terser.
+"""PROMPT: Implement pyterser (prog name terser-optimize), a Termux CLI that minifies JavaScript files (.js, .mjs, .cjs, case-insensitive) in place by shelling out to the terser CLI through a bounded 8-process pool, replacing an original only when terser's output is valid, non-empty, not byte-identical, and smaller by at least 2 bytes, with atomic temp-file swap, per-file timeout, dry-run mode, verbatim forwarding of terser output, and a tagged status line plus summary report.
 
-The script discovers JavaScript files (case-insensitively, across
-.js, .mjs and .cjs extensions) under the paths supplied on
-the command line, runs terser on each of them through a bounded
-multiprocessing.Pool, validates the result, and — only when the
-result is non-empty, not byte-identical, and strictly smaller by at
-least MIN_SAVINGS_BYTES — atomically replaces the original.
---mangle and --compress are on by default and can be turned
-off with --no-mangle / --no-compress.
+## Goal
+Runs on Termux/Android where the terser Node CLI is installed. Input: zero or more paths (files or directories; default the current directory, walked recursively). Each discovered file is processed in a worker process: terser writes to a sibling temp file, the result is validated, and only a genuinely smaller, non-identical output replaces the original via os.replace (permissions preserved). On any terser error the original is never touched. The parent prints one status line per file (tagged OK, DRY-RUN, NOCHG, SKIP, or ERROR) and a final summary; exit 0 when nothing errored, 1 when at least one file errored, 130 on Ctrl-C (message "Interrupted." on stderr).
 
-Design highlights ----------------- * Discovery uses the Rust
-fastwalk extension (walk_files).
-Because that helper exposes no pruning hooks, every filter
-(SKIP_DIRS, case-insensitive JS_SUFFIXES, symlinks,
-deduplication) is applied in Python on the returned list. * terser
-accepts -o OUTPUT and writes there directly, so the worker
-allocates a sibling temp file, points terser at it, validates the
-result, and only then swaps it in via os.replace.
-The original mode bits are preserved. * **On any terser error the
-original file is never touched.** The temp file is unlinked in the
-worker's finally block and the report carries an ERROR tag
-with a short message. * **Trivial savings are ignored.** If terser's
-output is only MIN_SAVINGS_BYTES - 1 bytes smaller (i.e. saves 0
-or 1 byte), the write is skipped and the file is reported as NOCHG
-— the inode churn, mtime bump, and risk of a crash mid-replace are not
-worth a single byte. * **Paths are shown relative to the current
-working directory** wherever possible, keeping output compact and
-making logs from different machines comparable.
-Absolute paths are used only when relpath fails. * Every file is
-processed in a worker process; the parent prints each worker's
-captured terser stdout/stderr verbatim, so lines never interleave
-across workers. * Failures never propagate out of a worker: they are
-reported through the error field of :class:`ProcessResult`. * A
-non-zero exit code from main signals that at least one file
-errored.
+## Interface
+Constants (all Final): SKIP_DIRS frozenset (.git, .hg, .svn, .tox, .nox, .venv, venv, env, __pycache__, .cache, .idea, .vscode, build, dist, target, .mypy_cache, .pytest_cache, .ruff_cache); JS_SUFFIXES frozenset (.js, .mjs, .cjs); WALK_CHUNK = 512; DEFAULT_WORKERS = 8; IMAP_CHUNKSIZE = 4; DEFAULT_TIMEOUT = 300.0 (float); COMPARE_CHUNK = 1 shifted left by 16 (64 KiB); TERSER_SUCCESS = 0; MIN_SAVINGS_BYTES = 2.
+NamedTuple ProcessResult with fields in order: path: Path, original_size: int, new_size: int, stdout: str, stderr: str, skipped: bool, no_change: bool, error: str | None.
+Functions:
+- format_bytes(n: int) -> str: signed human-readable size; integer bytes rendered "{sign}{int} B"; larger units KiB, MiB, GiB, TiB with two decimals, 1024-step.
+- display_path(path: Path) -> str: os.path.relpath against the current working directory, falling back to str(path) on OSError or ValueError.
+- _dedupe(path: Path, seen: set[Path]) -> bool: resolved path is the dedupe key (unresolvable falls back to the raw path); returns False for repeats.
+- _iter_directory(root: Path, seen: set[Path]) -> Iterator[Path]: calls fastwalk.walk_files(str(root)) and consumes the returned list in WALK_CHUNK batches; a walk failure prints "warning: walk_files failed for {root}: {exc}" to stderr and yields nothing. Filters in order: lowercase suffix in JS_SUFFIXES; no directory component (relative to root, excluding the final part) in SKIP_DIRS; not a symlink (OSError counts as skip); deduped.
+- iter_js_files(roots: Sequence[Path]) -> Iterator[Path]: per root, warnings to stderr and continue on failure: missing path ("path does not exist: {root}"); a file root yields itself only if not a symlink, suffix matches and dedupe passes (symlink warns "skipping symlink: {root}"); a directory root is resolved (failure warns "cannot resolve {root}: {exc}") and delegated to _iter_directory; anything else warns "not a file or directory: {root}"; unexpected OSError warns "cannot inspect {root}: {exc}".
+- _files_identical(a: Path, b: Path, a_size: int, b_size: int) -> bool: false on size mismatch, else COMPARE_CHUNK-wise byte comparison.
+- _run_terser(cmd: Sequence[str], timeout: float) -> tuple[subprocess.CompletedProcess[bytes] | None, str | None]: subprocess.run with capture_output, check=False; TimeoutExpired yields (None, "terser timed out after {timeout:g}s"); FileNotFoundError (None, "terser executable not found: {cmd[0]!r}"); OSError (None, "failed to run terser: {exc}").
+- _build_terser_cmd(terser: str, target: Path, tmp_path: Path, *, mangle: bool, compress: bool, toplevel: bool, module: bool, ecma: int | None, extra_args: Sequence[str]) -> list[str]: [terser, optional --mangle, optional --compress, --toplevel only when toplevel and at least one of mangle/compress, optional --module, optional --ecma N, extra_args..., -o, tmp_path, target].
+- process_file(path: Path, *, terser: str, mangle: bool, compress: bool, toplevel: bool, module: bool, ecma: int | None, extra_args: Sequence[str], timeout: float, dry_run: bool) -> ProcessResult: keyword-only options after path.
+- _classify(result: ProcessResult, dry_run: bool) -> str: ERROR when error set, else NOCHG when no_change, else SKIP when skipped, else DRY-RUN in dry-run, else OK.
+- _emit_terser_output(result: ProcessResult) -> None: writes the worker's captured terser stdout to stdout and stderr to stderr, appending a newline when missing and flushing both.
+- _print_status(result: ProcessResult, tag: str) -> None: tagged status lines (shapes below). _print_summary(counters: dict[str, int], total_before: int, total_after: int) -> None: final report (shape below). _build_parser() -> argparse.ArgumentParser. main(argv: Sequence[str] | None = None) -> int.
+CLI (prog terser-optimize, description "Minify .js / .mjs / .cjs files in place using terser. With no paths, the current directory is walked recursively."):
+- positional paths (nargs "*", metavar PATH): files or directories, default current directory.
+- -q/--quiet (store_true): suppress terser's own output; summary lines remain.
+- --dry-run (store_true): validate without modifying.
+- --mangle and --compress: argparse.BooleanOptionalAction, default True (--no-mangle / --no-compress disable).
+- --toplevel (store_true): pass --toplevel; needs --mangle or --compress to matter.
+- --module (store_true); --ecma (int, default None, metavar N); --terser (default "terser", metavar PATH); --terser-arg (append, default [], metavar ARG, repeatable); --timeout (float, default 300.0, metavar SECONDS).
+Entry: if __name__ == "__main__": raise SystemExit(main()).
 
-Well-formedness --------------- JavaScript has no magic number, so
-unlike the SVG / PNG / JPEG siblings there is no cheap signature
-check.
-Instead we rely on terser itself: it parses the input, transforms the
-AST, and only then serialises the output.
-A terser exit code of 0 therefore implies both that the input parsed
-and that the output was written.
-The only additional check we apply is that the output is non-empty.
+## Behavior & Invariants
+process_file pipeline (all failures leave the original untouched and come back as ProcessResult with an error string):
+- Resolve strict (failure "cannot resolve: {exc}"); stat (failure "cannot stat: {exc}"); record size and permission bits.
+- Create a sibling temp file via tempfile.mkstemp with prefix stem + dot and suffix original suffix + ".tmp" in the target's directory ("cannot create temp file: {exc}" on failure); the descriptor is closed immediately.
+- Run terser via _run_terser; a run error aborts with that message; a non-zero exit aborts with "terser exited with status {rc}" (captured stdout/stderr still carried in the result). stdout/stderr are decoded utf-8 with errors replaced.
+- Missing temp output ("terser produced no output: {exc}") or zero-byte output ("terser produced an empty file") abort.
+- Byte-identical output (chunked compare) is a no_change result reporting original size as the new size.
+- Larger output is reported with skipped True (tag SKIP); savings below MIN_SAVINGS_BYTES are a no_change result (tag NOCHG) so a 0-or-1-byte win never rewrites the file.
+- Dry run stops here with the measured new size (tag DRY-RUN). Otherwise the temp file is chmod-ed to the original mode and os.replace swaps it in atomically ("failed to replace original: {exc}" on failure); after a successful replace the finally block must not unlink the (now moved) temp path; any other exit path unlinks the leftover temp file, swallowing OSError.
+- Terser exit 0 is trusted as proof the input parsed and output was written; no syntax probing beyond the non-empty check is performed.
+Status lines (path shown via display_path, sizes via format_bytes):
+- OK: "[OK]      {path}  {orig} -> {new}  (-{saved}, -{pct:.1f}%)" with pct = saved/original*100.
+- DRY-RUN: "[DRY-RUN] {path}  {orig} -> {new}  (would save {saved}, {pct:.1f}%)".
+- NOCHG: "[NOCHG]   {path}  {orig}  (no meaningful change)".
+- SKIP: "[SKIP]    {path}  {orig} -> {new}  (larger by {growth})".
+- ERROR: "[ERROR]   {path}  {error}" written to stderr.
+Summary: a blank line, then 66 dashes, "Summary", 66 dashes, and indented lines "Processed", "Changed" (OK count), "Dry-run" only when non-zero, "Unchanged" (NOCHG), "Skipped" (SKIP) with an extra indented note when non-zero, "Errored" (ERROR); then a "Bytes" line showing before -> after with saved amount and percentage when any OK/DRY-RUN occurred, otherwise "Bytes     : no size changes".
+Orchestration (main): roots default to [Path(".")]; a partial of process_file binds every CLI option (terser-args become a tuple); multiprocessing.Pool with DEFAULT_WORKERS processes runs imap_unordered(worker, files, chunksize=IMAP_CHUNKSIZE) over iter_js_files lazily, so discovery streams while workers run. Per result: unless quiet, emit terser's captured output first (never interleaved, since each worker captured its own), then classify, count, accumulate sizes for OK/DRY-RUN only, and print the status line. KeyboardInterrupt inside the consume loop prints "Interrupted." to stderr and returns 130. After the pool closes: summary, then return 1 if any ERROR else 0.
 
-External requirements: the fastwalk extension module and the
-terser CLI (or a compatible path supplied via --terser).
+## Constraints
 
+- Stdlib: argparse, functools.partial, os, pathlib.Path, stat (S_IMODE), subprocess, sys, tempfile, typing (Final, Iterator, NamedTuple, Sequence), multiprocessing.Pool (imported inside main).
+- Third-party as used: fastwalk.walk_files(root: str) returning a materialized recursive list of file paths (the code relies on len and slicing); dh exports cprint and rrs which this module imports but never calls.
+- Keep: the fastwalk discovery with Python-side filtering (no pruning hooks assumed), temp-file-in-target-directory plus os.replace atomic swap, chunked byte comparison, the 2-byte minimum savings rule, imap_unordered with chunksize 4, and the lazy streaming generator feeding the pool.
+- The summary and status line shapes above are part of the contract; keep the exact tag widths and wording.
+
+## Known Issues
+- cprint and rrs are imported from dh but never used; an implementation should not depend on them (keep the imports only if dh compatibility matters).
 """
 
 from __future__ import annotations

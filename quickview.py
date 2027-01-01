@@ -1,4 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a curses-based quick viewer: page through the files of the current directory showing a header and the first lines of each file.
+
+## Interface
+- LINES_PER_FILE = 20.
+- list_files() -> list[Path]: top-level regular files of the cwd sorted case-insensitively by name.
+- head_lines(path, n: int) -> list[str]: the first n lines read utf-8 errors=replace, right-stripped of the trailing newline; stop early at EOF; any read failure returns a single line "[Error reading file: <e>]".
+- init_colors() -> None: start colors, use the default background (-1), pairs: 1 cyan, 2 green, 3 yellow, 4 red.
+- draw(stdscr, files: list[Path], idx: int) -> None: full clear; header on row 0 as "File <idx+1>/<total>: <name>" in cyan bold; up to LINES_PER_FILE content lines starting at row 2 in green, with lines starting "[Error" in red, each truncated to screen width minus one and stopping above the last row; footer on the last row "PgDown: next | PgUp: prev | q: quit" in yellow; refresh.
+- main(stdscr) -> None: hide the cursor, enable keypad, init colors. No files: show "No files in directory.", wait for one key, return. Loop on getch: q or Q quits; Next-Page moves down when possible; Previous-Page moves up when possible; every move redraws.
+
+## Behavior & Invariants
+Entry point: curses.wrapper(main) inside the main guard, so the terminal is restored on exit. Input handling is entirely through curses keys; there is no argparse.
+
+## Constraints
+; from __future__ import annotations; stdlib only: curses, pathlib (curses requires a terminal, available in the Termux Python build).
+"""
+
 from __future__ import annotations
 import curses
 from pathlib import Path

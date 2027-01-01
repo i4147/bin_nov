@@ -1,4 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement an sdist renamer: derive the canonical Name-Version from a .tar.gz package archive and rename the file to <Name>-<Version>.tar.gz.
+
+## Interface
+- get_metadata_from_tar(tar_path) -> tuple[name, version] | tuple[None, None]: open with tarfile in r:gz mode (tarfile may be imported locally). An empty archive gives (None, None). top_dir is the first path segment of the first member. Priority 1: read <top_dir>/PKG-INFO then <top_dir>/METADATA decoded utf-8 errors=ignore and parse the "Name:" and "Version:" header lines (multiline matching, values stripped); both present returns them. Priority 2: <top_dir>/setup.py, setup.cfg, pyproject.toml in that order; parse quoted name= and version= assignments and return once both are known. Priority 3: parse top_dir itself as a name followed by a dash and a version starting with a digit. Otherwise (None, None).
+- rename_tar_files(directory): non-recursive directory.glob("*.tar.gz"). Per file: no metadata prints "ERROR: Could not determine name/version for <file>"; a target identical to the current name does nothing; an existing target prints "SKIP: <old> -> <new> (already exists)"; otherwise rename and print "RENAMED: <old> -> <new>".
+- Main guard: optional argv[1] target directory, default ".".
+
+## Known Issues
+In the setup-file fallback the source references the name and version variables even when only one regex matched, which can raise NameError; the correct behavior is to require both matches, treating a missing one as absent, and continue to the next fallback when incomplete.
+
+## Constraints
+ (no future import in this module); stdlib pathlib/re/tarfile/sys, with tarfile and sys imported locally being acceptable.
+"""
+
 from pathlib import Path
 import re
 

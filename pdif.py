@@ -1,4 +1,17 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement pdif.py, a stdlib-only CLI that compares two text files line-wise and prints summary statistics.
+
+## Interface
+- def compare_files(file1: str, file2: str) -> None.
+- Entry under the main guard with no main function: exactly two arguments required, else print "Usage: python script.py <file1> <file2>" and exit 1; then call compare_files(sys.argv[1], sys.argv[2]).
+
+## Behavior and invariants
+Both files open as UTF-8 and are read into line lists; a FileNotFoundError prints "Error: MESSAGE" and returns quietly (exit 0). Every line has its newline ending stripped. The comparison is by set membership, not sequence: lines of file1 not present anywhere in file2 count as different in file 1 (and symmetrically for file 2 against file 1); common lines are counted once per occurrence in file1, so duplicates inflate the count. Output, in order: "FILE1 : N1" (total line count), "FILE2 : N2", "common: C", "Number of different lines in File 1: D1" followed by "Line numbers: [LIST]" (1-based, printed only when nonempty), then the same pair of lines for file 2. The line-number lists are printed as Python list repr.
+
+## Constraints
+Shebang "#!/data/data/com.termux/files/usr/bin/env python"; from __future__ import annotations; stdlib pathlib, sys only; no third-party modules.
+"""
+
 from __future__ import annotations
 from pathlib import Path
 import sys

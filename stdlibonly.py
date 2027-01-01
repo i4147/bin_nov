@@ -1,4 +1,22 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Report which Python files in the current tree depend only on the standard library.
+
+## Goal
+Parse every *.py file under "." (sorted, via Path.rglob), classify each as stdlib-only, third-party-importing, or unparsable using sys.stdlib_module_names, write the stdlib-only posix paths (largest file first) to stdlib.txt under a rich progress bar, and print "{n} of {m} file(s) are stdlib-only, saved to stdlib.txt" plus any unparsable list.
+
+## Interface
+- top_level_import_roots(tree: ast.AST) -> set[str]: the first dotted component of every ast.Import alias name, plus the module of every absolute ast.ImportFrom (level 0 with a module name); relative imports are excluded.
+- check_file(path: Path) -> tuple[Path, bool | None, int]: stat size, read_text utf-8 with errors replaced, ast.parse; OSError/SyntaxError/ValueError → (path, None, 0); otherwise (path, no third-party roots, size).
+- main() -> None, called directly under the __main__ guard (no SystemExit).
+Constant: OUTPUT_FILE = "stdlib.txt".
+
+## Behavior
+Python below 3.10 → sys.exit("This script needs Python 3.10+ (for sys.stdlib_module_names)."). No files → "No .py files found in the current directory tree." and return. Progress: rich Progress with SpinnerColumn, a description TextColumn, BarColumn, TaskProgressColumn, a "{task.completed}/{task.total} files" TextColumn, and TimeElapsedColumn; task description "Scanning .py files..."; multiprocessing.Pool imap_unordered(check_file, files, chunksize=8) advancing the bar per result. stdlib_only sorts by size descending; the output file holds one posix path per line; unparsable files print under a count header, indented two spaces.
+
+## Constraints
+ with the annotations future import; stdlib: ast, sys, multiprocessing, pathlib. Third-party: rich.progress (only the columns named above).
+"""
+
 from __future__ import annotations
 
 import ast

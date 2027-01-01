@@ -1,9 +1,33 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Similarity check script for Python files in the current directory.
-Detects shared functions, classes, and constants across files using
-content hashing.
+"""PROMPT: Implement a similarity analyzer that hashes the top-level definitions of every Python file in the current directory and reports, as JSON, which functions, classes, and constants are shared between each pair of files.
 
+## Goal
+
+Parse all Python files below the current directory in parallel, extract their top-level functions, classes, and UPPER_CASE constants as content hashes, compare every unordered pair of files, and print a JSON report sorted by descending similarity. Duplicate or copy-pasted code across files in one directory is thereby exposed. Termux/Android CLI; importable.
+
+## Interface
+
+- hash_node(node: ast.AST) -> str: canonical content hash of an AST node. Serialize with ast.unparse, falling back to ast.dump when unparse is unavailable, and return the SHA-256 hex digest of the UTF-8 encoding. Formatting and comments therefore never affect a hash; code semantics do.
+- extract_definitions(path: Path) -> dict[str, Any] | None: read the file as UTF-8 and parse it. Read/parse failures (OSError, UnicodeDecodeError, SyntaxError) return {"file": str(path), "error": str(exception)} instead of raising. On success walk ONLY the top-level module body: function definitions (sync and async) recorded as functions[name] = hash of the whole def node; class definitions recorded as classes[name] = hash; plain assignments whose target is a Name with an all-uppercase identifier recorded as constants[id] = hash of the assignment node; annotated assignments with the same target shape likewise. The result dict carries keys "file" (str path), "functions", "classes", "constants" (each a name-to-hash dict). Note: the None arm of the declared return is never produced; failures use the error dict.
+- compare_pair(pair: tuple[dict[str, Any], dict[str, Any]]) -> dict[str, Any]: for two extraction results, a definition is shared when the same name exists in both files with an identical hash. Produces a dict with keys: "file_a", "file_b" (paths), "shared_functions", "shared_classes", "shared_constants" (sorted name lists), "shared_count" (sum of the three), and "similarity" = shared_count divided by (total definitions in a + total in b - shared_count), 0.0 when that union is zero, rounded to 4 decimal places.
+- main() -> None: import multiprocessing in-function. Collect the Python files below the current directory via dh.get_pyfiles, sorted; fewer than two files prints a JSON object {"error": "Need at least 2 .py files in the current directory.", "found": [paths as strings]} (indent=2) and returns. In a multiprocessing Pool of 8 processes: extract definitions for every file with apply_async, splitting results into valid entries and entries carrying "error"; form all unordered pairs of valid files and compute compare_pair for each with apply_async. Sort comparisons by similarity descending and print one JSON report (indent=2) with keys: "scanned_directory" (cwd as string), "total_files", "parsed_files" (valid count), "parse_errors" (list of error dicts), "total_comparisons", and "results" (the sorted comparisons). Entry point: raise SystemExit(main()) under the main guard.
+
+## Behavior & Invariants
+
+- Similarity is symmetric and deterministic; equal files score 1.0, files sharing nothing score 0.0.
+- Only module-level definitions count; nested functions, methods, and lowercase module-level variables are ignored.
+- Parse errors never abort the run: they are reported in "parse_errors" and the file is excluded from comparisons.
+- All output is a single JSON document on stdout; nothing else is printed on success.
+
+## Constraints
+
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python. This module does NOT use `from __future__ import annotations`.
+- Stdlib: ast, hashlib, json, pathlib, typing, multiprocessing (imported inside main). Third-party: dh (get_pyfiles(directory) returning the Python files below a directory, skipping common heavy directories).
+- Single JSON stdout output contract; no argparse.
+
+## Known Issues
+
+- The source calls get_pyfiles without importing it, which raises NameError at runtime. The correct implementation imports get_pyfiles from dh and behaves as specified above.
 """
 
 import ast

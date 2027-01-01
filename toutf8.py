@@ -1,12 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Convert non-UTF8 text files to UTF-8 in place.
-Detects each file's encoding with chardet, skips binary/unsupported
-files via dh.is_binary, and rewrites non-UTF8 sources as UTF-8
-with errors="replace".
-Files are processed with a fixed multiprocessing.Pool of 8 workers.
-Logging via loguru.
+"""PROMPT: Implement an in-place encoding normalizer that detects non-UTF8 text files with chardet and rewrites them as UTF-8 using a fixed pool of 8 workers.
 
+## Goal
+Given files or directories (default: the current directory), skip binary files, detect each text file's encoding from a byte sample, and re-encode any non-UTF8 file to UTF-8 in place, replacing undecodable bytes. Logging via loguru; a summary with converted, skipped and error counts.
+
+## Interface
+- Constants: _RGLIB_SKIP_DIRS, the heavy-directory prune set; MAX_WORKERS = 8; SAMPLE_SIZE = 100000; ConvertResult = tuple[Path, bool, str] (type alias).
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: the shared scandir recursive fnmatch walk; no symlink following; prunes skip_dirs (default _RGLIB_SKIP_DIRS); slash patterns delegate to Path.rglob.
+- detect_encoding(file_path: Path) -> str: read the first SAMPLE_SIZE bytes and run chardet.detect; a non-empty detected encoding string is returned; anything else (no result, import failure, IO failure) falls back to utf-8.
+- convert_file(file_path: Path) -> ConvertResult: binary per dh.is_binary returns (path, False, "Skipped (binary/unsupported)"); detected utf-8 (case-insensitive) returns (path, True, "Already UTF8"); otherwise the file is read with the detected encoding and errors=replace and rewritten as UTF-8, returning (path, True, "Converted from {encoding}"); any exception returns (path, False, "Error: {exc}").
+- collect_files(paths: list[str]) -> Generator[Path, None, None]: resolve each argument; files yielded directly; directories walked via rglob("*") yielding files; missing paths log a warning.
+- main() -> int; entry raises SystemExit(main()).
+
+## Behavior & Invariants
+- CLI: argparse, description "Convert non-UTF8 files to UTF8 encoding (in-place)", RawDescriptionHelpFormatter with three example lines; positional paths (nargs *, default the current directory); -v/--verbose store_true.
+- File collection differs by mode: with explicit paths use collect_files (no binary pre-filtering); without arguments use dh.get_nobinary(cwd), which yields the non-binary files under the current directory recursively.
+- No files prints "No files to process." and returns 0; otherwise print a processing line with the count and the 8 workers.
+- Work runs in a multiprocessing Pool of MAX_WORKERS using apply_async per file, results gathered in submission order; verbose mode prints a check or cross symbol, the path relative to the current directory (absolute when outside it), and the message.
+- Counting: successes whose message contains Already UTF8 or Skipped count as skipped, other successes as converted, failures as errors; a summary block framed by 40 equals signs (Summary:, Converted, Skipped, Errors) is always printed; return 0 when there were no errors, else 1.
+- chardet, loguru and multiprocessing are imported lazily where used; dh.get_nobinary yields candidate file paths and dh.is_binary(path) reports binary-ness.
+
+## Constraints
+Shebang line: #!/data/data/com.termux/files/usr/bin/env python. No from __future__ import (the source predates it). Stdlib: argparse, collections.abc, fnmatch, os, pathlib, typing. Third-party: dh (get_nobinary, is_binary), chardet (chardet.detect(bytes) -> dict with an encoding key), loguru.
 """
 
 import argparse

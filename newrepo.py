@@ -1,4 +1,76 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Termux CLI tool that turns the current directory into a git repository, creates a matching public GitHub repository for it, commits everything as "initial", and pushes the current branch to origin, using one of several pluggable git backends with automatic fallback on failure.
+
+## Goal
+
+newrepo.py bootstraps a project onto GitHub from an Android/Termux shell. Run with no arguments inside any project directory (repository name = basename of the current working directory). It ensures a local git repo exists, creates a public GitHub repo named after the directory when origin is missing, stages and commits all files, and pushes the current branch with upstream tracking. Transient network push failures trigger retries with alternative backends; a rejected non-fast-forward triggers pull --rebase then re-push. Exit 0 on success, 1 on any fatal failure.
+
+## Interface
+
+CLI (argparse; description "Git repository initialization and GitHub push"):
+- -b / --backend, choices ["subprocess", "gitpython", "pygithub", "typer", "libgit2", "dulwich", "gh"], default "subprocess" — backend used for git operations.
+
+Module-level API:
+- class GitBackend(ABC) — abstract base declaring exactly these abstractmethods: run_command(cmd, check=True); is_git_repo() -> bool; get_dir_name() -> str; init_repo(); get_remote_url() -> Optional[str]; create_remote_repo(repo_name: str); fetch_origin() -> bool; add_all_files(); has_changes() -> bool; commit(message: str); get_current_branch() -> str; push_upstream(branch: str) -> tuple[bool, Optional[str]]; pull_rebase(branch: str).
+- class SubprocessBackend(GitBackend) — reference implementation, everything via the git and gh CLIs.
+- class GitpythonBackend(GitBackend) — GitPython-based.
+- class LibGit2Backend(GitBackend) — pygit2-based.
+- class DulwichBackend(GitBackend) — dulwich for repo detect/init/remote/fetch, git CLI for staging/commit/push.
+- class PyGithubBackend(GitBackend) — CLI-identical to SubprocessBackend.
+- class TyperBackend(SubprocessBackend) — empty alias subclass (typer is a CLI framework, not a git backend; it maps to subprocess behavior).
+- class GhBackend(GitBackend) — CLI-identical to SubprocessBackend.
+- is_transient_error(error_message: str) -> bool
+- get_backend(backend_name: str) -> GitBackend
+- get_available_backends(preferred_backend: str) -> list[str]
+- main() -> no explicit return (None).
+
+## Behavior and Invariants
+
+Common contract for every backend:
+- run_command(cmd, check=True): print "Running: " plus the command tokens joined by spaces, run the command capturing stdout and stderr as text; when check is true and the exit code is nonzero, print "Error: " plus stderr and terminate the process with exit code 1; return the completed-process object. All run_command implementations (including the library backends) use this exact CLI wrapper.
+- is_git_repo: true iff the current directory is inside a git work tree (probe via git rev-parse --git-dir, or the library's repository-open call catching its not-a-repo error).
+- get_dir_name: basename of the current working directory.
+- init_repo: git init (or library equivalent); the backend keeps the opened repo object for later calls.
+- get_remote_url: stripped URL of remote "origin", or None when absent/unreadable.
+- create_remote_repo(repo_name): run gh repo create <repo_name> --public --source=. The GitPython variant additionally queries gh repo view --json url -q .url (check=False) and registers that URL as remote "origin" when get_remote_url() is still None.
+- fetch_origin: git fetch origin (or library fetch of origin); return success as bool, swallowing errors.
+- add_all_files: stage everything (git add -A; GitPython: index.add(["."]); pygit2: index.add_all() then index.write()).
+- has_changes: true when there is anything to commit (non-empty git status --porcelain; GitPython: diff against HEAD or untracked files; pygit2: re-read index then truthy status flags).
+- commit(message): commit staged changes (git commit -m; GitPython: index.commit; pygit2: write index, write_tree, then create_commit on HEAD with author and committer Signature("User", "user@example.com") and the current head as parent).
+- get_current_branch: name of the checked-out branch, falling back to "main" when it cannot be determined (detached head, error, empty output).
+- push_upstream(branch): push the branch setting upstream to origin; return (True, None) on success, (False, stderr-or-exception-text) on failure. pygit2 pushes the refspec refs/heads/<branch>:refs/heads/<branch>.
+- pull_rebase(branch): git pull origin <branch> --rebase (library backends delegate this to the CLI too).
+- Constructor dependency rule: each library backend imports its library in its constructor (GitPython, pygit2, dulwich.repo, PyGithub's Github class respectively) and must raise ImportError naming the missing library when that import fails; GhBackend never requires anything beyond the standard library and always constructs. PyGithubBackend and GhBackend never call the GitHub API — all operations go through the git CLI.
+
+Backend resolution:
+- get_backend maps the seven names to the classes above. Unknown name: print "Unknown backend: <name>. Available: <comma-separated names>" and exit 1. If the chosen class raises ImportError on construction: print "Backend <name> not available: <error>" and "Falling back to subprocess backend", then return SubprocessBackend().
+- get_available_backends(preferred): the ordered master list ["subprocess", "gitpython", "pygithub", "typer", "libgit2", "dulwich", "gh"] with the preferred name moved to the front when it is a member; an unknown preferred name leaves the list unchanged.
+
+is_transient_error: case-insensitive substring test of the message against "RPC failed", "curl", "HTTP2 framing", "send-pack", "disconnect", "hung up", "Connection reset", "Connection refused", "timeout", "temporarily unavailable", "try again".
+
+main flow, in order:
+1. Parse args; build the candidate backend list with the preferred backend first.
+2. Iterate candidates, construct each via get_backend; the first that constructs is adopted and announced with "Using backend: <name>". If nothing constructs, print "No available backends found" and exit 1.
+3. Print "Repository name: <name>". If not a git repo, print "Initializing git repository..." and init; otherwise print "Git repository already initialized.".
+4. Get the origin URL. If None: print "Creating GitHub repository '<name>'..." and create_remote_repo(name). Otherwise print that origin exists; if fetch_origin() succeeds print "GitHub repository exists. Will push changes.", else warn that the remote seems inaccessible (authentication may be needed) and print the remote URL.
+5. Print "Adding all files..." and add_all_files. If has_changes(), print "Committing changes..." and commit("initial"); otherwise print "No changes to commit.".
+6. Print "Pushing to GitHub..."; push_upstream(current_branch).
+7. On push failure: if the error is transient, print "Transient error detected: <error>" and "Attempting with alternative backends...", then retry push_upstream with each remaining candidate backend (remaining = candidates minus the current backend, identified by its class name lowercased with the suffix Backend stripped), printing a blank line plus "Retrying with backend: <name>" before each attempt; a success prints "✅ Push succeeded with <name> backend" and stops the loop; further transient errors continue; other errors print "Failed with <name>: <error>" and continue. If every retry fails, print "All backends failed. Manual push required." and exit 1. Else if the error contains "remote contains work that you do not have", print "Remote has changes. Pulling first...", pull_rebase(branch), print "Pushing again...", re-push with the original backend, and exit 1 printing "Push still failed: <error>" if that also fails. Any other error prints "Push failed: <error>" and exits 1.
+8. On success print a blank line, "✅ Success! Repository '<name>' is now on GitHub." and "View it at: https://github.com/<name>".
+
+## Constraints
+
+- First line exactly: #!/data/data/com.termux/files/usr/bin/env python
+- No __future__ import. Stdlib: abc, argparse, os, subprocess (also aliased as sp), sys, typing (Optional, List, Tuple used in annotations).
+- Third-party libraries are lazy imports inside backend constructors only: GitPython (git), pygit2, dulwich, PyGithub (github). The default subprocess backend must work with none of them installed. gh CLI and git CLI must exist on PATH for remote creation and all operations.
+- Keep the design: one abstract base with the 13-method interface; CLI-wrapper run_command shared by all backends; backend selection by name with subprocess as universal fallback; availability-ordered retry loop for transient push errors; simple printed progress lines (no logging framework). Guard the entry point with if __name__ == "__main__" and raise SystemExit(main()).
+
+## Known Issues
+
+- The original wraps the constructor assignment in try/except ImportError AFTER the import statement, so the guard never fires and a missing library surfaces as an uncaught ImportError from the import line itself. The specified contract makes the intent explicit: the constructor must raise ImportError with a "<library> not installed" message when its import fails, which get_backend then converts into the subprocess fallback.
+- get_backend already converts ImportError into a subprocess fallback, so main's per-candidate try/except ImportError rarely triggers; keep both layers as specified (fallback inside get_backend, belt-and-braces loop in main).
+"""
+
 from abc import ABC, abstractmethod
 import argparse
 import os

@@ -1,4 +1,22 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Convert a two-column CSV into a JSON object mapping first-column keys to second-column values.
+
+## Interface
+- def csv_to_json_map(csv_file: str) -> None.
+- def main() -> None: exactly one CLI argument required, else print "Usage: {sys.argv[0]} <file.csv>" and exit 1; then convert sys.argv[1].
+Entry: raise SystemExit(main()).
+
+## Behavior
+- Missing CSV: "Error: file not found: {path}" and exit 1.
+- The output path is the input path with its suffix replaced by .json.
+- Read with csv.reader (newline="" mode, UTF-8); the first row is the header and must contain at least two columns, else print "Error: CSV must have at least two columns" and exit 1. The header row is not included in the output.
+- Each later row with fewer than two fields is skipped; otherwise the stripped first field is the key and the stripped second field the value; empty keys are skipped and later rows overwrite earlier keys.
+- Write the object as JSON (indent=2, ensure_ascii=False, UTF-8) and print "Converted : {csv} -> {json}". Exit 0.
+
+## Constraints
+; from __future__ import annotations; stdlib csv, json, pathlib, sys only.
+"""
+
 from __future__ import annotations
 import csv
 import json

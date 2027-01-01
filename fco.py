@@ -1,21 +1,48 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-merged_font_converter.py
+"""PROMPT: Implement a Termux command-line font converter that batch-converts font files between ttf, otf, woff and woff2 using fontTools, discovering inputs recursively and converting them in parallel with safe defaults.
 
-Merged refactor of fco.py and fontconverter.py.
+## Goal
 
-Features kept: - TTF / OTF / WOFF / WOFF2 conversion via fontTools. -
-Recursive directory input. - Output directory, force overwrite,
-dry-run, verbose logging. - Parallel conversion with multiprocessing.
-- Optional original removal after successful conversion. - Safe
-default: refuses TTF<->OTF outline mismatches unless
---allow-outline-mismatch is given.
+A single CLI (prog fontconverter.py) for Android/Termux that converts font files or whole directory trees to a target container format. Inputs are font files or directories (default: current directory, recursive). The default target format is woff2. Outputs are written beside each input by default, or into one shared output directory. The tool only rewrites container metadata (sfnt version and flavor); glyph outlines are never converted, so TTF-to-OTF and OTF-to-TTF conversions that would produce non-standard fonts are skipped unless explicitly allowed. Per-file and aggregate statistics are printed; originals may optionally be deleted after successful conversion.
 
-Requires: pip install fonttools loguru brotli
+## Interface
 
-Also imports `fsz` from a local `dh` module, same as the original
-scripts.
+Module-level constants that are part of the contract:
+- SUPPORTED_FORMATS: frozenset of ttf, otf, woff, woff2.
+- SFNT_VERSIONS: ttf maps to 0x00010000, otf maps to the string OTTO. FLAVORS: woff and woff2 map to themselves.
+- DEFAULT_OUTPUT_FORMAT = "woff2", DEFAULT_WORKERS = 8.
+- CFF_TABLES: frozenset of the table tags "CFF " and "CFF2"; TRUETYPE_TABLE = "glyf".
+- HAS_BROTLI: bool availability flag set at import time.
 
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursive fnmatch walk built on os.scandir; never follows symlinks; skips common heavy directories (.git, __pycache__, node_modules, venvs, caches, dist, build, target, IDE dirs); patterns containing a slash delegate to Path.rglob.
+- detect_format(path: Path) -> Optional[str]: lowercased suffix if it is a supported format, else None.
+- generate_output_path(input_path: Path, output_format: str, output_dir: Optional[Path] = None) -> Path: output_dir joined with the stem plus the new suffix, or the same parent with the suffix swapped.
+- convert_font(input_path: Path, output_format: str, remove_original: bool, output_dir: Optional[Path], force: bool, allow_outline_mismatch: bool) -> ConversionResult: the picklable worker; it never raises, every failure lands in the result.
+- ConversionResult dataclass: input: Path, output_format: str, output: Optional[Path] = None, input_format: Optional[str] = None, input_size: int = 0, output_size: int = 0, time: float = 0.0, success: bool = False, skipped: bool = False, skipped_reason: Optional[str] = None, error: Optional[str] = None, warning: Optional[str] = None, removed_original: bool = False; property failed -> bool, true exactly when not success and not skipped.
+- find_font_files(paths: Sequence[Path]) -> list[Path]: keeps files whose detect_format is non-None, recurses into directories, warns via loguru about non-font files and missing paths, dedups by resolved path preserving first-seen order.
+- print_file_stats(result: ConversionResult) -> None and print_summary(results: Sequence[ConversionResult]) -> None: reporting defined under Behavior and Invariants.
+- parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace; main(argv: Optional[Sequence[str]] = None) -> int.
+
+CLI contract: prog fontconverter.py, RawDescriptionHelpFormatter, epilog with usage examples. Positional inputs, nargs="*", type=Path (default: current directory). --to with short -t, dest output_format, choices sorted(SUPPORTED_FORMATS), default woff2. -r/--remove store_true (delete original after successful conversion). -o/--output-dir type=Path. -f/--force store_true (overwrite existing outputs). --dry-run store_true. -v/--verbose store_true (DEBUG logging, otherwise WARNING). --allow-outline-mismatch store_true. --workers type=int default 8. Exit codes: 0 on success or nothing to do; 1 when brotli is missing for woff2 output or when any conversion failed; 130 after KeyboardInterrupt during pool work.
+
+## Behavior and Invariants
+
+- Import-time dependency check: a missing fontTools prints a pip hint to stderr and exits with status 1. brotli is optional; its presence is recorded in HAS_BROTLI.
+- Logging: the default loguru handler is removed and replaced by one on stderr with format "<level>{level: <8}</level> | <level>{message}</level>" at DEBUG when verbose else WARNING.
+- Per-file conversion rules: an unsupported extension produces an error result; a file already in the target format is skipped with a reason; an existing output without force is refused with a message that names the force flag; output parent directories are created as needed; the font is opened with TTFont lazy, recalcBBoxes=False, recalcTimestamp=False, and always closed.
+- Outline policy: converting to woff or woff2 only sets the flavor. Converting to otf requires CFF outlines; converting to ttf requires glyf outlines. A mismatching or unknown outline kind is skipped with a reason that mentions --allow-outline-mismatch; when the flag is set the conversion proceeds, sfntVersion is set to the target value, and a warning records that outlines were NOT converted. Any other target format is an error.
+- Original removal happens only when the conversion succeeded, the output exists and is non-empty, and the resolved input and output paths differ; a failed unlink is appended to the warning text instead of failing the result.
+- Rollback and timing: if the worker fails after creating a new output file that did not exist before, that file is unlinked; the result always records the error string and elapsed perf_counter time.
+- Reporting: success lines show a check mark, input and output sizes via dh.fsz (int byte count to a human-readable size string), percent of original size, signed percent change, elapsed seconds, warnings via loguru, and a removal note; skipped and error lines print per file (errors to stderr); the summary block prints processed, successful, skipped and failed counts, total input and output sizes, the output-to-input ratio, total and average time, framed by separator rules.
+- Orchestration: files already in the target format are counted up front and announced; empty discovery prints "No font files found." and exits 0; nothing left to do prints "Nothing to convert.". Dry run prints each input and its computed output path and stops. A single file converts inline; multiple files use a multiprocessing.Pool with min(workers, file count) processes, one apply_async per file, results consumed in submission order and printed as they arrive. On KeyboardInterrupt the pool is terminated, already-finished results are harvested, the summary is printed and 130 is returned; pool close and join happen in a finally with exceptions suppressed.
+
+## Constraints
+
+-  and from __future__ import annotations.
+- Stdlib: argparse, contextlib, dataclasses, fnmatch, os, pathlib, sys, time, typing; multiprocessing and loguru imports may be function-local.
+- Third-party exactly: fontTools (fontTools.ttLib.TTFont used for .flavor, .sfntVersion, .keys(), .save(path), .close()), brotli (import probe only; fontTools needs it to write woff2), loguru (logger), dh (fsz only: byte count to a human-readable size string; dh is a device-side helper library not present in this repo).
+- Keep the scandir-based rglob with its skip table, ConversionResult as the sole worker-to-parent channel, and convert_font as a module-level function so it can be pickled for the process pool.
 """
 
 from __future__ import annotations

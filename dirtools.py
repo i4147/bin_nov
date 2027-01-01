@@ -1,25 +1,51 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-dir_tools.py — unified directory analysis & folderization toolkit.
+"""PROMPT: Implement dir_tools, a Termux CLI that analyzes directory contents (reports, charts, du-style listings, tree views) and folderizes files into size- or count-based subdirectories.
 
-Merges the following original scripts into one CLI:
+## Goal
+prog dir_tools.py; eight required subcommands (dest command): info, subdirs, list, tree, split-range, split-count, split-greedy, split-even. The analysis commands are read-only; the four split commands move files into generated subfolders of the scanned directory, with --dry-run previews. matplotlib is needed only for chart output. Exit codes: 0 success (including nothing to do), 1 bad directory or save failures.
 
-dirinfo.py -> info dirinfo2.py -> subdirs --chart bar visdir.py ->
-subdirs --chart pie --top-n 0 --min-kb 0 pddd.py -> list pytree.py ->
-tree foldesiz.py -> split-range foldesize.py -> split-count
-foldsize.py -> split-greedy foldsize2.py -> split-even
+## Interface
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: scandir walk, skips symlinks and heavy dirs (VCS, caches, venvs, node_modules, build/dist/target, IDE dirs); slashed patterns delegate to Path.rglob; unreadable dirs yield nothing.
+- human_size(n: int) -> str: negative values gain a minus sign; decimal scaling under 1000 renders as NB, under a million as Nk (integer), then one decimal M, G, T.
+- iter_files(root: Path, recursive: bool = True, include_hidden: bool = False, exclude_names: Iterable[str] = ()) -> list[Path]: regular files only, symlinks excluded, dotfiles excluded unless include_hidden, excluded names dropped.
+- dir_size(path: Path, include_hidden: bool = False) -> int: recursive file-size sum with the same filters; stat and walk errors swallowed.
+- unique_path(p: Path) -> Path: p when free, else stem_1, stem_2, ... keeping the suffix.
+- _safe_folder_name(name: str) -> str: removes characters invalid in folder names (angle brackets, colon, double quote, slash, backslash, pipe, question mark, asterisk).
+- _files_per_folder(count: int) -> int via _COUNT_THRESHOLDS = ((100, 10), (500, 25), (1000, 50), (5000, 100)) with fallback 200.
+- cmd_info, cmd_subdirs, cmd_list, cmd_tree, cmd_split_range, cmd_split_count, cmd_split_greedy, cmd_split_even(args: argparse.Namespace) -> int
+- build_parser() -> argparse.ArgumentParser; main(argv: Optional[Sequence[str]] = None) -> int
 
-Third-party packages (only needed for chart output): matplotlib
+CLI (every command uses -d/--directory defaulting to "."; split commands add --include-hidden store_true and --dry-run store_true): info: --save-report (metavar PATH), --chart (metavar PATH). subdirs: --chart (bar|pie|circle, default bar), --out (dirinfo.png), --top-n (int, 25, 0 = all), --min-kb (float, 100.0), --dpi (int, 300), --include-hidden. list: only -d. tree: -s/--sizes (store_true), -H/--human-readable (store_true, with --sizes), --dirs-only (store_true), --include-hidden. split-range: --dirs (int, None = auto heuristic). split-count: --dirs (int, 4 when --max-mb absent), --max-mb (float, None; overrides --dirs). split-greedy: only -d plus the shared flags. split-even: --dirs (int, None = auto heuristic).
 
-Usage examples -------------- python dir_tools.py info ./mydir
---save-report .dirinfo --chart sizes.png python dir_tools.py subdirs
-./mydir --chart pie --top-n 15 --min-kb 50 python dir_tools.py list
-python dir_tools.py tree ./mydir -s -H --dirs-only python dir_tools.py
-split-range ./downloads python dir_tools.py split-count ./downloads
---dirs 6 python dir_tools.py split-count ./downloads --max-mb 100
-python dir_tools.py split-greedy ./downloads python dir_tools.py
-split-even ./downloads --dirs 5
+## Behavior & Invariants
+info: walk the resolved directory with rglob counting folders and files, summing sizes per lowercase extension (files without one bucket as the literal string for no-extension). The report prints total size, a sorted list of extensions, file and folder counts, and size-by-extension sorted descending. With --save-report the report is written to that path instead of stdout; an existing target prints that it exists and returns 1, write failures return 1. With --chart a bar chart (skyblue, 12 by 7 inches, rotated tick labels) of positive-size extensions sorted descending is saved to the path; no plottable data prints No data to plot to stderr and returns 0; save failures return 1; the figure is always closed.
 
+subdirs: immediate entries only, symlinks skipped, dotfiles hidden unless --include-hidden; directories contribute their recursive size (honoring the hidden flag), files their byte size. Entries under --min-kb kilobytes are dropped; none remain prints No subdirectories meeting criteria and returns 0. Print each entry as name, human size, percent of total, then a TOTAL line. With --top-n greater than zero, only the largest N are charted and the remainder aggregates into an Other slice. Charts: bar (vertical bars, byte-sized y-axis), pie (percent labels, start angle 140), or circle (donut with 0.4 width wedges); figure 10 by 7, saved at --dpi, figure closed afterward, save failures return 1.
+
+list: immediate entries, symlinks skipped; directory entries show their recursive size, files their own; printed sorted ascending by size as a 25-wide name column followed by a right-aligned 10-wide human size; ANSI escapes color directory names blink bright-blue and file names blink bright-green, and sizes above 1 MiB blink bright-cyan; a colored total size line closes the output.
+
+tree: prints the root name, then a box-drawing tree of the resolved directory; entries sort directories first then case-insensitively by name; connectors are branch glyphs with matching vertical continuation prefixes; visibility hides dotfiles unless --include-hidden, anything under a .git path part, and with --dirs-only non-directories. --sizes appends a bracketed size per entry (raw bytes, or human with -H).
+
+split-range: collect recursive regular files (symlinks and dotfiles filtered per flags) with sizes; none prints No files found and returns 0. Sort ascending by size; folder count is --dirs when positive, else 1 for fewer than two files or a zero size span, else the file count clamped to 100. Partition the sorted sizes into near-equal chunks; each chunk becomes a folder named sanitized min-max human sizes, created with exist_ok; files move into the first bucket whose min-max range contains their size, using unique_path targets (dry-run prints would-move lines instead); unmatched sizes print a no-folder-match line; missing buckets cannot occur since ranges come from the same sorted list, but moves that fail are reported without aborting. Print the moved count on completion.
+
+split-count: same file collection, reporting total files and size; sort ascending by size. With --max-mb, greedily fill chunks that never exceed the byte budget unless the chunk is empty, so one oversized file gets its own folder. Otherwise per-folder count is ceil(files / --dirs) or the _files_per_folder heuristic, and chunks are consecutive slices of the sorted list. Folders are named sanitized min-max of their chunk and printed with file count and total size; files move with collision-free generated names (stem_1.suffix style); move and folder-creation errors are printed and skipped. A completion line with a check mark ends the run.
+
+split-greedy: recursive files excluding any file literally named folderize.py; prints the file and byte totals; bin count comes from capping at max(1000, count / 10) files and max(1 MB, total / 10) bytes per folder, taking the larger requirement, clamped between 2 and 100. Sort files descending by size and greedily assign each to the currently smallest bin (linear scan). Folder names derive from each bin's min-max sizes and are uniquified against existing directory names with numeric suffixes; print a created line per folder, then a summary table of name, file count, and byte size sorted by size, framed by separator rules.
+
+split-even: non-recursive files excluding folderize.py; folder count is --dirs or the auto heuristic (max 2, cap 100, at least 1000 files per folder); the file list is partitioned into consecutive index ranges with the remainder distributed to the first folders; folders are named start_end-index pairs (0-based, inclusive end), uniquified like the other commands; each named slice's files move to unique targets; a summary table of folder names and file counts plus a total-directories line closes the run.
+
+main parses and dispatches directly; handler return values are the exit codes.
+
+## Constraints
+
+- Stdlib: argparse, collections, fnmatch, math, os, pathlib, shutil, sys, typing.
+- Third-party: matplotlib.pyplot, imported inside the two chart commands only; describe as used (subplots, bar, pie with wedgeprops, savefig with dpi, close).
+- Keep: rglob-based collection with symlink filtering, size-sorted bucket naming from min-max human sizes, unique_path collision avoidance, shutil.move semantics, and dry-run paths that print instead of mutating.
+
+## Known Issues
+- In cmd_info and cmd_subdirs the matplotlib import precedes a try/pass/except ImportError guard, so a missing matplotlib raises instead of printing the pip-install hint and returning 2. Correct behavior: perform the import inside the guard, printing the hint to stderr and returning 2 when unavailable.
+- cmd_split_greedy reads file sizes without an OSError guard, unlike every other collector; the intended behavior is to skip files that cannot be stat-ed.
 """
 
 from __future__ import annotations

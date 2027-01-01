@@ -1,27 +1,43 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Download a GitHub repository snapshot as a ZIP, similar to GitHub's
-Code -> Download ZIP.
+"""PROMPT: Implement a CLI tool that downloads a GitHub repository snapshot as a ZIP archive into the current directory (like GitHub's Download ZIP button), with a configurable backend (subprocess gh/curl/wget, PyGithub, GitPython, or Dulwich), token support from the environment or a dotenv file, and a size check with confirmation for large repos.
 
-Usage:
-    python gh_zip.py <repo> [-b BACKEND] Where <repo> is: - owner/repo
-    - https://github.com/owner/repo -
-    https://github.com/owner/repo.git Backends: subprocess (default):
-    uses gh or git/curl/wget via subprocess pygithub: uses PyGithub if
-    available, otherwise falls back to subprocess gitpython: uses
-    GitPython if available, otherwise falls back to subprocess
-    dulwich: uses Dulwich if available, otherwise falls back to
-    subprocess typer: only for CLI parsing if installed; archive
-    download still falls back as needed
+## Goal
+Given a repository in owner/repo or full GitHub URL form, estimate the repository size via the GitHub API, ask for confirmation when it is large, discover the default branch, download the branch archive as <repo>-<branch>.zip in the working directory (replacing any existing file), and print the output path. Exit 0 on success or user skip.
 
-Notes:
-    - The ZIP is saved in the current working directory. - The script
-    tries to read GITHUB_TOKEN from ~/.env via python-dotenv. - It
-    attempts to estimate repo size before download. - If size is under
-    5 MB, it downloads immediately. - If size is 5 MB or larger, it
-    asks for confirmation when interactive. - If prompting is not
-    possible, it continues.
+## Interface
+Constants: CURRENT_DIR = Path.cwd(); HOME_ENV = Path.home() / ".env"; DEFAULT_BACKEND = "subprocess"; SIZE_THRESHOLD = 5242880 (5 MiB).
 
+- load_env_token() -> Optional[str]: return the GITHUB_TOKEN environment variable when set; otherwise, if the .env file in the home directory exists, load it with python-dotenv's load_dotenv into the environment and return GITHUB_TOKEN from the environment afterwards; on any failure or absence return None.
+- normalize_repo(spec: str) -> tuple[str, str]: strip, drop trailing slashes and a trailing ".git"; an http or https URL yields owner and repo from the first two non-empty path segments (ValueError "Invalid GitHub repo URL: <spec>" when fewer); anything else must split into exactly two segments (ValueError "Repo must be in owner/repo form or a GitHub URL").
+- repo_zip_name(owner: str, repo: str, branch: str) -> Path: CURRENT_DIR / "<repo>-<branch>.zip".
+- github_api_headers(token: Optional[str]) -> list[str]: flattened curl-style argument list ("-H", header) for "Accept: application/vnd.github+json", "X-GitHub-Api-Version: 2022-11-28", and, when a token is present, "Authorization: Bearer <token>".
+- fetch_default_branch_subprocess(owner: str, repo: str, token: Optional[str]) -> str: query https://api.github.com/repos/<owner>/<repo>; prefer the gh CLI ("gh api <api> --jq .default_branch", with GITHUB_TOKEN injected into the environment when a token exists), else curl with the API headers parsing the JSON default_branch; when neither binary exists raise RuntimeError. Failures propagate to the caller.
+- fetch_repo_size_subprocess(owner: str, repo: str, token: Optional[str]) -> Optional[int]: same lookup of the "size" field (reported in KB) converted to bytes (times 1024); returns None on any exception or missing tool.
+- maybe_confirm(size_bytes: Optional[int]) -> bool: None or below the threshold downloads unconditionally; otherwise, when stdin is a tty, prompt "Repo looks larger than 5 MB (<MB, two decimals>). Download anyway? [y/N]: " and proceed only on y or yes (case-insensitive); when not interactive (or the prompt fails) proceed anyway.
+- download_zip_subprocess(owner, repo, branch, out_path: Path, token) -> None: via gh api "/repos/<owner>/<repo>/zipball/<branch>" writing stdout to the file (check=True), else curl "-fL -o <out_path>" on the archive URL, else wget "-O <out_path>"; a token is passed both via the GITHUB_TOKEN environment and a curl Authorization header; no tool available raises RuntimeError.
+- download_zip_pygithub(owner, repo, branch, out_path, token) -> bool: PyGithub get_repo(...).get_archive_link("zipball", ref=branch), then urllib.request with User-Agent "python" plus an optional Bearer header, streaming the response into the file; True on success.
+- download_zip_gitpython(owner, repo, branch, out_path, token) -> bool: shallow clone (depth 1, given branch) of https://github.com/<owner>/<repo>.git into a temp dir ".tmp-<repo>-<branch>" under CURRENT_DIR (removed first if it exists), zip it with shutil.make_archive to out_path (suffix stripped before the call), remove the temp tree ignoring errors; True on success.
+- download_zip_dulwich(owner, repo, branch, out_path, token) -> bool: dulwich.porcelain.clone with checkout into ".tmp-<repo>-<branch>-dulwich", then archive and cleanup as above; True on success.
+- resolve_backend(name: str) -> str: lowercase, must be one of subprocess, pygithub, gitpython, dulwich, typer (ValueError "Unsupported backend: <name>" otherwise); empty defaults to subprocess.
+- parse_args() -> argparse.Namespace; main() -> int.
+
+CLI: positional repo, help "Repository in owner/repo or full GitHub URL form"; -b/--backend with choices [subprocess, pygithub, gitpython, dulwich, typer], default subprocess, help "Backend to use".
+
+## Behavior and Invariants
+- main flow: load the token; normalize the repo; resolve the backend; get the size (any exception yields None); when maybe_confirm declines print "Skipped by user choice." and return 0; get the default branch, falling back to "main" when the lookup fails; compute the zip path and unlink an existing file before downloading.
+- Dispatch: the subprocess backend always uses download_zip_subprocess; pygithub, gitpython, and dulwich backends call their function and fall back to the subprocess downloader when it returns False (this includes the typer backend, which never downloads directly); the final subprocess attempt raising propagates.
+- On success print the output path and return 0.
+- Library backends must not leave temp clone directories behind on success or handled failure.
+- The size check and default-branch lookup always go through the subprocess implementation regardless of the chosen backend.
+
+## Constraints
+
+- Stdlib: argparse, json, os, pathlib, shutil, subprocess, sys, typing (Optional, Tuple), urllib.parse (urlparse), urllib.request (lazy import in the PyGithub backend). Third-party pinned, each optional in practice: python-dotenv (load_dotenv), PyGithub (github.Github), GitPython (git.Repo), dulwich (porcelain) — the subprocess backend must work with none of them installed.
+- Keep the design: tool-availability probing via shutil.which, token reuse across API calls through the environment, archive naming fixed to <repo>-<branch>.zip in the working directory, backend-then-subprocess fallback chain.
+- Entrypoint: under if __name__ == "__main__", raise SystemExit(main()).
+
+## Known Issues
+- The library backend functions wrapped their third-party imports in a no-op try/pass placed after the import, so a missing PyGithub/GitPython/Dulwich raised ImportError instead of triggering the documented subprocess fallback; the fixed behavior guards the import itself and returns False (falling back) when the library is unavailable.
 """
 
 from __future__ import annotations

@@ -1,55 +1,56 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Merged Python formatter and source rewriter.
+"""PROMPT: Implement a merged Python source rewriter CLI for Termux with eight subcommands (fixcode, fixindent, tokenformat, reflow, astor, ruff, sort, format) covering heuristic re-indentation, token-based formatting, comment/docstring reflowing, AST round-trips, ruff invocation, top-level node sorting, and style-based formatting.
 
-Subcommands:
+## Goal
 
-    fixcode/:
+A Termux command-line toolkit that rewrites Python (and some non-Python) source files in place or to derived filenames. Usage shape: format_python_code {fixcode,fixindent,tokenformat,reflow,astor,ruff,sort,format} with per-subcommand options. main(argv: Optional[list[str]] = None) -> int builds the parser, dispatches to the subcommand handler stored via set_defaults(func=...), and returns its int exit code. All writes go through the device-side atomic_write helper; nothing except fixcode ever leaves a syntactically invalid result silently.
 
-    fixindent/:
+## Interface
 
-    tokenformat:
-        repair the indentation
+build_parser() -> argparse.ArgumentParser (default prog, description "Merged Python source code formatter/rewriter") with required subparsers (dest "command"):
+- fixcode: positional file. Handler cmd_fixcode.
+- fixindent: positional file; -o/--output default None; -i/--indent int default 4. Handler cmd_fixindent.
+- tokenformat: positional file. Handler cmd_tokenformat.
+- reflow: positional file; -w/--width int default 35. Handler cmd_reflow.
+- astor: positional files nargs="*"; -b/--backup store_true. Handler cmd_astor.
+- ruff: positional directory nargs="?" default ".". Handler cmd_ruff.
+- sort: positional file. Handler cmd_sort.
+- format: -s/--style choices _FORMAT_STYLES default "black". Handler cmd_format.
 
-    reflow:
-        rewraps the comments and docstrings
+Module constants that are part of the contract: _FORMAT_STYLES = ("black", "isort", "autoflake", "autopep", "yapf"); _DOC_TOKENS holding the two Python docstring delimiters (three double-quote characters and three single-quote characters); _FIXCODE_HEAD (line starting with optional whitespace then def or class), _FIXCODE_MAIN (an if __name__ == "__main__" line), _FIXCODE_CTRL (verbose regex matching lines starting with if, elif, else:, for, while, try:, except, finally:, or with).
 
-    astor:
-        round-trips through astor
+Internal helpers to keep with signatures: _fixcode_can(s: str) -> bool, _fixcode_apply(source: str) -> str, _validate_python(source: str) -> tuple[bool, Optional[str]] (ast.parse; on SyntaxError returns False plus "msg (line L, col C)"), _fixindent_apply(path: Path, output: Optional[Path], indent_size: int) -> bool, _tokenformat_apply(path: Path) -> None, _reflow_comment(text: str, indent: str, width: int) -> str, _reflow_docstring(body: str, token: str, width: int) -> str, _reflow_apply(path: Path, width: int) -> None, _astor_apply(path: Path, backup: bool) -> None, _looks_like_python(path: Path) -> bool, _run_ruff(path: Path) -> tuple[bool, str], _is_main_guard(node: ast.AST) -> bool, _sort_apply(path: Path) -> None, _format_with_style(text: str, style: str) -> str, _format_one(path_str: str, style: str) -> bool.
 
-    ruff:
-        runs
+## Behavior & Invariants
 
-    ruff format:
+fixcode (regex-heuristic auto-indenter, writes in place): read the file as UTF-8 with errors ignored; split into lines, strip trailing whitespace, keep blank lines empty. Before the first def/class line, any line that does not look like code (per _fixcode_can: empty is OK; must start with def/class/if/elif/else:/for/while/try:/except/finally:/with/return/import/from/@/# or contain an equals sign or a paren or end with a colon) is commented out with a leading hash and space. From the first def/class on: a def/class line resets the indent level to 0, is emitted unindented, then sets level to 1; an if __name__ main line is normalized to exactly if __name__=="__main__": at level 1; a line starting with return/pass/break/continue/raise is emitted at the current level and then the level is decremented (floor 0); a control-keyword line is emitted at the current level and increments it; any other line is emitted at the current level with its leading whitespace stripped and four spaces per level. The result is written atomically over the input unconditionally; then AST-validate: success prints a check mark line with the path, failure prints a cross, the parse error, and "Wrote for inspection". Exit code 0 in both cases.
 
-    sort:
-        writes a
+fixindent (colon-based re-indenter): missing input prints the Persian error "خطا:فایل ورودی یافت نشد:<path>" and returns False (cmd_fixindent then prints "There was an error modifying the file." and exits 1). Read lines with ends kept; blank lines become plain newline lines. For each non-blank line: if it starts with a terminator (return, break, continue, pass, raise) and the level is positive and the previous line does not end with a colon, decrement the level first; emit the stripped line prefixed by level times indent_size spaces plus a newline; if the line ends with a colon and its first word is one of def/class/if/for/while/with/try/except/finally/elif/else (or the first word is lambda containing a colon), increment the level. Default output path is the input with "_fixed" appended to the stem (same suffix); -o overrides. Success prints the Persian confirmation "فایل با موفقیت اصلاح شد:<dest>" and returns True; OSError on write prints "خطا در نوشتن فایل خروجی:<exc>" and returns False. Exit 0 on success, 1 on failure.
 
-    *_sorted:
-        file with the top-level nodes ordered and
+tokenformat (token-based reformatter): missing file exits 1 with a stderr message. Read as UTF-8, append a newline if missing, tokenize with tokenize.generate_tokens over an io.StringIO. Rebuild output: skip ENCODING, ENDMARKER, and NL tokens; INDENT/DEDENT maintain a nesting level (four spaces per level, emitted at line start); NEWLINE flushes trailing spaces, appends a newline token, resets to line start; COMMENT gets a preceding single space when mid-line, is emitted, then ends the line; a ":" token is emitted then ends the line (so simple block headers break after the colon); consecutive NAME/NUMBER/STRING tokens are separated by one space; the operators = + - * / % == != < > <= >= get one space on each side; everything else is emitted verbatim at the current position. Join, rstrip, add a trailing newline, write atomically in place. SyntaxError or tokenize.TokenError prints "Error: input is not valid tokenizable Python: <exc>" to stderr and exits 1; otherwise exit 0.
 
-    format:
-        applies black, isort, autoflake, autopep8 or yapf.
+reflow (comment/docstring re-wrapping to --width, default 35): create a backup at "<filename>.bak" with the original text first (failure aborts with a stderr message). Process line by line: lines whose stripped text contains "# type:" and shebang lines are dropped from the output; a line starting with a docstring delimiter opens a docstring block (its delimiter is the first three characters), lines accumulate until a stripped line ends with the same delimiter and is longer than it; the inner body (between delimiters) is re-wrapped with textwrap.fill, initial indent the delimiter and subsequent indent the delimiter plus one less space than its length, without breaking long words or hyphens; the closing delimiter is re-appended when fill dropped it. For code lines containing a hash: the code before the hash is kept verbatim, the comment body after the hash is re-wrapped at the line's original indentation with a hash-and-space prefix. An unterminated docstring at EOF is flushed verbatim. The result must ast.parse: on success write it atomically over the original and print a success line mentioning the backup path; on SyntaxError write the failed result to "temporary.py" in the working directory, print an abort message and the syntax error to stderr, and restore the original file by replacing it with the backup. cmd_reflow always returns 0.
 
-Usage:
-    format_python_code {fixcode,fixindent,tokenformat,reflow,astor,ruff,sort,format} [options]
+astor (AST round-trip / unicode normalization): lazily import astor. Skip binary files (dh.is_binary). With -b write a "<suffix>.bak" backup first. For .py files: ast.parse then astor.to_source and atomic write in place; print a check-mark line with the file name on success and a cross-mark line on any failure (no write on failure); the status marks are wrapped in ANSI escape sequences (ESC sequence around a bright-cyan check or cross). For non-.py files, rewrite with unicodedata.normalize using NFD. Any other exception is swallowed. Targets are the explicit file arguments or, when none, every file from dh.get_files(Path.cwd()). Exit 0.
 
-Positional arguments:
-    file files ... directory
+ruff (external formatter runner): the directory must exist (stderr message, exit 1). Candidates are the direct (non-recursive) file children that _looks_like_python accepts: read the first 1024 characters ignoring decode errors; True when a python shebang is present, or when any marker (def with space, class with space, import with space, from with space, async def, if __name__==, print(, raise with space, try:, except with space, __init__) appears case-insensitively, or the suffix is .py (lowercased); unreadable files are rejected. Run the external "ruff format <path>" command with a 30 second timeout, capturing output; a zero return code counts as success, otherwise the stripped stderr is recorded ("Timeout (30s)" on timeout, "ruff not installed or not in PATH" when missing). Count successes/failures, print each "<name>: <error>" line to stderr, and always exit 0.
 
-Subcommands:
-    fixcode Regex-heuristic auto-indenter (writes in place) fixindent Simple colon-based re-indenter tokenformat Token-based reformatter reflow Reflow comments and docstrings to a width astor Rewrite via astor (or NFKC-normalize non-py) ruff Run ruff format on candidate files sort Sort top-level AST nodes; write *_sorted file format API-based formatter (black/isort/autoflake/autopep/yapf)
+sort (top-level node sorter, never in place): read UTF-8; split off a leading shebang line; ast.parse the body (failure prints an error and returns). Detach a leading module docstring as its exact source segment. Find the main guard (an If testing Name __name__ Eq Constant "__main__") via _is_main_guard and set it aside. Partition the remaining top-level nodes into imports (Import and ImportFrom, original order), uppercase constant assigns (every target a Name whose id is all uppercase, sorted by target name), classes (sorted by name), functions (sorted by name), and everything else (original order). Reassemble in order shebang, docstring, imports, others, consts, classes, funcs, main guard, joined with newlines, using ast.get_source_segment so original formatting survives (a warning is printed for any node whose segment cannot be recovered). Write to "<stem>_sorted<suffix>" and print the success line; write failures print an error. Exit 0.
 
-Options:
-    --output --indent --width --backup --style
+format (style-based batch formatter): file list is every Python file from dh.get_pyfiles(Path.cwd()); the selected style is applied by a worker over dh.mpf (multiprocessing map, worker built with functools.partial binding the style). _format_with_style maps: autoflake's fix_code with remove_all_unused_imports=True; isort's code(); black's format_str with Mode(target_versions containing PY310 and PY313, line_length 120); autopep8's fix_code with options aggressive=2; yapf's FormatCode taking the first result element; any unrecognized style falls back to black. All formatter imports are lazy, inside _format_with_style. _format_one measures elapsed time and size delta: on a changed size, write atomically and print a cyan stats line "(<formatted elapsed>)|<human size diff>|<percent changed>"; on no change print the file name and a grey "(no change)" line; on any exception print a red [ERROR] marker, the file name, and the exception, returning False. cmd_format always returns 0.
 
-Examples:
-    $ format_python_code reflow --width 88 notes.py $ format_python_code format --style black src/
+## Constraints
 
-Command-line script:
-    run python format_python_code.py or the format_python_code command.
+Required stdlib: argparse, ast, functools (partial), io, pathlib, re, subprocess, sys, textwrap (fill), time, tokenize, typing, unicodedata. Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations` at top.
 
+dh (device-side helper lib, not in this repo) as used: atomic_write(path, text, encoding="utf-8") atomic temp-plus-replace text write; cprint(text, color=..., end=...) colored printer supporting cyan, grey, red; format_time(seconds) elapsed-time formatter; fsz(byte_count) human-readable size formatter; get_files(root) / get_pyfiles(root) file collectors; is_binary(path) binary detector; mpf(worker, files) multiprocessing map helper running worker over the file list.
+
+Third-party as used (pinned deps, imported lazily): astor (to_source), autoflake (fix_code), autopep8 (fix_code), black (Mode, TargetVersion, format_str), isort (code), yapf.yapflib.yapf_api (FormatCode). The external ruff binary is invoked via subprocess with a timeout. Style musts: every write goes through dh.atomic_write; sort and reflow never modify the input file directly (derived name / backup-restore); hot paths are single-file string operations, parallelism only via mpf in the format subcommand. Script entry: `if __name__ == "__main__": raise SystemExit(main())`.
+
+## Known Issues
+
+_fixindent_apply appends a bare newline to every emitted line including the last (result may gain a trailing blank line) and reads the file with keepends yet strips and re-adds newlines, normalizing line endings; keep both behaviors. The format subcommand's change percentage is computed as diff/size*40, capping the displayed percentage at 40; the correct behavior is diff/size*100 (a true percentage). The astor subcommand's help says non-.py files are NFKC-normalized but the implementation uses NFD; keep the implemented NFD behavior. fixcode intentionally writes possibly-invalid output for inspection; keep that contract (validate and report, never roll back).
 """
 
 from __future__ import annotations

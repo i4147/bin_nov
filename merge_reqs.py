@@ -1,33 +1,37 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-merge_reqs.py — unified requirements.txt generator.
+"""PROMPT: Implement merge_reqs.py, a Termux requirements.txt generator that scans a directory tree (Python files, notebooks, extensionless scripts, and zip/whl/tar archives) for imports, filters them against stdlib/local/installed/pip-list knowledge, and writes requirements.txt, plus a metadata subcommand that harvests Requires-Dist lines from METADATA files.
 
-Combines the behaviour of 10 original scripts (imports2.py,
-imports3.py, imports4.py, imz.py, imz2.py, imz3.py, imz_plex.py,
-imzzz.py, mkreq.py, reqr.py) into a single CLI.
+## Goal
 
-Third-party (all optional): tqdm — progress bars (silently ignored if
-missing) xxhash — faster cache hashing (falls back to hashlib)
-zstandard — needed only for .tar.zst archives
+`scan` walks a root (default .), extracts import names via an AST or regex extractor, classifies them (imports, star-modules, dynamic __import__/importlib.import_module calls, relative imports), and writes either a filtered pip-package list ("requirements" format) or every non-relative import ("flat" format). `metadata` collects dependencies from distribution METADATA files and appends them (default) to an output file. Designed for offline Termux use with an optional pip package list on the sdcard.
 
-Usage ----- python merge_reqs.py scan [options] python merge_reqs.py
-metadata [options]
+## Interface
 
-Examples -------- python merge_reqs.py scan -d ./myproj -o
-requirements.txt python merge_reqs.py scan -d . --extractor regex
---include-unknown python merge_reqs.py scan -d . --cache
-.reqcache.json python merge_reqs.py metadata -d . -o
-/sdcard/requirements.txt
+argparse: prog "merge_reqs.py", RawDescriptionHelpFormatter, epilog equal to the module docstring, global `-v/--verbose` (store_true), required subparsers (dest "command") `scan` and `metadata`. `main(argv: Optional[Sequence[str]] = None) -> int` runs args.func(args) and converts KeyboardInterrupt into "[!] interrupted" on stderr with exit 130. Expose `build_parser()`, `_dispatch_scan(args) -> int`, `run_scan(args) -> int`, `run_metadata(args) -> int`, `norm(name) -> str` (strip, lower, underscore to hyphen), `is_valid_module_name(name) -> bool` (identifier regex, no dunder names, not in the blocklist of pip/setuptools/wheel/distribute/easy_install/apt/apt_pkg/gi/dbus/__future__/__main__/__init__), `load_pip_packages(path) -> set[str]` (per line: strip comments, take the head before any of = ! < > ; [ space @ characters, normalize; missing file warns to stderr and yields empty), `load_mapping(path) -> dict[str, str]` (mod=pkg lines, comments ignored), `load_stdlib(source, extra_file) -> set[str]` (embedded fallback set plus sys.builtin_module_names and sys.stdlib_module_names per source choice, plus extra-file entries cut at the first dot), `looks_like_python_script(path) -> bool` (first 4 KiB: python shebang or an import/from token), `iter_candidate_files(root, ignore, include_archives=True, include_notebooks=True) -> Iterator[Path]`, `detect_local_modules(root, ignore) -> set[str]` (package dir names plus .py/.pyw stems except __init__.py), `extract_ast(source)`, `extract_regex(source)`, `extract_imports(source, extractor="ast")`, `process_path(path, extractor="ast")`, `_file_cache_key(path) -> (mtime, hash)` (xxhash xxh64 of the first 64 KiB plus the size, sha256 fallback), `load_cache`/`save_cache` (JSON, indent 2, sorted keys, OSError-safe), `filter_packages(imports, stdlib, local, pip_pkgs, mapping, installed, include_unknown) -> set[str]`.
 
-Mapping to original scripts --------------------------- imports2.py ->
-scan imports3.py -> scan --extractor regex imports4.py -> scan
---check-installed --mapping FILE --include-notebooks imz.py -> scan
---cache .reqcache.json --include-notebooks imz2.py -> scan --cache
-.reqcache.json --stdlib-file FILE --mapping FILE imz3.py -> scan
---format flat --no-pip-filter imz_plex.py -> scan --include-archives
-imzzz.py -> scan --include-archives mkreq.py -> scan --stdlib-source
-python --no-pip-filter reqr.py -> metadata
+scan flags: -d/--directory (default "."), -o/--output (default "requirements.txt"), -p/--pip-file (default "/sdcard/data/pip.txt"), -m/--mapping, --stdlib-file, --stdlib-source embedded/python/both (default both), --extractor ast/regex (default ast), --include-archives default on / --no-archives, --include-notebooks default on / --no-notebooks, --include-unknown, --check-installed, --pip-cmd (default "pip"), -j/--workers int default 1, --cache, --no-cache, --clear-cache, --format requirements/flat (default requirements), --dry-run, --ignore nargs="*" (default: common VCS/build/cache dirs including .git, __pycache__, .venv, venv, env, node_modules, build, dist, site-packages). metadata flags: -d (default "."), -o (default "/sdcard/requirements.txt"), --metadata-name (default "METADATA"), --append default on / --no-append, --ignore.
 
+Result dictionaries always have the four keys imports, star_modules, dynamic, relative mapping to string sets.
+
+## Behavior and Invariants
+
+- Candidate selection: os.walk pruning ignored dir names and any *.egg-info dir; symlinks skipped; yields .py/.pyw, .ipynb when notebooks are included, archive suffixes (.zip .whl .tar .tar.gz .tgz .tar.xz .tar.bz2 .tar.zst) when archives are included, and extensionless files that look like Python scripts.
+- Extraction (AST): Import and ImportFrom top-level segments; relative imports (level > 0) recorded as relative, never as packages; "from m import *" records m in star_modules; __import__("x") and importlib.import_module("x") calls with a constant string record dynamic imports. When parsing fails, only the dynamic-import regex pass runs. The regex extractor works line-by-line, cutting at the first "#", handling multi-name import lines and "from m import" lines, skipping __future__.
+- Containers: notebooks are JSON with per-code-cell extraction; zip/whl members ending .py/.pyw are extracted (archive errors swallowed to an empty result); tar archives (including .tar.zst decompressed through zstandard's stream reader) contribute their .py/.pyw members. All archive/notebook failures degrade to empty results, never crash.
+- Parallelism: with workers > 1 and multiple files, a multiprocessing Pool initialized per worker with the extractor and cache file processes paths via imap_unordered under a tqdm progress bar (tqdm missing degrades to plain iteration); otherwise serial in-process.
+- Cache entries are keyed by resolved path storing mtime, content hash, and the JSON-ified result; a matching mtime and hash short-circuits re-extraction; the merged cache is saved after the scan when enabled. --clear-cache deletes the cache file and exits 0 before scanning.
+- Filtering (requirements format): drop invalid names, stdlib matches, local modules, and (with --check-installed) installed packages from pip freeze output (name before ==, @, or [; comments and -e lines ignored; missing pip command warns and disables the check). A mapping entry replaces the reported name with the package name. With a pip list, only known packages are kept unless --include-unknown; without a pip list everything surviving the earlier filters is kept.
+- Output: requirements format writes sorted (case-insensitive) package names one per line unless --dry-run prints them; flat format writes all imports minus relative ones sorted case-insensitively. Missing root directory exits 2 for both subcommands. metadata walks pruning only the ignore names, matches the metadata filename exactly, parses "Requires-Dist: " header lines for the requirement token, prints a count message, and appends (default) or overwrites the output.
+
+## Constraints
+
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`.
+- Stdlib: argparse, ast, collections (defaultdict), hashlib, json, os, pathlib, re, subprocess, sys, typing; lazily zipfile, tarfile, multiprocessing, xxhash, zstandard (only for .tar.zst).
+- Third parties as used, all optional: tqdm (progress; identity fallback wrapper when missing), xxhash (cache hashing; hashlib.sha256 fallback on any failure), zstandard (ZstdDecompressor().stream_reader feeding tarfile.open(mode stream) for .tar.zst; when absent the archive is skipped with a warning). No other third-party deps.
+
+## Known Issues
+
+Two source defects with corrected behavior: (1) in _extract_from_tar the zstandard import happens before a try/except ImportError guard whose body is empty, so scanning a .tar.zst without zstandard installed raises instead of skipping; the fix guards the import itself and prints "[!] skipping {path}: zstandard not installed" to stderr, returning an empty result. (2) the global -v/--verbose flag is accepted but never consulted; it is part of the CLI contract but has no observable effect.
 """
 
 from __future__ import annotations

@@ -1,8 +1,51 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-dupeguru-ng: Modern duplicate file finder with Textual TUI Inspired by
-dupeGuru, rebuilt for Python 3.12+ with Textual 8.2.5
+"""PROMPT: Implement dupeguru-ng, a Textual TUI duplicate-file finder that groups duplicates by content hash or by exact and fuzzy filename matching.
 
+## Goal
+An interactive duplicate finder for Termux/Android. The user picks a directory in the TUI (or passes one on the command line), chooses a scan mode and thresholds, and gets a table of duplicate groups with wasted-space statistics. Two strategies: contents mode buckets files by size and then confirms equality with SHA-256; filename mode groups identical lowercase names and additionally links near-identical names with a fuzzy word score.
+
+## Interface
+CLI wrapper: argparse (description "dupeguru-ng: Find duplicate files", epilog with usage examples). Positional path, nargs "?", type Path, default Path.cwd(), help "Directory to scan (default: current directory)". A nonexistent path prints "Error: Path does not exist: <path>" to stderr and exits 1; a non-directory prints "Error: Not a directory: <path>" and exits 1. Otherwise launch the app. main() -> None; entry point raise SystemExit(main()) under the main guard.
+
+Helpers (module-level, part of the contract):
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursive scandir walk. Skips every symlinked entry; descends only into directory names not in skip_dirs (default _RGLIB_SKIP_DIRS); appends any entry whose name matches pattern via fnmatchcase (directories included); unreadable directories are silently skipped; a pattern containing a slash delegates to Path.rglob.
+- format_size(size_bytes: int) -> str: divide by 1024 through B, KB, MB, GB, TB; values past TB fall through to a PB label; always two decimals.
+- compute_file_hash(path: Path, chunk_size: int = 8192) -> str: SHA-256 hex digest over the file read in chunks.
+- normalize_filename(filename: str) -> list[str]: lowercase stem of the path, split on runs of whitespace, hyphen, underscore, and dot, empty pieces dropped.
+- fuzzy_match_score(words1: list[str], words2: list[str], similarity_threshold: float = 0.8) -> float: a word matches when any opposite word has a difflib SequenceMatcher ratio of at least the threshold; score is (2 * matches / (len(words1) + len(words2))) * 100; 0.0 when either list is empty.
+
+_RGLIB_SKIP_DIRS: the standard 23-entry heavy-directory set (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle).
+
+Dataclasses:
+- FileEntry(path: Path, size: int, hash: str | None = None, filename_normalized: str = ""); post-init sets filename_normalized to path.name.lower().
+- DuplicateGroup(files: list[FileEntry] defaulting to empty, match_score: float = 100.0, reason: str = "exact"); property total_size returns files[0].size * (len(files) - 1), 0 when empty; property size_str formats total_size.
+
+DuplicateFinder(scan_mode: str = "contents", min_size: int = 0, fuzzy_threshold: float = 80.0) with attributes files, duplicates, progress_callback:
+- scan_directory(root, progress_callback=None): enumerate rglob(root, "*"), invoke the callback as (index, total, "Scanning: <path>"), keep regular files whose stat size is at least min_size; OSError and PermissionError entries are skipped silently.
+- find_duplicates(progress_callback=None) -> list[DuplicateGroup]: resets duplicates and dispatches ("filename" selects filename mode, anything else contents).
+- Filename strategy: exact groups keyed by lowercase name (reason "filename_exact", score 100); when fuzzy_threshold > 0, compare every distinct pair of keys (memoized in a set): score from fuzzy_match_score; a pair scoring at least the threshold but below 100 produces one combined group containing the members of both keys (reason "filename_fuzzy").
+- Contents strategy: bucket by size, hash only buckets holding more than one file, group by hash (reason "contents", score 100); hash failures (OSError, PermissionError, IOError) are skipped; the callback reports (processed, total_candidates, "Hashing: <path>").
+
+TUI widgets (Textual):
+- ScanSettings(Widget): holds scan_mode ("contents"), fuzzy_threshold (80.0), min_size (0). A RadioSet with options Contents and Filename (id scan-mode; index 0 means contents); an integer Input id fuzzy-input defaulting to "80", parsed as float, invalid input resets to 80.0; an integer Input id minsize-input defaulting to "0", parsed as int, invalid resets to 0. Handlers registered with the @on decorator filtered by widget id.
+- ResultsTable(Widget): a DataTable (id results-table, row cursor, zebra stripes, header). Columns: Group, Files, Size Each, Wasted Space, Match %, Reason, Sample Path. update_results(duplicates) clears the table and adds one row per non-empty group (row key "group-<n>"); the sample is the first file; sample paths longer than 60 characters are truncated to their last 58 behind an ellipsis; match score prints with one decimal and a percent sign.
+- ScanProgress(ModalScreen): centered box with a status Label (id status), a ProgressBar (id progress, no ETA), and a Cancel button (id cancel-btn, error variant) that pops the screen. update_progress(current, total, message="") sets the bar to the percentage (0 when total is not positive) and the status to "<current>/<total> <message>", with messages longer than 50 characters tail-truncated to their last 47 behind an ellipsis.
+- DupeGuruApp(App): TITLE "dupeguru-ng", SUB_TITLE "Duplicate File Finder"; bindings q quit, s scan, r refresh, c clear, all shown. Layout: Header; a horizontal split with a 30-wide sidebar (bold Directory label, DirectoryTree rooted at ".", Scan Selected and Clear Results buttons, three statistics labels) and a content pane (path display Static, ScanSettings, results container). Selecting a file sets the selected path to its parent; selecting a directory sets it directly; the display truncates to its last 67 characters behind an ellipsis past 70. Scanning with no selection notifies a warning "Please select a directory first". action_scan builds a fresh DuplicateFinder from the settings widget, pushes ScanProgress, runs scan and find synchronously with a callback marshalled to the UI thread via call_after_refresh, displays results, and always pops the progress screen in a finally block. Statistics labels show files scanned, duplicate-group count, and total wasted space; a completion notification reports the group count. Clear empties the table and stats and notifies "Results cleared". Refresh re-renders when results exist, else warns "No results to refresh".
+
+## Behavior & Invariants
+- rglob never follows symlinks; scans run synchronously inside the app with UI updates deferred through call_after_refresh.
+- Wasted space per group equals one copy's size times (copies minus 1); total wasted space sums group values.
+- Contents mode avoids hashing any size bucket that cannot contain duplicates; filename fuzzy matching is pairwise over distinct lowercase names with memoization, and scores of exactly 100 are excluded because exact groups already cover them.
+- Unknown scan_mode values behave as contents mode.
+
+## Constraints
+- Third-party pinned dependency: textual (App, ComposeResult, Binding, ModalScreen, Widget, the @on decorator, widgets Button, DataTable, DirectoryTree, Footer, Header, Input, Label, OptionList, ProgressBar, RadioSet, Static, Switch, and containers Container, Horizontal, Vertical).
+- Stdlib: argparse, collections, dataclasses, difflib, fnmatch, hashlib, os, pathlib, re, sys, typing.
+-  and from __future__ import annotations are required.
+
+## Known Issues
+- The CLI validates args.path but never hands it to the app; the documented behavior ("Launch TUI with pre-selected path") requires seeding selected_path (and the path display) from the command-line argument at startup.
+- Switch is imported but unused; the import may be kept or dropped.
 """
 
 from __future__ import annotations

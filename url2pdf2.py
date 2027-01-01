@@ -1,14 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Save a web page as PDF with pdfkit, named after the site. Takes the URL on the command line, derives a safe file name from the host (www. removed) and writes <host>.pdf through pdfkit.from_url.
+"""PROMPT: Implement url2pdf2.py, a Termux script that saves a web page as a PDF named after the site.
 
-Usage:
-    url2pdf2 URL
+## Goal
+Take a URL on the command line, derive a safe file name from the host, and write that name plus ".pdf" in the current directory via pdfkit.
 
-Examples:
-    $ url2pdf2 https://example.com/docs Runs as a script (python url2pdf2.py) in the directory it should act on; the module can also be imported.
+## Interface
+- Module docstring stating the purpose and "Usage: url2pdf2 URL" with an example.
+- get_site_name(url: str) -> str: if the URL contains no "://", prefix "http://". Take urlparse(url).hostname, falling back to "website"; strip a leading "www."; replace every character outside A-Z, a-z, 0-9, underscore and hyphen with "_"; return the sanitized host.
+- main() -> None: with fewer than two argv items print "Usage: python script.py <url>" and exit 1. Otherwise target_url = sys.argv[1], output_pdf = "{site name}.pdf", call pdfkit.from_url(target_url, output_pdf), then print "Saved: {output_pdf}".
+- Entry: raise SystemExit(main()).
 
+## Behavior
+The PDF lands in the current working directory. pdfkit failures (network, missing backend) propagate uncaught, producing a nonzero exit.
+
+## Constraints
+; from __future__ import annotations; stdlib re, sys and urllib.parse; third-party pdfkit imported inside main, which requires the wkhtmltopdf binary present on the device.
 """
 
 from __future__ import annotations

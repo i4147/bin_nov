@@ -1,4 +1,34 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Persian word extractor that scans a directory or single file with a process pool, filters Persian-script words by length and stopwords, and writes unique words ordered by frequency to an output file.
+
+## Goal
+Termux CLI: given a source path (directory or file), extract Persian words from text files into DEFAULT_OUTPUT "fa.txt" (one word per line, most frequent first) and optionally print statistics.
+
+## Interface
+Constants: DEFAULT_OUTPUT "fa.txt"; DEFAULT_MIN_LENGTH 0; NLTK_OK True; PERSIAN_UNICODE_RANGE (Arabic block plus supplementary marks and ZWNJ); STOPWORDS (a set of common Persian function words); persian_pattern (compiled regex matching strings made solely of characters in that range).
+
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: scandir-based recursive fnmatch walk; never follows symlinks; skips names in the module skip set (.git, __pycache__, venvs, node_modules, caches and similar); unreadable directories are skipped silently; patterns containing a slash delegate to Path.rglob.
+- _is_persian_word(word: str) -> bool: full match against persian_pattern.
+- setup_logger(verbose: bool) -> Any: removes existing loguru handlers and adds sys.stdout at DEBUG (verbose) or INFO; returns the logger.
+- is_valid_text_file(path: Path) -> bool: regular file, lowercase suffix in TEXT_EXT (from dh: collection of text-file suffixes such as ".txt"), nonzero size (OSError means False).
+- read_file_content(path: Path) -> Optional[str]: tries utf-8, windows-1256, latin-1 with errors ignored; the first non-empty content wins; None when all fail.
+- process_file(path_str: str, min_length: int, remove_stopwords: bool = False) -> list[str]: prints "processing <name>"; invalid or unreadable gives []; builds PersianTokenizer(remove_stopwords=..., keep_punctuation=False) (from persian_tokenizer), preprocesses and tokenizes filtered, then keeps words that are Persian, meet min_length and, when requested, are not in STOPWORDS; prints the list or "no match"; any exception is logged at debug level with the traceback and yields [].
+- collect_files(directory: Path) -> list[str]: string paths of all files under directory via rglob.
+- print_statistics(counter: Counter, file_count: int) -> None: banner "Extraction Statistics"; files processed, raw tokens (Counter.total), unique words; when NLTK_OK, builds an nltk FreqDist (deferred import from nltk.probability) and prints its N, B and top 10 words with counts.
+
+CLI: positional source (str); -m/--min-length int default DEFAULT_MIN_LENGTH; -M/--max-length int default 0 (0 means no limit); -o/--output default DEFAULT_OUTPUT; -v/--verbose store_true enables debug logging; -s/--stats store_true prints statistics; -r/--remove-stopwords store_true filters built-in and NLTK stopwords. Entry: raise SystemExit(main()).
+
+## Behavior & Invariants
+The input path is expanduser plus resolved; nonexistent logs an error and exits 1. A file source is processed alone; a directory is collected. No files or no valid text files warns and exits 0. Files are processed in a multiprocessing Pool (MAX_WORKERS from dh, falling back to cpu_count when falsy) with imap_unordered chunksize 8, aggregating into one Counter. KeyboardInterrupt warns and exits 130. An empty result warns and exits 0. -M drops words longer than the limit before writing. Output is written utf-8, one word per line in Counter.most_common order; write failures log an error. Statistics print after writing when -s.
+
+## Known Issues
+The original declared -v and -s with default=True on store_true actions, so they could never be disabled; the fixed behavior defaults both to False so the flags actually toggle debug logging and statistics.
+
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, collections, fnmatch, functools, os, pathlib, re, sys, typing, multiprocessing. Third-party: dh (MAX_WORKERS int or None; TEXT_EXT suffix collection), loguru (logger.remove/add, opt(exception=True).debug), nltk (FreqDist), persian_tokenizer (PersianTokenizer with preprocess and tokenize_filtered).
+"""
+
 from __future__ import annotations
 import argparse
 from collections import Counter

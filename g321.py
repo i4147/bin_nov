@@ -1,15 +1,36 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Squash the last N git commits into one, then force-push.
-Full auto.
+"""PROMPT: Implement a Termux CLI git squash utility that interactively rebases the last N commits into one, stamps the resulting commit with the current UTC date, and force-pushes with lease using a GITHUB_TOKEN read from the environment or a home .env file.
 
-Reads GITHUB_TOKEN from ~/.env (if present) and uses it for the push,
-without ever writing it to disk or to ~/.gitconfig.
+## Goal
+One-shot history cleanup on Android/Termux: squash the last N (default 3) commits of the current branch into a single commit and push it with --force-with-lease. A GitHub token may live in ~/.env (KEY=value lines, optional export prefix, quotes stripped); it is injected into the push URL via a git -c url rewrite, never written to disk or ~/.gitconfig, and is redacted from any reported git stderr. Multiple pluggable backends perform the git reads; all fall back safely. Exit code 0 on success ("pushed, done."), 1 on any failure.
 
-Usage:
-    python script.py # squash last 3, push python script.py 6 # squash
-    last 6 python script.py 6 -b gitpython # use GitPython for reads
+## Interface
+- _load_env_file(path: Path | None = None) -> None - parse KEY=value lines from path or ~/.env into os.environ with setdefault (never overriding existing variables); blank lines, comments, and lines without an equals sign are skipped; an optional leading export keyword is stripped; values have surrounding single or double quotes stripped.
+- class SubprocessBackend - reference backend over the git CLI: class attribute name = "subprocess"; methods _run(args: list[str], check: bool = True, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str] (runs git with captured text output), is_repo() -> bool, count_commits() -> int, rev_parse(ref: str) -> str, commit_subject(commit: str) -> str, commit_message(commit: str) -> str, rebase_interactive(count: int, todo_content: str) -> tuple[bool, str], amend_date(date_str: str) -> tuple[bool, str], push_force_with_lease() -> tuple[bool, str], abort_rebase() -> None.
+- Subclasses GitPythonBackend (name "gitpython"), Libgit2Backend (name "libgit2"), DulwichBackend (name "dulwich"), PyGithubBackend (name "pygithub"): each overrides __init__ (lazily importing its library: git with Repo(os.getcwd(), search_parent_directories=True); pygit2 with discover_repository; dulwich.repo.Repo.discover; PyGithub does nothing extra) and the read-only methods (is_repo, count_commits, rev_parse, commit_subject, commit_message); rebase/amend/push/abort are inherited unchanged.
+- _BACKEND_REGISTRY: dict mapping subprocess, gitpython, libgit2, dulwich, pygithub to the classes.
+- build_backend(name: str) -> SubprocessBackend - case-insensitive; aliases typer to subprocess and dulwitch to dulwich; unknown names yield the subprocess backend; when a backend constructor raises, print "warning: backend <name!r> unavailable (<exc>); using subprocess." to stderr and use subprocess.
+- squash_commits(backend: SubprocessBackend, count: int) -> bool; main(argv: list[str] | None = None) -> int.
+CLI (description "Squash the last N commits into one and force-push."): positional count (nargs="?", type=int, default 3, "Number of commits to squash (default: 3)."); -b/--backend (choices subprocess, pygithub, gitpython, libgit2, dulwich, dulwitch, typer; default subprocess).
 
+## Behavior & Invariants
+- Validation order in squash_commits: count below 2 prints "error: need at least 2 commits to squash, got <n>" and fails; not being inside a repository (is_repo false) prints "error: not inside a git repository"; a count larger than the total commit count prints "error: only <total> commit(s) available, cannot squash <count>". Each failure returns False without touching the repo.
+- Todo construction: oldest first - for i in 0..count-1 the hash of HEAD~(count-1-i) with its subject; line 1 uses pick, the rest squash; lines are "<action> <full-hash> <subject>" joined with newlines plus one trailing newline.
+- rebase_interactive must not rely on a terminal editor: it writes a throwaway Python editor script (a NamedTemporaryFile with a .py suffix, delete disabled, UTF-8) whose whole job is to overwrite the todo file passed to it as argv[1] with the prepared todo content, points GIT_SEQUENCE_EDITOR at the quoted interpreter plus quoted script path, runs git rebase -i HEAD~<count> without check, and always deletes the editor script afterwards. Nonzero rebase exit yields (False, stderr).
+- After a successful rebase the new commit is amended (--amend --no-edit --date) with a timestamp built from the current UTC time via a strftime pattern of abbreviated weekday, comma, two-digit day, abbreviated month, four-digit year, hour, minute, second, and numeric zone offset (no separators inside the date part). Failures of amend or push print "error: failed to amend commit date: <err>" / "error: push failed: <err>" respectively.
+- push_force_with_lease: sets GIT_TERMINAL_PROMPT to 0 in the environment; when GITHUB_TOKEN is set, prepends a git config rewrite mapping https://github.com/ to an x-access-token HTTPS URL containing the token; runs push --force-with-lease without check; the returned stderr must have every occurrence of the token replaced with three asterisks.
+- abort_rebase runs git rebase --abort without check and swallows all exceptions (best-effort cleanup, invoked when the rebase itself failed).
+- All backend read methods return stripped strings except commit_message, which returns the raw full message. The subprocess backend's commit_subject uses log -1 with the subject format, commit_message the raw-body format; count_commits uses rev-list --count HEAD; is_repo probes rev-parse --git-dir and maps CalledProcessError to False.
+- main loads the env file before anything else, parses args, builds the backend, runs the squash, prints "pushed, done." and returns 0 on success, else returns 1.
+
+## Constraints
+- ; `from __future__ import annotations` required.
+- Stdlib as used: argparse, datetime (datetime, timezone), os, pathlib.Path, shlex, subprocess, sys, tempfile. Third-party as used: the backend libraries are optional and imported lazily inside constructors - git (GitPython Repo.iter_commits/commit with hexsha, summary, message), pygit2 (discover_repository, Repository, revparse_single, head walk), dulwich.repo.Repo (discover, get_walker, byte-keyed object access with errors-replaced message decode); PyGithub contributes nothing beyond backend selection. The github package must NOT be imported at module level.
+- Keep the pluggable backend registry with subprocess as the always-works fallback, and the temp-editor-script interactive rebase technique (no dependency on a real $EDITOR).
+
+## Known Issues
+- The original imports the github package at module top unconditionally, so the script cannot even start without PyGithub installed even though that backend is optional; the corrected module must import it lazily (or not at all, since PyGithubBackend performs git operations via subprocess anyway).
+- Each backend constructor wraps its lazy import in try/except ImportError but the import sits outside the try, so the intended RuntimeError("<library> not installed") never fires; build_backend still catches the resulting ImportError and falls back with its warning, but the corrected code should raise the RuntimeError so the fallback message is accurate.
 """
 
 from __future__ import annotations

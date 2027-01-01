@@ -1,4 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a parallel tool that appends one given line to every .gitignore file found under the supplied paths, with per-file safety checks and a summary report.
+
+## Goal
+Positional argv only (no argparse): the first argument is the line to append; the rest are search paths (default "."). The tool validates the line, locates .gitignore files, appends the line to each that lacks it using at most 4 worker processes, and prints a summary. Exit 1 on invalid input, interruption, pool failure, or any failed file; exit 0 otherwise, including when no files are found.
+
+## Interface
+- loguru configured at import: default sink removed; stderr sink at INFO with format "{time:YYYY-MM-DD HH:mm:ss,SSS} - {level} - {message}".
+- @dataclass ProcessResult: path: Path; success: bool; modified: bool; error: str | None = None; message: str = "".
+- validate_input_line(line: str) -> str: non-string -> ValueError "Input line must be a string"; blank after strip -> ValueError "Input line cannot be empty"; embedded newline or carriage-return characters are removed with a warning naming the result; returns the stripped line.
+- line_exists_in_file(path: Path, target_line: str) -> bool: exact match against lines after removing line terminators, read UTF-8 with errors ignored; OSError logs a warning and yields False.
+- append_line_to_gitignore(path: Path, target_line: str) -> ProcessResult (see Behavior).
+- find_gitignore_files(search_paths: list[Path]) -> list[Path]: nonexistent paths warn "Path does not exist: {p}"; symlink paths warn "Skipping symlink: {p}"; a file path counts only when named .gitignore; directories are searched with rglob(".gitignore") keeping real non-symlink files; unreadable dirs warn "Cannot access directory {p}: {e}".
+- process_gitignore_wrapper(args: tuple[Path, str]) -> ProcessResult: pool adapter unpacking (path, line).
+- main() -> int.
+
+## Behavior & Invariants
+- append_line_to_gitignore: unwritable parent (os.access W_OK) -> failure with error "Permission denied" and message "No write permission for {parent}"; an existing file already containing the line -> success, not modified, message "Line already exists"; a UnicodeDecodeError during the UTF-8 read falls back to errors=ignore with warning "Encoding issues in {path}, using fallback"; a missing trailing newline is repaired before appending; success message "Line added successfully"; any unexpected exception -> error result carrying the exception text and message "Failed to process: {TypeName}", logged as error.
+- main flow: fewer than two argv items -> loguru usage error lines and exit 1; print "Target line: {line!r}"; invalid line -> "Invalid input: {e}" exit 1; print each resolved "Search path: {p}" (invalid path -> exit 1); print "Scanning for .gitignore files..."; none found -> warning "No .gitignore files found" exit 0; print "Found {n} .gitignore file(s)" and "Using {k} worker(s)" with k = min(4, cpu_count or 1); multiprocessing Pool.map; KeyboardInterrupt -> "Interrupted by user" exit 1; any pool exception -> "Multiprocessing error: {e}" exit 1; summary block of 40 equals signs framing "SUMMARY" plus totals for processed, successful, modified, skipped (successful minus modified), and failed files, then failed files as "  {path}: {message}".
+
+## Constraints
+Stdlib dataclasses, fnmatch, os, pathlib, sys, typing, multiprocessing. Third-party loguru. rglob helper with the standard _RGLIB_SKIP_DIRS skip set. Shebang and from __future__ import annotations required.
+"""
+
 from __future__ import annotations
 from dataclasses import dataclass
 from fnmatch import fnmatchcase

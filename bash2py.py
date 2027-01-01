@@ -1,19 +1,16 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-bash2py.py
+"""PROMPT: Implement a bash-to-python extractor: pull every Python heredoc out of a bash script and save each as a standalone .py file in the current working directory.
 
-Convert a bash script that contains one or more Python heredocs (e.g.
-`python - <<PY ...
-PY`) into standalone .py file(s), saved in the current working
-directory.
+## Interface
+- HEREDOC_START_RE: compiled multiline regex matching heredoc start lines: optional leading spaces or tabs; a command token python, python3 or py at a word boundary followed by arbitrary non-newline command text; the heredoc operator << with an optional single dash; an optional single or double quote; a delimiter word starting with a letter or underscore; then the same closing quote. Compose this regex yourself anchored to whole lines via re.MULTILINE.
+- extract_python_heredocs(bash_text: str) -> list[str]: scan line by line keeping line endings; on each start line collect the following raw lines until a terminator line equal to the delimiter; with the dash variant leading whitespace is stripped before comparing, otherwise the line must match exactly. Bodies are returned as joined strings preserving their newlines. An unterminated heredoc yields everything through end of file; scanning resumes after each terminator.
+- main(): plain sys.argv CLI, no argparse.
 
-Usage:
-    python bash2py.py <path-to-bash-script> Example bash script
-    content: python - <<PY print("hello") PY Running: python
-    bash2py.py script.sh produces `script.py` in the current directory
-    (or `script_1.py`, `script_2.py`, ... if the bash script contains
-    several python heredocs).
+## Behavior & Invariants
+argv[1] is the bash script. No argument: "Usage: python bash2py.py <bash_script_path>" on stderr, exit 1. Not a file: "Error: file not found: <path>" on stderr, exit 1. No heredocs found: "No python heredocs found in the given script." on stderr, exit 1. One block is written as <stem>.py in the cwd; several blocks are written as <stem>_1.py, <stem>_2.py and so on in order. All output files are utf-8 and each written path is printed as "Wrote: <path>".
 
+## Constraints
+ (no future import in this module); stdlib only: pathlib, re, sys.
 """
 
 from pathlib import Path

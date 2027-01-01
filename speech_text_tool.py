@@ -1,8 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Speech-to-text and text-to-speech utilities (transcribe, speak, play).
+"""PROMPT: Implement a speech and text utility CLI with three subcommands: transcribe audio to text (Google Web Speech or Whisper), speak a text file aloud in bounded chunks via a speaker command, and play audio through GStreamer.
 
+## Goal
+Termux-oriented media helper: transcribe converts an audio file into a text file; speak reads a UTF-8 text file aloud in chunks using an external speaker program (termux-tts-speak by default); play streams a local file or http(s) URL with a GStreamer playbin until end of stream.
+
+## Interface
+Constants: DEFAULT_OUTPUT "out.txt", DEFAULT_CHUNK_SECONDS 30, DEFAULT_MAX_CHARS 3000, DEFAULT_WHISPER_MODEL "base".
+- _missing(package: str, pip_name: str) -> SystemExit carrying "Missing optional dependency '{package}'. Install it with: pip install {pip_name}".
+- chunk_text(text: str, max_chars: int = DEFAULT_MAX_CHARS) -> list[str].
+- transcribe_google(audio_path: Path, output: Path, chunk_seconds: int) -> int; transcribe_whisper(audio_path: Path, output: Path, model_name: str) -> int.
+- cmd_transcribe(args), cmd_speak(args), cmd_play(args) -> int; build_parser() -> argparse.ArgumentParser; main(argv: Sequence[str] | None = None) -> int returning int(handler(args)).
+
+Parser: description "Speech <-> text utilities."; required subparsers dest "command", handlers wired via set_defaults: transcribe (positional input Path; -o/--output Path default out.txt; -e/--engine choices google|whisper default google; -c/--chunk-seconds int default 30; -m/--model default base), speak (positional file Path; -M/--max-chars int default 3000; -s/--speaker default "termux-tts-speak"; -n/--dry-run store_true), play (positional sound string).
+
+## Behavior & Invariants
+- chunk_text strips each line; oversize lines are hard-split into max_chars slices; lines join the pending chunk with a newline while the candidate stays within the limit, otherwise the pending chunk flushes; whitespace-only chunks are dropped; order preserved.
+- transcribe_google: lazily import pydub and speech_recognition; a missing dependency must surface the _missing message for "speech_recognition/pydub" (pip names SpeechRecognition and pydub) instead of a traceback. Truncate the output file first via dh.atomic_write; chunk length is chunk_seconds times 1000, or the whole file when chunk_seconds is 0, with a ceil-derived count; each chunk exports to a temp wav that is always unlinked, then recognize_google runs; per-chunk failures (UnknownValueError, RequestError, OSError) print "- chunk i/n: {exc}" and continue; recognized text is appended to the output followed by a space with a 100-char preview printed; return 0 only when some chunk produced speech, else 1.
+- transcribe_whisper: lazy whisper import; load the model, transcribe, atomic-write the full text, print a 200-char preview, return 0.
+- transcribe: missing input -> stderr "Error: input not found: {p}" and 1. speak: missing file -> "Error: file not found: {p}" and 1; text read with errors ignored; speaker string split with shlex; each chunk runs subprocess.run([*cmd, chunk], check=True); FileNotFoundError -> "Error: speaker command not found: {first token}" and 1; a non-zero speaker exit aborts via CalledProcessError; --dry-run only prints chunk progress.
+- play: http(s) values pass through as the URI; files become file:// URIs of the absolute percent-encoded path; gi.require_version("Gst", "1.0") failure raises the _missing SystemExit naming PyGObject; playbin must enter PLAYING asynchronously, otherwise print "Error: could not start playback." and return 1; block until EOS, reset to NULL, return 0.
+
+## Constraints
+Stdlib only; optional third parties imported lazily: pydub plus SpeechRecognition (google), openai-whisper (whisper), PyGObject gi with GStreamer 1.0 (play). dh.atomic_write creates/overwrites output files. Shebang and from __future__ import annotations required.
 """
 
 from __future__ import annotations

@@ -3,6 +3,52 @@
 # optimize for speed in termyx
 # add mp
 
+"""PROMPT: Implement a CLI encoding-detection diagnostic that pushes one file through multiple detector backends, prints a box-drawing comparison table, computes a normalized consensus vote, and always persists a JSON report.
+
+## Goal
+
+Given a single file path on Termux/Android, run every available detection backend over the same bytes, compare their answers, and persist the full structured report as JSON. Heavy detectors may or may not be installed on the device, so a missing backend must degrade to a "Not Installed" row and a failing backend to an "ERROR" row; neither may kill the run. Three output modes: full table with consensus (default), table only, and raw JSON.
+
+## Interface
+
+- format_row(backend: str, encoding: str, confidence: str) -> str: one row rendered as "║ {backend:<24} ║ {encoding:<18} ║ {confidence:<12} ║".
+- normalize_encoding_name(name: str | None) -> str | None: None for falsy input; otherwise strip, lowercase, replace underscores with hyphens; anything equal to "utf-8"/"utf8" or starting with "utf-8" collapses to "utf-8"; otherwise return the cleaned name.
+- BACKENDS: ordered list of (key, is_available callable, detector callable) with keys in exactly this order: stdlib_tokenize, chardet, charset_normalizer, cchardet, bs4_unicode_dammit, python_magic, compact_enc_det. Each detector has signature (file_path: Path, raw_bytes: bytes) -> dict with keys "encoding" (str or None) and "confidence" (float or None):
+  - stdlib_tokenize: tokenize.detect_encoding fed readline of the file opened in binary mode; confidence 1.0.
+  - chardet and cchardet: the "encoding" and "confidence" fields of detect(raw_bytes).
+  - charset_normalizer: from_bytes(raw_bytes).best(); if no match, encoding None and confidence 0.0; otherwise confidence = round(1.0 - match.chaos, 4).
+  - bs4_unicode_dammit: UnicodeDammit(raw_bytes).original_encoding; confidence None.
+  - python_magic: magic.Magic(mime_encoding=True).from_file(str(file_path)); reads from the path, not the bytes; confidence None.
+  - compact_enc_det: ced.default_detector.detect(raw_bytes); confidence None.
+- build_report(file_path: Path) -> dict: reads all bytes once; returns {"target_file": str(path), "file_size_bytes": len(raw_bytes), "results": {...}}. For each backend in order: unavailable yields {"status": "Not Installed"}; a raised exception yields {"error": str(exception)}; otherwise the detector dict. Finally an informational entry results["unicodeit"] = {"status": "Skipped (LaTeX tool)"} is always appended.
+- add_consensus(report: dict) -> tuple[str, float, bool]: collect every truthy "encoding" from all results entries, normalized; majority vote via Counter.most_common(1); percentage = votes / total valid predictions * 100; has_mismatch is True when more than one unique normalized name appeared. With no valid predictions: "unknown", 0.0, False. Stores report["consensus"] = {"calculated_majority", "agreement_percentage" (rounded to 2), "has_mismatch_conflict"} and returns the same triple.
+- render_table(report: dict, file_path: Path, *, show_consensus: bool) -> None: prints "Target File: {file_path.name} ({size} bytes)", then a three-column table (column widths 26, 20, 14) using double-line box-drawing borders; then, when show_consensus is true and a consensus exists, a majority line (encoding uppercased, agreement percentage to one decimal), followed by either a mismatch warning line or a clean-consensus line, then a closing rule.
+- main(argv: list[str] | None = None) -> int
+
+## Behavior & Invariants
+
+- Table rows: an entry with "error" shows "ERROR: " plus the first 10 characters of the message as the encoding cell and "N/A" as confidence; an entry with "status" shows that status text; a normal entry shows str(encoding) or "None" and the confidence formatted to 4 decimals when it is an int or float, else "N/A".
+- CLI (argparse, description "Unified encoding detection tool (consolidates detect_encoding, getenc, showenc)."): positional file (type Path); -m/--mode with choices ("table", "table-lite", "json"), default "table"; -r/--report (type Path, default Path("encoding_report.json")).
+- Validation: if the target is not an existing regular file, print "Error: File '{path}' does not exist." to stderr and return 1. If building the report raises, print "Critical Error: Could not read file bytes: {e}" to stderr and return 1.
+- Consensus is computed only in "table" mode.
+- The JSON report is persisted in every mode: JSON with indent=4, UTF-8, written atomically.
+- json mode prints json.dumps(report, indent=2) followed by "[+] Diagnostic report written to: {report path resolved}". table and table-lite modes render the table (with and without the consensus block respectively) followed by "[+] Complete structural report logged to: {report path resolved}".
+- Success returns 0; entry point is raise SystemExit(main()) under the __main__ guard.
+
+## Constraints
+
+- ; from __future__ import annotations first.
+- Stdlib: argparse, collections.Counter, json, pathlib.Path, sys, tokenize, typing (Any, Callable).
+- Third-party used: bs4.UnicodeDammit, cchardet, ced, chardet, charset_normalizer, and python-magic (imported as magic). These are pinned dependencies; use them only through the calls listed above.
+- Read the file bytes once and share them across detectors (python_magic is the deliberate exception, reading from the path). One backend's failure must never affect the others or the report shape.
+- Keep the BACKENDS registry pattern (key, availability guard, detector) so backends stay pluggable and ordered.
+
+## Known Issues
+
+- The source invoked atomic_write without importing or defining it, which is a guaranteed NameError at runtime. Intended behavior: write the report atomically (write to a temp file, then replace the target), matching the dh helper contract atomic_write(path, data, encoding="utf-8") or an equivalent local helper. The spec mandates that atomic write with these semantics.
+- Optional third-party imports are written unconditionally at module level, so one missing library crashes the whole tool at import time; this contradicts the registry's availability guards. Fixed behavior: guard each optional import so a missing library produces a "Not Installed" backend row instead of an ImportError.
+"""
+
 from __future__ import annotations
 import argparse
 from collections import Counter

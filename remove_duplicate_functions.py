@@ -1,25 +1,51 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Generate a Python script that removes duplicate top-level functions
-from Python files by comparing them against a reference file.
-The script should:
+"""PROMPT: Implement a dry-run-first Termux CLI that detects top-level Python functions duplicated from a reference file and deletes them only on request.
 
-- Use argparse to accept a reference .py file, zero or more target
-files/dirs (defaulting to the current directory), and an -a/--apply
-flag for dry-run vs actual removal. - Parse each file with the ast
-module, extract top-level FunctionDef nodes, and compute an MD5 hash
-of each function's normalized body plus its argument and return
-annotations. - Normalize bodies by stripping common leading
-indentation and blank lines. - Use multiprocessing.Pool with
-apply_async and a fixed pool of 8 workers to process target files
-concurrently (no CLI flags controlling parallelism). - Report per-file
-status (skipped, ok, found, updated, error) using loguru. - When
-applying, delete duplicate functions (including preceding decorators
-and blank lines) from the bottom of each file upward to keep line
-numbers valid. - Use pathlib exclusively for all path handling, with
-full type annotations throughout so the code passes a strict type
-checker.
+## Goal
 
+A Termux/Android command-line tool for deduplicating Python code. Given one reference .py file and zero or more target files/directories, it parses every target with the ast module, hashes each top-level function (argument and return annotations plus a dedented, blank-stripped body), and flags functions whose hash exists in the reference. The default mode is a scan-only report; a flag applies the removal by deleting duplicate function blocks bottom-up so line numbers stay valid. Typical use is scanning a project directory on-device.
+
+## Interface
+
+Module functions (exact signatures):
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]
+- normalize_function_body(lines: Sequence[str], start_idx: int, end_idx: int) -> str
+- compute_function_hash(path: Path, func_node: ast.FunctionDef) -> str | None
+- extract_top_level_functions(path: Path) -> dict[str, dict[str, Any]] | None
+- process_target_file(target_path: Path, ref_hashes: dict[str, str], apply: bool = False) -> dict[str, Any]
+- expand_input_paths(inputs: Sequence[str]) -> list[Path]
+- parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace
+- main(argv: Sequence[str] | None = None) -> int
+
+Constants: POOL_SIZE: int = 8; a module-level _RGLIB_SKIP_DIRS set of heavy directory names (.git, .hg, .svn, __pycache__, caches, venvs, env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle).
+
+CLI (prog is the script name, RawDescriptionHelpFormatter with an examples epilog):
+- positional reference: reference .py file (help: functions to keep).
+- positional inputs, nargs="*": target files/directories (default: current directory).
+- -w / --write, action store_true: apply changes (default dry-run).
+Entry point: under the main guard, exit with main()'s return code. Exit 0 on success, 1 on reference validation failures.
+
+## Behavior & Invariants
+
+rglob: scandir-based recursive walk matching the fnmatch pattern case-sensitively; never follows symlinks (files or directories); silently ignores unreadable directories; skips directory names in the skip set; patterns containing a slash delegate to Path.rglob.
+
+Hashing: the hash input is the ast.dump of the function's arguments, plus the dump of the return annotation when present, then a newline, then the body text starting after the first def line that contains a colon and is not a decorator line. Body normalization: blank lines are ignored for indentation measurement, every line is dedented by the minimal indentation of the non-blank lines, blank lines are emitted empty; an empty or all-blank body is the empty string. Any file-read error yields None (function unhashable). Only ast.FunctionDef nodes that are direct children of the module count (no methods, no nested functions). Extraction returns None on any parse failure. process_target_file returns a dict with keys file, status, duplicates (and error when applicable); statuses: "skipped" (parse failed or no functions), "ok" (no duplicates), "found" (dry-run; duplicates carry name, lineno, end_lineno, ref_name), "updated" (apply mode; duplicates is the list of removed names), "error" (apply failed; message string).
+
+Removal: duplicates are sorted by descending start line; each deletion start is walked upward past immediately preceding decorator lines and blank lines; the line range is deleted and the file rewritten from the remaining lines. Matching is by hash, not by name; the reference hash map maps each hash to the reference function name (later duplicates overwrite earlier ones).
+
+Input expansion: no inputs means all *.py under the current directory; a .py file argument is taken directly; non-.py file arguments are ignored; directories are walked recursively; the result is a sorted set with the reference file itself excluded.
+
+Parallelism: a multiprocessing.Pool of POOL_SIZE workers with one apply_async per target; results are consumed in submission order.
+
+Reporting and validation: skipped targets print a skip marker, ok targets a check marker, found duplicates are logged as warnings with comma-joined names, updated files print removed names, errors are logged with the message. Reference validation: missing file, non-.py suffix, unparseable file, or zero functions each log an error or warning and return 1. No target files -> warning, return 0. A separator line of dashes brackets the scan; the final summary counts duplicates found or removed and, in dry-run mode, reminds the user how to apply.
+
+## Constraints
+
+; from __future__ import annotations. Stdlib only plus loguru (logger error/warning calls); multiprocessing.Pool and loguru are imported inside main() to keep module import light. pathlib for all path handling; complete type annotations suitable for strict checking.
+
+## Known Issues
+
+The help epilog and module docstring reference an -a/--apply flag, but the real flag is -w/--write. Implement -w/--write and correct the example text to use it.
 """
 
 from __future__ import annotations

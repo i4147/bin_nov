@@ -1,4 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Strip the shebang first line from Python files, in parallel, reporting bytes saved.
+
+## Interface
+- MAX_QUEUE = 16 (module constant bounding uncollected worker futures).
+- def process_file(path) -> None: read the file as UTF-8; when the first line starts with #!/ (a shebang), rewrite the file without that first line and print "{name} updated."; files without a shebang and all read or write errors are silently ignored (bare exception pass).
+- def main() -> None: imports multiprocessing.get_context inside; before = dh.gsz(cwd); the file list comes from sys.argv[1:] paths or dh.get_files(cwd, ext=[".py"]); process in a spawn-context Pool of 8 workers with a deque holding at most MAX_QUEUE pending results, collecting as it goes; then print "space saved: {fsz(before - gsz(cwd))}".
+Entry: raise SystemExit(main()).
+
+## Behavior
+Empty files and unreadable files are no-ops. The rewrite joins the remaining lines with newlines, so a trailing newline at the end of the file is not preserved after stripping. Exit 0.
+
+## Constraints
+; from __future__ import annotations; stdlib collections.deque, pathlib, sys, multiprocessing (inside main); dh.fsz, dh.get_files, dh.gsz as described. The spawn context and the bounded deque pattern are part of the design to keep.
+"""
+
 from __future__ import annotations
 from collections import deque
 from pathlib import Path

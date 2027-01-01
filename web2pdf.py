@@ -1,8 +1,30 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Convert web pages or local HTML files to PDF (WeasyPrint backend).
+"""PROMPT: Implement a CLI that converts a URL, local HTML file, or bare domain into a PDF using WeasyPrint, with configurable page geometry, running headers and footers, and extra CSS.
 
+## Goal
+web2pdf INPUT [options]: resolve the input to an http(s) URL, file URI, or local path; optionally fetch remote HTML; render to PDF with a generated @page stylesheet plus user CSS files; report progress and the output size on stderr (module-level console = Console(stderr=True)), keeping stdout clean.
+
+## Interface
+- Constants: PAPER maps A3 (297x420), A4 (210x297), A5 (148x210), Letter (216x279), Legal (216x356), Tabloid (279x432) to millimeters as (width, height); UA is a Chrome 124 Linux user-agent string.
+- build_parser() -> argparse.ArgumentParser, prog "web2pdf", description "Convert web pages or local HTML files to PDF (WeasyPrint backend).": positional input ("URL, local .html file, or bare domain"); -o / --output, type=Path; -p / --paper, choices sorted(PAPER), default "A4"; -L / --landscape, store_true; -m / --margin, type=float, default 12.0 ("Margin in mm (default 12)"); -n / --no-background, store_true ("Drop CSS backgrounds"); -h / --header ("Header text. Supports {page} and {pages}."); -f / --footer ("Footer text. Supports {page} and {pages}."); -H / --header-size, type=float, default 9.0; -F / --footer-size, type=float, default 9.0; -u / --user-agent, default UA; -t / --timeout, type=float, default 30.0 ("Fetch timeout in seconds"); -c / --css, type=Path, action append, default [] ("Extra CSS file(s)").
+- is_url(s: str) -> bool: scheme in http, https, file, data and (non-empty netloc or scheme is file).
+- to_target(raw: str) -> str: URLs pass through; existing paths become resolved file URIs; anything else is prefixed "https://".
+- fetch(url: str, timeout: float, user_agent: str) -> str: urllib Request with UA, an HTML Accept header and Accept-Language en-US; decode using the response charset or utf-8 with replacement.
+- _esc(s: str) -> str: doubles backslashes and escapes double quotes for CSS string literals. _content(s: str) -> str: splits on {page} and {pages}; literal chunks become escaped CSS strings, placeholders become counter(page) and counter(pages); an empty result is the empty CSS string.
+- build_css(paper, landscape, margin_mm, header, footer, header_size, footer_size, no_background) -> str: an @page rule with size (width/height swapped when landscape) and margin in mm; @top-center and @bottom-center blocks when header/footer are given, using _content for the value, pt font sizes, color 555 and sans-serif; when no_background a universal background-transparent rule; always plus img/svg/video max-width, pre/code pre-wrap, and table max-width rules; joined with newlines.
+- default_output(target: str) -> Path: file URIs reuse the URL path with a .pdf suffix; otherwise the host (or path) with every non-alnum character except .-_ replaced by "_", stripped, or "output"; always ends ".pdf".
+- main(argv: list[str] | None = None) -> int: a negative margin prints "[red]error:[/red] --margin must be ≥ 0" and returns 2; the output defaults from default_output, expanduser plus resolve, parent directories created; stylesheets are the generated CSS followed by CSS(filename=...) for each -c; http(s) targets are fetched then parsed as HTML(string=..., base_url=target); file URIs open the URL path; other targets open the file directly; progress prints "[cyan]→[/cyan] loading {target}" and "[cyan]→[/cyan] rendering with WeasyPrint"; write_pdf(target=str(output), stylesheets=...); KeyboardInterrupt prints "[yellow]aborted[/yellow]" and returns 130; any failure prints "[red]render failed:[/red] {type name}: {e}" and returns 1; success prints "[green]✓[/green] {output}  [dim]({kb:.1f} KB)[/dim]" and returns 0. Entry: raise SystemExit(main()).
+
+## Behavior & Invariants
+- All rich output goes to stderr; only nothing is printed to stdout (piping-friendly).
+- Rendering failures never leave a partial PDF claim: the success line prints only after write_pdf completes.
+
+## Constraints
+ Stdlib plus rich.console and weasyprint (HTML with filename/string/base_url and write_pdf(target=, stylesheets=); CSS with string= or filename=); urllib.request imported lazily in fetch, weasyprint lazily in main.
+
+## Known Issues
+- The source adds -h for --header while argparse's automatic help action also claims -h, so building the parser raises a conflicting-option error and the CLI never starts. Fixed contract: construct the parser with add_help=False and register an explicit --help action, so -h stays bound to header while long-form help still works.
 """
 
 from __future__ import annotations

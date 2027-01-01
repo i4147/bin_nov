@@ -1,40 +1,46 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Directory and file listing toolkit.
+"""PROMPT: Implement a three-subcommand directory-listing toolkit for Termux — stems, dirs, and ls — offering colored and icon-prefixed listings, size/time columns, git-status annotations, a tree renderer, JSON output, sorting, and recursion.
 
-Subcommands:
+## Goal
+A richer ls replacement. stems prints file stems truncated at the first hyphen; dirs prints subdirectory names prefixed with a hyphen; ls lists contents with layout, color, icons, sizes, times, git status, tree mode, JSON mode, and recursion. All output is plain text over stdout with ANSI colors.
 
-    stems:
-        prints the file stems truncated at the first dash
+## Interface
+CLI: argparse with prog "listpy", description "Unified directory and file listing toolkit.", RawDescriptionHelpFormatter, an epilog of examples, and required subparsers (dest "command").
+- stems: positional directory (nargs="?", default "."), -s/--sep (default three spaces). Prints file stems truncated at the first hyphen, joined by sep with a trailing sep when any names were printed, and no final newline. Non-files are skipped. Returns 0; 2 when listing fails ("cannot list '{root}': ..." on stderr).
+- dirs: positional directory (nargs="?", default "."). Prints "-{name}" for each direct subdirectory. Same error contract.
+- ls: positional paths (nargs="*", default None, meaning ["."]) plus flags: -R/--recursive (recurse into subdirectories, files only), -t/--tree, -l/--long, -j/--json, -g/--git, -i/--icons, -a/--all (include dotfiles), -e/--exclude-cache, -S/--sort-by with choices (name, size, mtime, ctime) default name, -r/--reverse, -f/--files-first, -d/--dirs-first, -L/--layout with choices (name-first, size-first) default name-first, -c/--color with choices (auto, always, never) default auto, -T/--time-format default "%H:%M".
+main(argv: Sequence[str] | None = None) -> int dispatches stems/dirs/ls (unknown command: print help, return 2).
 
-    dirs:
-        the directory names with a
+Public API: build_parser() -> argparse.ArgumentParser; run_stems, run_dirs, run_ls(args: argparse.Namespace) -> int; dataclass LsOptions with fields recursive=False, sort_by="name", reverse=False, files_first=False, dirs_first=False, exclude_cache=False, all_=False, color=True, layout="name-first", long=False, json=False, git=False, icons=False, time_format="%H:%M"; class Entry(path: str, name: str, st: os.stat_result, link_target: str | None = None, git: str | None = None); helpers effective_size(e) -> int, colorize(text: str, st_mode: int, enabled: bool) -> str, visible_len(s: str) -> int, format_time(ts: float, fmt: str) -> str, icon_for(e) -> str, resolve_color(mode: str) -> bool, git_status_map(directory: Path) -> dict[str, str], list_entries(directory: Path, opts) -> list[Entry], sort_entries(entries, opts) -> list[Entry], render_flat/render_long/render_json(entries, opts) -> None, dispatch_render(entries, opts) -> None, render_tree(directory: Path, opts, prefix: str = "", is_root: bool = True) -> None, recursive_ls(root: Path, opts) -> None, rglob(root, pattern="*", skip_dirs=None) -> list[Path].
 
-    -:
-        prefix and
+Constants: SKIP_DIRS frozenset {".mypy_cache", ".ruff_cache", ".git", "__pycache__"}; ICON_IMAGE_EXTS {png, jpg, jpeg, gif, webp}; ICON_CODE_EXTS {py, sh}; ICON_ARCHIVE_EXTS {zip, tar, gz, bz2, xz}; colors RESET (escape sequence 0m), C_DIR (bold blue 1;34), C_LINK (cyan 36), C_EXEC (bold green 1;32); ANSI_RE matching ANSI color escape sequences.
 
-    ls:
-        a listing with colours, icons, sizes, git status, a tree mode and a JSON output, with sorting and filter options.
+## Behavior & Invariants
+Entry stats come from lstat (symlinks are never followed); symlink targets are captured with os.readlink when possible. Dotfiles are hidden unless -a; -e filters SKIP_DIRS basenames. Unreadable directories print "cannot open '{directory}': ..." on stderr and yield no entries.
 
-Usage:
-    list_dir {stems,dirs,ls} [options] [directory]
+git_status_map runs "git -C <dir> status --porcelain=v2 -z" with stderr suppressed, returning {} when git is missing or the call fails; it parses "1 "-prefixed records into {path: XY} using the second field and the last space-separated token.
 
-Positional arguments:
-    directory paths ...
+Sorting: name (case-insensitive), size (st_size), mtime, or ctime; -r reverses; -f then stably sorts files before directories, -d directories before files. Tree rendering always sorts directories first by lowercase name.
 
-Subcommands:
-    stems Print file stems, truncated at the first '-' dirs Print directory names prefixed with '-' ls List directory contents
+Flat rendering: one line per entry, name column padded using ANSI-stripped widths, size column right-justified, then time (mtime, or ctime when sorting by ctime) formatted with -T, then " [XY]" when a git flag exists. Sizes come from effective_size: directories show the dh.gsz recursive tree size, files their st_size, both formatted by dh.fsz. Layout "size-first" places the size column before the name.
 
-Options:
-    --sep Separator (default: 3 spaces) -R, --recursive Recurse into subdirectories (files only) --tree Print a tree -l, --long Long listing --json JSON output --git Annotate entries with git status flags --icons Prefix icons -a, --all Include dotfiles --exclude-cache Skip .git/__pycache__/.mypy_cache/.ruff_cache --sort-by ... plus 6 more; run list_dir --help for the full list.
+Long rendering: "mode nlink user group size time name[ -> target][ XY]" with stat.filemode mode strings, nlink right-justified in 2, user and group left-justified in 8 resolved via pwd/grp with numeric uid/gid fallback on lookup failure or platforms lacking those modules, size right-justified in 8 via fsz(st_size).
 
-Examples:
-    $ list_dir ls -l $ list_dir ls --tree --icons ~/bin
+JSON rendering: an array of objects {name, size (st_size), mode (filemode string), mtime (float), git (null when absent), type ("dir"/"link"/"file")}, dumped with indent 2.
 
-Command-line script:
-    run python list_dir.py or the list_dir command.
+Icons (prefix "icon space" before the name, before coloring): folder U+1F4C1 for directories, link U+1F517 for symlinks, framed picture U+1F5BC for image extensions, snake U+1F40D for py/sh, package U+1F4E6 for archive extensions, page U+1F4C4 otherwise.
 
+Colors: directories bold blue, symlinks cyan, user-executable files bold green; -c auto colors only when stdout is a tty; -c never/always force off/on. ANSI codes never affect column padding (visible_len strips them).
+
+Tree: prints the root path, then box-drawing connectors — U+251C U+2500 U+2500 for non-last entries, U+2514 U+2500 U+2500 for the last — recursing into non-symlink directories with continuation prefixes of U+2502 plus spaces, or four spaces for last entries.
+
+Recursive ls (-R): rglob collects every non-directory path under the root using a scandir walk matching fnmatch patterns against basenames, never following symlinks, and pruning the heavy-directory skip table (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); -e additionally drops paths containing a SKIP_DIRS component and -a applies to basenames; results render through the normal pipeline as one sorted list.
+
+run_ls: with multiple paths it prints "{path}:" headers separated by blank lines; a missing path prints "cannot access '{path}': No such file or directory" on stderr, sets exit code 2, and continues; an explicitly named file or symlink renders as a single entry; for directories -t takes precedence over -R, which takes precedence over the plain listing.
+
+## Constraints
+Required stdlib: argparse, dataclasses, datetime, fnmatch, grp, json, os, pathlib, pwd, re, stat, subprocess, sys, typing. Third-party exactly: dh (fsz(size: int) -> str human-readable two-decimal size; gsz(path: Path) -> int recursive byte size of a directory tree). Keep the lstat-based Entry pipeline, the sort-then-render split, the scandir rglob with its skip table, and ANSI-width-safe padding. Shebang "#!/data/data/com.termux/files/usr/bin/env python"; "from __future__ import annotations"; no third-party terminal libraries (plain print plus ANSI codes).
 """
 
 from __future__ import annotations

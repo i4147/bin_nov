@@ -1,4 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Rename PyPI metadata JSON files in the current directory to their package name (NAME.json).
+
+## Interface
+def rename_pypi_metadata_files() -> None. Entry: called directly under the main guard. No CLI arguments. Exit 0.
+
+## Behavior
+- List the top-level *.json entries of the current directory via os.listdir.
+- Per file: parse as UTF-8 JSON. The package name is data["info"]["name"] when both keys exist, else data["name"]; when neither is found print "Warning: Could not find package name in {file}" and leave the file alone.
+- When the computed name equals the current name print "Skipping: {file} is already correctly named." and continue.
+- Otherwise Path.rename to "{name}.json" and print "Renamed: {old} -> {new}".
+- json.JSONDecodeError: "Error: {file} is not a valid JSON file."; any other error: "An error occurred with {file}: {e}". Every per-file failure continues with the remaining files.
+- Only names change; contents are untouched and nested directories are ignored.
+
+## Constraints
+; from __future__ import annotations; stdlib json, os, pathlib only.
+"""
+
 from __future__ import annotations
 import json
 import os

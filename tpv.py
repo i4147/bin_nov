@@ -1,30 +1,32 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-tpv - a terminal PDF viewer that needs no Python PDF bindings.
+"""PROMPT: Implement tpv, a terminal PDF viewer for Termux that rasterizes pages by shelling out to native renderers (gs, pdftoppm, or mutool), parses their P6 PPM output with pure Python, and paints pages with 24-bit-color half-block characters under a raw-mode key loop.
 
-Pages are rasterised by shelling out to one of the native PDF
-renderers that Termux ships as prebuilt 32-bit ARM binaries:
+## Goal
+A terminal PDF viewer needing no Python PDF bindings. Pages are rasterized by invoking one of the native tools Termux ships (gs from ghostscript, pdftoppm from poppler, mutool from mupdf-tools), each able to emit binary PPM (P6) images; the viewer parses the PPM itself (no Pillow or numpy) and renders each page into the terminal using half-block characters U+2580 where the cell foreground color paints the upper pixel and the background color the lower pixel, doubling vertical resolution. Interactive keys: q, Esc, or Ctrl-C quit; j or Down scroll down 2 pixels, k or Up up 2, h or Left left 4, l or Right right 4; Space, PgDn, f, or J next screen (next page at the bottom); b, PgUp, or K previous screen (previous page at the top); n next page, N or p previous page; g or Home top of page; G or End bottom; + or = zoom in 1.25x, - or _ zoom out, 0 resets zoom and scroll. Exit code 0 on any normal exit including quit.
 
-* Ghostscript `gs` (pkg install ghostscript) * poppler `pdftoppm` (pkg
-install poppler) * MuPDF tools `mutool` (pkg install mupdf-tools)
+## Interface
+`from __future__ import annotations` required. Module-level API:
+- Escape/state constants: RESET, HOME, CLEAR, HIDE_CURSOR, SHOW_CURSOR, ENTER_ALT (alternate screen on), LEAVE_ALT, REVERSE (reverse video), HALF_BLOCK (U+2580), DEVNULL (subprocess.DEVNULL), WHITESPACE (bytes space, tab, CR, LF, vertical tab, form feed), PAGES_RE (compiled bytes regex matching "Pages:" followed by whitespace and digits at line start), NUMBER_RE (decimal number regex used to scrape PostScript output).
+- parse_ppm(data: bytes) -> tuple[int, int, bytes]: rejects data not starting with the P6 magic; parses exactly three whitespace-separated integer header fields (width, height, maxval), skipping comment lines introduced by the hash byte inside the header; truncated or non-numeric headers, a maxval other than 255, or a raster shorter than width times height times 3 raise RuntimeError with a descriptive message; returns width, height, and exactly width times height times 3 RGB bytes.
+- class RenderError(RuntimeError).
+- class Renderer with class attributes CACHE_LIMIT = 6, BACKENDS = ("gs", "pdftoppm", "mutool"), INSTALL_HINT mapping each tool to its Termux package (gs -> ghostscript, pdftoppm -> poppler, mutool -> mupdf-tools). Methods: __init__(self, path: str, backend: str | None = None) -> None; _detect_tool(cls, backend: str | None) -> str (classmethod); close(self) -> None; page_count(self) -> int; _ps_string(s: str) -> str (staticmethod); _gs_page_points(self, index: int) -> tuple[float, float]; _wipe_tmp(self) -> None; _run_gs(self, index: int, width: int) -> bytes; _run_pdftoppm(self, index: int, width: int) -> bytes; _run_mutool(self, index: int, width: int) -> bytes; page(self, index: int, width: int) -> tuple[int, int, bytes].
+- read_key(fd: int, timeout: float | None = None) -> str | None.
+- class Viewer with class attributes MIN_ZOOM = 0.25, MAX_ZOOM = 8.0, ZOOM_STEP = 1.25, MAX_RENDER_WIDTH = 4000. Methods: __init__(self, path: str, page: int = 1, zoom: float = 1.0, backend: str | None = None) -> None; term_size(self) -> tuple[int, int]; view_rows(self) -> int; render_width(self) -> int; page_px_size(self) -> tuple[int, int]; _paint_row(data: bytes, w: int, h: int, top: int, x0: int, cols: int) -> str (staticmethod); _status(self, cols: int, note: str = "") -> str; draw(self) -> None; goto_page(self, index: int) -> None; screen_down(self) -> None; screen_up(self) -> None; set_zoom(self, value: float) -> None; handle(self, key: str) -> None; run(self, fd: int) -> None.
+- main(argv: list[str] | None = None) -> int.
+CLI contract: prog "tpv", description "View a PDF file in the terminal."; positional file (path to the PDF); -p/--page (int, default 1, 1-based first page); -z/--zoom (float, default 1.0); -b/--backend (choices from Renderer.BACKENDS, default None meaning first renderer found on PATH). Entry: raise SystemExit(main()).
 
-Every one of them can emit a binary PPM (P6) image, which is just an
-ASCII header followed by raw RGB bytes -- so the parser below is pure
-Python and needs no Pillow/numpy.
-Each page is then painted into the terminal using 24-bit-colour "half
-block" characters (U+2580): the foreground colour paints the upper
-pixel of a cell, the background colour the lower one, doubling the
-vertical resolution.
+## Behavior and Invariants
+Backend selection: an explicit backend must be one of BACKENDS (otherwise exit via sys.exit with a message listing the choices) and present on PATH (otherwise exit with a "pkg install" hint); with no backend given the first tool found on PATH wins; if none exists, exit with a multi-line message listing all three Termux packages. Backend detection happens before any file work and terminates the process with a message on failure.
+Page count (page_count): cached; tried in order with pdfinfo (parse the Pages line, 60 second timeout), then a gs PostScript one-liner using runpdfbegin and pdfpagecount, then mutool info; all failures are swallowed and absence of all results raises RenderError. Path is embedded in PostScript via _ps_string, which escapes parentheses and backslashes into a PostScript string literal.
+Page geometry for gs (_gs_page_points): a PostScript query prints the CropBox (falling back to MediaBox) and the page Rotate value; numbers are scraped with NUMBER_RE, requiring at least four coordinates plus a rotation; width and height are absolute coordinate differences, swapped when rotation is 90 or 270; nonpositive dimensions raise RenderError; results are cached per zero-based page index and the cache is cleared on terminal resize.
+Rendering: page(index, width) consults a cache keyed by (index, width); on miss it runs the backend (gs computes dpi as max(4.0, width times 72 divided by page width) with the ppmraw device, crop box, text and graphics alpha 4, single page range, output to a temp file; pdftoppm uses -scale-to-x width -scale-to-y -1 -singlefile into the temp dir, first wiping it, and falls back to any leftover file when the expected name is missing; mutool draw with -F ppm -o and -w width). Every subprocess runs with a 300 second timeout; TimeoutExpired becomes RenderError naming the tool; nonzero exit raises RenderError carrying the tool's stderr (or a fallback message); missing output files raise RenderError. The PPM is validated by parse_ppm. When the cache reaches CACHE_LIMIT entries it is cleared entirely before inserting. Temp files live in a per-instance mkdtemp directory removed by close().
+Key input (read_key): select with the timeout returns None when nothing is ready; end of stream maps to "q"; a lone non-escape byte decodes as UTF-8 with replacement; an escape prefix collects up to 8 bytes with 30 millisecond gaps, stopping once the last byte is alphabetic or a tilde, and returns the sequence decoded as latin-1. Recognized sequences include arrow keys, PgUp and PgDn, Home/End variants, and application-mode Home/End.
+Display (Viewer): page_index and zoom are clamped at construction (page to [1, count], zoom to [MIN_ZOOM, MAX_ZOOM]; a zero page count raises RenderError "document contains no pages"). view_rows is terminal lines minus one (the status line), minimum 1. render_width is the terminal columns times zoom rounded, clamped to [1, MAX_RENDER_WIDTH]. draw() renders the current page at the current width; render failures degrade to a one-pixel black raster with the error text shown in the status line (RenderError shows its message, other exceptions show "Type: message"); on success the scroll position is clamped to the rendered page. Each visible row is produced by _paint_row: two raster rows per terminal row via the half block, foreground from the upper pixel and background from the lower, black outside the raster vertically, plain spaces beyond the raster horizontally (emitting a single reset before the blank run), 24-bit SGR sequences emitted only when the color changes, and a trailing reset. The status bar is reverse video, padded or truncated to the width: normally " filename  page/count  percent  zoomx [tool] " with a right-aligned key hint when both fit, or the error note instead; percent is the vertical scroll fraction (100 when the page fits without scrolling).
+Navigation: goto_page only accepts in-range indexes and resets scroll. screen_down advances a full screen (twice the view rows in pixels) and rolls into the next page at the bottom; screen_up rolls into the previous page positioned at its bottom. set_zoom clamps and no-ops when unchanged, preserving the relative vertical position across the resize. Any key press (including unrecognized ones) marks the view dirty and triggers a redraw; a terminal size change clears all renderer caches first.
+Session handling in main: the file must exist and stdin and stdout must be ttys (parser.error otherwise, exit 2); Viewer construction failures exit with "tpv: could not open '<file>': <error>". The terminal is switched to raw mode after saving termios state; the alternate screen is entered, the cursor hidden, and the screen cleared; on any exit (including KeyboardInterrupt, which is swallowed) the saved terminal state is restored with TCSADRAIN, cursor and screen are restored, and the renderer temp directory is removed.
 
-Usage:
-    python tpv.py document.pdf [-p PAGE] [-z ZOOM] [-b BACKEND] Keys:
-    q / Esc / Ctrl-C quit j / Down scroll down one line k / Up scroll
-    up one line h / Left scroll left l / Right scroll right Space /
-    PgDn / f next screen (next page when already at the bottom) b /
-    PgUp prev screen (prev page when already at the top) n / N / p
-    next / previous page g / Home top of page G / End bottom of page +
-    / - zoom in / out 0 reset zoom and scroll
-
+## Constraints
+Stdlib only: argparse, os, re, select, shutil, subprocess, sys, tempfile, termios, tty. No third-party dependencies at all (deliberately no Pillow or numpy). Required shebang `#!/data/data/com.termux/files/usr/bin/env python` and `from __future__ import annotations`. External tools by contract: gs, pdftoppm, mutool (any one) and optionally pdfinfo, invoked with the argument shapes above and generous timeouts. Keep the PPM parsing hand-written, the half-block renderer with per-color-change SGR emission, the bounded page cache, and the raw-mode select-based key loop with a 250 millisecond poll.
 """
 
 from __future__ import annotations

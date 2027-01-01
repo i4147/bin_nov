@@ -1,11 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Extract URLs from a remote web page and save unique ones to urls.txt.
+"""PROMPT: Extract every URL from a remote web page and save the unique ones to urls.txt.
 
-Usage:
-    python script.py https://example.com/page
+## Goal
+With exactly one argument (the URL), fetch the HTML, harvest all http/https URLs appearing anywhere in the page plus every href/src attribute value (absolute, or resolved against the page), dedupe, and write the sorted list to urls.txt, one per line, each followed by a newline.
 
+## Interface
+- fetch_html(url: str, timeout: int = 15) -> str: urllib.request.Request carrying a desktop Chrome/120 User-Agent; urlopen with the timeout; charset from the response headers get_content_charset() or utf-8; body decoded with errors replaced.
+- extract_urls(html: str, base_url: str) -> set[str]: first a case-insensitive regex for http/https URLs running until whitespace or quote or angle-bracket characters, with trailing punctuation stripped (periods, commas, semicolons, colons, exclamation and question marks, closing parentheses, the closing square bracket, apostrophes and quotes); then a regex for href and src attribute values in single or double quotes: skip empty values, "#" fragments, and javascript:, mailto:, tel:, data: schemes; resolve the rest with urljoin(base_url, value). Returns the set, unordered.
+- save_urls(urls, filename: str = "urls.txt") -> None: sorted(urls), one per line, utf-8.
+- main() -> None.
+
+## CLI and errors (manual argv)
+argv length not exactly 2 → "Usage: python script.py <URL>", exit 1. urlparse validation: scheme must be http or https with a non-empty netloc, else "Invalid URL: {url}", exit 1. Progress prints "Fetching: {url}", "Downloaded {n} characters of HTML.", "Found {n} unique URLs.", "Saved to urls.txt". urllib.error.HTTPError → "HTTP error {code}: {reason}"; URLError → "URL error: {reason}"; other exceptions → "Error: {e}"; all exit 1.
+
+## Constraints
+ with the annotations future import; stdlib only: re, sys, typing, urllib.error, urllib.parse, urllib.request.
 """
 
 from __future__ import annotations

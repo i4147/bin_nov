@@ -1,4 +1,30 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement an SVG generator that maps every installed Python distribution and its installed dependencies into a layered dependency-graph SVG with optional root filtering.
+
+## Goal
+CLI that introspects importlib.metadata for installed packages, builds a directed graph from package to dependency (keeping only edges whose target is installed), optionally restricts the view to packages reachable from --root names, and writes a static SVG drawing.
+
+## Interface
+Constant: WORKERS = 8.
+
+- normalize_name(name: str) -> str: lowercase; runs of "-", "_" or "." collapse to a single "-".
+- get_installed_packages() -> dict[str, metadata.Distribution]: distributions keyed by normalized Name; entries without a Name are skipped.
+- package_dependencies(item: tuple[str, metadata.Distribution]) -> tuple[str, list[str]]: prints a short progress line per package; parses each requires entry by dropping any environment marker (everything from the first ";") and cutting at the first version-operator character (less-than, greater-than, equals, exclamation, tilde, bracket or whitespace); returns the normalized, deduplicated, sorted dependency names.
+- build_dependency_graph(packages) -> dict[str, list[str]]: computes dependencies with joblib Parallel (n_jobs WORKERS, prefer="threads", delayed); keeps only edges to installed package names.
+- reachable_graph(graph, roots: list[str] | None) -> tuple[dict[str, list[str]], list[str]]: with no roots the roots are all graph keys sorted; otherwise roots are normalized and filtered to installed names. An empty selection raises ValueError("None of the requested root packages are installed."). A BFS from the roots collects the included set; returns the graph restricted to included packages (each adjacency sorted) plus the selected roots.
+- topological_levels(graph, roots: list[str]) -> dict[str, int]: a package level is its longest distance from any root (roots at 0, dependencies one deeper, revisited when a longer path appears); unreached packages default to level 0.
+- svg_text(x: int, y: int, text: str, *, font_size: int = 14, fill: str = "#202124", anchor: str = "middle", weight: str = "normal") -> str: an SVG text element with html-escaped content in the Arial font family.
+- create_svg(graph, roots, output: Path) -> None: layered layout with nodes 180 by 42, horizontal gap 50, vertical gap 100, margin 60, minimum canvas width 900; per level nodes are sorted and each row is centered. The document has the XML declaration, an arrow marker def, a drop-shadow filter def, a full-canvas light background rect and a bold centered title "Installed Python Package Dependencies". Every edge is a line from the package bottom center to the dependency top center with the arrow marker. Every node is a rounded rect plus a centered label; roots are highlighted (light blue fill, blue stroke, bold label), others white with a grey stroke. Written utf-8.
+
+CLI: -o/--output (type Path, default installed-dependencies.svg); --root (nargs "+", one or more package names). Entry: raise SystemExit(main()).
+
+## Behavior & Invariants
+No installed packages raises SystemExit("No installed Python packages were found."). The packages dict is sorted by name before graph building. A ValueError from reachable_graph becomes SystemExit with the same message. The output parent directory is created recursively. Success prints "Wrote <N> packages to <path>".
+
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, collections, html, importlib.metadata, pathlib, re. Third-party: joblib (Parallel, delayed with prefer="threads").
+"""
+
 from __future__ import annotations
 import argparse
 from collections import defaultdict, deque

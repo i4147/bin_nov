@@ -1,4 +1,30 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement an empty-directory remover that walks deepest-first under exclusion rules, with dry-run and verbose modes and a final removal summary.
+
+## Interface
+- EXCLUDED_NAMES: {"tmp", "cache", "bin", ".git", "etc", "config", "var"} — a directory whose own name matches is excluded.
+- EXCLUDED_PATH_COMPONENTS: {".git", "tmp", "etc", "var", "config"} — any component of the path relative to the scan root excludes the directory.
+- is_excluded(path: Path, root_path: Path) -> bool: True when the name is in EXCLUDED_NAMES, or any relative component is in EXCLUDED_PATH_COMPONENTS (a ValueError from relative_to is ignored), or the name starts with "mc" while the parent directory is named "tmp".
+- delete_empty_dirs_iterative(root: Path, dry_run: bool = False, verbose: bool = False) -> tuple[int, list[Path]].
+- main() -> None.
+
+CLI: positional path (nargs "?", type Path, default Path.cwd(); the scan root); --dry-run (store_true; show what would be deleted without deleting); -v/--verbose (store_true; show skipped and found directories).
+
+## Behavior & Invariants
+- Candidate ordering: all directories from rglob(root, "*") sorted by decreasing path depth (deepest first), with the root itself appended last, so emptied children are tested before their parents.
+- Emptiness test: a directory is empty when iterating it yields no entry that is a file or a directory. An empty, non-excluded directory is removed with rmdir (counted and recorded) unless dry-run is active; verbose mode prints "Empty directory found: <rel>" before and "  --> Removed: <rel>" after a real removal. Dry-run prints "  (Dry Run) Would remove: <rel>".
+- Excluded directories print "Skipping excluded directory: <rel>" in verbose mode.
+- Per-directory error handling (the scan continues): PermissionError prints "[ERROR] Permission denied for: <rel>" to stderr; other OSError prints "[ERROR] Could not process <rel>: <e>"; any other exception prints "[ERROR] An unexpected error occurred with <rel>: <e>". All displayed paths are relative to the root.
+- main: resolves the root; a non-directory prints "Error: The provided path '<p>' is not a valid directory." to stderr and exits 1. Dry-run prints the banner "--- DRY RUN MODE (no changes will be made) ---". Summary: with a positive removed count it prints "removed <N>" (or "Would have removed <N> empty directories:" in dry-run) followed by sorted "- <rel>" lines; otherwise "No empty dir.".
+
+## Known Issues
+- In the original, dry-run never updates the removed counter or list (they change only after a real rmdir), so a dry run that reports would-be removals still ends with the "No empty dir." summary. The corrected behavior: dry-run must count and record would-be-removed directories so the "Would have removed <N> empty directories:" summary and its list are actually printed.
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Stdlib: argparse, fnmatch, os, pathlib, sys. rglob follows the corpus-standard scandir contract (no symlink following, heavy-directory skip list, per-subtree OSError tolerance). No third-party dependencies.
+"""
+
 from __future__ import annotations
 import argparse
 from fnmatch import fnmatchcase

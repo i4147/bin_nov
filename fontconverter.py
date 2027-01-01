@@ -1,36 +1,36 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-font_toolkit.py — merged font conversion utilities.
+"""PROMPT: Implement a Termux CLI font conversion toolkit with five subcommands that convert between TTF, OTF, WOFF, WOFF2, SVG, EOT, and TTC using fontTools in worker processes, FontForge Python bindings, or the FontForge CLI, with parallel execution, skip rules, and per-file summaries.
 
-Original scripts and their equivalents: font_convert.py -> python
-font_toolkit.py convert --to <fmt> [paths...] [--rm] otf2ttf.py ->
-python font_toolkit.py otf2ttf [paths...] [--workers N]
-[--keep-source] otf_to_ttf.py -> python font_toolkit.py
-otf2ttf-fontforge [paths...] [--keep-source] tottf.py -> python
-font_toolkit.py tottf [paths...] [--remove-source] woff22ttf.py ->
-python font_toolkit.py woff22ttf [paths...] [--workers N]
-[--keep-source]
+## Goal
+The module is a merged multi-strategy font converter named font_toolkit.py. It converts fonts to another container flavour, converts CFF-based OTF files to TrueType-outline TTF files both in pure Python (fontTools) and via FontForge bindings, bulk-converts SVG/WOFF/EOT/OTF/TTC to TTF through the FontForge command-line binary, and decompresses WOFF2 to TTF. Files come either as explicit paths or from recursive directory scans (default: current working directory) that skip VCS, cache, virtualenv, and tooling directories and never follow symlinks. Conversions run in parallel process pools where supported; sources are deleted after success only when requested.
 
-Third-party dependencies: fontTools (pip install fonttools) — required
-for convert, otf2ttf, woff22ttf fontforge (system package) — required
-for otf2ttf-fontforge and tottf
+## Interface
+Shared helpers:
+- rglob(root, pattern="*", skip_dirs=None): scandir-based recursive fnmatch walker; skips symlinked entries and the standard skip set; slash-bearing patterns delegate to pathlib.
+- unique_path(path: Path) -> Path: returns the path when free, otherwise stem_1, stem_2, and onward with the same suffix.
+- collect_files(paths: Sequence[str], extensions: Sequence[str]) -> list[Path]: default scan root is the current directory; directories contribute every file found by rglob whose lowercased suffix is in the extension set; single files contribute when matching, else a stderr warning "does not match extensions"; missing paths warn "path not found"; the result is deduplicated preserving order.
+- run_parallel(func: Callable, items: list, workers: int, *args) -> list: sequential list of func(item, *args) when workers <= 1 or a single item, else multiprocessing.Pool.starmap over (item, *args) pairs.
 
-Usage examples: # Convert all fonts in current dir to woff2, remove
-originals python font_toolkit.py convert --to woff2 --rm
+Subcommand workers and commands:
+- convert (cmd_convert, _convert_worker(src: Path, target_ext: str, remove_source: bool) -> None): fontTools required (else an install-hint error and exit 1). Collects .ttf, .otf, .woff, .woff2, drops files already carrying the target suffix (no candidates means stderr "No font files to convert to <suffix>" and exit 1), and converts in parallel: open TTFont, set flavor woff or woff2 for those targets and None for ttf, save to the sibling file with the target suffix (colliding names get a unique counter suffix), print "src -> dst", and unlink the source when removal is requested; per-file errors print to stderr without aborting.
+- otf2ttf (cmd_otf2ttf, _otf2ttf_worker(src: Path, keep_source: bool) -> dict): fontTools required. Collects .otf (none means "No OTF files found." and exit 1), prints the count and worker count, converts in parallel, and each worker returns a status dict with otf, ttf, and status keys: skipped_exists when a sibling TTF exists; skipped_already_ttf when the font already has a glyf table; failed_no_cff when neither CFF2 nor a CFF table exists; success otherwise, drawing every CFF glyph into a new glyf entry via TTGlyphPen, clearing the flavor, deleting the CFF, CFF2, and VORG tables, stamping the sfnt version 1.0 bytes, dropping the reader, saving, and removing the source unless kept; any exception yields status failed with the error string and removes a partially written destination. The command prints per-file lines with check, warning, and cross markers (including whether originals were kept), a summary block after a 40-character separator line listing total, converted, skipped-exists, skipped-already-TrueType, and failed counts, and exits 0 only when nothing failed.
+- otf2ttf-fontforge (cmd_otf2ttf_fontforge, _otf2ttf_fontforge_worker(src: Path, keep_source: bool) -> tuple[str, str]): sequential; each worker lazily imports the fontforge module, skips when the sibling TTF exists (status skipped), otherwise opens the font, generates TTF with opentype flags, closes it, removes the source unless kept (status success with the destination), and returns status error with a message on failure. The command prints Processing lines, marked per-file results, a one-line summary of converted, skipped, and failed, and exits 0 only when nothing errored.
+- tottf (cmd_tottf, _tottf_worker(src: Path, remove_source: bool) -> bool): collects .svg, .woff, .eot, .otf, .ttc and converts each non-TTF file by invoking the fontforge binary with language ff and the Open and Generate script, capturing output; a zero return code prints a check-marked success line, unlinks the source when requested, and returns True; failures print the stderr to stderr and return False. Prints "Converted X/N files." and returns 0.
+- woff22ttf (cmd_woff22ttf, _woff22ttf_worker(src: Path, keep_source: bool) -> bool): fontTools required. Collects .woff2 (none means "No WOFF2 files found." and exit 1), prints the count, converts in parallel: an existing nonzero-size sibling TTF counts as already converted (True); otherwise woff2.decompress writes the TTF, the source is unlinked unless kept, and failures print to stderr returning False. Returns 0.
 
-# Convert specific OTF files to TTF with 8 workers, keep originals
-python font_toolkit.py otf2ttf font1.otf font2.otf --workers 8
---keep-source
+Parser: prog font_toolkit.py, description "Merged font conversion toolkit.", RawDescriptionHelpFormatter with the module docstring as epilog; a required subcommand named command with subparsers convert, otf2ttf, otf2ttf-fontforge, tottf, woff22ttf. convert: positional paths (nargs *), --to required with choices ttf, woff, woff2, -r/--rm store_true, -w/--workers int default 4. otf2ttf: paths, -w default 6, -k/--keep-source store_true. otf2ttf-fontforge: paths, -k store_true. tottf: paths, -r/--remove-source store_true. woff22ttf: paths, -w default 4, -k store_true. Each subparser binds its cmd function. main() returns the command result, translating KeyboardInterrupt to a stderr note and exit 1. Entry: main guard with raise SystemExit(main()). Exit codes: 0 success; 1 missing dependency, no matching files, any otf2ttf or otf2ttf-fontforge failure, or interrupt; 2 argparse usage errors.
 
-# Convert OTF to TTF using FontForge (keeps originals) python
-font_toolkit.py otf2ttf-fontforge ./fonts
+## Behavior and Invariants
+- Source deletion happens only after a successful conversion and only when the corresponding flag is set; destinations never silently overwrite existing files in convert mode (unique counter suffixes) while the other subcommands skip existing destinations instead.
+- fontTools availability is detected once at import; every subcommand that needs it fails fast with a pip install hint rather than crashing mid-run.
+- Parallelism uses process pools sized by the workers flag, with sequential execution for one or zero items or workers <= 1; per-file errors are contained and reported, never crashing the batch.
+- Summary lines use Unicode check, warning, and cross markers, and the otf2ttf summary is preceded by a 40-character equals-sign separator.
 
-# Convert svg/woff/eot/otf/ttc to TTF using FontForge CLI, remove
-source python font_toolkit.py tottf --remove-source ./assets
+## Constraints
+Stdlib: argparse, fnmatch, os, pathlib, subprocess, sys, typing, multiprocessing (inside run_parallel). Third-party: fontTools (TTGlyphPen from fontTools.pens.ttGlyphPen; TTFont and woff2 from fontTools.ttLib, using woff2.decompress for WOFF2 input) detected with HAS_FONTTOOLS; fontforge Python bindings imported lazily inside the FontForge worker; the fontforge system binary invoked via subprocess for tottf. Keep the rglob skip table, the process-pool batching, and the per-subcommand file collection rules.  and from __future__ import annotations required.
 
-# Decompress WOFF2 to TTF, remove originals python font_toolkit.py
-woff22ttf ./webfonts
-
+## Known Issues
+The FontForge guards contain empty try bodies: the fontforge module is imported outside any try in the worker and the command-level guard never executes, so a missing module raises ImportError instead of the intended friendly message and exit 1; the correct behavior catches the ImportError, prints that FontForge's Python interpreter must run the script with the fontforge-script hint, and returns 1. The tottf command always exits 0 even when some conversions fail, unlike its sibling commands; the spec preserves this exit behavior but the implementer should surface every per-file failure on stderr as specified.
 """
 
 from __future__ import annotations

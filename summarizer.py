@@ -1,4 +1,22 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement summarizer.py, a Termux CLI tool that produces an extractive TextRank-style summary of a text file.
+
+## Goal
+Read a text file, split it into sentences, rank them with a PageRank graph over word-overlap similarity, and write the top sentences (in original order) to a sibling file named "{stem}_summary{suffix}". CLI: python summarizer.py <input_file> [sentence_count] [language]; default count 5, default language "english".
+
+## Interface
+- class LanguageProcessor: __init__(self, language) lazily imports nltk, stores the language, loads corpus.stopwords.words(language) and stem.SnowballStemmer(language). split_sentences(text) uses nltk tokenize.sent_tokenize(text, language). extract_significant_words(sentence) returns the set of word_tokenize words that are alnum and not stopwords. stem(word) returns the Snowball stem.
+- summarize(text: str, sentence_count: int = 5, language: str = "english") -> str.
+- summarize_file(input_path: Path, sentence_count: int = 5, language: str = "english") -> Path: missing input raises FileNotFoundError("Input file not found: {path}"); reads utf-8, summarizes, writes the summary to src.with_name("{src.stem}_summary{src.suffix}") as utf-8, returns that path.
+- CLI entry under the main guard: no arguments exits with the usage string "Usage: python summarize_file.py <input_file> [sentence_count] [language]" (sys.exit with a message); second argument is int sentence count, third is language; prints "Summary saved to: {path}".
+
+## Behavior and Invariants
+summarize: sentence list from the processor; per sentence build a set of stemmed significant words. Build an undirected graph over sentence indexes; for every sentence pair where both stem sets are non-empty compute similarity = 1 - jaccard(stems_a, stems_b) using the distance package (its jaccard returns a dissimilarity) and add an edge with that weight only when similarity > 0. Run networkx pagerank over the graph. With ranked results: sort by rank descending, take the first sentence_count indexes, sort them ascending, and join the corresponding original sentences with single spaces. When the graph has no edges (empty pagerank) fall back to the first min(sentence_count, sentence list length) sentences in order.
+
+## Constraints
+; from __future__ import annotations. Stdlib: itertools (combinations), operator (itemgetter), pathlib, sys, typing (Any). Third-party, all imported lazily at point of use: nltk (corpus.stopwords.words, stem.SnowballStemmer, tokenize.sent_tokenize, tokenize.word_tokenize), distance (jaccard), networkx (Graph, pagerank).
+"""
+
 from __future__ import annotations
 from itertools import combinations
 from operator import itemgetter

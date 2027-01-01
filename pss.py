@@ -1,35 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Search PyPI packages by name (case-insensitive substring) using SQLite
-FTS5.
+"""PROMPT: Implement a PyPI package-name search CLI that queries a prebuilt SQLite database with FTS5 trigram matching when possible and a LIKE fallback otherwise, printing the top results by download count.
 
-Data flow: /sdcard/data/pip.db -- prebuilt SQLite database (read-only)
+## Goal
+Search /sdcard/data/pip.db (read-only, Termux path) for package names containing a case-insensitive substring; print the top N rows ordered by download count. The table layout is auto-detected at runtime: the first column is the package name, the second the download count.
 
-The script auto-detects the table name and column names at runtime.
-It assumes the table has exactly two columns: the first is the package
-name (searchable), the second is the download count (sortable).
+## Interface
+- DB_PATH = Path("/sdcard/data/pip.db"); DEFAULT_LIMIT = 20; TRIGRAM_MIN = 3.
+- get_table_info(con) -> (table, name_col, dl_col, is_fts5): the first non-internal table (name not starting with "sqlite_") having exactly two columns wins; otherwise the first table is used, failing with "Table '{t}' must have at least two columns." when it has fewer than two; no tables at all exits with "No tables found in database.". is_fts5 is True when the table's CREATE statement text contains "fts5" case-insensitively.
+- search(con, table, name_col, dl_col, is_fts5, keyword, limit) -> list of rows: keyword lowercased; identifiers quoted with double quotes. FTS5 path (only when is_fts5 and the keyword length is at least TRIGRAM_MIN): MATCH with the keyword wrapped in double quotes, inner quotes doubled; sqlite3.OperationalError falls back to LIKE. LIKE path: the keyword's backslashes, percent and underscore signs are escaped and matched with LIKE ? ESCAPE using the backslash escape character. Results: heapq.nlargest(limit, cursor, key = second column).
+- main() -> None.
+CLI: description "Search PyPI packages by substring (SQLite FTS5 trigram)."; positional keyword (nargs "?", case-insensitive substring); -n/--limit (int, default 20). Missing DB exits with "Index not found: {DB_PATH}". An absent keyword prompts with input("Search package: "); still empty prints "No keyword given." and returns with exit 0.
 
-Why FTS5 with the trigram tokenizer?
-A plain SQLite table with `LIKE '%foo%'` still does a full table scan.
-The trigram tokenizer builds an inverted index of 3-character
-substrings, so a query like "pand" becomes a small B-tree intersection
--- O(matches) instead of O(rows).
-This is what makes SQLite beat the mmap/CSV approach by an order of
-magnitude for substring search.
+## Behavior & Invariants
+- The connection is closed in a finally block around detection and search; only SELECT and PRAGMA statements run (treat the DB as read-only).
+- No matches: "No matches for '{keyword}'."; otherwise one line per row, "{name}  {downloads}" with two separating spaces, best first.
+- Exit code 0 except for the sys.exit failures (exit 1 with the message).
 
-Why heapq.nlargest?
-For a broad keyword (e.g.
-"py") FTS5 may return tens of thousands of rows.
-Sorting the full list with `list.sort` is O(k log k) time and O(k)
-memory.
-`heapq.nlargest` streams the SQLite cursor through a size-`limit`
-min-heap, giving O(k log limit) time and O(limit) extra memory.
-It never materialises the full result set.
-
-Usage:
-    search pandas # top 20 substring matches by downloads search -n
-    100 pandas # top 100
-
+## Constraints
+- ; no __future__ import. stdlib only: argparse, heapq, pathlib, sqlite3, sys. No third-party deps.
+- Entry: raise SystemExit(main()).
 """
 
 import argparse

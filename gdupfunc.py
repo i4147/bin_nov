@@ -1,20 +1,35 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Detect duplicate Python code with subinterpreters. Normalizes each file's AST (optionally alpha-renaming the variables, --disable-fuzzy turns that off), ignores the small nodes (--min-nodes), reports the duplicates and also writes an HTML report; --max-duplicates turns the run into a CI check.
+"""PROMPT: Implement a Python 3.14 duplicate-code detector that scans a directory of .py files with a pool of subinterpreters, canonicalizes top-level functions, classes and constants (optionally alpha-renaming variables), reports duplicate patterns with JSON and HTML reports, and acts as a CI gate via a duplicate threshold.
 
-Usage:
-    gdupfunc [--dir DIR] [--min-nodes N] [--max-duplicates N]
+## Goal
 
-Options:
-    --dir Root directory to scan recursively --disable-fuzzy Disable variable alpha-renaming matching --min-nodes Minimum AST node count threshold --max-duplicates Max duplicates allowed before exit failure
+Find structurally identical code objects across a codebase. Each top-level function, class, or ALL-CAPS constant is normalized to a canonical text form (docstrings, annotations and — in fuzzy mode — variable names removed), grouped by that form, and any group with more than one instance is a duplicate. Outputs: console summary plus per-type JSON files and one HTML report under ./output.
 
-Examples:
-    $ gdupfunc --dir src --max-duplicates 0
+## Interface
 
-Command-line script:
-    run python gdupfunc.py or the gdupfunc command.
+Constant `MIN_AST_NODES = 5`. Class `TypeAnnotationChecker(ast.NodeVisitor)` with attribute `has_annotations: bool`; it flags a return annotation, any annotation on positional-or-keyword or keyword-only args, vararg or kwarg annotations, and any annotated assignment (AnnAssign), then generic-visits; AsyncFunctionDef delegates to the FunctionDef handler. Class `CodeNormalizer(ast.NodeTransformer)` with `__init__(self, fuzzy: bool = True)`, a per-instance `var_map` and counter, and `_get_norm_var(name) -> str` (keep names starting with double underscore or fully uppercase even in fuzzy mode; otherwise assign stable var_0, var_1, ... per map). Methods: `_strip_docstring(node)` removes a leading string-constant statement from function/class/module bodies; `visit_FunctionDef` also clears node.returns and every argument annotation and (fuzzy) renames argument names; `visit_AsyncFunctionDef` delegates; `visit_ClassDef` strips docstrings and recurses; `visit_AnnAssign` converts annotated assignments with a value into plain Assign (visited recursively) and deletes bare annotations (returns None); `visit_Name` renames Load/Store names in fuzzy mode.
 
+Functions:
+- `get_canonical_structure(node: ast.AST, fuzzy: bool = True) -> str`: re-parse a copy via ast.parse(ast.unparse(node)), apply CodeNormalizer, return ast.unparse of the result.
+- `has_type_annotations(node: ast.AST) -> bool`, `count_ast_nodes(node: ast.AST) -> int` (ast.walk count).
+- `process_file_task(task_args: tuple[str, bool, int]) -> list[dict[str, Any]]`: module-level worker taking (file path string, enable fuzzy, min nodes); silently returns [] on SyntaxError, UnicodeDecodeError or PermissionError; inspects only direct children of the module AST; children under min_nodes are skipped; classification: FunctionDef/AsyncFunctionDef as "function", ClassDef as "class", Assign/AnnAssign as "constant" when any Name target is uppercase; each hit is a dict with keys type, name (node.name for functions/classes, unparsed source otherwise), file, line (lineno or 0), raw_code (unparsed), canonical_code, has_annotations.
+- `generate_html_report(categorized_duplicates: dict[str, list[dict[str, Any]]], output_path: Path) -> None`: writes a styled HTML document (cards per pattern with occurrence count, an annotation badge — warning when instances differ in having annotations, success when identical — the canonical code in a pre block, and an instances table of file, line, has-annotations) via `dh.atomic_write(output_path, html, encoding="utf-8")`.
+- `main() -> None`.
+
+## Behavior and Invariants
+
+CLI: description "Python 3.14 Duplicate Detector via Subinterpreters"; `-d/--dir` str default "." (resolved as root); `-D/--disable-fuzzy` (turns off alpha-renaming); `-m/--min-nodes` int default MIN_AST_NODES; `-M/--max-duplicates` int default -1 (CI gate). Requires Python 3.14 or newer: exiting with an error message when sys.version_info is older (InterpreterPoolExecutor needs it).
+
+Collection: output directory is `<cwd>/output`, created if absent; candidate files are `*.py` from the scandir-based `rglob` (never follows symlinks, prunes `_RGLIB_SKIP_DIRS`, swallows OSErrors), excluding any file whose path parts contain a name from `dh.SKIP_DIRS` and anything under the output directory. Work is dispatched as (path, not disable_fuzzy, min_nodes) tuples through `InterpreterPoolExecutor().map` and flattened.
+
+Grouping: key is (type, canonical_code); groups with more than one instance are duplicates. Each instance set records whether members disagree on has_annotations; mismatching groups emit GitHub Actions style warning lines of the form `::warning file=<path>,line=<line>::Duplicate <type> detected with mismatched type annotations.` for every instance. Entries are collected per type ("function", "class", "constant"), sorted by occurrence count descending, and written as `duplicate_functions.json`, `duplicate_classes.json`, `duplicate_constants.json` (JSON, indent 2, UTF-8 atomic writes) plus `report.html`.
+
+Summary output: a ruled banner "PYTHON 3.14 SUBINTERPRETER SCAN SUMMARY", totals of unique duplicated patterns and annotation mismatches, per-type lines "Functions: N duplicates (M differ in type annotations)", and the JSON/HTML output paths. CI gate: when --max-duplicates is 0 or positive and the total unique duplicate patterns exceed it, print an "[ERROR]" line naming both numbers and exit with status 1; otherwise exit 0.
+
+## Constraints
+
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`. Stdlib: argparse, ast, fnmatch, json, os, pathlib, sys, typing, concurrent.futures (InterpreterPoolExecutor). Device helpers: `dh.SKIP_DIRS` (a collection of directory names) and `dh.atomic_write(path, text, encoding="utf-8")`. No third-party packages. Keep the normalize-via-unparse-reparse round trip (it erases formatting), the top-level-children-only scan, picklable/plain worker functions, and the fuzzy-renaming skip rules for dunder-prefixed and uppercase names.
 """
 
 from __future__ import annotations

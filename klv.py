@@ -1,26 +1,52 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-pkg_latest_tool.py
+"""PROMPT: Implement pkg_latest_tool (klv.py), a package/version maintenance CLI with urls, clean, and metadata subcommands for ARM wheel filtering and old-version cleanup.
 
-Unified package/version cleanup and ARMv7 wheel URL filtering tool.
+## Goal
+Three maintenance tasks in one tool for a Termux/Android pip-cache workflow: filter a URL list down to the latest ARMv7 wheels per package and architecture; scan a directory of package artifacts (wheels, .metadata, deb, tarballs) and delete or back up every version except the newest; and prune duplicate .metadata files. Output is human-readable console reporting; deletion is guarded by --dry-run and optionally redirected to --backup-dir.
 
-Usage examples: python pkg_latest_tool.py urls urls.txt --output
-latest.txt --download python pkg_latest_tool.py clean --type wheel
---dir . --dry-run --verbose python pkg_latest_tool.py clean --type all
---recursive --workers 8 python pkg_latest_tool.py metadata . --dry-run
---backup-dir backup --batch-size 100
+## Interface
+Module constants: _RGLIB_SKIP_DIRS (the standard 23-entry heavy-directory set: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); ANDROID_RE matching wheel URLs of the form /<pkg>-<x.y.z>-py3-none-android_24_<arch>.whl; LINUX_RE matching /<pkg>-<x.y.z or x.y.z.w>-cpNN-cpNN-linux_<arch>.whl; PY_RE extracting the minor number from python3.N; METADATA_RE matching stems of the form name-version where the version starts with a digit and continues with digits, dots, underscores, and optional trailing letters or digits; NORMALIZE_RE matching runs of hyphen, underscore, and dot; DEFAULT_ARM_KEYWORDS = ["armeabi_v7a", "armv7l", "linux_arm", "arm"]; DEFAULT_WORKERS = 8; DEFAULT_BATCH_SIZE = 100.
 
-Original mapping: filter_latest_version.py -> python
-pkg_latest_tool.py urls ... keep_latest_version.py -> python
-pkg_latest_tool.py clean --type wheel|deb|targz|all ...
-keep_latest_version_metadata.py -> python pkg_latest_tool.py metadata
-... klv.py -> python pkg_latest_tool.py clean --type wheel|deb|all
---recursive ...
+rglob(root, pattern="*", skip_dirs=None): recursive scandir walk returning list[Path]; skips symlinks, prunes skip_dirs names, matches names with fnmatchcase, silently ignores unreadable directories, and delegates to Path.rglob for slashed patterns.
 
-Optional third-party dependency: packaging If installed,
-packaging.version is used for version comparison.
-Otherwise a stdlib fallback version key is used.
+Version and name parsing:
+- fallback_version_key(v) -> tuple: split on runs of dot, underscore, hyphen; numeric parts map to (0, int, empty); mixed parts shaped digits-then-letters-then-digits map to (1, leading int or 0, letters, trailing int or 0); anything else maps to (2, part, empty, 0).
+- compare_versions(a, b) -> int (-1, 0, 1): uses packaging.version.parse (imported lazily); ImportError falls back to fallback_version_key; any other parse failure falls back to plain string comparison.
+- parse_wheel_or_metadata(name) -> (pkg, ver) | None: accepts .whl and .metadata stems split on hyphens with at least 5 parts; the version section starts at the first part beginning with a digit or equal (case-insensitive) to v, ver, or version; the final three hyphen-separated tag parts of a wheel are excluded from the version; None when pkg or ver ends up empty.
+- parse_targz(name) -> (pkg, ver) | None for .tar.gz and .tgz: the version starts at the first part beginning with a digit; pkg is the join before it, ver the join from it onward.
+- parse_deb(name) -> (first, second) | None splitting on underscores, requiring at least 2 parts.
+- normalize_package_name(name) -> str: collapse NORMALIZE_RE runs to a single hyphen and lowercase.
+- parse_metadata_filename(path) -> (pkg lowercase, version with underscores as dots, path); an unparseable stem warns and yields version "0.0.0".
+- parse_url(url) -> (pkg, python tag, version tuple of ints, arch, url) | None: Android matches yield the tag "android"; Linux matches yield the PY_RE tag or "unknown".
+- extensions_for_type(file_type): wheel -> (".whl", ".metadata"); deb -> (".deb",); targz -> (".tar.gz", ".tgz"); all -> all five; unknown -> the wheel set.
+- find_files(directory, extensions, recursive) -> list[Path]: rglob when recursive else glob("*"), files only, name endswith any extension.
+- process_clean_file(path) -> (pkg, ver, path) | None: dispatch by suffix to the parsers above.
+- process_clean_files(files, workers) -> dict[pkg, list[(ver, path)]]: sequential when workers <= 1, else a multiprocessing Pool of that size mapping process_clean_file.
+- process_metadata_files(files, workers): same pattern with parse_metadata_filename, keyed by normalized package name.
+- process_metadata_batches(files, workers, batch_size): slices the list into batches of batch_size, processes each, and merges the maps.
+- find_latest_version(versions) -> the entry with the greatest compare_versions, first entry winning ties; None when empty.
+- remove_old_versions(package_map, dry_run, backup_dir, verbose) -> (deleted, kept): packages with a single version count as kept; multi-version packages print their latest version with file name and their version count, then every other file is either printed as "Would delete" (dry run), moved into backup_dir (created as needed) preserving its name, or unlinked (delete failures logged, never fatal); kept increments once per processed multi-version package.
+- cmd_urls(args), cmd_clean(args), cmd_metadata(args) each -> int; build_parser(); main(argv=None) -> int (clears loguru sinks and adds stderr at INFO with format "{level}: {message}", then dispatches).
 
+CLI: subcommands required (dest command). urls: positional input optional (default None); --output/-o; --download store_true; --arm-keywords nargs "+" default DEFAULT_ARM_KEYWORDS. clean: --type/-t choices wheel, deb, targz, all (default wheel); --dry-run; --dir default "."; --verbose; --recursive; --workers int default 8; --backup-dir. metadata: positional directory nargs "?" default "."; --dry-run; --backup-dir; --batch-size int default 100; --workers int default 8; --verbose.
+
+Exit codes: 0 on success including nothing found; 1 for a missing scan directory; argparse misuse exits 2.
+
+## Behavior & Invariants
+urls: the input source is the positional argument when it names an existing file (read, strip, drop blank lines), otherwise the argument itself is one URL; with no argument, stdin lines are used. Each URL is parsed; only archs containing one of the arm keywords (case-insensitive substring) survive; grouping is by (package, python tag) and per arch the strictly greatest version tuple wins (a later URL replaces on a strictly greater version only). Output: a header block, then per result the package with Python tag, arch, dotted version, and URL, groups iterated in sorted key order, then a summary count plus one "pkg==version (Python tag)" line each. --output writes the URLs one per line with a trailing newline. --download writes download_armv7.sh into the current directory containing a bash shebang plus, per result, an echo line and a wget line, and prints chmod and run hints. Always returns 0.
+
+clean: resolves --dir (missing -> error log, return 1); banner lines (directory, type, DRY RUN notice, file count); zero files ends with return 0. Builds the package map, prints per-package version counts (verbose lists each version and file name), then removes old versions honoring dry-run and backup-dir, and prints a closing summary that distinguishes a dry run. Return 0.
+
+metadata: resolves the positional directory (missing -> return 1); scans only top-level .metadata files (non-recursive); zero files ends with return 0. Processes in batches, lists packages when verbose, pre-creates the backup dir only when not a dry run, prunes via remove_old_versions, and prints a summary with totals plus the appropriate closing message. Return 0.
+
+## Constraints
+- Optional third-party: packaging (packaging.version.parse; absence must fall back to fallback_version_key) and loguru (logger.error and logger.warning with brace placeholders, configured in main).
+- Stdlib: argparse, collections, fnmatch, os, pathlib, re, shutil, sys, typing; multiprocessing imported lazily inside the process functions.
+-  and from __future__ import annotations are required.
+- Keep parallel parsing via multiprocessing.Pool when workers > 1 with a sequential path producing identical results; keep the batched metadata processing.
+
+## Known Issues
+- The kept counter returned by remove_old_versions counts multi-version packages rather than individual kept files, so the "kept N file(s)" summary wording overstates for multi-version packages; acceptable as-is, but implementers should be aware of the semantics.
 """
 
 from __future__ import annotations

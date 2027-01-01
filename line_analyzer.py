@@ -1,4 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Analyze Python files under a directory for line-level duplication.
+
+## Goal
+Discover every *.py file below a directory, strip boilerplate lines, and evaluate duplication against three thresholds; the visible contract is discovery, validation and progress reporting, with the analysis returning a dict of findings.
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: the common scandir-based matcher (symlinks skipped, standard heavy-dir skip set pruned, unreadable dirs silent, slashed patterns delegate to Path.rglob).
+- get_python_files(directory: Path) -> list[Path]: sorted rglob "*.py".
+- read_lines(path: Path) -> list[str]: utf-8 read with trailing newlines stripped; any failure prints "Warning: Could not read {path}: {e}" to stderr and returns [].
+- is_skip_line(line: str) -> bool: True for blank lines, shebang lines, and lines starting "import " or "from ".
+- get_clean_lines(lines: list[str]) -> set[str]: the non-skipped lines as a set.
+- analyze_files(files: list[Path], threshold: float, low_var_limit: int, freq_limit: int) -> dict: must return a dict of duplication findings built from per-file clean-line sets: files whose share of lines duplicated across files exceeds threshold (a 0..1 fraction), files with fewer than low_var_limit distinct lines, and lines appearing in more than freq_limit files.
+- main().
+
+## CLI contract
+description "Analyze Python files for duplication."; -t/--threshold float default 85; -l/--low-variance int default 20; -f/--frequency int default 100; positional path nargs="?" default ".". Path not a directory → stderr "Error: {path} is not a directory", exit 1. No files → stderr "No Python files found.", exit 1. Otherwise stderr "Found {n} Python files. Analyzing..." then analyze_files(files, threshold=args.threshold/100, low_var_limit=args.low_variance, freq_limit=args.frequency).
+
+## Constraints
+Shebang and annotations future import; stdlib only: argparse, fnmatch, os, pathlib, sys.
+
+## Known Issues
+The source analyze_files body is an unimplemented stub returning None and main discards the result; implement the dict-returning analysis described above.
+"""
+
 from __future__ import annotations
 import argparse
 from fnmatch import fnmatchcase

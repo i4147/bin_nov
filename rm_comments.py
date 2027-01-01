@@ -1,24 +1,38 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Remove comments from non-binary text files by scanning a directory
-tree.
+"""PROMPT: Implement a directory scanner that strips hash-style (#) comments from non-binary text files in place, with dry-run, hidden-file, extension and size guards, running over a fixed 8-process pool.
 
-This module scans a directory for non-binary files, removes
-Python-style # comments from each file (preserving strings and
-multi-line string literals), and writes the modified content back.
-It uses a fixed-size multiprocessing.Pool of 8 workers for
-parallelism, loguru for logging, and pathlib for all path
-handling.
-Files with known binary extensions, hidden files/directories, common
-VCS/build directories, and files larger than 10 MiB are skipped by
-default.
-A --dry-run mode lists candidate files without modifying them, and
---include-hidden, --no-ignore-extensions, and
---exclude-dirs control filtering.
+## Goal
+Given a root directory (default the current directory), find candidate files (everything not excluded by directory, extension, size, or hidden rules), remove Python-style comment lines and trailing comments while preserving string literals and multi-line string blocks, and rewrite changed files. A dry-run mode only lists candidates. Termux CLI; exit 0 normally, 1 when the root does not exist, 130 on Ctrl+C.
 
-Example:
-    python remove_comments.py /path/to/project --verbose
+## Interface
+Constants:
+- EXCLUDE_EXTENSIONS: set of binary, media, office, and font suffixes (pyc, pyo, so, dll, dylib, class, exe, bin, dat, db, sqlite, sqlite3, jpg, jpeg, png, gif, bmp, ico, svg, mp3, mp4, avi, mov, wav, flac, zip, tar, gz, bz2, 7z, rar, pdf, doc, docx, xls, xlsx, ppt, pptx, ttf, otf, woff, woff2, eot, min.js, min.css).
+- DEFAULT_EXCLUDE_DIRS: .git, __pycache__, node_modules, .venv, venv, env, .env, dist, build, .tox, .eggs, .idea, .vscode, vendor, bower_components.
+- MAX_FILE_SIZE_BYTES = 10485760 (10 MiB); POOL_SIZE = 8.
+- ProcessResult = tuple[Path, int, str | None, bool] (path, comments removed, error, was_binary).
+Functions:
+- remove_comments_from_content(content: str) -> tuple[str, int]: the line transformer described below.
+- is_ignored_extension(path: Path) -> bool: suffix in EXCLUDE_EXTENSIONS, or the last TWO suffixes joined (for example a minified asset) in it.
+- is_hidden(path: Path) -> bool: any path component starts with a dot.
+- process_file(path: Path) -> ProcessResult: the dh.is_binary(str(path)) check runs first (binary -> (path, 0, None, True)); read utf-8, transform, write back with write_text ONLY when comments were removed; UnicodeDecodeError -> (path, 0, "Unable to read as text file (encoding issue)", True); any other exception -> (path, 0, str(exc), False).
+- find_target_files(root_dir: Path, include_hidden: bool = False, exclude_dirs: set[str] | None = None, ignore_extensions: bool = True) -> list[Path]: the shared rglob walk (scandir-based, skips symlinks and _RGLIB_SKIP_DIRS heavy directories); keeps files only; drops paths containing an excluded directory name, hidden paths unless include_hidden, ignored extensions unless ignore_extensions is False, and files over 10 MiB (stat failures skip the file).
+- _build_parser() -> argparse.ArgumentParser; _iter_results(results, total, root_dir, verbose) -> tuple[int, int, int, int, int] returning totals (removed, changed, errors, binary, completed); main() -> int; entry raise SystemExit(main()).
+CLI: positional directory (nargs "?", default "."); --include-hidden; --no-ignore-extensions; --exclude-dirs nargs "+"; --dry-run; --verbose. All flags store_true.
 
+## Behavior & Invariants
+Comment removal rules (line-based; content split on newlines and rejoined):
+- Inside a multi-line string block (entered when a line contains a triple-double-quote or triple-single-quote delimiter an odd number of times) every line is kept verbatim until the same delimiter closes the block.
+- A line whose stripped form starts with the hash character is replaced by an empty line and counted.
+- Elsewhere, scan characters tracking whether the cursor is inside a single- or double-quoted span (any quote character toggles the state); the first hash outside quotes starts a comment: the text before it is kept rstripped (empty result becomes an empty line) and counted.
+- Lines without comments pass through unchanged. The returned count is the number of removed comment occurrences.
+main: resolve the root; nonexistent -> loguru error "Directory '{path}' does not exist", exit 1. --exclude-dirs values are added to DEFAULT_EXCLUDE_DIRS. Print a scanning banner and "Found {n} file(s) to check". --dry-run prints "[Dry Run] Would check these files:" plus the first 20 sorted candidates relative to the root and, when more exist, "... and {n} more files", then exits 0 without touching anything. Otherwise a multiprocessing.Pool of POOL_SIZE workers runs process_file via apply_async in submission order (worker exceptions are logged with traceback and counted as errors); KeyboardInterrupt logs a warning and exits 130. _iter_results aggregates the results: changed files print "[{i}/{total}] Removed {n} comment(s): {relative path}"; errored files log loguru error lines "[{i}/{total}] Error: {path}: {message}"; skipped binary and unchanged files emit debug logs only under --verbose; the relative path falls back to the absolute path when the file is outside the root. Final summary block framed by 40-dash lines: "Summary:", "  Files scanned: {n}", "  Binary files skipped: {n}", "  Files changed: {n}", "  Total comments removed: {n}", plus "  Files with errors: {n}" only when nonzero. Exit 0.
+loguru is imported lazily in main and _iter_results; loguru messages use brace placeholders which loguru itself formats.
+
+## Constraints
+Stdlib: argparse, collections.abc, fnmatch, os, pathlib, sys, typing, multiprocessing (imported inside main). External: dh.is_binary(path_str) -> bool (content sniffing; device-side helper); loguru. Keep the line-based comment transformer (no AST parsing), the write-only-when-changed rule, and the 8-worker apply_async pool. Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations required; main guarded.
+
+## Known Issues
+Several status lines call print with brace placeholders (for example "Scanning directory: {}"), which prints the braces literally instead of the values; the intended behavior, specified above, is interpolated output for those lines. The file writes are plain write_text rather than atomic; that is acceptable as specified.
 """
 
 from __future__ import annotations

@@ -1,22 +1,52 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-zstd_toolkit.py — unified zstandard compression / decompression CLI.
+"""PROMPT: Implement zstd_toolkit, a Termux CLI for zstandard compression and decompression that compresses files and directories, decompresses .zst and .tar.zst archives, archives the current directory into a streaming .tar.zst in its parent, and splits a .tar.zst into N parts, with parallel workers and live progress.
 
-Merged from the following scripts (all preserved via CLI
-flags/subcommands):
+## Goal
+prog zstd_toolkit.py; four required subcommands (dest command): compress, decompress, archive-cwd, split. Everything runs locally on Android/Termux with zstandard; originals are deleted after compression unless told to keep them, and archives decompress back to files or extracted tar trees. Exit codes: 0 success or nothing to do, 1 failures or refusals, 130 on Ctrl-C.
 
-compress_big_files_with_zstd.py -> compress -t files --min-size N -r
-csubzstd.py -> compress -t dirs pytrr.py -> archive-cwd [--verify]
-[--no-remove] split_tzstd.py -> split <file.tar.zst> <N> z5r.py ->
-compress -t both --min-size 5MB zcompressor.py -> compress -t files
---level 19 zser.py -> compress -t both --level 21 zsr.py -> compress
--t both --level 22 (output identical) zstd_compressor.py -> compress
--t both zstder.py (compress) -> compress -t files -r [--dry-run]
-zstder.py (decompress) -> decompress -r
+## Interface
+Constants: DEFAULT_LEVEL = 19, DEFAULT_THREADS = 4, DEFAULT_WORKERS = min(os.cpu_count() or 4, 8), DEFAULT_ARCHIVE_LEVEL = 3, ZST_EXT = ".zst", TAR_ZST_EXT = ".tar.zst"; SKIP_EXTENSIONS is a frozenset of never-compress suffixes (other compressors, images, audio/video, pdf, office, wheels, bytecode, native binaries, iso/img/dmg); SKIP_DIRS is a frozenset of .git, __pycache__, .mypy_cache, .ruff_cache, .pytest_cache, node_modules, .venv, venv, dist, build.
 
-Third-party dependencies (same as originals): * zstandard (required) *
-loguru (optional — falls back to stdlib logging)
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: scandir walk, skips symlinks and heavy dirs (VCS, caches, venvs, node_modules, build/dist/target, IDE dirs); slashed patterns delegate to Path.rglob; unreadable dirs yield nothing.
+- parse_size(value: str) -> int: case-insensitive size strings with optional B/K/KB/M/MB/G/GB/T/TB suffix (longest match wins, 1024-based, float value allowed); bare numbers parsed as float to int.
+- human_size(n: float) -> str: B/KB/MB/GB/TB, integer B, one decimal otherwise.
+- dir_size(path: Path) -> int: sum of file sizes under path via rglob.
+- class TaskResult (dataclass, slots): path: Path, original_size: int = 0, processed_size: int = 0, success: bool = False, operation: str = "compress", duration: float = 0.0, error: Optional[str] = None, output: Optional[Path] = None, original_deleted: bool = False, tar_extracted: bool = False; property savings_pct: 0.0 when original <= 0, (1 - processed/original) * 100 for compress, (processed/original - 1) * 100 for decompress.
+- run_parallel(tasks: Sequence[Path], worker, workers: int, operation: str, dry_run: bool = False) -> list[TaskResult]
+- compress_file(src: Path, level: int, threads: int, keep: bool, only_if_smaller: bool = False) -> TaskResult
+- tar_compress_dir(src_dir: Path, level: int, threads: int, keep: bool) -> TaskResult
+- decompress_file(src: Path, keep: bool = True, untar: bool = True) -> TaskResult
+- discover_targets(root: Path, args: argparse.Namespace) -> tuple[list[Path], list[Path]]
+- print_summary(results: Sequence[TaskResult], operation: str) -> None
+- cmd_compress, cmd_decompress, cmd_archive_cwd, cmd_split(args: argparse.Namespace) -> int
+- build_parser() -> argparse.ArgumentParser; main(argv: Optional[Sequence[str]] = None) -> int
 
+CLI: compress takes optional positional directory ("."), -t/--targets (files|dirs|both, default files), -l/--level (int, 19), -T/--threads (int, 4, zstd intra-file threads), -w/--workers (int, DEFAULT_WORKERS), -k/--keep (store_true), -m/--min-size (type parse_size, default 0), -e/--ext (nargs +, extension whitelist), --exclude (nargs +, path substrings), -r/--recursive (store_true), --only-if-smaller (store_true), -n/--dry-run (store_true). decompress: positional directory ("."), -w/--workers, -r/--recursive, -k/--keep (keep the .zst after decompression), --no-untar (leave the .tar unextracted), -n/--dry-run. archive-cwd: -l/--level (3), -T/--threads (int, 0 = single-threaded), --verify (list the archive after creation), --no-remove (skip the removal prompt), -f/--force (overwrite without prompting). split: positionals input (.tar.zst path) and parts (int); -o/--output-dir (default alongside input), -l/--level (19).
+
+## Behavior & Invariants
+Parallelism: multiprocessing Pool with imap_unordered; keyword-only task wrappers exist so partials stay picklable. run_parallel prints one live status line per completion (operation label, 30-character bar, percent, done/total, running saved percent, MB/s, last finished file name truncated to 30 chars) and a final newline; dry-run only prints [dry-run] would operation path lines and returns without work; Ctrl-C prints Interrupted and returns the results gathered so far.
+
+Compression of a file: refuse when the .zst output already exists (error output exists) or the source is empty (error empty file); compress through a zstd stream writer into a sibling .tmp file, then rename onto the final name. With --only-if-smaller a result not smaller than the original deletes the temp and reports error compressed not smaller. Without --keep the source is unlinked after success. Any exception cleans the temp file and yields a failed TaskResult carrying the message. Directory compression: refuse when name.tar.zst exists; tar the directory (arcname = directory name) into a hidden .tmp_NAME.tar, compress that stream into the final archive, remove the temp tar, and without --keep rmtree the source; on failure both temp tar and partial archive are removed.
+
+Decompression: .tar.zst files strip both suffixes and, unless --no-untar, extract the resulting tar into the same directory (tarfile filter="data" when the interpreter supports it, else unfiltered) and delete the intermediate tar; plain .zst files strip one suffix; anything else reports error not a .zst file. Decompression streams through a zstd stream reader into a .tmp file renamed into place; without --keep the archive is unlinked after success.
+
+Target discovery (compress): files mode walks rglob or a single level per --recursive, keeping regular files only, dropping anything whose path parts hit SKIP_DIRS, dropping paths containing any --exclude substring, applying the --ext whitelist (dot-normalized, lowercase suffix match) or, absent a whitelist, the SKIP_EXTENSIONS blacklist, and the --min-size floor. dirs mode considers only immediate subdirectories, dropping SKIP_DIRS names, excluded substrings, and directories whose recursive size is below --min-size.
+
+compress command: root must be a directory (error, exit 1); nothing found prints Nothing to compress and exits 0; prints a targets line (counts, level, threads, workers); directories compress before files; summary then exit 0 only when every result succeeded or had zero original size (pre-existing outputs and empty files do not fail the run). decompress command: targets are files with exact suffix .zst under the root (recursive per flag); none prints No .zst files found and exits 0; exit 0 only when all succeeded. print_summary prints totals, success/fail counts, original and processed sizes, percent saved for compress, total CPU time, and one warning per failure.
+
+archive-cwd: refuses to archive the filesystem root or the home directory (error, exit 1); target is parent/name.tar.zst; existing archive prompts Overwrite? (y/n) unless --force, declining prints Cancelled and exits 1; streams tar members (mode w|) through a zstd stream writer, skipping any path containing a .git part and any .tar.zst file, using arcnames relative to the parent, logging and skipping entries that fail; Ctrl-C or any error deletes the partial archive (exit 130 or 1); an empty archive is an error; success prints the archive path and size, optionally verifies, then unless --no-remove prompts Remove original directory? (y/n) and rmtrees on confirmation.
+
+split: input must exist (error, exit 1), parts >= 1; output dir defaults to the input's parent and is created; decompresses the whole archive into memory, counts members, uses n = min(parts, members) with a warning when fewer members than requested, distributes members as evenly as divmod allows, writes each part as base.partNN.tar.zst (NN two digits, base = input stem minus .tar) recompressed at --level, and prints the final part count. Verification streams the archive and prints the first five member names with kind and size, a plus-N-more line, and an OK total; failures are logged.
+
+## Constraints
+
+- Stdlib: argparse, dataclasses, fnmatch, functools, io, os, pathlib, shutil, sys, tarfile, threading, time, typing, multiprocessing (imported in run_parallel).
+- Third-party: zstandard (required; lazy imports) used via ZstdCompressor(level, threads) stream_writer, ZstdDecompressor() stream_reader, single-shot compress; loguru for warnings/errors (lazy import).
+- Keep: stream_writer/stream_reader chunked copies (1 MiB), temp-file-then-rename for outputs, Pool imap_unordered progress model, in-memory split for moderate archives, streaming archive-cwd so the cwd never needs double disk space.
+
+## Known Issues
+- The module docstring claims loguru is optional with a stdlib logging fallback, but no fallback exists; loguru imports would raise if missing. The correct behavior is a graceful fallback: use loguru when importable, otherwise emit the same warning/error lines through stdlib logging.
 """
 
 from __future__ import annotations

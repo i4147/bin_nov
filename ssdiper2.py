@@ -1,20 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Group similar files by ssdeep hash with minified function names. Computes the ssdeep digests, keeps the pairs above the similarity threshold in simz.json and optionally moves each related cluster into a groupNNN subdirectory (-g). The internal helpers carry single-letter names from an earlier size-optimisation pass.
+"""PROMPT: Implement an ssdeep similarity tool that hashes every file in the working directory, writes all similar pairs to simz.json sorted by score, and optionally clusters the pairs into group001, group002, ... subdirectories.
 
-Usage:
-    ssdiper2 [-g]
+## Goal
+From the current working directory: compute ssdeep fuzzy hashes of all files (via dh.get_files), compare every pair, record pairs whose similarity score meets the threshold into simz.json in descending score order, and with -g move each connected cluster of similar files into a groupNNN subdirectory. Helper names are minified single letters and must be kept.
 
-Options:
-    -g, --group-similar Move similar files into group001, group002, ... subdirs based on simz.json
+## Interface
+- X(h: Path, M: int = 1) -> Optional[str]: ssdeep hash of the file bytes; None when the size is below M. FileNotFoundError prints "Error: File not found at {h}", OSError prints "OS error accessing {h}: {c}", anything else prints "An unexpected error occurred for {h}: {c}"; all return None.
+- Z(ag: Iterable[Any], ai: int = 70) -> list: hash each path, skipping failures; for each pair call ssdeep.compare and, when the score is at least ai, append {"file1", "file2" (each relative to cwd), "similarity_score"}; comparison failures print "Error comparing hashes for {u} and {v}: {c}" or an unexpected-error variant; the result is sorted by similarity_score descending (operator.itemgetter).
+- ah(s, J: Path | str = "simz.json") -> None: dump JSON with indent=2 and ensure_ascii=False; failure prints "Error saving data to JSON file '{J}': {c}".
+- U(name: str) -> str: when the stem ends with "_1", drop that two-character suffix (foo_1.py becomes foo.py); otherwise unchanged.
+- V(k, l) -> bool: True when U(k) == l or U(l) == k, treating X.py and X_1.py as the same entity.
+- group_similar(ae: str = "simz.json") -> None: missing file prints "{path} not found"; read errors print "Error reading {path}: {c}". Collect all names from the pair records, run union-find with path compression, unioning only pairs where V holds; clusters with more than one member (members sorted, clusters sorted) map to cwd/group001, group002, ... created with mkdir(exist_ok=True); each file is renamed into its group, printing "[move] {name} -> groupNNN/", or "[skip] {name}: not found in {cwd}" / "[skip] {name}: already exists at {target}". Final line prints a newline then "Done. Created N group(s).".
+- af() -> None: entry point under the main guard.
 
-Examples:
-    $ ssdiper2 -g
+## CLI contract
+argparse: -g/--group-similar (store_true): move similar files into group001, group002, ... subdirs based on simz.json. Flow: the score threshold constant is 0, so every successfully compared pair is recorded; when get_files(cwd) is empty print "No files found matching the criteria in the specified directory.", otherwise compute Z over it and save to simz.json, or print a newline then "No files found with similarity >= 0%." when no pairs were found. With -g, run group_similar("simz.json").
 
-Command-line script:
-    run python ssdiper2.py or the ssdiper2 command.
-
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, collections (defaultdict), json, operator, pathlib, typing (Any, Iterable, Optional, TextIO, TYPE_CHECKING). Third-party exactly: dh (get_files(root) returning the collection of file paths to hash), ssdeep (hash(bytes) -> str, compare(a, b) -> int 0 to 100, ssdeep.error exception; imported inside the functions that use them).
 """
 
 from __future__ import annotations

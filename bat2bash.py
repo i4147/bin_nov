@@ -1,4 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Windows batch-file to bash converter that rewrites every .bat file under a directory into an executable sibling .sh script and deletes the original .bat.
+
+## Goal
+A Termux utility for converting DOS batch scripts to bash. Given a directory (default: the current working directory), it finds all *.bat files recursively, converts each line by line, writes <name>.sh next to the source, marks it executable (mode 0o755), and removes the original .bat file. Progress and a final summary are printed to stdout with emoji-marked messages.
+
+## Interface
+class BatToShConverter with:
+- __init__(self): counters converted_count = 0 and error_count = 0.
+- convert_line(self, line: str) -> str
+- convert_file(self, bat_file: Path) -> str
+- process_directory(self, directory: Path | None = None) -> None
+- print_summary(self) -> None
+Class attribute COMMAND_MAP: an ordered mapping of anchored regex patterns to replacements, applied case-insensitively: bare and at-prefixed "echo off" become the comment "# Echo off"; "pause" becomes read -p "Press enter to continue..."; "cls" becomes clear; "exit" becomes exit 0; "cd" is kept as-is; bare "dir" becomes ls -la and "dir <args>" becomes ls -la with the arguments; "del" maps to rm; "copy" to cp; "move" and "ren" to mv; "type" to cat; "findstr" to grep; "if exist " to "if [ -f "; "if not exist " to "if [ ! -f ". The FIRST matching pattern wins and only that one is applied.
+main(): target directory taken from sys.argv[1] when given, else the current directory.
+
+## Behavior & Invariants
+convert_line applies, in order: strip trailing carriage return and newline characters; blank or whitespace-only lines pass through unchanged; lines whose stripped text starts with REM have the first REM replaced by #; percent variables %NAME% (first character letter or underscore) become $NAME; a leading "set " is removed case-insensitively; batch string equality with optional quotes becomes the bracket test if [ "$left" = "$right" ]; then the first COMMAND_MAP match is substituted; a lone label line ":name" becomes a comment; "goto name" becomes "# TODO: goto name" (case-insensitive).
+convert_file reads UTF-8 with errors ignored; on any read error it prints a cross-marked message, increments error_count, and returns an empty string. Output starts with a bash shebang line, a comment naming the source file, and a blank line, followed by each converted line plus a newline.
+process_directory: a missing directory prints an error and returns; no .bat files prints an info message; per file it announces the conversion, writes the .sh, chmods 0o755, increments converted_count, and unlinks the .bat; write errors increment error_count. print_summary prints a banner with the success and error counts.
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Stdlib only: fnmatch, os, pathlib, re, sys. No argparse; no third-party dependencies.
+"""
+
 from __future__ import annotations
 from fnmatch import fnmatchcase
 import os

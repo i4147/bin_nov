@@ -1,13 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Find .py files in the current directory (recursively) that: - compile
-successfully with Python 3.14 (current interpreter) - fail to compile
-with Python 3.11
+"""PROMPT: Implement py311_compat.py, a Termux CLI that finds .py files that compile under the current interpreter (Python 3.14) but fail to compile under Python 3.11.
 
-Requires: python3.14 (as current interpreter) and python3.11 binary on
-PATH.
+## Goal
+Recursively scan the current directory for Python files, compile-check each against both interpreters, report matches immediately, and collect them in errors.txt. Requires the current interpreter to be 3.14 and a python3.11 binary on PATH.
 
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive fnmatch walk; never follows symlinks; skips the fixed set of VCS/cache/venv/node_modules/build dirs; slashed patterns delegate to Path.rglob.
+- compiles_with_current(path: Path) -> bool: True when compile() of the file bytes succeeds.
+- compiles_with_py311(path: Path) -> bool: True when a python3.11 subprocess compile check exits 0; a 30 second timeout counts as failure.
+- check_file(path: Path) -> str | None: the path relative to the start directory (posix style) when it compiles with the current interpreter but not with 3.11, else None.
+- main() -> None; entry under the main guard via raise SystemExit(main()).
+
+## Behavior & Invariants
+- The 3.11 check compiles the file bytes in-process in the child, without writing bytecode caches; the check snippet is the module constant PY311_CHECK and the binary name is the constant PY311 ("python3.11").
+- If the running interpreter is not 3.14, print a warning to stderr that results may be inaccurate.
+- If python3.11 is not on PATH, exit with the error message "error: python3.11 not found on PATH".
+- Checks run on a thread pool; each match prints "match: <relative path>" as it is found.
+- No matches: print "No matches found; errors.txt not created." and write nothing.
+- Otherwise sort matches and write errors.txt in the start directory, one path per line with a trailing newline, then print "Done. <N> file(s) written to errors.txt".
+
+## Constraints
+Termux shebang; no __future__ import; stdlib only (fnmatch, os, pathlib, shutil, subprocess, sys, concurrent.futures imported inside main).
 """
 
 from fnmatch import fnmatchcase

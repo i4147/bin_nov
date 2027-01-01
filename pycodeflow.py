@@ -1,8 +1,38 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-pycodeflow: apply codeutils transforms to Python files in place, in
-parallel.
+"""PROMPT: Implement a parallel in-place code transformer CLI that applies codeutils transform pipelines (stripping, import cleanup, formatting, sorting, annotations) to Python files, with backups, dry-run mode and dead-code reporting.
 
+## Goal
+
+pycodeflow applies one or more codeutils transforms to every Python file under the given paths (default: the current directory), rewriting files in place. Termux CLI; parallel via a process pool with a thread fallback because some Termux builds lack working semaphores. Report-only mode (--detect-dead-code) prints a JSON report instead of transforming.
+
+## Interface
+
+Module constants: SKIP_DIRS, a frozenset containing __pycache__, venv, node_modules, build, dist, .codeutils_snapshots, .tox, .git; operation names OP_REMOVE_UNUSED = "remove_unused", OP_JOIN_DEDUP = "join_dedup", OP_SORT = "sort"; TRANSFORM_FLAGS, the tuple of transform flag names in pipeline order: strip_all, remove_unused_imports, optimize_imports, sort_imports, custom_format, sort_code, strip_annotations, annotate, add_short_flags; EPILOG, the raw-text help epilog holding the usage examples.
+
+Functions:
+- build_parser() -> argparse.ArgumentParser
+- collect(inputs: list[str]) -> list[str]; sorted, deduplicated file list.
+- build_transforms(o: dict) -> list[cu.Transform]; o is the full options mapping (vars(namespace) minus paths, jobs and detect_dead_code).
+- process_file(path: str, o: dict) -> tuple[str, bool, str | None]; (path, changed, error string or None).
+- run_parallel(files: list[str], o: dict, jobs: int) -> list of the same tuples.
+- main(argv: list[str] | None = None) -> int; entry point runs sys.exit(main()).
+
+CLI: prog "pycodeflow", RawDescriptionHelpFormatter, epilog EPILOG. Positional paths nargs="*" default ["."]. Transform group: --strip-all, --remove-unused-imports, --optimize-imports, --sort-imports, --custom-format, --sort-code, --add-short-flags all store_true; --annotate and --strip-annotations are mutually exclusive store_true flags. Analysis group: --detect-dead-code store_true. Subflags: --max-line-length int default 88; --import-line-length int default 88; --alphabetical store_true; --annotate-rounds int default 1; --use-typing store_true; --strict store_true; --entry-points nargs="+" default ["main"] metavar NAME; --include-dunder store_true. Runtime group: -j/--jobs int default cpu_count() or 1; --backup store_true; --dry-run store_true.
+
+## Behavior and Invariants
+
+- Validation via parser.error: no transform flag and no --detect-dead-code gives "no transform or analysis flag given; see --help"; --alphabetical requires --sort-code; --use-typing, --strict or a non-default --annotate-rounds require --annotate.
+- collect: a file path counts only with a .py suffix (otherwise "skipping non-Python file: {p}" on stderr); a directory is walked with os.walk, pruning SKIP_DIRS entries and any directory starting with a dot, collecting non-symlink .py files; a missing path prints "path not found: {p}" to stderr.
+- With no files, print "no Python files found" to stderr and return 0.
+- Transform pipeline order is fixed as in TRANSFORM_FLAGS, built as: cu.LibCstStripper(strip_comments=True, strip_inline_comments=True, strip_docstrings=True, preserve_todos=False) for --strip-all; cu.ImportHelper(OP_REMOVE_UNUSED); cu.ImportHelper(OP_JOIN_DEDUP, line_length=import_line_length); cu.ImportHelper(OP_SORT, line_length=import_line_length); cu.CodeFormatter(max_line_length=max_line_length); cu.CodeSorter(alphabetical=alphabetical); cu.Unnotate(params=True, returns=True, variables=True) for --strip-annotations; cu.Annotator(rounds=annotate_rounds, use_typing=use_typing, strict=strict); cu.ArgHelper() for --add-short-flags. Every transform receives the common kwargs backup=False, dry_run=o["dry_run"], silent=True, encoding="utf-8", on_error="raise". Backup is handled once per file, never per transform.
+- process_file: when --backup and not --dry-run, shutil.copy2 to path plus ".bak" before any transform; run each transform's run(path); changed is the OR of each cu.Result.changed; any exception is caught and returned as the error string "TypeName: message" so one file's failure never aborts the run.
+- run_parallel: sequential when jobs is 1 or fewer or there is a single file; otherwise ProcessPoolExecutor(max_workers=jobs) with ex.map over files, chunksize max(1, len(files) // (jobs * 4)); on OSError, NotImplementedError or PermissionError fall back to ThreadPoolExecutor with the same worker count (Termux semaphore limitation).
+- Reporting: after transforms print "{would change|changed} {n} of {m} file(s)" to stderr (word depends on --dry-run); per-file errors are listed at the end as "error: {path}: {err}" to stderr. --detect-dead-code prints json.dumps(cu.DeadCodeDetector(files, entry_points=o["entry_points"], include_dunder=o["include_dunder"]), indent=2, default=str) to stdout and does not require transform flags. Exit 1 only when per-file transform errors occurred, else 0.
+
+## Constraints
+
+
+- Stdlib: argparse, concurrent.futures, itertools, json, os, pathlib, shutil, sys. Third-party: codeutils imported as cu — Transform base with run(path) returning a Result carrying a changed attribute; LibCstStripper, ImportHelper(op, line_length), CodeFormatter, CodeSorter, Unnotate, Annotator, ArgHelper and DeadCodeDetector are called exactly as specified above.
 """
 
 from __future__ import annotations

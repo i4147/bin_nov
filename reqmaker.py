@@ -1,4 +1,32 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement reqmaker.py, a CLI that runs pip check, extracts missing dependencies, prints who requires them, and saves the missing package names into requirements.txt.
+
+## Goal
+Diagnose a broken environment: parse the output of python -m pip check into missing-dependency records, print a sorted report of each missing package and the packages that require it, and overwrite ./requirements.txt with the sorted missing package names.
+
+## Interface
+- REQ = Path("requirements.txt") (module constant).
+- BLACKLIST: module constant set of packages never reported: pydantic-core, h5py, jiter, jupyter-server-ydoc, scipy, rpds-py, nh3, pandas, torch, torchvision, scikit-learn, pynacl, gensim, spacy, torchaudio, selenium, jupyter-ydoc, tensorflow.
+- save_to_req(packages) -> None: writes newline-joined names plus one trailing newline to REQ.
+- run_pip_check(): stdout of pip check, or empty string on failure.
+- parse_pip_check(output): defaultdict(list) mapping missing package to list of requirers.
+- format_deptree(missing_deps) -> None: report printer.
+- main() -> None: driver.
+Script entry: run main() and exit with its return.
+
+## Behavior and Invariants
+- run_pip_check executes [sys.executable, -m, pip, check] with captured text output; CalledProcessError returns its stdout (stripped) or empty string when stdout is absent.
+- Parsing matches lines of the shape: a package token, arbitrary text, the word requires, a missing package name, a comma, and the phrase which is not installed ending the line; the missing name is skipped when blacklisted, else appended to its requirer's list.
+- format_deptree: nothing missing prints No missing dependencies found.; otherwise prints a required packages: header then one line per package in sorted order, "  - <pkg> --> <sorted unique requirers, comma separated>".
+- main: empty pip check output prints No output from `pip check`. Are you in a virtual environment? and returns without writing. Otherwise parse, report, and save sorted missing keys (possibly empty, still written).
+
+## Constraints
+Shebang: Termux env python; from __future__ import annotations first. Stdlib: collections, pathlib, re, subprocess, sys. No external dependencies. Keep the exact constant names and the five-function split.
+
+## Spec Gaps
+None.
+"""
+
 from __future__ import annotations
 from collections import defaultdict
 from pathlib import Path

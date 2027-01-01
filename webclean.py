@@ -1,29 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-webclean.py — Unified comment stripper for web files (HTML, CSS, JS,
-TS).
+"""PROMPT: Implement webclean.py, a Termux comment stripper for HTML, CSS, JS, and TS files offering tree-sitter and regex engines, an all-languages mode, a pure-regex mode, and an HTML inliner that embeds external CSS/JS with comments stripped.
 
-Merges the behavior of the following original scripts:
+## Goal
 
-clean_css.py -> webclean.py css cleancss2.py -> webclean.py css
---no-preserve-newlines --collapse-blank-lines
---remove-whole-line-comments cleanjs.py -> webclean.py js cleants.py
--> webclean.py ts clean_html.py -> webclean.py all cleanhtml.py ->
-webclean.py all cleanhtmlre.py -> webclean.py inline <file.html>
-[--output-suffix _cleaned] rmcss.py -> webclean.py regex --extensions
-.html .htm .css rmhtml.py -> webclean.py html --approach regex
---unescape-entities --extensions .html .htm .xml rmjsts.py ->
-webclean.py js --approach regex (and ts --approach regex)
+Remove comments from web files on Android/Termux: subcommands css/js/ts/html/all strip comments in place (atomic write) with per-file and summary reporting; regex forces the pure-stdlib engine across extensions; inline rewrites one HTML file with stylesheet links and external scripts inlined and all comments removed. Discovery walks directories (skipping VCS/cache/venv dirs), matching by extension; processing uses a spawn-context multiprocessing pool (8 workers default).
 
-Third-party dependencies (install exactly as the originals required):
+## Interface
 
-pip install tree-sitter tree-sitter-html tree-sitter-css \\
-tree-sitter-javascript tree-sitter-typescript
+argparse: prog "webclean.py", RawDescriptionHelpFormatter, description "Strip comments from HTML / CSS / JS / TS files.", required subparsers (dest "command"): css, js, ts, html, all, regex, inline. `main(argv: Optional[list[str]] = None) -> int` dispatches inline/all/regex and otherwise treats the subcommand name as the language. Also expose `build_parser()`, `rglob(root, pattern="*", skip_dirs=None) -> list[Path]` (os.scandir walk, never follows symlinks, prunes a VCS/cache skip table, fnmatchcase, pathlib delegation for slashed patterns), `get_parser(lang: str, tsx: bool = False)` (cached parser per lang:tsx; language resolved via tspack.get_language using names html/css/javascript/typescript/tsx, falling back to the tree_sitter language binding modules; Parser built compatibly across tree-sitter API versions; unknown language raises ValueError), `ts_comment_ranges(text: bytes, parser) -> list[tuple[int, int]]` (byte ranges of comment nodes, sorted), `detect_script_lang(tag_bytes) -> Optional[str]`, `detect_style_lang(tag_bytes) -> Optional[str]`, `find_embedded_blocks(text: bytes, html_parser) -> list[tuple[int, int, str]]`, `regex_css_ranges`, `regex_html_ranges(text, keep_conditional)`, `regex_js_ranges`, `remove_ranges(text, ranges, preserve_newlines) -> bytes`, `css_remove_whole_line_comments(text, ranges) -> (bytes, int)`, `css_collapse_blank_lines(text) -> bytes`, `unescape_html_entities(text) -> bytes`, `apply_removal(text, lang, ranges, preserve, opts) -> (bytes, int)`, `strip_text(text: bytes, lang, approach, opts: Job) -> (bytes, int)`, `atomic_write(path: Path, data: bytes) -> None`, `process_job(job: Job) -> Result`, `discover_files(paths, extensions, follow_symlinks) -> list[Path]`, `run_jobs(jobs, workers, dry_run) -> int`.
 
-Only the `tree-sitter` code paths require those packages; the `regex`,
-`inline`, and `--approach regex` code paths are pure standard library.
+Dataclasses: `Job(frozen)` with path, lang, approach, preserve_newlines (None = per-language default), collapse_blank_lines, remove_whole_line_comments, embedded, unescape_entities, keep_conditional, dry_run; `Result` with path, changed, comments_removed, error=None.
 
+Common flags on css/js/ts/html/all/regex: positional `paths` (nargs="*", default cwd); `-j/--workers` int default 8; `--dry-run`; `--follow-symlinks`; `--preserve-newlines` (tri-state: default None means per-language default) / `--no-preserve-newlines`; `--collapse-blank-lines`; `--remove-whole-line-comments`; `--embedded` default on / `--no-embedded`; `--unescape-entities`; `--keep-conditional`. css/js/ts/html/all add `--approach` (tree-sitter default, or regex) and `--extensions` (nargs="+", default None meaning the subcommand's language extensions; "all" uses every supported extension). regex takes `--extensions` defaulting to all supported ones. inline takes `paths` (first entry is the input HTML), `--output-suffix` default "_cleaned", `--in-place`.
+
+Constants: DEFAULT_WORKERS 8; EXT_TO_LANG (.html/.htm html; .css css; .js/.mjs/.cjs/.jsx js; .ts/.tsx/.mts/.cts ts); LANG_TO_EXTS derived inverse; DEFAULT_PRESERVE_NEWLINES (css/js/ts True, html False); the script/style MIME no-strip lists (JSON, importmap, speculationrules, templates, plain text, XML for script; less/scss/sass/stylus for style) and the compiled comment regexes.
+
+## Behavior and Invariants
+
+- Engine, tree-sitter: parse bytes and collect comment-node ranges. HTML additionally descends into embedded blocks when enabled: every script/style element's raw text is classified (script tags default to js without a type attribute; typescript/tsx markers map to ts/tsx; listed JSON/template/XML types are never stripped; style tags are css unless a preprocessor type is listed); inner comments are removed with newline preservation, replacements applied right-to-left, then HTML comment ranges are removed with the job's preserve setting; the removed count is the sum.
+- Engine, regex: CSS uses a non-greedy block-comment scan; HTML removes comments (preserving IE conditional comments when --keep-conditional); JS/TS uses a byte state machine that respects single/double/backtick strings with backslash escapes and removes line comments (up to but not including the newline) and block comments.
+- Removal semantics: removed ranges are applied over sorted non-overlapping spans; with newline preservation, newline and carriage-return bytes inside removed comments are kept. CSS extras: --remove-whole-line-comments deletes the entire line (including its newline) when only whitespace surrounds a comment; --collapse-blank-lines collapses three or more consecutive newlines to two and trims leading/trailing blank lines to one trailing newline. HTML regex mode with --unescape-entities also rewrites the named lt/gt/amp entities to their characters.
+- Atomicity: writes go through a sibling temp file named dot-name-dot-pid-dot-tmp, flushed and fsynced, chmod to the original mode, then os.replace; temp removed on any failure. Empty files and files with zero removals are left untouched and reported unchanged.
+- Job processing: unreadable or non-regular files produce error results; stripping exceptions become error results with the exception type and message; dry-run never writes. Results print "WOULD UPDATE"/"UPDATED: path (N comment(s) removed)" and errors to stderr; pool failures count as errors. Summary prints scanned/changed/comments-out/errors counts; exit 1 when any error occurred, else 0; no jobs prints a message to stderr and exits 0.
+- Discovery: paths default to ["."]; files must have a whitelisted suffix (case-insensitive); directory walks dedupe by resolved path and sort by path string; missing paths warn to stderr. Languages map from the file suffix (all mode) or are fixed (per-language mode); regex mode forces approach "regex", disables embedded processing, and treats unknown extensions as HTML.
+- inline: reads the HTML (utf-8 with replacement), replaces stylesheet links with inline style blocks whose CSS has comments stripped, replaces external script tags with inline stripped-JS script tags (src attribute removed), strips comments from style blocks and inline scripts, removes HTML comments (keeping conditionals), and collapses blank lines. Assets: http/https URLs fetched with a 10-second timeout using the response charset; protocol-relative URLs use https; data URIs are skipped; local paths resolve against the HTML's directory; failures warn to stderr and leave the tag untouched. Output is written in place or as stem plus suffix plus ".html"; missing input exits 2 (no argument) or 1.
+
+## Constraints
+
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`.
+- Stdlib: argparse, contextlib, dataclasses, fnmatch, multiprocessing (spawn context; freeze_support under __main__), os, pathlib, re, sys, typing; lazily urllib.request (inline asset loading).
+- Third parties as used: tree-sitter plus the language binding packages for html, css, javascript, and typescript (language objects and Parser construction, compatibly across API generations), and tspack (get_language(name) preferred source of language objects). The regex, inline, and per-language regex paths must run on the standard library alone; tree-sitter is required only for --approach tree-sitter.
+
+## Known Issues
+
+Two source defects with corrected behavior: (1) tree_sitter and the language bindings are imported unconditionally at module top while cmd_language/cmd_all contain a no-op try/except intended to print "error: tree-sitter not installed (...) . Use --approach regex..." and exit 2; the fix performs those imports lazily so the guarded error path actually works and the regex/inline subcommands run without tree-sitter installed. (2) --follow-symlinks is accepted but the walker already excludes symlinked files unconditionally, so the flag has no effect; keep the flag in the CLI and honor it by including symlinked files during discovery when set.
 """
 
 from __future__ import annotations

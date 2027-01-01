@@ -1,30 +1,54 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-file_cleanup.py — unified text/JSON line-cleaning toolkit.
+"""PROMPT: Implement file_cleanup.py, a unified Termux text/JSON line-cleaning CLI with five subcommands: analyze, sort-dedupe, dedupe-seq, drop-same-char, and dedupe-json.
 
-Merges these original scripts into one CLI:
+## Goal
+A single stdlib-only tool that merges several one-off Termux cleanup scripts. It analyzes text files, sorts and deduplicates lines (whole file or a 1-based line range), removes adjacent duplicate lines, deletes separator lines made of one repeated character, and deduplicates a JSON list of objects. Input is always a file path; output is either an updated file (in place with atomic replace, or to -o) plus a human-readable console report; sort-dedupe can additionally emit a JSON statistics report. Typical paths are Android storage like /sdcard; all I/O uses the encoding given by --encoding (default utf-8).
 
-detect_repeated_lines.py -> dedupe-seq samecharlines.py ->
-drop-same-char sonic.py -> sort-dedupe (+ analyze subcommand) soniq.py
--> sort-dedupe --start-line N --end-line M [--quiet] soniq2.py ->
-sort-dedupe juniq.py -> dedupe-json --key src sort_quotes.py ->
-dedupe-json --key quote --lower --sort-by author
+## Interface
+Module constants (part of the contract):
+- MMAP_THRESHOLD = 1048576 (bytes; read-strategy switch)
+- DEFAULT_CHUNK_SIZE = 100000 (lines; external-sort switch)
+- DEFAULT_ENCODING = "utf-8"
+- DEFAULT_WORKERS = 8
 
-Usage examples -------------- python file_cleanup.py analyze input.txt
-python file_cleanup.py sort-dedupe input.txt --report stats.json
-python file_cleanup.py sort-dedupe input.txt --no-sort --skip-empty
-python file_cleanup.py sort-dedupe input.txt --start-line 100
---end-line 500 --quiet python file_cleanup.py sort-dedupe input.txt -o
-out.txt --backup --reverse python file_cleanup.py dedupe-seq mycode.py
---dry-run python file_cleanup.py dedupe-seq mycode.py --yes
---include-blanks python file_cleanup.py drop-same-char notes.txt
-python file_cleanup.py dedupe-json data.json --key src python
-file_cleanup.py dedupe-json quotes.json --key quote --lower --sort-by
-author
+Logging helpers: info(msg) prints "[INFO] msg" to stdout; warn(msg) prints "[WARN] msg" and err(msg) prints "[ERROR] msg" to stderr.
 
-Third-party packages: none.
-(Original soniq2.py used loguru; replaced with print.)
+Core functions:
+- read_lines(path: Path, encoding: str = DEFAULT_ENCODING, skip_empty: bool = False) -> list[str]. Raises FileNotFoundError when path is missing. Files larger than MMAP_THRESHOLD are read through an mmap byte scan; lines are decoded individually and undecodable lines are silently dropped (mmap path only). All returned lines have trailing CR and LF stripped. When skip_empty is set, lines whose strip() is empty are dropped.
+- write_lines(path: Path, lines: Sequence[str], encoding: str = DEFAULT_ENCODING) -> None. Creates parent directories; writes each line followed by a newline.
+- dedupe_preserving_order(lines: Iterable[str]) -> tuple[list[str], list[str]]. Returns (unique lines in first-occurrence order, removed duplicates in encounter order).
+- backup_file(path: Path) -> Path. Copies the file (preserving metadata) to the same name with ".bak" appended after the existing suffix; returns the backup path.
+- sort_lines(lines: list[str], *, key=None, reverse: bool = False, chunk_size: int = DEFAULT_CHUNK_SIZE, workers: int = 1) -> list[str]. For inputs within chunk_size, plain sorted(). Above it, an external merge sort: sorted chunks are written as temp files named .fc_sort_<pid>_<offset>.tmp in the system temp directory, merged with heapq.merge using the same key and reverse, and every temp file is removed even on failure.
 
+Command handlers cmd_analyze, cmd_sort_dedupe, cmd_dedupe_seq, cmd_drop_same_char, cmd_dedupe_json (each takes argparse.Namespace, returns int), build_parser() -> ArgumentParser, and main(argv: Optional[Sequence[str]] = None) -> int which parses and dispatches to the subcommand's func.
+
+CLI: prog "file_cleanup.py", description "Unified text/JSON line-cleaning toolkit.", RawDescriptionHelpFormatter, epilog mapping the merged original scripts; subcommand required (dest command).
+- analyze: file (positional); --encoding.
+- sort-dedupe: file; -o/--output (default None, meaning overwrite input); --sort/--no-sort (dest sort, default True); --unique/--no-unique (dest unique, default True); -r/--reverse; -i/--case-insensitive; --skip-empty; --start-line int default None; --end-line int default None; --backup; --dry-run; --report (metavar PATH); -q/--quiet; --chunk-size int default 100000; --workers int default 1; --encoding.
+- dedupe-seq: file; -n/--dry-run; -y/--yes; -b/--include-blanks; --encoding.
+- drop-same-char: file; --dry-run; --encoding.
+- dedupe-json: file; --key default None; --lower; --sort-by default None; --indent int default 2; --dry-run; --encoding.
+
+Exit codes: 0 on success (including no-op paths); 1 for missing file, invalid line range, invalid JSON, or failed report write; argparse misuse exits 2. The main guard converts KeyboardInterrupt into a cancellation message and exit code 1.
+
+## Behavior & Invariants
+analyze: non-file input prints an error and returns 1. Report shows byte size, total, unique, and duplicate line counts (duplicates = sum of count minus one over repeated lines) with percentage, max and average line length (average 0.0 when empty), and the top 10 most common lines, each truncated to 47 characters plus "..." when longer than 50.
+
+sort-dedupe: range mode activates when either bound is given and requires both, else error and return 1. Bounds are 1-based inclusive; with s = start - 1 and e = end, the range is invalid when s < 0, e <= s, or s >= line count. Only the middle slice is sorted and deduplicated; surrounding lines are preserved verbatim. Case-insensitive sorting lowercases the key. Dedupe runs after sorting and keeps first occurrences. Statistics collected: UTC ISO timestamp, input and output paths, original and final line counts, duplicates removed, original and post-write byte sizes (computed as encoded length plus one per line), range or null, sorted, unique, and dry-run booleans, and size reduction. Dry run modifies nothing. A real run creates a .bak backup only when --backup is set and output equals input. Overwriting input is atomic: write a temp file created by mkstemp in the input's directory, then replace the input; on failure the temp file is deleted and the error propagates. The JSON report (indent 2, ensure_ascii False) is saved to --report; a save failure prints an error and returns 1. The console summary always shows counts; when duplicates were removed it lists up to 50 of them (each truncated to 77 characters plus "..." past 80) unless --quiet, in which case it prints a hint instead.
+
+dedupe-seq: reads the file with line terminators preserved. Scans adjacent equal lines; unless --include-blanks, pairs containing a blank line (strip empty) are skipped. Each duplicate pair is reported with both 1-based line numbers. No duplicates prints a checkmark message and returns 0. Dry run lists pairs and the removal count. A real run prompts "Remove duplicates from <name>? (y/n/a/q)": q quits with return code 0 without changes; y or a applies; anything else skips. Application deletes the SECOND line of every recorded pair, iterating in reverse index order so indices remain valid. A .bak backup holding the original content is written before rewriting, and the rewrite preserves the original line terminators.
+
+drop-same-char: a line whose content without its newline has length greater than 1 and consists of one repeated character is dropped; one-character lines and blank lines are kept. Dry run only reports the count. A real run rewrites the file in place, preserving each kept line's terminator.
+
+dedupe-json: invalid JSON prints an error and returns 1; a non-list top level also returns 1. For dicts the dedupe key is the --key field value (missing field becomes the empty string) or, without --key, a canonical dump of the whole dict with sorted keys and ensure_ascii False; --lower compares lowercased and stripped keys. Non-dict items dedupe by value. First occurrences win and order is kept. --sort-by sorts output dicts by that field lowercased when it is a string (missing fields sort as the empty string; non-strings via str). Dry run prints before and after counts only. The file is rewritten in place with json.dumps(indent=args.indent, ensure_ascii=False).
+
+## Constraints
+- stdlib only: argparse, collections.Counter, datetime, heapq, json, mmap, os, pathlib, shutil, sys, tempfile, typing.
+-  and from __future__ import annotations are required.
+- Keep the mmap large-read path, the external merge sort with guaranteed temp cleanup, and atomic temp-plus-replace for in-place writes. Complexity: analyze is O(n); sort-dedupe memory stays bounded by chunk_size for large files.
+
+## Known Issues
+- DEFAULT_WORKERS and the sort-dedupe --workers flag are currently inert (sorting is single-threaded). Keep them accepted; parallelizing chunk sorts is allowed but must not change output order.
 """
 
 from __future__ import annotations

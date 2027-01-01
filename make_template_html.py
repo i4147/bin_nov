@@ -1,4 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a script that recursively finds HTML files under the current directory and generates a merged template.html containing a table of contents plus every page's body wrapped in labeled sections.
+
+## Goal
+All *.html files (excluding any named template.html) plus *.htm files are collected from the current directory tree, sorted. The script builds a single self-contained HTML template: head with charset and viewport metas, the given title, the union of meta and link tags found in source heads (deduplicated), an embedded CSS style block, and deduplicated head script tags (only scripts that carry a src); the body carries the union of body class names from the sources, an h1 title, a table of contents linking each source by its file stem, and one section per source holding its body inner HTML (or the whole document when it has no body). Sections carry class "merged-content" and data-source="{filename}" plus a comment line naming the source path relative to the current directory; inline JavaScript gives each section an id derived from its data-source with the extension stripped and makes TOC clicks smooth-scroll to the target. Success prints "Template created successfully: {out}" then "Merged {n} HTML files"; main then prints "Output file: template.html". No input files -> print "No HTML files found" and stop.
+
+## Interface
+- _RGLIB_SKIP_DIRS standard skip set; rglob(root, pattern="*", skip_dirs=None): scandir-based recursive matcher, never follows symlinks, prunes skip_dirs names, swallows OSError, delegates to Path.rglob for slashed patterns.
+- find_html_files(cwd: str = ".") -> list[Path]: resolved root, "*.html" minus template.html plus "*.htm", sorted.
+- extract_common_structure(html_files: list[Path]) -> dict with keys meta_tags, link_tags, script_tags (string lists, deduplicated via set) and body_class (space-joined set of body class names, empty string when none). Per-file parse errors print "Error processing {path}: {e}" and skip that file.
+- merge_html_content(html_files: list[Path]) -> str: section wrappers joined; per-file errors print "Error merging {path}: {e}".
+- create_template_html(html_files: list[Path], output_file: str = "template.html", title: str = "Merged HTML Template") -> bool: returns False for an empty list or on write errors ("Error writing template: {e}"); writes UTF-8.
+- main() -> None (no CLI options).
+
+## Behavior & Invariants
+- bs4.BeautifulSoup with the "html.parser" builder is imported lazily inside the two functions that need it; it is the only third-party dependency.
+- TOC entries look like list items anchoring to "#{stem}" with the displayed text being the path relative to the current directory.
+- Failed reads and parses never abort the run; partial input still produces a template.
+
+## Spec Gaps
+- The exact CSS rules inside the style block are cosmetic; reproduce a comparable embedded stylesheet targeting body, .container, .merged-content (including a ::before rule that displays the data-source attribute), h1-h3, and .toc elements.
+
+## Constraints
+Stdlib fnmatch, os, pathlib only. Third-party bs4.  and from __future__ import annotations required. Entrypoint raises SystemExit(main()).
+"""
+
 from __future__ import annotations
 from fnmatch import fnmatchcase
 import os

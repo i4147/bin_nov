@@ -1,18 +1,42 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Scan and optionally autofix deprecated pkg_resources usage in
-Python files.
+"""PROMPT: Implement a scanner that reports deprecated pkg_resources usage in Python files under the current directory and can mechanically rewrite it to importlib.metadata and importlib.resources equivalents using an 8-process pool.
 
-This script walks the current working directory, reports every
-occurrence of pkg_resources imports and usages (with known
-replacements for common patterns such as get_distribution,
-resource_string, require and DistributionNotFound), and
-can mechanically rewrite safe usages to the modern
-importlib.metadata / importlib.resources equivalents.
-It uses a multiprocessing.Pool with 8 workers, pathlib for all
-path handling, loguru for logging and full strict type
-annotations.
+## Goal
+Walk the current working directory for .py files, find every pkg_resources import and call, classify each finding as autofixable or manual, print a per-file report, and optionally (with -a) rewrite files: known call patterns become importlib equivalents, plain pkg_resources imports are deleted and the needed importlib imports are added at the top. Aliased imports (import x as y, from x import y as z) are never rewritten.
 
+## Interface
+Dataclasses (plain, not frozen):
+- Finding(path: Path, lineno: int, col: int, line: str, kind: str, pattern: str = "", autofixable: bool = False); kind is one of "import", "usage_known", "usage_unknown".
+- FileReport(path: Path, findings: list[Finding] = factory, needs_metadata: bool = False, needs_resources: bool = False, has_pkg_resources_import: bool = False) with property has_findings -> bool.
+Functions:
+- scan_file(path: Path) -> FileReport: line-oriented detection described below.
+- autofix_file(path: Path) -> tuple[bool, list[str]]: returns whether the file changed plus human-readable notes (replaced counts, removed import statements, the added-imports note, and the aliased-import warning).
+- iter_python_files(root: Path) -> Iterator[Path]: rglob(root, "*.py") minus any path with a part in SKIPPED_DIRS, files only.
+- _build_parser() -> argparse.ArgumentParser; main(argv: Sequence[str] | None = None) -> int; entry raise SystemExit(main()).
+Pattern tables:
+- IMPORT_RE: line-anchored VERBOSE regex matching optional leading whitespace, then import pkg_resources or from pkg_resources import names, then an optional comment; named groups indent, stmt, names.
+- USAGE_PATTERNS: ordered list of (regex, replacement, needs_metadata, needs_resources) tuples:
+  1. pkg_resources.get_distribution(X).version -> importlib.metadata.version(X) (metadata)
+  2. pkg_resources.get_distribution(X) -> importlib.metadata.distribution(X) (metadata)
+  3. pkg_resources.resource_string(P, R) -> importlib.resources.files(P).joinpath(R).read_bytes() (resources)
+  4. pkg_resources.resource_text(P, R) -> importlib.resources.files(P).joinpath(R).read_text(encoding='utf-8') (resources)
+  5. pkg_resources.resource_filename(P, R) -> str(importlib.resources.files(P).joinpath(R)) (resources)
+  6. pkg_resources.resource_stream(P, R) -> importlib.resources.files(P).joinpath(R).open('rb') (resources)
+  7. pkg_resources.require(X) -> importlib.metadata.requires(X) (metadata)
+  8. pkg_resources.DistributionNotFound -> importlib.metadata.PackageNotFoundError (metadata)
+  Each regex tolerates whitespace inside the parentheses and captures the argument text for backreferences; order matters - the .version form must run before bare get_distribution.
+- GENERIC_USAGE_RE: any pkg_resources.NAME attribute access (kind usage_unknown, not autofixable).
+- ALIAS_RE: detects "as name" clauses.
+- SKIPPED_DIRS: frozenset of .git, __pycache__, .venv, venv, env, .tox, build, dist, .eggs. POOL_SIZE = 8. The shared _RGLIB_SKIP_DIRS and scandir-based rglob walker (skips symlinks and heavy directories) are required.
+
+## Behavior & Invariants
+scan_file: an unreadable or undecodable file yields a single Finding (lineno 0, col 0, line "<unreadable: {exc}>", kind usage_unknown, not autofixable). Otherwise, per source line: an IMPORT_RE match records kind "import" (autofixable) and sets has_pkg_resources_import; every USAGE_PATTERNS match records kind "usage_known" (autofixable) and ORs the needs_metadata / needs_resources flags; every GENERIC_USAGE_RE match NOT already covered by a usage_known match on the same line (same-line span containment check) records kind "usage_unknown" (not autofixable). Columns are 1-based.
+autofix_file: apply all USAGE_PATTERNS with subn in order, noting each non-zero replacement ("replaced {n} occurrence(s) of {pattern!r}") and ORing the needs flags; then drop import lines matched by IMPORT_RE unless the statement or the imported names contain an alias (ALIAS_RE) - aliased imports stay and add the warning note "WARNING: aliased pkg_resources import left untouched; manual review required"; removed imports are noted ("removed import: {stmt}"). When any replacement happened or an import was removed, prepend "import importlib.metadata" and/or "import importlib.resources" lines to the top as needed. Write back utf-8 only when the text actually changed; otherwise return (False, notes). Unreadable input returns (False, ["cannot read {path}"]).
+main: root is the current directory; no .py files prints "no .py files found" and exits 0. A multiprocessing.Pool of POOL_SIZE workers runs scan_file via apply_async per file (worker exceptions are logged via loguru and that file is skipped); reports are sorted by path. Files with findings print "== {path} ==" then per finding "  {lineno}:{col}  [{AUTOFIX|MANUAL}] ({kind})  {pattern!r}" and "      | {stripped source line}" - suppressed by -q, though counts still accumulate. Summary block: "scanned files      : {n}", "files with findings: {n}", "total findings     : {n}". With -a: print "--autofix enabled--", then a second Pool(8) runs autofix_file over exactly the files that had findings; changed files print "  fixed: {path}" plus "      - {note}" lines; unchanged files with notes print "  no-op: {path}" plus notes; worker errors are logged. Final line "files autofixed    : {n}". Exit code: 0 when there are no findings or -a was not given; 1 when findings exist AND -a ran.
+loguru is imported inside main and used only for error logging.
+
+## Constraints
+Stdlib: argparse, collections.abc, dataclasses, fnmatch, os, pathlib, re, sys, multiprocessing (imported inside main). Third-party: loguru only. Keep the regex-table design (the same table drives scan and fix), the 8-process pools, and the exact output strings. Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations required; main guarded.
 """
 
 from __future__ import annotations

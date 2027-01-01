@@ -1,14 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Point the abi of the setup.py files below the current directory at the running CPython. Derives cp3N from the interpreter version, rewrites the Cython/python abi= entries that use another version and reports the touched files.
+"""PROMPT: Implement update_abi.py, a Termux CLI tool that rewrites the Python ABI tag in setup.py files below the current directory to match the running CPython.
 
-Usage:
-    update_abi
+## Goal
+Derive the target ABI tag (cp3 plus the interpreter's minor version) and update every setup.py occurrence of a python abi="cp3N" build option that pins a different version, writing files atomically and reporting each touched file. No arguments; operates on the current working directory.
 
-Examples:
-    $ update_abi Runs as a script (python update_abi.py) in the directory it should act on; the module can also be imported.
+## Interface
+- rglob(root, pattern="*", skip_dirs=None): recursive fnmatch matcher built on os.scandir; returns a list of Path; never follows or returns symlinks; silently ignores unreadable directories (OSError); does not descend into names in the skip-dir set (default _RGLIB_SKIP_DIRS: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); entries inside skipped dirs still match if their name fits the pattern; patterns containing a slash delegate to pathlib root.rglob(pattern).
+- update_setup_files() -> None: performs the whole pass. Entry under the main guard simply calls it (no exit code).
 
+## Behavior and Invariants
+target tag = "cp3" followed by sys.version_info.minor. The search pattern matches a python, abi = "cp3N" fragment with flexible whitespace around the equals sign and inside the quotes, capturing the prefix and closing quote so only the digits are replaced. For each rglob(cwd, "setup.py") match: read as utf-8; when the pattern is present substitute the target tag; when the result differs from the original, write it with dh.atomic_write (accepting an encoding keyword) and print a check-mark line "Updated: {path relative to cwd}", counting it. Any exception while reading or writing one file prints a cross-mark "Error processing {path}: {error}" and processing continues with the remaining files. Finally print a blank line followed by "Finished! Updated {n} file(s) to match Python version '{tag}'.". Files whose ABI already matches are counted as untouched.
+
+## Constraints
+; from __future__ import annotations. Stdlib: fnmatch (fnmatchcase), os, pathlib, re, sys. External dh: atomic_write(path, text, encoding=...) writes a file atomically.
 """
 
 from __future__ import annotations

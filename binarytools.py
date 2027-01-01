@@ -1,39 +1,55 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-binarytoolkit.py — unified binary / executable utility toolkit.
+"""PROMPT: Implement binarytools.py, a unified Termux toolkit that sorts binary files into a subfolder, sanity-tests executables and quarantines broken ones, verifies shared objects load via ctypes, and batch-strips .so files with backup-and-restore safety.
 
-Merges four scripts that each manipulate binary / shared-object files:
+## Goal
 
-binortxt.py -> sort binsanity.py -> sanity soverify.py -> verify-so
-stripsofiles.py -> strip {size,ext,exclude,retry}
+Four subcommands over binary and shared-object files on Android/Termux: sort moves non-text files into a destination folder; sanity runs every ELF executable under a tree and moves failures aside while writing a text report; verify-so loads each .so with ctypes and reports which ones fail (optionally counting symbols with nm); strip removes unneeded symbols from .so files in several selection modes. Optional external binaries: strip (required by strip) and nm (enriches verify-so); both are probed via subprocess and their absence is reported, never crashing the tool.
 
-Usage examples -------------- # Move every non-text file in
-./downloads into ./downloads/binary/ python binarytoolkit.py sort
-./downloads
+## Interface
 
-# Test every ELF executable under cwd; failed ones go to ./err/ python
-binarytoolkit.py sanity . --workers 4
+argparse with prog "binarytoolkit.py", description "Unified toolkit: move, sanity-check, verify and strip binaries.", subparsers on dest "command", not required. main(argv: Optional[Sequence[str]] = None) -> int: no subcommand prints help and returns 0 (note: not an error); KeyboardInterrupt prints "Interrupted by user" in yellow and returns 130; otherwise returns the handler's int.
 
-# Verify every .so under /usr/lib loads via ctypes python
-binarytoolkit.py verify-so /usr/lib --verbose
+Subcommand flags, exactly:
 
-# Strip .so files >= 2 MB, verifying each still loads afterwards
-python binarytoolkit.py strip size /data/lib --min-mb 2.0
+- sort: positional directory nargs "?" default "."; --dest default "binary"; --recursive store_true; -v/--verbose store_true.
+- sanity: positional directory nargs "?" default "."; --err-dir default "err"; --report default str of the user home joined with tmp and err; --workers int default 0 (0 means CPU count, falling back to 4); --timeout float default 2.0.
+- verify-so: positional paths nargs "*" (default: current directory, .so files only, non-recursive); --log-file default home joined tmp, apps, soverify.log; --symbols store_true; --timeout float default 10.0 (nm timeout); -v/--verbose store_true.
+- strip: nested subparsers on dest "strip_mode", required, with four modes: size (--min-mb float default 1.0), ext (--extensions nargs "+" default [".so", ".so.1", ".so.6"]), exclude (--patterns nargs "+" default ["test", "debug", "profile"]), retry (--max-retries int default 3). Every mode also takes the shared args: positional directory nargs "?" default ".", --strip-cmd default "strip", -v/--verbose, --no-verify.
 
-# Strip specific extensions python binarytoolkit.py strip ext ./lib
---extensions .so .so.1
+Module constants: SKIP_DIR_NAMES (a set of directory names pruned during recursive walks: git/hg/svn metadata, __pycache__, node_modules, venvs, tox, mypy and pytest caches, dist, build); MISSING_LIB_PATTERNS (five lowercase substrings identifying dynamic-loader failures: error while loading shared libraries, cannot open shared object file, no such file, not found, failed to load); PROBE_ARGS = ("--help", "-h", "--version", "-v", "--info"); _ANSI maps color names red, green, yellow, cyan, reset to their ANSI escape sequences (CSI 31 m, CSI 32 m, CSI 33 m, CSI 36 m, CSI 0 m).
 
-# Strip everything except files matching test/debug/profile python
-binarytoolkit.py strip exclude ./lib
+Public functions and class:
 
-# Strip with up to 5 retries on failure python binarytoolkit.py strip
-retry ./lib --max-retries 5
+- cprint(msg: str, color: Optional[str] = None) -> None: prints msg wrapped in the color escape only when stdout is a tty and the color is known; otherwise plain print.
+- should_skip(path: Path) -> bool: True when any component of the path is in SKIP_DIR_NAMES.
+- unique_path(p: Path) -> Path: returns p when it does not exist, otherwise stem.1suffix, stem.2suffix, ... until free.
+- iter_files(root: Path, ext: Optional[Sequence[str]] = None, recursive: bool = False) -> Iterator[Path]: a file root yields itself; a nonexistent root yields nothing; recursive mode walks with os.walk pruning SKIP_DIR_NAMES in place; extension filter is a name suffix test; non-recursive mode yields only direct regular-file children.
+- is_binary_file(path: Path, chunk: int = 1024) -> bool: True when the first chunk contains a NUL byte or fails UTF-8 decoding; unreadable files are False (treated as text).
+- is_elf_binary(path: Path) -> bool: first four bytes equal the ELF magic (7F then the letters E, L, F); unreadable files are False.
+- is_shebang_script(path: Path) -> bool: first two bytes are the hash and bang characters.
+- setup_logger(log_path: Path, verbose: bool = False) -> None: creates the parent directory, resets loguru, adds a file handler (write mode, UTF-8, level DEBUG when verbose else INFO, format with timestamp, level, message); in verbose mode also adds a stderr DEBUG handler.
+- verify_so_load(path: Path) -> tuple[bool, str]: nonexistent file and non-regular files return specific failure strings; otherwise ctypes.CDLL with use_errno loads the object; success reports "ok" or "ok (errno=N)" when errno is set; OSError and any other exception become failure strings.
+- count_symbols(path: Path, timeout: float = 10.0) -> tuple[bool, int, str]: runs nm on the path with capture and timeout; missing binary prints an install-binutils hint (False, 0); timeout reports "nm timed out"; nonzero returncode reports the first 200 characters of stderr; success counts non-empty stdout lines, returning (count > 0, count, "ok").
+- SoStripper(strip_cmd: str = "strip", verify_ctypes: bool = True, verbose: bool = False): maintains a stats dict with keys total, success, failed, skipped, verified, bytes_saved. process_file(path) -> dict returns {"path", "success", "reason"} plus "before" and "after" byte sizes on success. strip_by_size(root, min_mb) -> dict, strip_by_extension(root, extensions) -> dict, strip_by_exclude(root, patterns) -> dict, strip_with_retry(root, max_retries) -> dict select candidates and delegate to _run(candidates) which processes each file then prints the summary and returns the stats; _report() prints the STRIP SUMMARY block (total, success, failed, skipped, ctypes-verified count, bytes saved with thousands separators). _restore(backup, target) is a static helper that moves the backup over the target, swallowing OSError.
+- Command handlers cmd_sort, cmd_sanity, cmd_verify_so, cmd_strip(args) -> int and build_parser() implement the CLI.
 
-Dependencies ------------ Standard library only.
-Optional external binaries: * nm (binutils) — richer symbol
-reporting in verify-so * strip (binutils) — required by
-strip subcommand
+## Behavior & Invariants
 
+- sort: resolves the source, resolves a relative --dest against it, creates the destination, then for every iterated file not already inside the destination, binary detection decides the move; each binary is renamed to a unique name in the destination (never overwriting), verbose mode prints an arrow line per move, and OSError on rename prints a red failure message but continues. Final line reports scanned and moved counts. Always returns 0.
+- sanity: candidates are files found recursively (skipping .git components and symlinks) that have any execute bit set, are not shebang scripts, and are ELF. No candidates: print a message, write it into the report file, return 0. Testing runs on a ThreadPoolExecutor with the worker count above; each worker probes the executable with each PROBE_ARGS flag (captured output, per-probe timeout). A probe fails when stderr contains a missing-library pattern or the message is otherwise an error; returncode 0 passes; a timeout counts as a pass (the program is alive but interactive); FileNotFoundError and PermissionError produce specific failure strings; an exec-format OSError reports a wrong-architecture message. If every flag probe was inconclusive, one bare run with a one-second timeout decides. Progress prints "[i/N] OK name" or "[i/N] FAIL name" in completion order. Failures are renamed into err-dir (relative err-dir resolves against the scanned root) with unique names; move failures are reported in red. The report file (path expanded for the user) is overwritten with a structured text report: title, directory, tested and failed counts, separator, then per-failure binary path and error line, or an all-success line. Console summary prints failed and success counts, a bullet per failure with the error truncated to 100 characters, and the report location. Exit code is 1 when any binary failed, else 0.
+- verify-so: configures the loguru file first; collects inputs (no inputs means current-directory .so files; directories are searched recursively for .so; missing paths warn in yellow); no files found prints a yellow message and returns 0. Each file prints a check or cross line; the cross line carries the failure message; --symbols appends "[N symbols]" or "[error text]" to valid files. Summary block reports total, valid, and error counts, lists error files, and ends with completion and log-location lines. Exit code 1 when any file failed, else 0.
+- strip: SoStripper processes each candidate with a safety protocol that must be preserved: copy the file to a sibling .bak backup first; run strip-cmd with the strip-unneeded flag and a 60-second timeout; any failure (nonzero exit, missing strip binary, timeout, OSError) restores the backup over the target and records a failure reason (strip stderr truncated to 200 characters, or a specific not-found / timed-out message); after a successful strip, when verification is enabled the file must load via ctypes or the backup is restored and the file counted failed (verified counter increments on pass); on success the backup is deleted, bytes saved accumulate as the non-negative size difference, and verbose mode prints a check line with before and after byte counts and the percentage saved. Non-regular files count as skipped. Selection: size mode uses .so files at least min_mb megabytes (threshold in bytes) recursively; ext mode walks each requested extension deduplicating in order; exclude mode takes .so files whose name contains none of the exclusion substrings; retry mode re-attempts each failure up to max-retries times with a one-second pause between attempts (only announced in verbose mode). An unknown strip mode prints a red message and returns 2. cmd_strip returns 1 when any strip attempt failed, else 0.
+
+## Constraints
+
+- ; module starts with from __future__ import annotations.
+- Stdlib modules: argparse, ctypes, os, pathlib, shutil, subprocess, sys, time, typing; concurrent.futures imported locally by the sanity handler.
+- Third-party: loguru only, imported locally inside setup_logger and cmd_verify_so; every other handler must work without it.
+- Keep the probe-args table, the missing-library pattern list, the skip-dir pruning, and the backup-restore-before-delete strip safety flow exactly as specified; these are the tested behaviors of the tool.
+
+## Spec Gaps
+
+- The retry mode's progress line prints the attempt index against max_retries minus one, which slightly mislabels later retries; preserve the one-second pause semantics and the retry loop bounds, exact wording is flexible.
 """
 
 from __future__ import annotations

@@ -1,27 +1,34 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-fontpreview.py - unified font preview generator.
+"""PROMPT: Implement a Termux CLI that scans directories for font files and generates either a minimal per-font HTML preview or a rich interactive dark-mode preview page with editable textareas, using a scandir-based recursive walk and atomic output writing.
 
-Combines three standalone scripts into a single CLI with two
-subcommands.
+## Goal
+Generate HTML previews for font files (extensions ttf, otf, woff, woff2, eot, svg). Two subcommands: simple renders one block per font with configurable sample text and pixel sizes; rich renders a self-contained interactive page (one section per font with a type-to-test textarea, path, size and format metadata) that follows the system light or dark color scheme automatically.
 
-Original -> merged mapping -------------------------- fafontpreview.py
--> python fontpreview.py simple --preset fa fontpreview.py -> python
-fontpreview.py simple --preset en fontpre.py -> python fontpreview.py
-rich [paths...] -o out.html
+## Interface
+Constants: _RGLIB_SKIP_DIRS, a set of heavy directories never descended into (git and other VCS stores, pycache, mypy/pytest/ruff caches, tox, nox, virtualenvs, env, node_modules, site-packages, dist, build, target, IDE dirs, .cache, pypackages, gradle). FONT_EXTS is a frozenset of the six font extensions. PRESETS maps fa to sample text "هنر برتز از گوهر آمد پدید", sizes [14, 22], output fa_fonts_preview.html, and en to "LIFE IS A DREAM,we are dreaming.", sizes [16, 22, 28], output fonts_preview.html. RICH_TEXT_DEFAULT is the two-line text "Lorem ipsum dolor sit amet" and "هنر برتر از گوهر آمد پدید" separated by a single newline character; RICH_OUTPUT_DEFAULT is fontpreview.html; RICH_MAX_FONTS_DEFAULT is 10000. _FONT_FORMATS maps each extension to a label (TrueType, OpenType, WOFF, WOFF2, Embedded OpenType, SVG Font). FontInfo is a namedtuple with fields path, index, size, format.
 
-Examples -------- # Persian preset (default 'simple' preset) python
-fontpreview.py simple python fontpreview.py simple --preset fa ./fonts
+Functions:
+- rglob(root, pattern="*", skip_dirs=None). os.scandir based recursive walk replacing Path.rglob: never follows symlinks (symlinked files and dirs are skipped entirely), does not descend into directories whose name is in skip_dirs, returns every entry whose name matches pattern via fnmatchcase (directories included), silently returns nothing when scandir raises OSError; patterns containing a slash delegate to pathlib rglob.
+- find_fonts(paths: Sequence[Path], *, max_fonts: Optional[int] = None) -> list[Path]. Defaults to the current directory when paths is empty; each path is expanduser and resolved; missing or unresolvable paths log a warning and are skipped; a file path is kept only when its lowercase suffix is a font extension; directories are walked recursively with deduplication through a seen set; when the collected count reaches max_fonts it logs a warning "Reached maximum font limit (N)" and returns immediately; the final list is sorted by (parent, name).
+- format_size(n: float) -> str. One decimal plus unit, units B, KB, MB, GB while under 1024, then TB.
+- font_format(ext: str) -> str, lru_cached with 128 entries: lookup in _FONT_FORMATS by lowercase suffix, otherwise the suffix uppercased without its leading dot.
+- _parse_paths(raw: Sequence[str]) -> list[Path]: resolved existing paths; falls back to [cwd] when raw is empty or nothing survives.
+- _generate_simple_html(fonts, text, sizes) -> str: minimal document (DOCTYPE, UTF-8 meta, title Font Preview, stylesheet link to /sdcard/_static/fontello.css); per font an inline style block with an at-font-face rule whose family name is the raw file name and whose src url is the full path, then one div per size showing the HTML-escaped sample text and a 14 px div showing the file name; parts joined by newlines.
+- cmd_simple(args) -> int: preset lookup, then overrides --text, --sizes (as list) and -o; no fonts found logs a warning listing supported extensions and returns 1; otherwise writes the document with write_text (not atomic), logs the written path and size, returns 0.
+- _collect_font_infos(paths, *, max_fonts=RICH_MAX_FONTS_DEFAULT) -> list[FontInfo]: stats each found font (OSError logs at debug and skips), assigns 1-based index, size and format label, and re-sorts by (parent, name).
+- _rich_font_face(info, root) -> str: at-font-face with family font_ plus the zero-padded four-digit index, src url of the path relative to root in posix form (falling back to the absolute path with a guaranteed leading slash), font-display swap, normal weight and style.
+- _rich_section(info, root, text) -> str: section markup with an h1 showing the escaped file name and format label, a textarea pre-filled with the escaped sample text (spellcheck false, placeholder "Type to test font...", 22 px), and a metadata row of Path (escaped relative path), Size and Format code elements.
+- _rich_footer() -> str: footer reading "Generated by Font Preview Generator | Python 3.12+ | Pathlib optimized" plus closing body and html tags.
+- _generate_rich_html(infos, root, text) -> str: full page with UTF-8 and viewport metas, title Font Preview, the stylesheet, an h1 "Font Preview Generator", a note line with the generation timestamp (datetime now isoformat, seconds precision), a second style block of all at-font-face rules, then the sections; with no infos it still emits a valid page with just the footer.
+- _atomic_write(text: str, dest: Path) -> bool: writes to dest plus a .tmp suffix and replaces dest with it; OSError logs "Failed to write {}: {}" and returns False.
+- cmd_rich(args) -> int: uses RICH_TEXT_DEFAULT (rich has no text override); relative -o output resolves against the current directory; returns 0 on atomic write success (logging the final size), 1 otherwise.
+- build_parser() -> ArgumentParser, main(argv: Optional[Sequence[str]] = None) -> int.
 
-# English preset python fontpreview.py simple --preset en ./fonts
+## Behavior & Invariants
+CLI: prog fontpreview.py, description "Generate HTML previews for font files.", RawDescriptionHelpFormatter, epilog taken from the module docstring after the word Examples. Subparsers dest command, both required. simple: positional paths (nargs star, default cwd), --preset (choices sorted PRESETS, default fa), --text (default None), --sizes (nargs plus, type int, default None), -o/--output (default None), -v/--verbose. rich: paths, -o/--output default fontpreview.html, --max-fonts type int default 10000, -v/--verbose. Logging goes to stderr after logger.remove and a fresh sink with format "{level}: {message}", level DEBUG when -v else INFO. main dispatches to the subcommand function; KeyboardInterrupt logs "Operation cancelled by user" and returns 130; any other exception logs with traceback and returns 1; success returns 0. simple writes directly while rich writes atomically; rich always uses the default two-line sample text.
 
-# Override text/sizes/output python fontpreview.py simple --text
-"Hello World" --sizes 12 18 32 -o test.html ./fonts
-
-# Rich preview with dark mode + metadata python fontpreview.py rich
-./fonts ~/Downloads -o preview.html -v python fontpreview.py rich
---max-fonts 200 .
-
+## Constraints
+Shebang "#!/data/data/com.termux/files/usr/bin/env python" with from __future__ import annotations. Third-party: loguru only, imported lazily inside functions, brace-style formatting. Stdlib: argparse, collections.namedtuple, datetime, fnmatch.fnmatchcase, functools.lru_cache, html, os, pathlib, sys, typing. Keep the scandir walk with the exact skip-dir table, the sorted deterministic font ordering and the named CSS class contract (note, metadata, metadata-item, metadata-label, footer) with light and dark palettes driven by a prefers-color-scheme media query over CSS variables.
 """
 
 from __future__ import annotations

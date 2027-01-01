@@ -1,20 +1,49 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-htmltool.py - Multi-purpose HTML / CSS standalone bundler.
+"""PROMPT: Implement htmltools.py, a Termux CLI that produces self-contained HTML/CSS by extracting, downloading, and inlining referenced assets as data URIs or bundled files, across six subcommands.
 
-Third-party dependencies (install what you need): pip install requests
-beautifulsoup4 loguru pycurl
+## Goal
 
-Subcommands and their original-script equivalents: bundle <-
-build_single_page.py inline <- inline_assets.py, mkst.py isolate <-
-isolate_html.py standalone <- mkstand.py mhtml <- pymht.py, pymhtml.py
-css <- standalone_css.py
+htmltool.py is a multi-purpose HTML/CSS standalone bundler for Termux/Android. Inputs are HTML files, CSS files, or MHTML archives found by scanning given paths (typical: scraped pages under /sdcard). Outputs are rewritten files with assets embedded as base64 data URIs, or for bundle a sha256-named assets directory merged into one page. Subcommands: bundle (extract assets, build single_page_local.html), inline (rewrite HTML/CSS in place), isolate (one page to a <stem>_standalone.html), standalone (multi-process builder with a remote-download cache), mhtml (MHTML to HTML plus resource directory), css (flatten @import chains and embed fonts).
 
-Quick usage: python htmltool.py bundle python htmltool.py inline
-./site --timeout 15 --workers 8 python htmltool.py isolate index.html
--o index_standalone.html -v python htmltool.py standalone ./pages
-python htmltool.py mhtml page.mhtml python htmltool.py css style.css
+## Interface
 
+Constants: _RGLIB_SKIP_DIRS (never descended into: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); IMAGE_EXTS (png jpg jpeg gif svg webp ico avif bmp tiff apng, leading dot); HTML_EXTS (html htm); CSS_URL_RE (url(...) with optional quoting, captures quote and URL), CSS_IMPORT_RE (@import target), DATA_URI_RE (data:MIME;base64,PAYLOAD, DOTALL), DATA_URI_CSS_RE (quoted data URI in url(...) style values), SRC_HREF_DATA_URI_RE and CID_RE (src/href data-URI or cid: refs, case-insensitive); _STANDALONE_ASSET_CACHE (module-level dict[str, tuple[bytes, str]] worker cache).
+
+Public API: rglob(root, pattern="*", skip_dirs=None) -> list[Path]; guess_mime(name: str) -> str; to_data_uri(data: bytes, mime: str) -> str; decode_data_uri(uri: str) -> tuple[bytes, str] | None; is_remote(url: str) -> bool; is_image_url(url: str) -> bool; strip_query_fragment(url: str) -> str; safe_filename(name: str) -> str; unique_path(path: Path) -> Path; discover_html(root: Path, recursive: bool = True) -> list[Path]; fetch_remote(url: str, timeout: int) -> bytes | None; cmd_bundle, cmd_inline, cmd_isolate, cmd_standalone, cmd_mhtml, cmd_css (each takes argparse.Namespace, returns int); build_parser() -> argparse.ArgumentParser; main(argv: list[str] | None = None) -> int.
+
+Internal helpers: _inline_urls_in_css(css, base_file, remote_base, timeout) -> tuple[str, int, int]; _inline_html_file(path, timeout) and _inline_css_file(path, timeout) -> dicts keyed path, local, remote, time, status; _inline_dispatch((path, timeout)) -> dict; _init_standalone_worker(cache); _resolve_url(ref, base) -> str; _scan_css_refs(css, base, urls); _collect_remote_urls(html_path) -> set[str]; _download_remote_batch(urls, timeout, max_size, prompt) -> dict[str, tuple[bytes, str]]; _asset_bytes(ref, base, cache) -> tuple[bytes, str] | None; _rewrite_css(css, base, cache) -> str; _process_standalone_html(html_str: str) -> bool; _decode_data_uri_to_file(uri, dest_dir) -> str | None; _find_in_static(filename, static_root) -> Path | None; _font_mime(ext) -> str | None; _font_to_data_uri(path_or_url, static_root, timeout) -> str | None. Class _Isolator(verbose=False): log(msg, level="INFO"), _find, _embed_css_urls, _img, _link, _script, _style, isolate(html_path) -> str | None, save(html_path, out_path=None) -> bool.
+
+CLI: prog htmltool.py, description from the module docstring, RawDescriptionHelpFormatter, required subparsers with dest "command". bundle: --output-dir default "output"; --assets-dir default "assets"; --timeout int 10; --user-agent default the Chrome 122 on Windows agent ending Chrome/122.0.0.0 Safari/537.36; --no-remote-scripts (dest remote_scripts, store_false, default True). inline: paths nargs "*" default ["."]; --timeout int 15; --workers int 8. isolate: input positional; -o/--output; -v/--verbose store_true. standalone: paths nargs "*"; --workers int 8; --timeout int 30; --max-size int 5242880; --no-prompt store_true. mhtml: inputs nargs "*" (default *.mhtml in cwd); -o/--output (single input only); --files-dir. css: input positional; -o/--output; --static-root default "/sdcard/_static"; --timeout int 15. main returns args.func(args); the guard raises SystemExit(main()).
+
+## Behavior and Invariants
+
+Shared: loguru default sinks removed, one stderr WARNING sink with colored level and message; failures never abort a run. fetch_remote upgrades // to https:, GETs with UA "Mozilla/5.0 (htmltool/1.0)", raise_for_status, returns bytes or None after a warning. guess_mime: mimetypes, then woff2/woff/ttf/otf/eot, else application/octet-stream. rglob: os.scandir recursion, never follows symlinks, prunes skip_dirs by name, fnmatchcase on names; slashed patterns delegate to Path.rglob; unreadable dirs skipped. unique_path appends _1, _2 ... until free. safe_filename keeps only A-Za-z0-9._- (runs collapse to _), fallback "resource".
+
+bundle: creates output_dir and output_dir/assets_dir under cwd; processes every HTML file under cwd whose path has no component literally named "output": <style> bodies become text/css assets replaced by link tags; srcless <script> bodies become application/javascript assets; remote <script src> downloads when remote_scripts is set (pycurl when installed: follow redirects, verify TLS, timeout, custom UA, MIME from Content-Type; failures skip); img and inline-style data URIs extracted to files; every <svg> becomes an image/svg+xml asset replaced by an img tag. Assets are content-addressed (sha256 hex plus guess_extension suffix) and deduplicated. Pages are rewritten under the output dir preserving layout, printing "Processed: {path}". All bodies merge into one document; asset refs become data URIs; the resulting data-URI stylesheet links and script srcs become inline elements. Final file output_dir/single_page_local.html printed as "Created: {out}". Returns 0.
+
+inline: collects .html/.css files from each path (file or scanned directory), deduplicated by resolved path; none means a warning and return 1. multiprocessing.Pool(workers) maps _inline_dispatch. HTML: local img src, stylesheet links (nested url() refs re-resolved against the fetched CSS), script src, style attributes, and <style> blocks become data URIs or inline content; files rewritten in place. CSS: url() refs inlined. Missing assets warn and stay. Per file "[SUCCESS] {shown} ({t:.2f}s) - Embedded: N local, M remote"; then totals and "Build Complete in {t:.2f}s!"; return 0.
+
+isolate: missing input prints "Error: input file not found: {inp}" and returns 1. _find tries roots in order (HTML parent, /sdcard/_static, cwd, parent of parent, parent) with candidates root/ref, root/url-path-minus-leading-slash, root/basename; misses count as warnings. Images and CSS embed as data URIs (a stylesheet link needs rel exactly ["stylesheet"]; its CSS becomes a <style> with url() refs recursively embedded; remote and data refs untouched); remote scripts are removed with a log; local scripts inline with src deleted; unresolvable refs (including data URIs) removed; style blocks get url() embedding. Output is prettified, written to -o or <stem>_standalone.html; save fails only when the input is unreadable.
+
+standalone: gathers resolved, deduplicated, sorted HTML files (default ["."]); none means "No HTML files found." and return 1. _collect_remote_urls scans stylesheet links (following nested local and remote CSS imports breadth-first with a seen set; remote CSS fetched with fixed timeout 30), img/source src and srcset entries, remote script src, and url() refs in style blocks and attributes; remote image URLs are always excluded. _download_remote_batch fetches sorted unique URLs: images skipped ("⊘ skipped remote image"); failures warn ("⚠ failed to download"); bodies at or above max_size prompt y/N unless suppressed; MIME from Content-Type (semicolon parameters stripped) or guess_mime; cache keys both requested and final URL. Pool(workers) with an initializer injecting the cache rewrites in place: stylesheet links become <style> with @import chains recursively rewritten and url() refs as data URIs; scripts inline with sourceMappingURL comments removed and the closing-script-tag literal neutralized by escaping its slash with a backslash character; img src become data URIs; each srcset entry rewritten independently; style blocks (HTML comment guards stripped) and style attributes rewritten; missing local files warn and stay. Prints "Processing:", per-file "✓ Done:", "Processed {ok}/{total}"; returns 0 only when all files succeeded.
+
+mhtml: inputs default to *.mhtml in cwd; none means "No .mhtml inputs given and none found in cwd." and return 1. Per file: parse the MIME message, walk nested multiparts; the first text/html part (fallback: first text part) is the page; other parts go into <stem>_files/ named safe_filename(Content-ID) plus a content-type extension (svg+xml subtype becomes svg), collisions via unique_path; cid: refs rewritten to filesdir/name; data URIs in src/href extracted to data_resource_<8-digit-hash>.<ext> files; non-file inputs skipped. Output <stem>.html (or -o), made unique if existing; prints "Done: {path}  ({n} CID items)". Returns 0.
+
+css: missing input prints "Error: input CSS not found: {inp}" and returns 1. Removes top-level @import statements in the exact form @import url("ref");, then expands collected imports breadth-first (remote fetched, local resolved against the input CSS parent, seen-set guarded), each sub-sheet appended after a "/* Imported from: {path} */" marker with its own imports stripped. Font url() refs (eot/ttf/woff/woff2/svg per _font_mime) become data URIs via _font_to_data_uri: basename searched under --static-root first (os.walk), then remote fetch, then direct local read; unresolvable refs stay. Writes <stem>_standalone.css (or -o), printing "Standalone CSS file created at: {out}". Returns 0.
+
+## Constraints
+
+
+- Stdlib: argparse, base64, fnmatch.fnmatchcase, hashlib, io.BytesIO, mimetypes, os, pathlib.Path, re, sys, time, typing (Any, Iterable), urllib.parse (unquote, urldefrag, urljoin, urlparse), multiprocessing.Pool (lazy), plus the email package for mhtml (see Known Issues).
+- Third-party: bs4 (BeautifulSoup always with the html.parser builder; Tag), loguru, requests (lazy; get with timeout and headers, raise_for_status), pycurl optional (guarded import; bundle falls back to requests when absent). Nothing else.
+- Keep: scandir walker with the skip table; sha256 content-addressed assets in bundle; module-level dict cache delivered to Pool workers via the initializer; (path, timeout) payload tuples for pool.map; in-place rewrites; html.parser throughout.
+
+## Known Issues
+
+- cmd_mhtml uses BytesParser and policy without importing them, so mhtml currently raises NameError; the module must import BytesParser from email.parser and policy from email (stdlib) as specified.
+- bundle self-exclusion checks only a path component literally named "output"; the corrected rule also excludes the configured --output-dir so the tool never reprocesses its own output.
+- _font_to_data_uri contains an unreachable branch that pretended to fetch file-scheme URLs; correct behavior for a missing local font is returning None.
+- discover_html is a public helper not wired to any subcommand; implement and keep it functional.
 """
 
 from __future__ import annotations

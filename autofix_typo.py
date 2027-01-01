@@ -1,4 +1,48 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a typo auto-fixer CLI that scans a directory tree for text files, detects misspelled words against an NLTK dictionary plus Python keywords, proposes corrections from learned patterns, QWERTY-adjacency and fuzzy matching, previews or applies fixes with backups, and persists learned patterns to a JSON database.
+
+## Goal
+Clean prose and code-comment typos across a project: `autofix_typo.py [--write] [--interactive] [--dir DIR] [--db FILE] [--show-patterns]`. Default is preview-only (nothing is modified without --write). `main() -> None`; entry `raise SystemExit(main())` (exit status 0).
+
+## Interface
+Module data:
+- `_RGLIB_SKIP_DIRS`: the standard heavy-dir skip set (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle).
+- `COMMON_SUBSTITUTIONS`: dict mapping each digit to the QWERTY letter one row below it (0 to p, 1 to q, 2 to w, 3 to e, 4 to r, 5 to t, 6 to y, 7 to u, 8 to i, 9 to o) plus the pairs a to s, b to n, e to 3, y to 6, l to p, n to b, s to a, t to y, u to i, z to x.
+- `QWERTY_ADJACENT`: dict mapping each lowercase letter key to a string of its keyboard-adjacent keys: q to w; w to qe; e to wr; r to et; t to ry; y to tu; u to yi; i to uo; o to ip; p to o; a to s; s to ad; d to sf; f to dg; g to fh; h to gj; j to hk; k to jl; l to k; z to x; x to zc; c to xv; v to cb; b to vn; n to bm; m to n.
+
+Function `rglob(root, pattern="*", skip_dirs=None)` — os.scandir-based recursive fnmatch walker; skips symlinks (never followed) and skip_dirs (default the constant); unscannable dirs ignored; slashed patterns delegate to pathlib rglob.
+
+Class `PatternLearner(learning_db_path: str = "typo_patterns.json")`:
+- State: substitution_patterns starts as a copy of COMMON_SUBSTITUTIONS; learned_corrections dict, error_frequency (defaultdict int), context_rules list. `_load_learning_db` reads the JSON file when present (keys corrections, frequencies, context_rules), printing the loaded count to stderr; load errors print to stderr and are non-fatal.
+- `save() -> None` — writes JSON with corrections, frequencies, context_rules, and last_updated ISO timestamp, indented; prints a confirmation to stderr.
+- `apply_substitutions(word: str) -> str` — builds scored candidates: the learned correction (score 1.0); each single-position substitution of a character present in substitution_patterns (score 0.9); one all-positions substitution applying every applicable pattern (score 0.8 minus 0.1 per change); returns the highest-scoring candidate or the word unchanged.
+- `learn_from_correction(wrong: str, correct: str) -> None` — no-op when identical; records the correction, increments the wrong word's frequency; for equal-length pairs counts each differing position as a pattern "x-arrow-y" (arrow is the rightwards arrow character), and once a pattern has been seen more than twice it is promoted into substitution_patterns (printed as learned to stderr); one-extra-letter and one-missing-letter cases count delete/insert patterns. Always saves the DB.
+
+Class `TypoFixerWithLearning(preview: bool = True, learning_db: str = "typo_patterns.json")`:
+- State: preview flag, PatternLearner, changes_made and files_processed counters, interactive_mode flag (default False), valid_words set seeded from the NLTK words corpus (downloading it on first use) and dh.PY_KEYWORDS; corpus failure falls back to a small set of common English words with a warning, never fatal.
+- `is_valid_word(word: str) -> bool` — words shorter than 3 are valid; ALL-CAPS words of length 2 to 5 (acronyms) are valid; otherwise lowercase membership in valid_words.
+- `suggest_correction(word: str, context: str = "") -> str | None` — order: valid words return None; learner.apply_substitutions result when it is itself a valid word; each single-character QWERTY-adjacent replacement that is a valid word; an entry from learned_corrections; difflib get_close_matches against valid_words with cutoff 0.75, one match, preserving a leading capital letter; None otherwise.
+- `interactive_fix(word: str, line: str) -> str` — prints the unknown word and its line, shows the suggestion on stderr, then prompts with choices y(es)/n(o)/e(dit)/l(earn): y applies and learns the suggestion (or asks for a manual correction when none exists), e always asks for a manual correction, l marks the word as valid (recording it as its own correction), n leaves the word unchanged.
+- `fix_file(path: Path) -> bool` — read UTF-8 lines (read failure prints and returns False); per line replace every word matching a pattern of word-boundary-delimited ASCII letter runs optionally joined by single hyphens or apostrophes into further letter runs, skipping words of two or fewer characters and all-caps words; unknown words get suggest_correction, counted as changes, with a preview line printed to stderr, or interactive_fix in interactive mode. With changes and not preview: copy the original to a .bak sibling (copy2) then rewrite the file and report the count; in preview mode report "Would fix". Updates changes_made; returns whether anything changed.
+- `process_directory(cwd: str) -> None` — for each extension in {md, py, toml, json, html, css, js, txt} (with a leading dot) walk the directory with rglob pattern star-ext and fix each file, printing a processing header per file and counting it; then print a summary: files processed, active pattern count, learned correction count; save the learning DB when any changes were made.
+
+CLI (argparse, description "Auto-fix typos with pattern learning"): `--write` store_true (actually apply fixes); `--interactive` store_true (learn from each fix); `--dir` str default "." (directory to process); `--db` str default "typo_patterns.json" (learning database file); `--show-patterns` store_true (print learned corrections sorted with their frequencies, then substitution patterns tagged default or learned, and exit without processing).
+
+## Behavior and Invariants
+- Preview by default: without --write no file is ever modified; all diagnostics go to stderr.
+- Applied fixes always leave a .bak backup of the original next to the file before rewriting.
+- Learning is cumulative: the JSON DB persists across runs and promotes repeatedly observed character substitutions into automatic rules.
+- File processing failures (unreadable files) are reported and skipped; one bad file never aborts the run.
+
+## Constraints
+- Stdlib: argparse, collections (defaultdict), datetime, difflib (get_close_matches), fnmatch (fnmatchcase), json, os, pathlib, re, shutil, sys.
+- External `dh` (device-side helper lib): `PY_KEYWORDS` — a collection of Python keywords added to the valid-word set. Third-party `nltk` — only nltk.data.find / nltk.download("words", quiet=True) and nltk.corpus.words.words(), lazily imported, with a graceful fallback when unavailable. Both pinned.
+- Style: shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`.
+
+## Known Issues
+- The original interactive_fix called learn_from_correction with three arguments (word, suggestion, line) although the method accepts two, causing a TypeError whenever a suggestion was accepted interactively. The fixed contract takes two arguments (wrong, correct); context lines are not stored.
+"""
+
 from __future__ import annotations
 import argparse
 from collections import defaultdict

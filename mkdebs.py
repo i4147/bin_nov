@@ -1,4 +1,37 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a tool that repackages installed Termux packages into .deb archives by copying their files, generating a DEBIAN control file, and assembling the ar members with unix_ar.
+
+## Goal
+For each package named on the command line (default: python, mc, python2), build ~/debs/{pkg}.deb from the installed file list and package metadata, working in a scratch directory that is removed afterwards. Failures are reported per package without aborting the run.
+
+## Interface
+Import-time side effects: BASE_DIR = Path.home() / "debs" created (parents allowed) and apt_pkg.init_system() called.
+Functions:
+- get_installed_packages() -> list[str]
+- get_package_files(pkg_name: str) -> list[str]
+- get_package_metadata(pkg_name: str) -> dict[str, str]
+- create_control_file(path: Path, meta: dict[str, str]) -> None
+- copy_pkg_files(files: list[str], dest: Path) -> None
+- build_tar_xz(source_dir: Path, output_path: Path) -> None
+- build_deb(pkg_dir: Path, output_deb: Path) -> None
+- process_pkg(pkg_name: str) -> str | None
+- main() -> None
+
+## Behavior & Invariants
+- get_installed_packages: apt.Cache; the names of packages with is_installed.
+- get_package_files: read {pkg}.list from /data/data/com.termux/files/usr/var/lib/dpkg/info; return only the lines whose paths currently exist; any failure gives [].
+- get_package_metadata: an unknown package raises ValueError. Version comes from the installed version when installed, else the candidate version; architecture defaults to "all". Description and maintainer fall back through the apt package object, then its candidate, then parsing the dpkg status file at /data/data/com.termux/files/usr/var/lib/dpkg/status (find the "Package: {name}" section; Description takes the field line plus following indented continuation lines joined with single spaces; Maintainer takes the field value); final fallbacks are "No description available" and "Unknown Maintainer"; newlines are stripped from the description. Returns the keys Package, Version, Architecture, Maintainer, Description.
+- create_control_file writes a control file containing exactly those five "Key: value" lines.
+- copy_pkg_files: skip non-regular files; destination path is dest plus the absolute path stripped of its leading slash, creating parent directories; copy2 then chmod to the source mode; on PermissionError, OSError or shutil.Error retry with raw byte read and write (chmod best-effort with failures swallowed).
+- build_tar_xz: tarfile opened "w:xz" adding the source directory under arcname ".".
+- build_deb: tar the DEBIAN directory into control.tar.xz and the files directory into data.tar.xz (both inside pkg_dir), then write the deb with unix_ar: member "debian-binary" containing the ASCII text "2.0" followed by a newline, then the control.tar.xz and data.tar.xz bytes; the ar file is always closed.
+- process_pkg: recreate a fresh BASE_DIR/{pkg} scratch directory with files/ and DEBIAN/ subdirs; an empty file list prints "[!] No files found for {pkg}" and returns None; otherwise copy the files, write the control file, build BASE_DIR/{pkg}.deb, print "[✔] {pkg} → {path}", remove the scratch directory and return the deb path string; any exception prints "[✖] {pkg} FAILED: {e}" and returns None.
+- main: package names from sys.argv[1:] (each stripped) or the default list; prints "[+] Building {n} packages" plus a blank line, then processes each package in order.
+
+## Constraints
+Shebang; from __future__ import annotations; stdlib contextlib, os, pathlib, shutil, sys (tarfile imported lazily). Third-party: apt_pkg (init_system), apt (Cache and package objects), unix_ar (open, add_file, close). No argparse.
+"""
+
 from __future__ import annotations
 import contextlib
 import os

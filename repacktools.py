@@ -1,56 +1,54 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-repack_tool.py — unified Python package → wheel repacker.
+"""PROMPT: Implement repacktools.py, a Termux CLI that repacks installed Python packages from a site-packages directory into wheel files and packs unpacked wheel trees back into .whl files, via two subcommands (repack and pack-dirs) with sequential, multiprocessing, and asyncio modes and an optional JSON report.
 
-This module merges the behaviour of eleven ad-hoc scripts that all do
-"take some installed/unpacked Python package and produce a .whl file".
-It exposes two subcommands:
+## Goal
 
-repack Repack installed packages discovered inside a site-packages
-directory (or the user/system site-packages, or a specific directory)
-into wheels. pack-dirs Take a directory full of already-unpacked wheel
-trees (each containing a *.dist-info sub-directory) and pack each
-one back into a .whl.
+Unified replacement for eleven ad-hoc wheel-repacking scripts on Android/Termux. The repack subcommand discovers every installed distribution (a *.dist-info directory) in a resolved site-packages directory and writes one .whl per package into an output directory (default ~/tmp/whl). The pack-dirs subcommand takes a directory of already-unpacked wheel trees (each containing a *.dist-info subdirectory) and packs each tree back into a .whl. Both support verbose logging, an optional JSON report (--report, written inside the output directory), and a final listing of generated wheels (--list-wheels). The module docstring documents both subcommands, usage examples, and an original-script equivalents mapping; its tail after "Usage examples" becomes the argparse epilog (RawDescriptionHelpFormatter).
 
-Optional third-party packages used when available: * wheel —
-required only for --mode library / --builder wheellib * tqdm —
-used for progress bars when available * packaging — used for
-accurate current-platform wheel tags
+## Interface
 
-Everything else is standard library.
+ and from __future__ import annotations.
 
-Usage examples -------------- Repack everything in the current
-site-packages using the "simple" method::
+Constants: BINARY_SUFFIXES = {".so", ".pyd", ".dll", ".dylib", ".sl"}; _RGLIB_SKIP_DIRS = a 23-name set: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle. Module flags _HAS_WHEEL and _HAS_TQDM expose optional-dependency availability.
 
-python repack_tool.py repack --all --source current -v
+PackageInfo dataclass: fields name: str, version: str, dist_info: Path, site_packages: Path, is_pure: bool = True, has_binary: bool = False, top_level: str = "", metadata: dict[str, str] = field(default_factory=dict). Property dist_name_underscored (name lowered, hyphens and dots to underscores). Method wheel_filename(tag: str) -> str: "{dist_name_underscored}-{version}-{tag}.whl".
 
-Rebuild wheels accurately from RECORD (recommended for accurate
-wheels)::
+RepackStats dataclass: total, success, failed, pure, with_c_ext: int = 0; to_dict() -> dict[str, int] via dataclasses.asdict.
 
-python repack_tool.py repack --all --method record --on-missing warn
+Repacker: __init__(self, site_packages: Path, output_dir: Path, method: str = "simple", on_missing: str = "warn", missing_dir: Optional[Path] = None, builder: str = "zip", dry_run: bool = False, verbose: bool = False) -> None; repack_one(pkg: PackageInfo) -> tuple[bool, str, Optional[Path]]; run(packages: Sequence[PackageInfo]) -> RepackStats; save_report(filename: str) -> Path.
 
-Repack specific packages, storing a JSON report::
+Module functions (exact signatures, returns in parentheses): rglob(root, pattern="*", skip_dirs=None) -> list; _b64_nopad(data: bytes) -> str; _hash_file(path: Path) -> str; _hash_bytes(data: bytes) -> str; _human_size(n: int) -> str; py_version_tag() -> str; abi_tag() -> str; platform_tag() -> str; current_sys_tag() -> tuple[str, str, str]; _has_binary(root: Path) -> bool; _read_metadata(dist_info: Path) -> dict[str, str]; _parse_dist_info_stem(dist_info: Path) -> tuple[str, str]; _read_record(dist_info: Path) -> Optional[list[tuple[str, str, str]]]; _console_script_names(dist_info: Path) -> list[str]; resolve_source(source: str, explicit: Optional[Path]) -> Path; discover_packages(site_packages: Path, names: Optional[Sequence[str]] = None) -> list[PackageInfo]; _package_has_binary(site_packages: Path, top_level: str) -> bool; _guess_top_level(site_packages: Path, dist_info: Path, name: str) -> str; _write_wheel_metadata(dist_info_dir: Path, pkg: PackageInfo, tag: str) -> None; _compute_record(base: Path, dist_info_name: str) -> str; _zip_directory(src: Path, dest: Path) -> None; build_wheel_simple(pkg: PackageInfo, output_dir: Path, verbose: bool) -> (bool, str, Optional[Path]); build_wheel_from_record(pkg: PackageInfo, output_dir: Path, on_missing: str, missing_dir: Optional[Path], verbose: bool) -> same triple; _venv_bin_dir(site_packages: Path) -> Optional[Path]; build_wheel_via_subprocess(src_unpacked: Path, output_dir: Path, verbose: bool) -> same triple; _worker_repack(args_tuple: tuple[dict[str, Any], PackageInfo]) -> dict[str, Any]; _find_dist_info_dir(root: Path) -> Optional[Path]; _wheel_name_from_dist_info(dist_info: Path) -> tuple[str, str]; _wheel_tag_from_dist_info(dist_info: Path) -> str; pack_unpacked_dir_library(src: Path, output_dir: Path, verbose: bool) and pack_unpacked_dir_subprocess(src: Path, output_dir: Path, verbose: bool) -> same triple; async _pack_async(src: Path, output_dir: Path, queue, verbose: bool) -> None; _pack_worker(args_tuple: tuple[Path, Path, str, bool]) -> tuple[bool, str]; run_pack_dirs(directory: Path, output_dir: Path, mode: str, parallel: bool, workers: int, verbose: bool) -> int; build_parser() -> argparse.ArgumentParser; cmd_repack(args) -> int; _run_parallel(args, packages) -> int; _list_wheels(output_dir) -> None; cmd_pack_dirs(args) -> int; main(argv: Optional[Sequence[str]] = None) -> int.
 
-python repack_tool.py repack --packages requests numpy \\ --output
-~/tmp/whl --report report.json
+CLI: prog "repack_tool"; global -v/--verbose (store_true); required subparsers, dest "command". repack flags: --source (choices auto/current/user/system/path, default current), --site-packages (Path, default None, overrides --source), --output (Path, default ~/tmp/whl), --packages (nargs +, default None), --all (store_true), --method (choices simple/record, default simple), --on-missing (choices skip/warn/abort/copy, default warn), --missing-dir (Path, default ~/tmp/not_repacked), --builder (choices zip/wheelpack/wheellib, default zip), --parallel (store_true), --workers (int, default None), --dry-run (store_true), --report (metavar FILE, default None), --list-wheels (store_true), --no-progress (store_true). pack-dirs flags: --directory (Path, default cwd), --output (Path, default None), --mode (choices library/subprocess/async, default library), --parallel (store_true), --workers (int, default None). Exit codes: 0 when nothing failed, 1 when any package or directory failed or an input directory is missing, 130 on KeyboardInterrupt, 2 on argparse errors.
 
-Pack all unpacked wheel dirs in ./unpacked/::
+## Behavior & Invariants
 
-python repack_tool.py pack-dirs --directory ./unpacked --output
-./wheels
+- rglob: os.scandir-based replacement for Path.rglob; never follows symlinks (a symlink entry is skipped entirely); recurses into non-symlink directories not named in skip_dirs; collects every entry, file or directory, whose name matches the fnmatch pattern (fnmatchcase); returns a list in depth-first order; OSError on unreadable directories is swallowed; patterns containing a slash delegate to Path.rglob.
+- Hashing: sha256 digests urlsafe-base64 encoded with padding stripped; file input read in 64 KiB chunks. _human_size always formats as "{n / 1 MiB :.2f} MB".
+- Tags: py_version_tag is "py{major}{minor}"; abi_tag is "cp{major}{minor}" plus sys.abiflags on CPython; platform_tag maps linux/darwin/windows to linux_{machine}, macosx_10_9_{machine}, win_{machine}, else "{sysname}_{machine}"; current_sys_tag lazily imports packaging.tags.sys_tags and returns the first tag's (interpreter, abi, platform), falling back to (cpXX, cpXX, platform_tag()) on any exception.
+- resolve_source: an explicit path wins (expanduser plus resolve; SystemExit when it does not exist); current means cwd; user means site.getusersitepackages(); system means site.getsitepackages()[0] with sysconfig purelib fallback; auto picks the first existing candidate among sysconfig purelib, user site, cwd that contains at least one *.dist-info, else cwd; anything unknown raises SystemExit "unknown source".
+- Discovery: iterate sorted *.dist-info directories; name/version come from the stem (strip .dist-info or .egg-info, split on the first hyphen, version defaults to 0.0.0) overridden by METADATA or PKG-INFO Name/Version headers parsed with email.parser; top_level comes from top_level.txt first line, else an existing underscored package directory or module, else the stem name; a package is pure when its top-level tree contains no BINARY_SUFFIXES file; --packages filters by normalized name (lowercase, hyphens and dots to underscores) and unfound names log warnings; --all or omitting --packages selects everything.
+- Wheel build core: build inside a TemporaryDirectory; write a WHEEL file (Wheel-Version 1.0, Generator repack_tool, Root-Is-Purelib per purity, Tag line); write METADATA only when absent (Metadata-Version 2.1, Name, Version, Summary "Repacked wheel (repack_tool)"); regenerate RECORD by enumerating files with rglob, so symlinks and skip-dirs never enter the archive: sorted rows "relpath,sha256,size" with posix relative paths, RECORD itself excluded, then a final "{dist-info}/RECORD,," row, newline terminated; write the archive with zipfile ZIP_DEFLATED, entries sorted the same way, posix relative arcnames.
+- simple builder: copies site_packages/top_level as a directory, else top_level.py as a module, falling back to the underscored package-name directory; message "source files for {name} not found" when nothing matches; also writes top_level.txt when absent; tag is py3-none-any when pure, else the joined platform triple.
+- record builder: csv-parse RECORD; skip empty rows, rows ending in RECORD, absolute paths, ../ escapes, and .pyc files; resolve the rest against site_packages. Missing files: abort fails listing the first five; copy makes a best-effort copytree of the top-level tree into missing_dir/{dist-info name} (errors swallowed) then fails; warn logs a warning when verbose; skip builds silently from present files. Tag comes from resolved files' binary suffixes and mutates pkg.is_pure. Console scripts from entry_points.txt console_scripts are copied into "{dist_name_underscored}-{version}.data/scripts" from the venv bin directory found by walking up at most five parents looking for bin or Scripts, trying name, name.exe, name.bat, name.cmd, name.py in order. No RECORD fails with "no RECORD file in {dist-info}".
+- Repacker: dry-run logs "[dry-run] would build {wheel name}" and returns success without writing; builder wheelpack re-packs a produced wheel by extracting it to a temp dir and running python -m wheel pack (failure message prefixed "wheelpack:", original wheel kept); run() creates the output dir, iterates with tqdm (desc "Repacking", disabled when tqdm is absent), logs per-package progress and check/cross status lines, fills stats and a results list of dicts (package, version, is_pure_python, success, wheel name or None, message); save_report writes JSON with timestamp, site_packages, output_directory, method, statistics, results to output_dir/filename.
+- Parallel repack (--parallel with more than one package): multiprocessing Pool of args.workers or min(cpu_count, 8); imap_unordered over (config dict, PackageInfo) pairs through _worker_repack which dispatches simple or record; failures logged as they arrive; an optional report carries a statistics sub-dict; same exit rule.
+- pack-dirs: candidates are the immediate non-.dist-info subdirectories of --directory, sorted; missing directory logs an error and returns 1; none found logs a warning and returns 0. library mode uses wheel.WheelFile with ZIP_DEFLATED, writing each file via write_to with its posix-relative path, unlinks a partial wheel on error, and fails with "wheel library not installed" when wheel is absent; subprocess mode delegates to build_wheel_via_subprocess ([sys.executable, -m, wheel, pack, src, -d, out]; FileNotFoundError yields "wheel module not available"; nonzero exit yields "wheel pack failed: {stderr first 200 chars}"; the newest .whl by mtime is returned); async mode requires wheel and fans one coroutine per directory through run_in_executor(None), pushing (message, ok) onto an asyncio.Queue with the directory name prefixed on failure. --parallel with more than one directory uses a Pool of workers or min(cpu_count, 8) and _pack_worker. Wheel name and tag come from the tree's dist-info (first-hyphen split, version default 0.0.0) and its WHEEL Tag header (default py3-none-any); several dist-info dirs pick the first with a warning.
+- main: remove and re-add the loguru sink to stderr at DEBUG when verbose else INFO, format "{time:HH:mm:SS} [{level}] {message}"; dispatch repack or pack-dirs; KeyboardInterrupt logs "Interrupted" and returns 130. cmd_repack logs Source/Output/Method, prints "Nothing to do." and returns 0 when discovery is empty; --list-wheels prints sorted wheel names with sizes plus a total. __main__ guard: multiprocessing.freeze_support() then raise SystemExit(main()).
 
-Original-script equivalents --------------------------- repack_pkgs.py
--> repack --source current --method simple --report repack_report.json
--v rpack.py -> repack --source auto --method simple --packages PKG...
-rwheel.py -a -> repack --source auto --method simple --all --parallel
-siter.py -> repack --source current --method record --parallel sr.py
--> repack --source system --method record --on-missing abort
-usrpack.py -> repack --source user --method record --parallel --output
-~/tmp/whl vsr3.py -> repack --source current --method record
---on-missing copy \\ --missing-dir ~/tmp/not_repacked wheelpackdirs.py
--> pack-dirs --mode subprocess --parallel wpack.py -> pack-dirs --mode
-library --parallel wrepack.py -> pack-dirs --mode library
+## Constraints
 
+- Stdlib: argparse, asyncio, base64, csv, dataclasses, datetime, email, fnmatch, functools, hashlib, json, multiprocessing, os, pathlib, platform, re, shutil, site, subprocess, sys, sysconfig, tempfile, typing, zipfile (zipfile imported locally where used).
+- Third-party: loguru is REQUIRED (imported lazily throughout for info/warning/error/debug logging); wheel is OPTIONAL (wheel.wheelfile.WheelFile behind try/except ImportError; needed only for pack-dirs library and async modes and the wheelpack builder); tqdm is OPTIONAL (identity fallback when absent); packaging is OPTIONAL (lazy import in current_sys_tag).
+- Keep the design: scandir-based rglob with the skip-dir table, temp-dir build-then-zip wheel writing, RECORD regenerated from the actually copied tree, process pools capped at min(cpu_count, 8), and the two-subcommand argparse layout.
+
+## Known Issues
+
+- --source path is an accepted choice but resolve_source has no branch for it: it exits with "unknown source: 'path'". An explicit directory is passed via --site-packages; keep the error for the bare choice.
+- --no-progress is parsed but never read; the tqdm bar is disabled only when tqdm is missing. Fixed behavior: honor the flag and disable the bar.
+- --builder wheellib is accepted but repack_one implements nothing for it, so it behaves like zip; specified as zip-equivalent.
+- --on-missing skip does not skip the package; it builds from the files present without any warning. Preserved as-is.
+- is_pure discovery also scans the whole site-packages tree for binaries before checking the package's own tree, a redundant walk; the effective rule is "pure iff the package top-level has no binary-suffix file", and the whole-tree scan need not be replicated.
 """
 
 from __future__ import annotations

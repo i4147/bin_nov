@@ -1,57 +1,35 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-JSON and text conversion toolkit.
+"""PROMPT: Implement jsontools.py, a JSON and text conversion toolkit offering eleven subcommands that convert custom dumps, pip freeze output, JSONL, MIME maps, and delimited files into JSON, plus lowercasing, merging, sorting, and CSV-to-JSON utilities.
 
-Subcommands:
+## Goal
+A Termux-side swiss-army converter. Each subcommand is independent, reading files under the current directory or explicit paths and writing JSON (or modified text) atomically via the dh helper or in place. Heavy work (JSONL batch conversion, JSON collection merge) runs in a multiprocessing pool sized by dh.MAX_WORKERS.
 
-    custom2json/:
+## Interface
+Shared: rglob(root, pattern="*", skip_dirs=None) — os.scandir-based recursive fnmatch walk, never follows symlinks, prunes _RGLIB_SKIP_DIRS (.git, __pycache__, node_modules, venvs, caches, build dirs, IDE dirs); patterns containing a slash delegate to pathlib rglob; returns list[Path]. _RGLIB_SKIP_DIRS is that set as a module constant.
 
-    ss2json:
-        parse the custom delimited dumps
+Subcommands (argparse, subparsers dest "command" required, no explicit prog; main(argv: Optional[Sequence[str]] = None) -> int returns the handler's int):
+- custom2json: positional file, optional positional output (default None). Reads a rules file: "[section]" headers, comments starting with hash or exclamation, rules matching an optional leading integer rule index plus a greater-than sign, then an integer offset, an equals sign, and the rest of the line as the value. Produces {section: [{offset, value_hex, length, [rule_index]}]} where value_hex is the uppercase hex of the value bytes re-encoded latin-1. Unparseable lines and rules outside any section warn on stderr and are skipped. Output json.dumps indent=2 ensure_ascii=False, printed when no output path, else written with atomic_write.
+- freeze2json: -i/--input default "pip.freeze", -O/--output default "packages.json". Lines containing a double equals sign split once into name and version; writes a JSON object (indent=4) with a plain open-for-write (not atomic) and prints "Saved N packages to path".
+- jsonl2dict: positional file; -k/--key default None; -u/--output default None. Without -k produce a list of parsed lines (decode failures print a skip message); with -k produce an object keyed by obj[key] (missing-key lines skipped with a message). Prints the data to stdout and writes indent=2 ensure_ascii=False JSON to -u or to the source with a .json suffix.
+- jsonl2json: positional inputs (nargs "*", default the current directory), -o/--output-dir, -I/--indent int default None, -e/--ensure-ascii, -s/--skip-invalid, -v/--overwrite store_true. Negative --indent exits 2. Discovery: .jsonl/.ndjson files (case-insensitive suffix) directly or recursively under directory inputs via rglob, deduplicated by resolved path, missing/unreadable inputs warned. Destination: source with .json suffix; with --output-dir the relative parent under the deepest resolved input root is mirrored into the output dir, else beside the source; destination collisions warn and skip. Work runs in multiprocessing.Pool(MAX_WORKERS) with imap_unordered chunksize 1 over per-file jobs: existing destination without --overwrite is an error result ("destination exists (use --overwrite): path"); conversion streams the file (utf-8-sig) building a JSON array text: records separated by commas and newlines when indent is set, compact separators (comma, colon) when indent is None, no trailing newline (atomic_write with trailing_newline=False); blank lines counted as empty; invalid JSON lines skipped and counted with -s else raise ValueError "path:lineno: invalid JSON: reason"; OSError/UnicodeError/ValueError become per-file error results. Per result print "OK src -> dst (N records...)" or "FAILED ... reason", plus a final stderr summary; exit 1 on any failure.
+- lowerkeys: positional file. json.loads (utf-8), maps every key through str(k).lower(), rewrites the same file via atomic_write (indent=2 ensure_ascii=False), prints a success line.
+- merge-json: positional inputs (nargs "*", default ["."]), -o/--output default "merged.json". Collects .json files: direct files with .json suffix, directories via rglob "*.json", anything else prints "no json file: X". Loads each in a pool map (parsed content as a list; non-list wraps in a one-element list; invalid JSON yields an empty list). Concatenates; when non-empty writes indent=4 ensure_ascii=False via atomic_write to -o, deduplicated with a stem_N suffix when the target exists; write errors return 1; no data prints "There is no data to write to the output file.".
+- mergejson: positional inputs (nargs "+"), -o/--output required. Fewer than two inputs, missing or invalid files, type mismatches against the first file, or unsupported top-level types exit 1. Lists extend in order; objects deep-merge recursively (nested dicts merge, right side wins otherwise; a None operand yields the other side). Writes indent=4 ensure_ascii=False via atomic_write and prints "Successfully merged N files into 'X'.".
+- mime2json: positional directory (default "."), -U/--output default "mime_to_ext.json". Walks "*.json" under the directory, skipping the output file itself; unparseable files skipped. Recursively extracts nodes containing a "mime-type" key whose value is a dict with "@type" and a "glob" (dict or list) whose "@pattern" starts with "*." plus at least one character; each yields (mime, extension). Builds {mime: sorted(set(exts))} with sorted keys, writes indent=2 via atomic_write, prints "Saved N MIME entries to path".
+- sortdict: positional file. Keeps only lines containing a colon or an equals sign, sorts them by the stripped text after the first delimiter (lines without either pass through unchanged), and rewrites the file in place with a plain write (not atomic). The key function prints each extracted value to stdout as it is computed (one print per line).
+- ss2json: positional csv, -S/--score-column default "score". Lazily imports pandas; read_csv, sort_values by the score column descending, and write the DataFrame JSON to the source path with a .json suffix via to_json.
+- tojson: positional file and positional delimiter, -w/--words default "words". Missing file exits 1. Blank and hash-comment lines skipped; lines lacking the delimiter warn to stderr and are skipped; remaining lines split on the first delimiter into a stripped key and an integer value (int() failures bubble to "Error reading file: ..." and exit 1). Duplicate keys print "repeated key"; duplicate values reroll a random integer in 0..22704 until unique, printing "repeated random" per reroll. Writes the keys one per line to the -w words file and the {key: value} dict as indent=2 sort_keys=True ensure_ascii=False JSON to the source path with a .json suffix.
+build_parser() -> argparse.ArgumentParser assembles the above, each subcommand setting defaults func to its handler.
 
-    freeze2json:
-        parses pip freeze
+## Behavior and Invariants
+dh usage: MAX_WORKERS sizes both multiprocessing pools; atomic_write(path, data, encoding="utf-8") is an atomic temp-plus-replace write for str or bytes and accepts trailing_newline=False to omit the final newline. jsonl2json prints its errors and summary to stderr; other subcommands mostly print to stdout. Exit codes are handler returns: 0 success, 1 errors, 2 for the negative-indent validation. __main__ calls multiprocessing.freeze_support() before main.
 
-    jsonl2dict/:
+## Constraints
+Shebang "#!/data/data/com.termux/files/usr/bin/env python"; "from __future__ import annotations". Stdlib: argparse, contextlib, fnmatch.fnmatchcase, json, multiprocessing, os, pathlib, random, re, sys, typing. External: dh (MAX_WORKERS, atomic_write) always; pandas imported lazily only inside ss2json. No other third-party dependencies.
 
-    jsonl2json:
-        convert the JSONL files (per object or per directory)
-
-    lowerkeys:
-        lowercases the keys
-
-    merge-json/:
-
-    mergejson:
-        combine the documents
-
-    mime2json:
-        wraps a MIME file and
-
-    sortdict/:
-
-    tojson:
-        normalise the output.
-
-Usage:
-    jsontools {custom2json,freeze2json,jsonl2dict,jsonl2json,lowerkeys,merge-json,mime2json,sortdict,tojson} [options]
-
-Positional arguments:
-    file output inputs ... directory csv delimiter
-
-Subcommands:
-    custom2json freeze2json jsonl2dict jsonl2json lowerkeys merge-json mergejson mime2json sortdict ss2json tojson
-
-Options:
-    --input --output --key -o, --output-dir --indent --ensure-ascii --skip-invalid --overwrite -o, --output --score-column ... plus 1 more; run jsontools --help for the full list.
-
-Examples:
-    $ jsontools jsonl2json data.jsonl -o out/ $ jsontools lowerkeys data.json
-
-Command-line script:
-    run python jsontools.py or the jsontools command.
-
+## Spec Gaps
+The docstring advertises option names (--input --output --key, a long --overwrite) that do not all exist as written; overwrite is bound to -v/--overwrite on jsonl2json. Trust the argparse contract above over the docstring.
 """
 
 from __future__ import annotations

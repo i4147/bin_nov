@@ -1,4 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Google Colab export script: mount Drive, then copy or zip every top-level entry of the Colab site-packages directory into a Drive folder for backup.
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None): standard scandir recursive matcher (fnmatchcase patterns, never follows symlinks, skips _RGLIB_SKIP_DIRS, ignores unreadable dirs).
+- excluded(name: str) -> bool: True when name starts with any of EXCLUDE_PREFIXES = ("setuptools", "pip").
+- Module state executed at import (no main guard): drive.mount("/content/drive") from google.colab; site_pkgs = first entry of site.getsitepackages() as a Path; out_dir = Path("/content/drive/MyDrive/wheels") created with parents=True, exist_ok=True; counters copied_files and zipped_dirs initialized to zero.
+
+## Behavior & Invariants
+Iterate site_pkgs.iterdir() in directory order, skipping excluded names. Top-level files are copied with shutil.copy2 to out_dir/name and counted. Top-level directories are zipped to out_dir/<name>.zip using zipfile.ZIP_DEFLATED, containing every rglob(entry, "*") path that is a file with a suffix other than .pyc, archived with arcnames relative to site_pkgs, and counted. Final prints: "Export completed successfully.", the site-packages source path, the output directory, "Top-level files copied : N", "Top-level dirs zipped  : N", and a final exclusion note line.
+
+## Known Issues
+The final print claims the excluded packages are torch and tensorflow, but the actual exclusion rule is the setuptools/pip prefix list; keep the prefix-list rule as the real behavior and treat the print as informational text only.
+
+## Constraints
+; from __future__ import annotations; stdlib fnmatch/os/pathlib/shutil/site/zipfile; third-party google.colab.drive (requires a Colab runtime with Drive available).
+"""
+
 from __future__ import annotations
 from fnmatch import fnmatchcase
 import os

@@ -1,41 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-chmodnorm.py — unified file/directory permission normalizer.
+"""PROMPT: Implement chmodnorm.py (module nch.py), a Termux permission normalizer that walks a tree and normalizes directory and file modes, adds execute bits to scripts, or strips execute bits from matched files, with dry-run, example preview, verbose bucketed reporting, and optional multiprocessing.
 
-Merges the behavior of five scripts:
+## Goal
+Replace five older chmod scripts with one CLI. Modes: all (dirs + files), dirs, files, addx (chained x-bit addition), deexec (strip x bits from files matching glob patterns). Directories normalize to 0775; regular files to 0644; files that look executable-special (shebang, exec suffix, binary content, or living under an exec dir) to 0755. Already-executable files are preserved unless told otherwise. deexec never touches files whose immediate parent is bin or sbin.
 
-chmodi.py -> python chmodnorm.py all --parallel [--use-binary-check]
-dirperm.py -> python chmodnorm.py all [--dirs-only | --files-only]
-[--dry-run] [--show-examples] fileperm.py -> python chmodnorm.py files
-[--dry-run] [--show-examples] nchmod.py -> python chmodnorm.py addx
-(new) -> python chmodnorm.py deexec [PATTERN ...] # strip x bits
+## Interface
+Constants: DIR_MODE 0o775, FILE_MODE 0o644, EXEC_MODE 0o755, EXEC_BITS (user+group+other execute), DEFAULT_SKIP_DIRS frozenset({".git", "__pycache__", ".idea", "node_modules", ".venv", "venv", ".ruff_cache"}), DEFAULT_EXEC_DIRS frozenset({"bin", "sbin", ".bin", "libexec", "scripts", "tools"}), DEFAULT_SUFFIX_EXEC (".sh", ".so"), DEFAULT_DEEXEC_PATTERNS ("*.py",), DEFAULT_KEEP_EXEC_PARENTS frozenset({"bin", "sbin"}).
 
-Common conventions ------------------ Directories are normalized to
-0o775 unless told otherwise.
-Files are normalized to 0o644, except: * already-executable files ->
-preserved * files with a `#!` shebang -> 0o755 * files inside an "exec
-dir" -> 0o755 * files with configured suffixes -> 0o755 (addx mode)
+Helpers: mode_of(p) -> Optional[int] (S_IMODE or None on OSError); is_symlink(p); has_shebang(p) (first line binary read starts with "#!"); is_executable(p) (any EXEC_BITS set); parent_writable(p) (os.access W_OK on parent); chmod_safe(p, mode) -> bool; chmod_add_x(p) -> bool (try adding all three x bits, then progressively fewer, returning on first successful chmod); chmod_remove_x(p) -> bool; parse_mode(s) -> int (int(s, 8), raising argparse.ArgumentTypeError "invalid octal mode: repr" otherwise).
 
-The `deexec` mode strips execute bits from files matching one or more
-glob patterns.
-It has one important exception:
+Dataclasses: Config(root: Path, skip_dirs, exec_dirs, suffix_exec, preserve_existing_exec=True, use_binary_check=True, dir_mode, file_mode, exec_mode, deexec_patterns, keep_exec_parents) with methods is_skipped(p) (any path component in skip_dirs), in_exec_dir(p) (any component in exec_dirs), looks_executable_special(p) (suffix in suffix_exec, or has_shebang, or binary content via dh when use_binary_check, or in_exec_dir), matches_deexec(p) (fnmatch on the file name against any pattern), keeps_exec_by_parent(p) (parent.name in keep_exec_parents). Decision(kind in {"skip_exec","skip_correct","change","error"}, path, current, target, reason). Stats(total, dirs_changed, files_changed, files_made_exec, files_deexeced, files_kept_exec, skipped, errors, permission_errors, other_errors, messages: list[str]) with merge(other) summing all counters and extending messages.
 
-* Files whose immediate parent directory is named `bin` or `sbin` are
-LEFT ALONE — exec state is preserved there.
+Functions: walk_items(cfg, include_dirs=True, include_files=True) -> Iterator[tuple[str, Path]] — os.walk topdown, followlinks False, prunes skip_dirs from dirnames in place, yields ("dir", dirpath) then ("file", path) skipping symlinks; decide(cfg, kind, path) -> Decision — dirs target dir_mode, skip_correct when already equal; files: executable plus preserve -> skip_exec; executable plus no-preserve -> target exec_mode; else looks_executable_special -> exec_mode else file_mode, skip_correct when equal; apply_one(cfg, kind, path) -> Stats — skip when is_skipped; error paths append "[ERR] path: reason"; non-writable parent appends "[PERM] path: parent not writable"; failed chmod appends "[PERM] path: chmod failed"; successes append "[DIR] old->new", "[EXEC]" or "[FILE]" with paths over 80 characters truncated to a leading ellipsis plus the last 77; run_addx(cfg, dry_run, verbose) -> Stats; run_deexec(cfg, dry_run, verbose) -> Stats; run_parallel(cfg, items, jobs) -> Stats (multiprocessing.Pool, workers clamped to 1..min(jobs, cpu_count, 32), chunksize max(1000, len//(jobs*10) or 1), imap_unordered of apply_one, tqdm progress); run_serial(cfg, items, verbose) -> Stats; report(s, elapsed, verbose) -> None; show_examples(cfg, items, per_bucket=5) -> None; build_parser(); build_config(args) -> Config; main(argv=None) -> int.
 
-This mirrors the user's working snippet:
+CLI (prog "chmodnorm.py", RawDescriptionHelpFormatter, modes epilog): positional path (default "."), positional mode (choices all/dirs/files/addx/deexec, default "all"), positional patterns (nargs "*", deexec globs); options --skip-dir, --exec-dir, --suffix-exec, --keep-exec-parent (all action append; when given they fully replace the defaults), --no-preserve-existing-exec, --no-binary-check, --dir-mode/--file-mode/--exec-mode (type parse_mode, defaults oct of the constants), --dry-run, --show-examples, -v/--verbose, -j/--jobs int default 0 (0 auto, implies parallel), --parallel. Exit codes: 1 only when the resolved root does not exist (stderr error with an emoji marker); otherwise 0.
 
-for path in glob.glob("*.py"): mode = os.stat(path).st_mode new_mode =
-mode & ~(stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH) os.chmod(path,
-new_mode)
+## Behavior and Invariants
+Optional deps degrade gracefully: tqdm missing becomes an identity no-op wrapper; dh.is_binary missing sets a flag and the fallback predicate returns False, so binary detection silently disables. Config instances must remain picklable for the multiprocessing pool.
 
-…integrated with skip-dir handling, dry-run, verbose reporting, and
-the existing multiprocessing machinery.
+addx mode walks dirs plus files: dirs are chmod'ed to dir_mode when different (verbose "[DIR]" messages, failures counted as errors); executable files and non-special files are skipped; special files get chmod_add_x (counted files_made_exec, verbose "[EXEC+] tag) or a permission error; dry-run counts without touching. deexec walks files only: non-matching names and already-clean files are skipped; files under a keep-exec parent are counted files_kept_exec with a verbose "[KEEP]" message; otherwise the x bits are masked off (verbose "[DEEXEC]" or dry-run "[DEEXEC*]" with octal before/after). all/dirs/files modes collect the item list once, optionally show examples (buckets: dirs, make_exec, normalize, skip_exec, correct, errors, five per bucket with an ellipsis line for the remainder), then either run a pure-analysis dry run (decide-only Stats, "Dry run - nothing changed." footer) or apply via run_parallel (when --parallel or -j is positive; -j 0 means cpu_count) or run_serial. report prints a boxed summary (elapsed seconds, total, skipped, dirs changed, files normalized, files made executable, de-execed when nonzero, kept-executable when nonzero, error totals split into permission and other) plus a permission-error tip block; verbose mode prints bucketed detail lists (max 50 messages each, remainder as an ellipsis line) in the fixed order dir, exec, exec-plus, file, deexec, deexec-dry, keep, perm, err. A clean working tree with no items prints a warning and exits 0. Header lines echo root, mode, sorted skip dirs, sorted exec dirs, and for deexec also patterns and keep-exec parents; dry-run adds an explicit banner.
 
-Third-party packages (optional, auto-detected): * dh — provides
-is_binary(path) * tqdm — progress bars (falls back to no-op if
-missing)
-
+## Constraints
+Shebang "#!/data/data/com.termux/files/usr/bin/env python"; "from __future__ import annotations". Stdlib: argparse, dataclasses, fnmatch, os, pathlib, stat, sys, time, typing, multiprocessing (imported where used). Third-party as used: tqdm imported in try/except with identity fallback; dh providing is_binary(path) -> bool imported in try/except with a False-returning fallback. Keep the mode-string handling octal-only (int(s, 8)).
 """
 
 from __future__ import annotations

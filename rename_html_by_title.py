@@ -1,13 +1,46 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-HTML File Renamer by Title Tag
+"""PROMPT: Implement a Termux CLI tool that bulk-renames HTML files to normalized filenames derived from each file's title tag, with optional tree-sitter parsing, non-Latin transliteration, and an 8-process pool.
 
-This script discovers HTML files in specified directories, extracts
-their title tags, and renames the files based on the extracted titles.
-It supports multiple languages through transliteration, handles file
-naming conventions, and provides concurrent processing for improved
-performance.
+## Goal
+Given one or more filesystem paths (default: current directory), recursively discover .html/.htm files, extract each file's title, convert the title into a safe lowercase filename, and rename the file in place. Designed for Termux/Android: it never follows symlinks, skips heavy directories (.git, __pycache__, node_modules, venvs, caches, build, dist, IDE dirs), caps file size at 50 MiB, and prints a banner, progress lines, and a final summary to stdout. Output is purely the renames plus console logging via loguru (stderr at INFO, plus a daily rotating file log at DEBUG).
 
+## Interface
+Module-level API:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursive file/dir listing built on os.scandir. Matches entry names against pattern with fnmatch syntax; silently returns nothing on OSError; skips symlinked files and directories entirely; skips directory names present in the skip_dirs set (default _RGLIB_SKIP_DIRS). Patterns containing a slash delegate to Path.rglob.
+- process_file_task(path: Path) -> ProcessingResult: constructs a fresh processor per call (picklable entry point for multiprocessing) and processes one file.
+- main() -> None: paths = argv[1:] or ["."]; runs the app. No argparse.
+Dataclasses:
+- HtmlFile(path: Path, title: str | None = None, new_name: str | None = None, renamed: bool = False, error: str | None = None)
+- ProcessingResult(path: Path, original_name: str, new_name: str | None, title: str | None, success: bool, error: str | None = None, duration: float = 0.0)
+Classes (static-method based unless noted):
+- LanguageTransliterator: detect_script(text: str) -> str (lru_cache 1024), transliterate(text: str) -> str, transliterate_smart(text: str) -> str.
+- TreeSitterParser: __init__, _init_parser, parse(content: bytes) -> parse tree or None; attribute available: bool.
+- HtmlTitleExtractor: __init__, extract_title(path: Path) -> str | None, _extract_with_tree_sitter(html_content: str) -> str | None, _query_tree_for_title(tree) -> str | None, _extract_with_regex(html_content: str) -> str | None, _decode_html_entities(text: str) -> str.
+- FilenameNormalizer: normalize(title: str, extension: str = ".html") -> str, ensure_unique(filename: Path, existing_files: set[Path]) -> Path; class attrs PUNCTUATION_PATTERN, SPACE_PATTERN, UNDERSCORE_PATTERN, DASH_PATTERN, LEADING_TRAILING_PATTERN, RESERVED_NAMES (con, prn, aux, nul, com1..com9, lpt1..lpt9).
+- HtmlFileProcessor: __init__ (owns a title extractor and an existing-names set), process_file(path: Path) -> ProcessingResult.
+- FileDiscovery: discover_files(paths: list[str]) -> list[Path], _discover_in_directory(directory: Path) -> list[Path]; class attr SKIP_DIRS.
+- HtmlRenamerApp(paths: list[str] | None = None): run() -> None, _print_summary() -> None.
+Constants: SUPPORTED_EXTENSIONS = {".html", ".htm"}; WORKERS = 8; CHUNK_SIZE = 8192; MAX_FILE_SIZE = 52428800; MIN_TITLE_LENGTH = 2; MAX_FILENAME_LENGTH = 200; _RGLIB_SKIP_DIRS (the large skip set above); PERSIAN_MAP, ARABIC_MAP, CYRILLIC_MAP, GREEK_MAP, CHINESE_MAP (per-script Latin transliteration tables, letters to ASCII approximations, diacritics to empty); TRANSLITERATION_MAPS = the five maps in that order; availability flags TREE_SITTER_AVAILABLE, UNIDECODE_AVAILABLE, REGEX_AVAILABLE set by guarded imports.
+CLI: no flags; positional paths only. Exit code is always 0 (main returns None and the guard raises SystemExit(main())).
+
+## Behavior and Invariants
+Logging: remove default loguru sink; add a colorized stderr sink at INFO with timestamp, level, name:function:line format; add a file sink named rename_html_by_title_YYYYMMDD.log at DEBUG with 500 MB rotation, 10 days retention, zip compression, backtrace and diagnose enabled.
+Script detection: count characters per Unicode block (Arabic 0600-06FF, Cyrillic 0400-04FF, Greek 0370-03FF, CJK 4E00-9FFF, Hangul AC00-D7AF, Hiragana+Katakana combined as japanese, Hebrew, Devanagari). Empty text returns "english"; if no block matches return "english"; otherwise return the majority script when it exceeds half the text length, else "mixed".
+Transliteration: if unidecode is importable, transliterate is unidecode(text); otherwise apply every transliteration map sequentially, then NFKD-normalize and drop combining marks. transliterate_smart returns text unchanged when detect_script says "english", else transliterate.
+Title extraction: read the whole file as UTF-8 with errors ignored; any read error logs and yields no title. Prefer tree-sitter when its parser is available and initialized: parse UTF-8 bytes, recursively search for a tag_name node containing "title", and take the first "text" sibling decoded and stripped. Fall back to regex: search for title open/close tags case-insensitively across lines, strip any nested markup, decode HTML entities (html.unescape), and accept only titles of at least MIN_TITLE_LENGTH characters. Parser init: obtain the HTML language from tspack.get_language("html"), falling back to constructing a Language from tree_sitter_html.language(); on any failure mark the parser unavailable and log a warning, so regex extraction still works.
+Filename normalization: transliterate the title, lowercase, trim; replace every character that is not a word character, whitespace, or hyphen with a space; collapse whitespace runs to one space; convert spaces to underscores; collapse underscore and hyphen runs; strip leading and trailing whitespace, underscores, and hyphens; collapse any remaining runs of mixed hyphens and underscores to a single underscore. If the result equals a reserved Windows name case-insensitively, prefix an underscore. Truncate to MAX_FILENAME_LENGTH minus the extension length, then strip trailing underscores and hyphens; if empty use "page". Append the extension (the source file's own suffix, e.g. ".html"). ensure_unique: if the candidate is not in existing_files return it; else try stem_1, stem_2, ... with the same suffix until free.
+Per-file processing: reject missing paths ("File not found: ..."), non-files ("Not a file: ..."), and files over MAX_FILE_SIZE ("File too large: N bytes") as failed results. No valid title yields failure with error "No valid title found in HTML". If the normalized name equals the current name, return success with error "Filename already matches title" (counted as skipped, no rename). Otherwise uniquify the target against the processor's used-name set, rename with Path.rename, record the new name, and return success; rename failures become failed results with "Rename failed: ..." and any unexpected exception is logged and returned as a failed result. Every result carries its wall-clock duration.
+Discovery: resolve each input path; missing paths log a warning and are skipped; a single file is accepted directly when its lowercased suffix is supported; directories are scanned concurrently with a ThreadPoolExecutor of 4 workers, each walking with rglob, excluding any path containing a SKIP_DIRS component and any symlink, keeping supported suffixes case-insensitively. Results are deduplicated preserving first occurrence and returned sorted. Workers never share state.
+Run flow: print a 70-character banner, the target paths, the discovered file count with thousands separators, and the worker count; then a multiprocessing.Pool of WORKERS processes files via apply_async, collecting each result with a 60-second timeout (retrieval errors are logged and that file is dropped from results); print "Progress: i/N files" every 10 files and on the last one. Summary prints totals: processed, successful, renamed (new_name differs from original_name), skipped (successful minus renamed), failed, total and average duration; up to 10 renamed files sorted by longest duration with old name, new name, and title; then every failed file with its error.
+
+## Constraints
+Stdlib only plus these pinned third parties: loguru (required, configured as above), tspack (tree-sitter language bridge used only for get_language("html")), tree_sitter and tree_sitter_html (optional, import-guarded, lazily imported inside parser init), unidecode (optional, import-guarded), regex (optional, import-guarded, tracked only as a flag). Required stdlib modules: dataclasses, datetime, fnmatch, functools, html, os, pathlib, re, sys, typing, unicodedata, concurrent.futures, multiprocessing. Shebang must be #!/data/data/com.termux/files/usr/bin/env python. Do not add a future annotations import; annotations use builtin generics and PEP 604 unions directly, so target Python 3.10+. Keep the os.scandir walk strategy (no pathlib rglob except for slashed patterns), the static-method class design, per-task processor construction for multiprocessing picklability, and dataclass result records. Discovery must remain symlink-averse and case-insensitive on extensions; renames stay within the file's own directory.
+
+## Known Issues
+- Uniqueness bookkeeping is broken as historically shipped: used names were stored as strings while ensure_unique compared Path objects, so the membership test never matched and no _N suffixes were generated. The correct behavior (specified above) is that ensure_unique must receive and maintain a set of Path objects so collisions within a worker actually get suffixes.
+- Because each pool worker builds its own processor, collision detection cannot span processes; cross-worker duplicates remain possible and are accepted behavior.
+- The regex module import is tracked in a flag but never used for matching; only the stdlib re module performs regex work.
+- The HtmlFile dataclass is declared but not used by the processing pipeline; keep it as public API for compatibility.
 """
 
 from dataclasses import dataclass

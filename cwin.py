@@ -1,4 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Recursively remove macOS and Windows junk files and report the freed space.
+
+## Goal
+Scan a directory tree (default "."), delete files and directories matching Darwin junk names (.DS_Store, .AppleDouble, .LSOverride, .TemporaryItems, .Spotlight-V100, .Trashes, names starting "._", ".com.apple.*") and Windows junk (*.exe, *.dll, *.sys, *.bat, *.cmd, *.com, *.msi, *.scr, *.lnk, *.pyd, Thumbs.db, desktop.ini, $RECYCLE.BIN), printing "Removing: {path}" per victim, and return a stats dict.
+
+## Interface
+- matches_pattern(path: Path, patterns: set) -> bool: a name matches when the pattern starts with "*" and the name ends with the remainder; the pattern "._*" matches any name starting "._"; dotted patterns other than ".DS_Store" match by exact name equality; remaining literals match by equality or by the prefix before any "*".
+- walk_directory(root_dir: Path): recursive generator over iterdir, descending into subdirectories; OSError/PermissionError prints "Error accessing {root_dir}: {e}" to stderr.
+- process_path(path: Path) -> tuple[str, int]: files are unlinked and report st_size; directories are measured (sum of contained file sizes) then shutil.rmtree'd; errors print "Error deleting {path}: {e}" to stderr and report size 0.
+- find_and_remove_files(root_dir: Path | None = None) -> dict: default cwd; a missing root prints "Error: {root} does not exist" to stderr and returns {}; no matches returns {"files_removed": 0, "total_freed_bytes": 0, "total_freed_human": "0 B"}; otherwise returns {"files_removed": count of removals with size above zero, "total_freed_bytes", "total_freed_human": dh.fsz(bytes), "details": [(path, size), ...]}.
+- main(): argparse description "Remove Darwin and Windows related files recursively"; positional directory nargs="?" default "."; runs find_and_remove_files without printing the result. Constants DARWIN_PATTERNS, WINDOWS_PATTERNS, ALL_PATTERNS (their union).
+
+## Constraints
+Shebang and annotations future import; stdlib: argparse, pathlib, shutil, sys; external dh (fsz: byte count to human-readable string).
+
+## Known Issues
+Matched directories are deleted before their also-matching children are visited, so such children report size 0 and do not count as removed.
+"""
+
 from __future__ import annotations
 import argparse
 from pathlib import Path

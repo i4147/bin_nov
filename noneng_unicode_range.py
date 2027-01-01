@@ -1,14 +1,36 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Flag files that contain Arabic/Persian, CJK, kana or Hangul characters. Checks every text file (binaries are skipped with binaryornot) against the Unicode ranges of the major non-Latin scripts and reports the files with the detected scripts plus a short sample, optionally as JSON.
+"""PROMPT: Implement noneng_unicode_range.py, which flags text files containing Arabic/Persian, CJK, kana, or Hangul characters and reports them with a sample and a JSON summary.
 
-Usage:
-    noneng_unicode_range
+## Goal
+Walk the current directory (no symlink following, .git pruned), skip binary files, detect which of four target script groups each text file contains, print hits with path, scripts, and a sample, and write non_english_report.json.
 
-Examples:
-    $ noneng_unicode_range Runs as a script (python noneng_unicode_range.py) in the directory it should act on; the module can also be imported.
+## Interface
+Range constants (inclusive codepoint pairs, hex):
+- ARABIC_PERSIAN_RANGES: 0600-06FF, 0750-077F, 08A0-08FF, FB50-FDFF, FE70-FEFF.
+- CJK_RANGES: 4E00-9FFF, 3400-4DBF.
+- HIRAGANA_RANGE: 3040-309F; KATAKANA_RANGE: 30A0-30FF.
+- HANGUL_RANGES: AC00-D7AF, 1100-11FF, 3130-318F.
+Functions:
+- _in_ranges(code: int, ranges: list[tuple[int, int]]) -> bool
+- detect_scripts(text: str) -> set[str]: names "Arabic/Persian", "Japanese" (hiragana or katakana), "Korean", "Chinese"; the scan stops once all four are found.
+- extract_sample(text: str, max_chars: int = 80) -> str: the first up-to-max_chars characters belonging to any target range, joined.
+- iter_files(root: Path) -> Iterator[Path]: os.walk with followlinks off; prune .git and symlinked directories; skip symlink or non-file entries.
+- process_file(path: Path, root: Path) -> dict | None: None for binaries (binaryornot is_binary) and for unreadable files (with "[error] cannot read {path}: {exc}" on stderr); otherwise {"path": posix relative path, "scripts": sorted list, "sample": sample}.
+- main() -> None; entry raise SystemExit(main()). binaryornot is imported inside process_file.
 
+## Behavior & Invariants
+- main scans Path.cwd(); it prints a header "Scanning {root} … (skipping symlinks, .git and binary files)" followed by a blank line.
+- Each hit prints "→ {path}", "  scripts : {comma-joined}", "  sample  : {sample!r}", then a blank line.
+- Report JSON: the list of hit dicts, json.dump with ensure_ascii=False and indent 2, to {root}/non_english_report.json.
+- Final lines: "Done. {n} file(s) contained target-script text." and "JSON report written to: {out_path}".
+- File content is decoded with errors=replace so byte damage never crashes the scan.
+
+## Known Issues
+- The source file ends with an inert triple-quoted string blob of pseudo-code after the main guard; it has no effect and must not be reproduced.
+
+## Constraints
+ Stdlib: json, os, pathlib, sys, typing (TYPE_CHECKING, Iterator). Third-party: binaryornot.check.is_binary only. No dh.
 """
 
 from __future__ import annotations

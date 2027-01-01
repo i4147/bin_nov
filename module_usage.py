@@ -1,32 +1,36 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-module_usage.py — analyze import usage in a directory of Python
-scripts.
+"""PROMPT: Implement module_usage.py, a Termux CLI (prog module_usage.py) that scans a directory of Python scripts, counts import and call usage, classifies modules into standard library, third-party, and a custom package, and emits a text report plus optional matplotlib charts.
 
-Merged from: - module_usage.py (text report only) -
-module_usage_with_charts.py (text report + matplotlib charts)
+## Goal
+Two subcommands: report (write and echo a text report) and charts (the same report plus PNG charts). Defaults are tuned for the user's ~/bin scripts and the dh helper package.
 
-Original mapping ---------------- module_usage.py -> python
-module_usage.py report module_usage_with_charts.py -> python
-module_usage.py charts
+## Interface
+Constants: DEFAULT_PACKAGE = "dh"; DEFAULT_DIR = Path.home() / "bin"; DEFAULT_OUTPUT = Path.home() / "dh_usage.txt"; DEFAULT_CHART_DIR = Path.home(); DEFAULT_CHART_STYLE = "seaborn-v0_8-darkgrid"; DEFAULT_TOP_N = 10; STDLIB_FALLBACK, a fixed set of standard-library top-level names (os, sys, re, json, math, time, datetime, pathlib, collections, itertools, functools, typing, argparse, logging, subprocess, shutil, tempfile, hashlib, base64, uuid, csv, io, textwrap, string, random, statistics, decimal, fractions, enum, dataclasses, abc, copy, pprint, traceback, warnings, contextlib, threading, multiprocessing, socket, http, urllib, email, xml, html, configparser, ast, inspect, dis, tokenize, compileall, zipfile, tarfile, gzip, bz2, lzma, pickle, shelve, dbm, sqlite3, unittest, doctest, pdb, profile, cProfile, webbrowser, tkinter, turtle). matplotlib.pyplot is imported at module top as plt.
 
-Both scripts scan a directory of Python files, extract imports, count
-how often each imported name/attribute is called, and classify the
-imports into three buckets: * standard library modules * third-party
-packages * the custom package (default: "dh")
+Functions: collect_stdlib_modules() -> set[str]; extract_imports(path: Path) -> dict[str, list[str]]; _collect_package_aliases(tree: ast.AST, package: str) -> set[str]; _record_package_attribute_calls(tree: ast.AST, aliases: set[str], imports: dict[str, list[str]], package: str) -> None; count_calls(path: Path, imports: dict[str, list[str]], package: str) -> dict[str, Counter[str]]; _extract_imports_full(path: Path, package: str) -> dict[str, list[str]]; analyze_directory(directory: Path, package: str, stdlib: set[str]) -> tuple returning seven elements; build_report(per_file, stdlib_totals, thirdparty_totals, package_totals, stdlib_files, thirdparty_files, package_files, directory: Path, package: str) -> str; _load_matplotlib(); generate_charts(stdlib_totals, thirdparty_totals, package_totals, chart_dir: Path, top_n: int, style: str, package: str) -> None; _run_analysis(args) -> tuple[Any, str]; cmd_report(args) -> int; cmd_charts(args) -> int; build_parser() -> argparse.ArgumentParser; main(argv: Sequence[str] | None = None) -> int.
 
-`report` writes/prints the text report.
-`charts` additionally renders matplotlib PNG charts into the chart
-directory.
+CLI: prog module_usage.py, epilog from the module docstring, RawDescriptionHelpFormatter. A shared parent parser (add_help=False) holds --dir (default str(DEFAULT_DIR)), --output (default str(DEFAULT_OUTPUT)), --package (default DEFAULT_PACKAGE). Subparsers dest "command", required: report (parents common); charts (parents common plus --chart-dir default str(DEFAULT_CHART_DIR), --top-n int default DEFAULT_TOP_N, --style default DEFAULT_CHART_STYLE).
 
-Usage examples -------------- python module_usage.py report python
-module_usage.py report --dir ./src --output ./report.txt python
-module_usage.py charts python module_usage.py charts --dir ~/bin
---chart-dir ./charts
+## Behavior & Invariants
+- Stdlib set: pkgutil.iter_modules() top-level names excluding underscore-prefixed ones, unioned with STDLIB_FALLBACK.
+- extract_imports: ast.parse the utf-8 text; SyntaxError or UnicodeDecodeError prints a skip warning line naming the file and exception and returns empty. ast.Import records full dotted module names, appending the alias when asname is set; ast.ImportFrom records imported names (alias preferred when asname is set) under the module key.
+- Package tracking: aliases of the package (import pkg, import pkg.x, including asname) are collected; attribute calls rooted at those aliases, directly or through nested attribute chains, are appended to the package bucket.
+- count_calls: builds a lookup from bound name to (module, name); a bare Name call resolves through the lookup; an Attribute call whose base Name matches a module (equal or dotted suffix match) counts the attribute under that module. Unparseable files return empty.
+- analyze_directory: sorted(directory.glob("*.py")); empty raises FileNotFoundError "No .py files found in {directory}". Per file: imports via _extract_imports_full, call counts via count_calls; files without counts skipped. Aggregates three totals Counters and three name-to-file-count dicts, classifying by the first dotted component: equal to the package goes to the package bucket, membership in the stdlib set goes to stdlib, everything else is third-party. Returns the 7-tuple (per_file, stdlib_totals, thirdparty_totals, package_totals, stdlib_filecounts, thirdparty_filecounts, package_filecounts).
+- Report layout: 40-character rule lines; timestamped header (IMPORT USAGE REPORT with datetime now, scanned directory, files scanned); Section 1 standard library modules, Section 2 third-party packages, Section 3 custom package functions, each a table of name, total calls, files sorted by descending total with "(none)" when empty and a closing count line; Section 4 per-file breakdowns sorted by descending total calls, each file grouped into stdlib, third-party, and package blocks (classification here uses the totals keys plus STDLIB_FALLBACK membership), modules sorted by name with per-attribute counts sorted by descending count; ends with END OF REPORT.
+- _run_analysis: expand the dir; a missing or non-directory prints the error line and sys.exit(1). A FileNotFoundError from analysis prints a warning and writes the message to the output file, exit 0. When no imports were found, write "No imports found in {directory}." to the output file, exit 0.
+- report: writes the report to --output expanded and prints it, then "Report saved to {path}"; returns 0.
+- charts: writes and prints the report as above, then generate_charts: when no category has data, print the no-data warning and do nothing else. _load_matplotlib forces the Agg backend; plt.style.use(style) ignores OSError from unknown styles; chart_dir is created with parents. Four PNGs at dpi 100 with bbox_inches tight, figures sized 12 by 6 for bars and 10 by 8 for the pie, each skipped when its data is empty and each closed after saving with a saved-confirmation print naming the file: 01_stdlib_top10.png (horizontal barh, color 3498db, top_n stdlib modules, inverted y axis, title "Top {n} Standard Library Modules by Usage"), 02_category_distribution.png (pie of the three category totals, non-zero slices only, colors 3498db, e74c3c, 2ecc71, white bold percent labels, startangle 90, title "Import Usage Distribution by Category"), 03_thirdparty_top10.png (barh, color e74c3c, third-party packages), 04_dh_functions.png (vertical bar, color 2ecc71, package functions, x tick labels rotated 45 degrees, title "Top {n} {package} Functions by Usage").
 
-Dependencies ------------ - Standard library only for `report`. -
-`matplotlib` (with a `seaborn-v0_8-darkgrid` style) for `charts`.
+## Constraints
 
+- Stdlib: argparse, ast, collections (Counter, defaultdict), datetime, importlib, pathlib, pkgutil, sys, typing.
+- Third-party pinned: matplotlib (pyplot API as used: style.use, subplots, barh, bar, pie, savefig, tight_layout, close; Agg backend).
+
+## Known Issues
+- The original collect_stdlib_modules contains dead iteration loops over importlib.machinery suffixes that contribute nothing; the specified behavior is the pkgutil-based set unioned with STDLIB_FALLBACK, without those loops.
+- The original analyze_directory annotation claimed a 4-tuple return while actually returning seven elements; the 7-tuple contract above is authoritative.
+- Because matplotlib.pyplot is imported at module scope, both subcommands require matplotlib to be installed even though report draws nothing.
 """
 
 from __future__ import annotations

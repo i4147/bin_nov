@@ -1,24 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Strip type annotations from Python source files.
+"""PROMPT: Implement a libcst-based in-place stripper that removes type annotations from Python files, validates every rewrite with compile before writing, and processes whole trees in a process pool.
 
-The script rewrites .py files in place using libcst, removing:
+## Goal
+CLI that rewrites .py files (given as plain path arguments, defaulting to the current working directory), removing parameter and return annotations, PEP 695 type-parameter lists and annotated assignments, while guaranteeing that a failed transformation never corrupts the original file.
 
-* parameter annotations, * return annotations, * PEP 695 type
-parameter lists on functions / classes, * annotated assignments (x:
-int and x: int = 0).
+## Interface
+Constants: _RGLIB_SKIP_DIRS (module skip-name set); WORKERS = 8; SKIP_DIR_NAMES = frozenset({"__pycache__"}).
 
-Transformed source is validated with :func:`compile` before being
-written, so a broken transformation never clobbers the original file.
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: scandir-based recursive fnmatch walk that never follows symlinks, prunes skip_dirs names, silently ignores unreadable directories, and delegates to Path.rglob for patterns containing a slash.
+- class TypeAnnotationRemover(cst.CSTTransformer): leave_Param drops any parameter annotation; leave_FunctionDef drops the return annotation and type_parameters when present; leave_ClassDef drops type_parameters; leave_AnnAssign removes annotation-only statements from the parent (cst.RemoveFromParent) and rewrites annotated assignments that have a value into a plain cst.Assign (target kept, semicolon preserved); leave_SimpleStatementLine removes lines left with empty bodies; leave_SimpleStatementSuite and leave_IndentedBlock insert a Pass statement when a body would become empty, keeping the output parseable.
+- _read_source(path: Path) -> tuple[str, str]: reads bytes and detects the encoding with tokenize.detect_encoding; returns (text, encoding).
+- _atomic_write(path: Path, text: str, encoding: str) -> None: writes a hidden temp file ".<name>.<pid>.tmp" in the same directory, copies the original file mode (best effort), replaces the target with os.replace, and removes the temp file if anything failed.
+- process_file(path_str: str) -> tuple[str, str | None, bool]: returns (path, error message or None, changed flag). Failure buckets with prefixed messages: read failed (OSError, SyntaxError, UnicodeDecodeError), parse failed (libcst.ParserSyntaxError or anything else), transform failed (defensive), validation failed (compile of the new source raising SyntaxError or ValueError), write failed (OSError). Unchanged output gives (path, None, False).
+- _iter_python_files(root: Path) -> Iterable[Path]: rglob "*.py" entries that are files and contain no SKIP_DIR_NAMES part.
+- collect_files(inputs: Sequence[str]) -> list[Path]: roots default to Path.cwd() when the list is empty; directories are walked; non-.py files warn "warning: not a .py file: <p>" on stderr; missing paths warn "warning: path not found: <p>"; entries deduplicate by resolved path and sort by string form.
+- main(argv: Sequence[str] | None = None) -> int: argv defaults to sys.argv[1:]; there is no argparse. No files means "No Python files to process." on stderr and return 0. Announce the file count and worker count on stderr; a multiprocessing Pool of WORKERS runs starmap over one-argument tasks with chunksize max(1, n // (WORKERS * 4)); print "ERROR <path>: <reason>" lines for failures; finish with "Done: X modified, Y unchanged, Z error(s)."; return 1 when any error occurred else 0. Guard: raise SystemExit(main()).
 
-Usage::
-
-python strip_annotations.py [PATH ...]
-
-Each PATH may be a .py file or a directory (searched recursively).
-If no paths are supplied, the current working directory is processed
-recursively.
-
+## Constraints
+. No __future__ import. Stdlib: collections.abc, fnmatch, io, os, pathlib, sys, tokenize, multiprocessing. Third-party: libcst (parse_module, CSTTransformer, RemoveFromParent, Assign, AssignTarget, Pass, ParserSyntaxError).
 """
 
 from collections.abc import Iterable, Sequence

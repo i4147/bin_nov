@@ -1,31 +1,34 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Minify and compress Python source code.
+"""PROMPT: Implement a Python source minifier and compressor that rewrites files through an AST pipeline and emits a runnable zlib+base85 stub beside a readable minified copy.
 
-Pipeline (per file): 1.
-Parse into an AST.
-2.
-Strip docstrings, type hints, and annotated assignments.
-3.
-Strip stdlib imports, including `__future__` (recorded for a trailing
-notice).
-`__future__` must be stripped unconditionally because the minified
-output concatenates files and is later `exec`ed mid-stub — its import
-would no longer be at the top.
-4.
-Shorten user-defined identifiers (a, b, ..., z, a1, ...).
-5.
-Peephole optimize: augmented assigns, nested-if merge, dead code
-removal, else-after-terminator flattening, constant folding, `if x:
-return True / return False` -> `return bool(x)`.
-6.
-`ast.unparse` and join adjacent simple statements with `;`.
+## Goal
+The tool parses one or more Python files, strips docstrings, annotations and stdlib imports, renames user identifiers to short generated names, applies peephole optimizations, and writes: for a single input, <stem>_compressed.py (runnable compressed stub) and <stem>_compressed.txt (readable minified source), both beside the input; for multiple inputs, compressed.txt and compressed_stub.py in the current directory. With no arguments it processes every *.py file under the current directory. The stub is a standalone script that decompresses and execs its own payload. Exit code 0 always. The output is lossy by design: docstrings, annotations, future imports and stdlib imports are stripped and reported, not preserved.
 
-Output: * One input file -> <stem>_compressed.py (zlib+base85 runnable
-stub) <stem>_compressed.txt (readable minified) * Multiple inputs ->
-compressed.txt (readable minified) compressed_stub.py (zlib+base85
-runnable stub)
+## Constants and helpers
+- PROTECTED_NAMES: frozenset(dir(builtins)) plus "__file__", "__name__", "__doc__", "__main__", "self", "cls".
+- get_stdlib_modules() -> set[str]: sys.stdlib_module_names when available, else every module name derived from the sysconfig stdlib directory (top-level .py, .so and package directory names) plus sys.builtin_module_names. STDLIB_MODULES holds the result; STDLIB_KEEP is an empty frozenset (reserved exception list).
+- generate_short_names() -> Iterator[str]: infinite stream a..z, then a1..z1, a2..z2, ... (letter plus repetition index, index >= 1).
+- rglob(root, pattern="*", skip_dirs=None): scandir-based recursive walker skipping symlinks and the _RGLIB_SKIP_DIRS heavy set (.git, .hg, .svn, __pycache__, caches, venv variants, node_modules, dist, build, target, IDE dirs); patterns containing "/" delegate to Path.rglob.
+- from dh import cprint: colored stdout print, used without a color argument for the final summary lines.
 
+## AST transforms
+- StripDocstringsAndTypes(ast.NodeTransformer): removes the leading string-constant expression statement from module, class, function and async function bodies; clears FunctionDef/AsyncFunctionDef return annotations; clears every ast.arg annotation; an AnnAssign without a value is deleted, one with a value becomes a plain Assign of the same target and value.
+- StdlibImportStripper: drops "import a.b as c" statements whose top-level module is in STDLIB_MODULES (recording "a.b as c" or "a.b" per removed alias) and whole "from x import ..." statements whose top-level module is stdlib (recording each "from x import name [as alias]"); relative imports (module None) are kept. Exposes a removed list for the trailing notice.
+- FutureImportGuard: deletes every "from __future__ import ..." unconditionally, because the combined output is exec'd mid-stub where a future import would be a syntax error.
+- NameCollector(ast.NodeVisitor): registers function/async-function/class names, argument names and Name nodes in Store context, only when the name is longer than 3 characters, not protected, not dunder-prefixed and not already mapped; the shared name_map and name generator span all input files so identical identifiers collapse to the same short name globally. Note: NameRenamer also rewrites keyword argument names carrying a mapped identifier (an intentional, accepted aggression that can affect unrelated calls sharing a parameter name).
+- NameRenamer(ast.NodeTransformer): applies the map to function/class names, argument names, Name identifiers and keyword argument names.
+- PeepholeOptimizer(ast.NodeTransformer): generic_visit optimizes every body/orelse/finalbody statement list with up to 3 passes until stable; each pass, in order, truncates everything after the first terminator statement (return/raise/break/continue), flattens an if whose body ends in a terminator by moving its else-clause out, and rewrites "if c: return True" followed by "return False" into "return bool(c)" and the inverse into "return not c". Additionally: a single-Name-target Assign whose value is a BinOp with the same Name on the left becomes an AugAssign for the ops + - * / // % ** << >> | ^ & and @; nested "if a: if b:" without else clauses merge into "if a and b:"; constant True/False if-tests become 1/0 (including while True becoming while 1); BinOp/UnaryOp over constant operands fold when the operator is in the supported tables (add/sub/mul/div/floordiv/mod/pow/shifts/bitwise; neg/pos/invert/not), skipping pow and shifts whose integer right operand exceeds 64, keeping the folded constant only when its unparsed form is strictly shorter, and keeping the original node on any exception.
+
+## Rendering and output
+- join_simple_lines(text: str) -> str: consecutive physical lines that are non-empty, not comment-only and do not end with a colon are merged, when they share the same leading whitespace, into one line joined with "; ".
+- _render_file(filepath: str, tree: ast.AST) -> str: run FutureImportGuard, ast.fix_missing_locations, ast.unparse, join_simple_lines, drop blank lines, prefix "# --- File: <filepath> ---".
+- wrap_payload(source: str, *, level: int = 9) -> str: UTF-8 encode, zlib-compress at the given level, base64.b85encode; split the base85 text into 100-character chunks emitted as adjacent double-quoted string literals inside a parenthesized assignment to _p (Python concatenates adjacent literals); precede with two comment lines reporting original and compressed byte counts, base85 length and the run command; terminate with the fixed stub body: an import of base64 as _b and zlib as _z, then exec(_z.decompress(_b.b85decode(_p))) on its own line.
+- compress_files(file_paths: Sequence[str]) -> None: missing files warn to stderr and are skipped; per file parse UTF-8, apply StripDocstringsAndTypes (fixing locations), collect names, strip stdlib imports (accumulating removed names across files); then per tree apply NameRenamer and PeepholeOptimizer (fixing locations after each) and render blocks; join blocks with blank lines; when imports were removed append a NOTE comment block listing the unique sorted removed imports with re-add instructions. When nothing parsed, print "Nothing to compress." via cprint and return. Single-input outputs go beside the source; multi-input outputs go to the cwd; the stub path is the summary target. Finally cprint one summary line (file count, target path, raw minified bytes then stub bytes, ratio raw/stub to two decimals, removed import count) plus "  readable: <txt>" and "  runnable: <stub>" lines.
+- get_python_files() -> list[str]: all *.py files under the cwd via rglob.
+- main(argv: list[str]) -> int: empty argv scans the cwd ("No Python files found in current directory." and 0 when none, else print the count being processed and compress all); otherwise compress exactly the given paths; always returns 0. There is deliberately no argparse CLI; the guard is sys.exit(main(sys.argv[1:])).
+
+## Constraints
+; from __future__ import annotations; stdlib only plus dh.cprint. Keep the design: AST round-trip via ast.unparse (never textual patching of logic), one global name map across files, the three-pass peephole with the unparse-length guard for folding, and 100-character payload chunking.
 """
 
 from __future__ import annotations

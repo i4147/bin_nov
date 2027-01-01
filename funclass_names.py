@@ -1,14 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Rank the function and class names used in a tree by how often they are referenced. Scans Python sources, wheels and tarballs (including .tar.zst), collects the defined functions/classes and every name or attribute use, and writes func.json and class.json sorted by usage count. Generic names such as main or run are ignored.
+"""PROMPT: Implement a code-analytics scanner that ranks Python function and class names by reference count across a directory tree, wheels and tarballs, and writes func.json and class.json sorted by usage.
 
-Usage:
-    funclass_names
+## Goal
+Run inside the directory it should act on (no CLI flags; the CWD is the target). It collects .py files plus .whl, .tar.gz, .tar.xz and .tar.zst archives, extracts Python sources in memory (archive members labelled "{archive path}::{member name}"), counts definitions and name/attribute usages with ast in parallel workers, and writes two JSON rankings of single-key objects {"name": count}, including zero-use definitions. Generic names such as main or run are ignored.
 
-Examples:
-    $ funclass_names Runs as a script (python funclass_names.py) in the directory it should act on; the module can also be imported.
+## Interface
+Constants: SKIP_NAMES (exact set listed below), ARCHIVE_SUFFIXES = (".whl", ".tar.gz", ".tar.xz", ".tar.zst"), HAS_NATIVE_ZSTD = sys.version_info >= (3, 14).
+Functions: _is_relevant(path: Path) -> bool; _iter_zip_python(path: Path, messages: list[str]) -> Iterator[tuple[str, str]]; _iter_tar_python (reads .tar.gz in r:gz mode and .tar.xz in r:xz mode); _iter_tar_zst_zstandard (zstandard.open then tarfile over the file object); _iter_tar_zst_native (tarfile mode r:zst on 3.14+, else delegates to the zstandard variant); _iter_tar_zst_python (chooses native or zstandard from HAS_NATIVE_ZSTD); _iter_sources_from_path(path: Path, messages: list[str]) -> Iterator[tuple[str, str]]; _collect_paths(directory: Path, messages: list[str]) -> list[Path]; process_path(path: Path) -> Any returning (func_defs, class_defs, name_uses, attr_uses, messages) as dicts of str to int; write_json(path: Path, data: list[dict[str, int]]) -> None; main() -> None.
+dh imports: SKIP_DIRS (prune list of heavy directories), atomic_write(path, text, encoding="utf-8").
 
+## Behavior and Invariants
+- Collection: iterative stack walk of the CWD via Path.iterdir; symlinks are neither entered nor matched; directories named in SKIP_DIRS are pruned; unreadable directories append "[skip] {path}: {error}" messages; relevant paths are .py files and the four archive suffixes.
+- Readers decode UTF-8 strictly; undecodable members, corrupt zip/tar containers, missing members and OS errors append "[skip] ..." messages instead of raising. .tar.zst uses tarfile native zstd support on Python 3.14+ and the third-party zstandard package otherwise; a missing zstandard package produces a skip message.
+- Per source: ast.parse (SyntaxError appends a skip message); FunctionDef and AsyncFunctionDef definitions not in SKIP_NAMES increment func_defs; ClassDef likewise class_defs; every ast.Name id increments name_uses and every ast.Attribute attr increments attr_uses.
+- SKIP_NAMES must contain exactly: main, app, run, start, cli, entry_point, entrypoint; the dunders __init__ __main__ __call__ __repr__ __str__ __eq__ __ne__ __lt__ __gt__ __le__ __ge__ __hash__ __len__ __iter__ __next__ __getitem__ __setitem__ __delitem__ __contains__ __enter__ __exit__ __bool__ __int__ __float__ __add__ __sub__ __mul__ __truediv__ __floordiv__ __mod__ __pow__ __and__ __or__ __xor__ __invert__ __neg__ __pos__ __abs__ __getattr__ __setattr__ __delattr__ __get__ __set__ __delete__ __new__ __init_subclass__ __class_getitem__ __format__ __reduce__ __copy__ __deepcopy__; setup, teardown, setUp, tearDown, setUpClass, tearDownClass, setUpModule, tearDownModule; get, set, put, post, delete, patch, head, options, update, create, read, write, list, add, remove, clear, load, save, parse, build, make, init, close, open, test, process, handle, execute, apply, call, invoke, reset, copy, clone, merge, split, join, filter, map, reduce, validate, check, is_valid, to_dict, from_dict, to_json, from_json, to_string, to_str, serialize, deserialize, encode, decode, format, print, log, debug, info, warn, warning, error, critical, exception; wrapper, decorator, inner, outer, callback, handler, hook, lambda_func.
+- Execution: multiprocessing Pool with the default worker count, imap_unordered over the collected paths with chunksize 8; worker messages are logged through the rich Progress console; counters are merged across all workers.
+- Ranking: usage(name) = name_uses plus attr_uses for that name; func.json and class.json hold one single-key dict per defined name sorted by count descending, written to the CWD via atomic_write with json.dumps indent 2; final console lines "Wrote func.json ({n} entries)" and "Wrote class.json ({n} entries)".
+
+## Constraints
+Stdlib: ast, collections, json, pathlib, sys, typing, zipfile, tarfile, multiprocessing. Third-party as used: dh (SKIP_DIRS, atomic_write); rich (Console and Progress with Text, Bar, MofNComplete, percentage, TimeElapsed, eta-text, TimeRemaining columns, transient off); zstandard only as the pre-3.14 zstd fallback. Shebang and the annotations future import required; process_path must stay module-level for pickling.
 """
 
 from __future__ import annotations

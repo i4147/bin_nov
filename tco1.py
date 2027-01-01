@@ -1,46 +1,55 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Translate a one-word-per-line file into a JSON mapping on Termux.
+"""PROMPT: Implement tco1.py, a Termux (Android 7, 32-bit ARM) CLI that translates a one-word-per-line file into a JSON word-to-translation mapping using a selectable cloud/LAN translation backend with an automatic fallback chain, resumable progress, atomic saves, per-word retries, and Ctrl-C-safe checkpoints.
 
-Target platform --------------- This script is designed for Termux on
-Android 7 running Python 3.12 on 32-bit ARM (armv8l).
-It uses only the Python standard library, loguru, and the backend
-selected by the user.
+## Goal
 
-Supported backends ------------------ Tier 1: deep_translator deepl
+Read a word list (default words.txt), translate every word from a source language (default fr) to a target (default en) through the chosen backend, merge results with any existing output JSON (default words.json), save periodically and at the end, and append words that exhaust their retries to a failed list (default failed.txt). Designed for Termux; heavyweight local ML engines are unsupported by design.
 
-Tier 2: translate googletrans pygoogletranslation translators_bing
+## Interface
 
-Tier 3: boto3 baidu alibaba watson azure
+Public API:
 
-Remote/offline alternative: libretranslate_remote
+- `BackendError(RuntimeError)`; `TranslationFunction = Callable[[str], str]`.
+- Constants: `_FORBIDDEN_BACKENDS` (argostranslate, libretranslate, opus_mt, nllb, m2m100, transformers, torch, sentencepiece, ctranslate2, pydantic-core, google-cloud-translate, yandex_cloud, openai, anthropic, mistralai); `_DEFAULT_CHAIN` = deepl, deep_translator, libretranslate_remote, translate, translators_bing, googletrans, pygoogletranslation; `_LANG_MAP` (deepl maps fr/en/de/es/it/pt/nl/pl/ru/ja/zh to FR, EN-US, DE, ES, IT, PT-PT, NL, PL, RU, JA, ZH; baidu maps fr->fra, en, de, es->spa, it, zh, ja->jp, ru; all other backends map identity); module-level `_console_lock`, `_results_lock`, `_failed_lock`, `_counter_lock` (threading.Lock); `_BACKEND_FACTORIES` mapping the twelve backend names deep_translator, deepl, libretranslate_remote, translate, googletrans, pygoogletranslation, translators_bing, boto3, baidu, alibaba, watson, azure to their factory functions.
+- `main() -> int` as the entry point; `_parse_args() -> argparse.Namespace`.
 
-The remote LibreTranslate option does not run a translation engine
-locally.
-It sends requests to a LibreTranslate server on another machine, such
-as a PC, VPS, or Raspberry Pi on the LAN.
-Set LIBRETRANSLATE_URL, for example:
+CLI: `-i/--input` default "words.txt"; `-o/--output` default "words.json"; `--failed` default "failed.txt"; `-s/--source` default "fr"; `-t/--target` default "en"; `-b/--backend` default "default"; `-w/--workers` int default 2 (must be >= 1); `-d/--delay` float default 0.5 seconds (must be >= 0); `--save-every` int default 50 (must be >= 1); `--no-continue` store_true. Violations use parser.error (exit 2).
 
-export LIBRETRANSLATE_URL=http://192.168.1.50:5000
+## Behavior & Invariants
 
-Excluded backends ----------------- Local neural-machine-translation
-engines and cloud SDKs that require native packages unavailable for
-this platform are deliberately not supported here.
-This includes argostranslate, self-hosted libretranslate, opus_mt,
-nllb, m2m100, transformers, torch, sentencepiece, ctranslate2,
-pydantic-core, google-cloud-translate, yandex_cloud, openai,
-anthropic, and mistralai.
+Logging: loguru is reconfigured — a DEBUG file sink "translate_words.log" rotating at 5 MB keeping 3 files, UTF-8, format "{time} | {level} | {thread name} | {message}" style; plus an ERROR-level stderr sink.
 
-Those packages either require unavailable 32-bit ARM wheels,
-Rust/native extensions that do not build reliably on Android 7, or
-heavyweight machine learning dependencies.
-For offline use, run LibreTranslate on another machine and use the
-pure-Python libretranslate_remote backend.
+Backend selection (_select_backend): a forbidden name raises BackendError explaining it is unavailable on Termux armv8l (native/ML/Rust/gRPC deps) and suggesting deep_translator, deepl, or a LAN LibreTranslate server. An unknown name (not "default" and not a factory key) raises BackendError listing the sorted valid names. The chain is the default chain for "default", otherwise the preferred backend followed by the remaining default chain. Candidates missing configuration are skipped with a warning: deepl without DEEPL_API_KEY, libretranslate_remote without LIBRETRANSLATE_URL. Factories run in chain order; the first success wins (log info "selected backend"), and when a fallback happens a stdout line warns that the previous backend was unavailable. Every failure logs a warning and updates last_error; exhausting the chain raises BackendError "no usable translation backend found: {last_error}".
 
-The program resumes from an existing JSON file by default, saves
-atomically, retries failed requests, and can be interrupted safely
-with Ctrl+C.
+Backend factories, all with signature (source, target, script_path) and all returning closures that convert any underlying exception to BackendError(str(cause)):
+- deep_translator: per-call GoogleTranslator(source, target) and .translate.
+- deepl: requires DEEPL_API_KEY; deepl.Translator(key).translate_text(text, source_lang, target_lang) with mapped codes.
+- libretranslate_remote: requires LIBRETRANSLATE_URL; LibreTranslateTranslator with api_url stripped of trailing slashes.
+- translate: guards against the imported translate package resolving to this script file ("rename this file" BackendError); prefers Translator(from_lang, to_lang) and falls back to GoogleTranslator(source, target); neither present -> BackendError.
+- googletrans: one Translator() client serialized by a dedicated lock; client.translate(text, src, dest), returns response text.
+- pygoogletranslation: one serialized client; response text via getattr fallback.
+- translators_bing: warns the bing path spawns a JavaScript subprocess per request; serialized; translators.translate_text(query_text, translator="bing", from_language, to_language).
+- boto3: region from AWS_REGION or AWS_DEFAULT_REGION (default us-east-1); per-call client "translate"; translate_text with Source/TargetLanguageCode; returns response["TranslatedText"].
+- baidu: requires BAIDU_APP_ID and BAIDU_APP_KEY; AipNlp with optional BAIDU_SECRET_KEY; returns response data trans_result dst.
+- alibaba: requires ALIBABA_ACCESS_KEY_ID and ALIBABA_ACCESS_KEY_SECRET; region ALIBABA_REGION default cn-hangzhou; AcsClient plus the SDK's TranslateGeneralRequest (scene "general", format "text"); parses the JSON response for Data.Translated.
+- watson: requires WATSON_API_KEY and WATSON_URL; IAMAuthenticator and LanguageTranslatorV3 version "2018-05-01" with the service URL set; first entry of response translations.
+- azure: requires AZURE_TRANSLATOR_KEY; endpoint from AZURE_TRANSLATOR_ENDPOINT (default the Microsoft translator endpoint) and optional AZURE_TRANSLATOR_REGION sent as the Ocp-Apim-Subscription-Region header; TextTranslationClient translate with body [{"text": text}], to [target], from_parameter only when source non-empty; returns response[0].translations[0].text.
 
+Resume and input handling: existing output JSON loads as an ordered dict of string keys and string values; a non-object root or unreadable file raises BackendError "cannot load existing output '{path}': {cause}". Unless --no-continue, already-translated words are skipped (and "Loaded {n} existing translations." prints). Input lines are stripped of trailing CR/LF; blank lines are ignored and not counted; the total counts non-blank lines; pending words are deduplicated preserving first-seen order; missing input file -> BackendError.
+
+Translation loop: a ThreadPoolExecutor of args.workers threads (thread name prefix "translator") submits one task per pending word. Each attempt sleeps args.delay first, prints "word -> result" under the console lock, and validates: a translation must be non-None, non-blank, and not casefold-equal to the source. Invalid results count as failures. Up to 3 attempts per word with exponential backoff sleeps of 0.5 then 1 second between attempts; each failed attempt logs a warning. After the third failure the word is appended (under the failed lock) to the failed file and the task returns (word, None) with an error log. Successful results are merged into the results dict under the results lock; progress prints "[i/total] check word -> translation" or "[i/total] cross word (failed -> failed.txt)" under the console lock with i from a counter lock.
+
+Persistence: saves happen every save-every completed words, on interruption, and once at the end — always through the atomic save: create a temp file in the output directory (dot-prefixed name, .tmp suffix), dump JSON with indent 2 and ensure_ascii=False plus a trailing newline, flush and fsync, then os.replace onto the target; the temp file is removed on failure. Parent directories are created as needed.
+
+Exit behavior: 0 on completion, including the "nothing pending" path which saves and prints that progress is saved; 130 on Ctrl-C (running futures are cancelled, results saved, "Interrupted. Progress saved to {path}." printed; before any work started a distinct "Interrupted before translation started." message appears); 2 for BackendError (logged and printed "Error: {exc}" to stderr); 1 for any unexpected exception (loguru exception log, "Unexpected error: {exc}" to stderr). Completion prints the output path, the failed-words path, and a hint to run LibreTranslate on a LAN machine with LIBRETRANSLATE_URL set.
+
+## Constraints
+
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`. Stdlib: argparse, collections.OrderedDict, concurrent.futures, json, os, pathlib, sys, tempfile, threading, time, typing. Third-party: loguru always; the twelve backend SDKs only as needed by the selected backend (deep_translator, deepl, boto3, baidu-aip, aliyun-python-sdk-alimt, ibm-watson with ibm_cloud_sdk_core, azure-ai-translation-text, googletrans 4.0.0rc1, pygoogletranslation, translate, translators). Keep the four-lock concurrency model, per-request client construction for cloud SDKs (shared clients only for googletrans/pygoogletranslation, serialized), and the temp-plus-replace atomic save.
+
+## Known Issues
+
+The original performs all backend-SDK imports eagerly at module top and its per-factory "install it with: pip install ..." handlers are dead try/except-pass blocks, so a missing SDK crashes at import time instead of producing the intended friendly BackendError with the pip hint. The corrected contract: the module imports cleanly with no backend installed; each factory imports its SDK lazily (or guards the import) and raises BackendError with its documented pip hint when the package is absent. The requested backend must still win the chain even when it is not first.
 """
 
 from __future__ import annotations

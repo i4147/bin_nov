@@ -1,8 +1,54 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-License-file utilities: find, collect, truncate, strip license text. Analysis / deduplication ------------------------ - licr.py finds license* files and immediately truncates them to empty (via private dh lookups) -> find (truncate only with --truncate --yes) and collectlic.py (concatenate every *license* file into one bundle, hardcoded /sdcard/all2.txt) -> collect -o all2.txt. - rmlic.py removes license *blocks* (blank-line-separated patterns read from /sdcard/lic) from every text file -> strip-text; it now reports first and needs --apply to rewrite files. All destructive modes are opt-in; everything lists what it would do. Examples -------- python3 license_tool.py find ~/projects python3 license_tool.py find . --truncate --yes python3 license_tool.py collect . -o all_licenses.txt python3 license_tool.py strip-text . --patterns ~/lic
+"""PROMPT: Implement three license-file subcommands (find with optional truncation, collect into one bundle, strip-text removing license blocks from text files) with every destructive mode behind an explicit flag.
 
+## Goal
+
+Termux utilities around LICENSE files: locate them, optionally empty them; concatenate them into a bundle; and remove configured license-text blocks from all text files in a tree, reporting savings before any rewrite. Dry-run first everywhere.
+
+## Interface
+
+Constants: LICENSE_EXTS frozenset (.md, .txt, .rst, and the empty suffix); MIN_BLANK_LINES = 3; BINARY_SUFFIXES frozenset (.png .jpg .jpeg .gif .pdf .zip .tar .gz .pyc .so .o .exe .dll .bin .mp3 .mp4 .db); UNITS = ("B", "KB", "MB", "GB") feeding the dh size formatter.
+
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]
+- find_license_files(root: Path, mode: str, exts: frozenset[str]) -> list[Path]
+- cmd_find(args: argparse.Namespace) -> int
+- cmd_collect(args: argparse.Namespace) -> int
+- load_patterns(pattern_file: Path, blank_lines: int) -> list[str]
+- pattern_regex(block: str) -> re.Pattern[str]
+- strip_one(job: tuple[Path, list[str], bool]) -> tuple[Path, int, int]
+- text_files(root: Path, exclude: Path) -> list[Path]
+- cmd_strip_text(args: argparse.Namespace) -> int
+- build_parser() -> argparse.ArgumentParser
+- main(argv: Sequence[str] | None = None) -> int
+
+CLI (description "License file utilities."; subcommand required, handler defaults):
+- find: root nargs="?" type=Path default cwd; -m/--match choices (prefix, contains) default prefix (prefix: name starts with license; contains: anywhere); -t/--truncate store_true (empty each file); -y/--yes store_true (confirm --truncate). Exit 0; 2 when --truncate lacks --yes.
+- collect: root nargs="?" type=Path default cwd; -o/--output type=Path default "all2.txt" (bundle path).
+- strip-text: root nargs="?" type=Path default cwd; -p/--patterns type=Path default "/sdcard/lic" (pattern file); -b/--blank-lines type=int default MIN_BLANK_LINES (blank lines separating pattern blocks); -w/--write store_true (rewrite files, default report); -j/--workers type=int default 8. Exit 0; 1 when the pattern file is missing.
+
+dh usage: atomic_write(path, data, encoding=...) atomic temp-plus-rename write; fsz(size_bytes) human-readable size string.
+
+## Behavior & Invariants
+
+find_license_files: walk with the shared helper; keep files that are not symlinks, have no ".git" path part, whose lowercase suffix is in exts, and whose lowercase name starts with "license" (prefix mode) or contains "license" (contains mode); result sorted.
+
+find: per file print "{path}  ({fsz(size)})" (two spaces before the parenthesized size), then "Found {n} license file(s)."; --truncate without --yes prints "Error: --truncate empties files; add --yes to confirm." to stderr and returns 2; with both flags each file is atomically emptied and "truncated: {path}" printed.
+
+collect: contains-mode files with the output file itself excluded (resolved comparison); print "Found {n} file(s)"; open the output UTF-8 and, per file, read_text errors="ignore" (OSError prints "Skipping unreadable file: {path}" and skips), writing exactly three newlines between file bodies (not after the last) and "Added: {path}" per included file; finish with "Finished: {output} created."
+
+Patterns: load_patterns reads the file (errors="ignore") and splits it into stripped nonempty blocks on a separator of one newline followed by blank_lines or more lines containing only whitespace. pattern_regex escapes the block literally, then relaxes each newline within it to optional whitespace, a newline, optional whitespace; flags IGNORECASE and MULTILINE.
+
+strip-text: missing pattern file -> stderr "Error: pattern file not found: {patterns}" and rc 1; zero blocks -> "No patterns found. Exiting." rc 0; otherwise print "Loaded {n} pattern block(s) from {patterns}". text_files: walk, skip non-files, ".git" path parts, the pattern file itself (resolved comparison), binary suffixes, and any file containing a NUL byte in its first 8192 bytes (unreadable files skipped silently); sorted. Jobs run in a ProcessPoolExecutor with max(1, workers); strip_one reads strict UTF-8 (OSError or UnicodeDecodeError yields (path, 0, 0)), removes every block-regex match, and only with the write flag rewrites via atomic_write; it returns byte sizes before and after. Each changed file prints "{name} {updated|would update} (saved {fsz(delta)})"; the summary line is "{changed}/{total} file(s), saved {fsz(total_saved)}" plus " (dry run; add --apply)" when not writing.
+
+## Constraints
+
+; from __future__ import annotations. Stdlib: argparse, collections.abc, fnmatch, os, pathlib, re, sys, typing; concurrent.futures imported lazily. No third-party deps beyond dh (atomic_write, fsz). Keep the dry-run-first design; truncation requires double confirmation.
+
+## Known Issues
+
+The dry-run hint says "add --apply" but the real flag is -w/--write; implement -w/--write and align the hint wording with the actual flag.
 """
 
 from __future__ import annotations

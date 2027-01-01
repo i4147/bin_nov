@@ -1,4 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a CSS bundler: find all .css files under a path, merge them into one merged.css while removing Google Fonts imports and pointing remote font URLs at a local font directory.
+
+## Interface
+Constants: LOCAL_FONT_BASE = Path("/sdcard/_static/fonts"); FONTEXTS = {".woff", ".woff2", ".ttf", ".otf", ".eot"}; IMGEXTS = {.png, .jpg, .jpeg, .gif, .svg, .webp}; FAMILY_RULES mapping roboto, lato and opensans to themselves, open-sans to opensans, fontawesome and fa- to fa (declared contract constants).
+- find_css(paths): accepts an iterable of path strings (the bundled entry point passes "." which yields the single entry "."); .css files are deduped by resolved path preserving first-seen order; directories contribute every **/*.css match in sorted order, deduped the same way; anything else prints "Skipping invalid path: <p>" to stderr.
+- read_css(files) -> (charset_line or None, [(path, text)]): removes @import url rules targeting fonts.googleapis case-insensitively; rewrites remote font URLs (http or https, ending in a font extension) to url("<LOCAL_FONT_BASE>/<basename>") with double quotes; strips @charset lines, keeping the first as charset_line; each chunk is the cleaned text stripped.
+- join_css(files, output: str) -> None: optional charset line first, then a "===== <file name> =====" banner comment before each chunk; result stripped plus one trailing newline, written atomically.
+- main() -> None.
+
+## Behavior & Invariants
+No css found: "No CSS files found." to stderr and exit 1. Otherwise join to merged.css and print "Joined N files -> merged.css".
+
+## Known Issues
+The source calls atomic_write without importing it; the implementation must import atomic_write (from dh) and use it so the merge actually writes.
+
+## Constraints
+; from __future__ import annotations; stdlib pathlib/re/sys; external dh.atomic_write(dest_path, content) performing the final atomic write.
+"""
+
 from __future__ import annotations
 from pathlib import Path
 import re

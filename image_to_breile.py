@@ -1,10 +1,32 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Convert an image to Unicode Braille art and render the same dots to PNG.
+"""PROMPT: Implement an image-to-Unicode-Braille converter that prints the braille text and renders the identical dot pattern as black dots on a white PNG.
 
-Requires Pillow: pip install Pillow Run: python image_to_braille.py input.jpg -o output.png --text output.txt
+## Interface
+Constants:
+- BRAILLE_BITS: per dot-row (four rows) pair of the two dot-column bit positions: row 0 uses bits 0 and 3, row 1 bits 1 and 4, row 2 bits 2 and 5, row 3 bits 6 and 7.
+- CELL_WIDTH = 12 and CELL_HEIGHT = 20: rendered cell size in PNG units.
+- DOT_X = (4, 8) and DOT_Y = (4, 8, 12, 16): dot centers inside a cell.
 
+Type helpers: positive_int(value) -> int rejects values below 1 with argparse.ArgumentTypeError("must be a positive integer"); threshold_int(value) -> int is restricted to 0..255 with the message "must be between 0 and 255".
+
+- convert(image_path: Path, columns: int, scale: float, invert, threshold) -> tuple[str, Any]: returns the braille text and the PIL canvas.
+- main() -> None.
+
+CLI (description taken from the module docstring): positional image (type Path); -o/--output (type Path; default <stem>_braille.png); -t/--text (type Path; also save the braille text as a UTF-8 file); -w/--width (positive_int, default 64; width in braille characters); -s/--scale (positive_int, default 2; PNG pixel scale); -i/--invert (store_true: make light image areas produce dots); -T/--threshold (threshold_int: disable dithering and use this brightness cutoff).
+
+## Behavior & Invariants
+- Image pipeline (PIL, imported lazily inside convert): open, exif_transpose, convert to RGBA composited over a white background, then grayscale.
+- Geometry: rows = max(1, round(height / width * columns * CELL_WIDTH / CELL_HEIGHT)); the bitmap is resized to (columns times 2, rows times 4) with LANCZOS so each braille cell maps a 2x4 dot grid.
+- invert applies ImageOps.invert; when threshold is None the bitmap is dithered to mode "1" with Floyd-Steinberg; otherwise a point lookup maps values at or above the threshold to white.
+- A dot is a black (0) pixel; per cell the bits are packed with BRAILLE_BITS into chr(0x2800 + bits); the text is the row characters joined with newlines plus one trailing newline.
+- The PNG canvas is white, sized (columns times CELL_WIDTH times scale, rows times CELL_HEIGHT times scale); every dot is drawn as a black filled ellipse of radius scale centered at the scaled DOT_X/DOT_Y offsets, so PNG and text render the same dots.
+- Validation via parser.error: the output suffix must be .png (case-insensitive); the output must not equal the input image; the --text path must differ from both the input and the PNG output.
+- Output handling: the PNG is saved with explicit format "PNG"; the text file is written with dh.atomic_write when -t is given; the braille text is also written to stdout, with UnicodeEncodeError caught to print "Could not print Braille in this terminal; use --text to save it as UTF-8." on stderr; "Saved PNG: <path>" (and "Saved text: <path>") go to stderr. OSError and ValueError around conversion or saving exit via parser.exit(1, "Error: <exc>" plus a newline).
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Stdlib: argparse, pathlib, sys, typing. Third-party: Pillow (Image, ImageDraw, ImageOps). External: dh.atomic_write.
 """
 
 from __future__ import annotations

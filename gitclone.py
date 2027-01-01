@@ -1,11 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Clone a repo as a bare, single-branch mirror of its default branch,
-including all submodules (recursively).
+"""PROMPT: Implement gitclone.py, a CLI helper (command name g2) that clones a repository as a bare, single-branch mirror of its default branch, including submodules.
 
-Usage:
-    g2 <repo-url> [target-dir]
+## Goal
+Given a repo URL and optional target directory, detect the remote default branch, bare-clone just that branch with submodules recursively, and print follow-up update hints.
 
+## Interface
+- _default_branch(url: str) -> str | None: default branch name or None.
+- _has_submodules(repo_dir: Path) -> bool: true when HEAD contains a .gitmodules blob.
+- git_clone2(*args): the whole command; argv words are passed straight through, returns the exit code.
+Script entry: exit with git_clone2(*sys.argv[1:]).
+
+## Behavior and Invariants
+- No arguments: print Usage: g2 <repo-url> [target-dir] and return 1.
+- _default_branch runs git ls-remote --symref <url> HEAD with captured text output; a nonzero exit or no matching line returns None. The match is a line beginning with ref:, then refs/heads/<branch>, then HEAD.
+- Missing branch: print a cross-mark message Could not determine default branch for <url> to stderr and return 1.
+- Target default: the URL's final path segment with any trailing slash removed and a trailing .git stripped, then suffixed with .git. Print the detected branch and a progress line naming branch, URL, and target.
+- Clone command: git clone --single-branch --branch <branch> --bare --recurse-submodules <url> <target>; a nonzero exit returns that code immediately.
+- After a successful clone, probe for submodules via git -C <target> cat-file -e HEAD:.gitmodules; print a check-mark Done! line and the update hint cd <target> && git fetch origin <branch>, plus a submodule update hint (git submodule update --init --recursive --remote) when submodules exist. Return 0.
+
+## Constraints
+Shebang: Termux env python. No __future__ import. Stdlib only: pathlib, re, subprocess, sys. Keep the two underscore helpers plus git_clone2; all git work is subprocess-based.
+
+## Spec Gaps
+None.
 """
 
 from pathlib import Path

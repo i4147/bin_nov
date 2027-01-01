@@ -1,12 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Sync local-plugins.lua with actual plugin directories under
-~/projects/lua - Removes entries whose `dir` no longer exists - Adds
-new directories found in the projects folder - Ensures every plugin
-has a `name` field - Phase 2: report plugins that also exist in
-LazyVim install path
+"""PROMPT: Implement a Neovim plugin manifest syncer that regenerates ~/.config/nvim/lua/plugins/local-plugins.lua from the plugin directories under ~/projects/lua and reports overlaps with the lazy.nvim install directory.
 
+## Goal
+Keep the Lua manifest in sync with reality: drop entries whose dir vanished, add newly discovered project directories, guarantee a name field for every plugin, then (phase 2) print which local plugins also exist under the lazy.nvim data directory.
+
+## Interface
+- LOCAL_LUA = Path.home() / .config/nvim/lua/plugins/local-plugins.lua; PROJECTS_DIR = Path.home() / projects/lua; LAZY_DIR = Path.home() / .local/share/nvim/lazy.
+- expand(path: str) -> Path: expanduser plus resolve.
+- name_from_dir(dir_path: str) -> str: the final path component.
+- parse_existing(content: str) -> list[dict]: scan for brace blocks whose body contains no nested braces; within each body capture a dir assignment with a double-quoted path (blocks without one are ignored), an optional name assignment with a double-quoted string (falling back to name_from_dir), and an optional lazy assignment of true or false (default True); return dicts with keys dir, name, lazy.
+- find_project_plugins() -> list[dict]: a missing PROJECTS_DIR prints a warning and yields []; each sorted non-hidden subdirectory becomes {dir: "~/projects/lua/NAME", name: NAME, lazy: True}.
+- format_lua(plugins: list[dict]) -> str: an empty list yields return {} followed by a newline; otherwise return { then one entry per plugin using tab indentation: an opening brace line, a dir line, a name line, a lazy line with true or false, a closing brace-comma line; then a final } and a trailing empty line.
+- report_lazy_overlaps(plugins: list[dict]) -> None: prints a phase-2 header with the lazy dir; a missing LAZY_DIR prints a skip note; classifies each plugin name by whether LAZY_DIR/name is a directory, printing the overlap list (each with its local path — computed as the expanduser-resolved Path.home()/projects/lua/name — and its lazy path) and the local-only list.
+- main() -> None; entry raises SystemExit(main()).
+
+## Behavior & Invariants
+- main prints the projects dir and the output file, gathers the disk plugins keyed by name, and parses the existing manifest when present (otherwise announces that it will be created).
+- Existing entries whose expanded dir no longer exists are removed and listed; surviving entries are refreshed from the disk version when the name matches, otherwise kept as-is; new disk plugins are appended and listed as added; the kept list is sorted case-insensitively by name.
+- The manifest is written after creating parent directories, even when nothing changed; with neither removals nor additions print "Nothing changed (all plugins already had name + valid dirs)." and otherwise the removed and added lists; always finish with an updated line including the plugin count and the assertion that every plugin now has a name field.
+- Phase 2 runs after the write with the kept list.
+
+## Constraints
+Shebang line: #!/data/data/com.termux/files/usr/bin/env python. Must include from __future__ import annotations. Stdlib only: os, pathlib, re.
 """
 
 from __future__ import annotations

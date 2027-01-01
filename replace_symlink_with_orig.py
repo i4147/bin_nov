@@ -1,10 +1,34 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Replace symlinks under the current directory with copies of their
-targets: scan for symlinks, resolve each in a multiprocessing pool of
-8 workers, skip `bin/` siblings and `.so` targets, and log replaced
-and errored symlinks to `replaced.txt` and `errors.txt` via loguru.
+"""PROMPT: Implement a tool that finds symlinks under the current directory and replaces each one with a real copy of its target, logging replacements and errors to text files.
 
+## Goal
+Scan the cwd recursively for symlinks; for each, delete the link and copy its target in place (copy2 for files, copytree for directories). Skips links inside a "bin" directory that point within the same bin directory, and targets ending in .so. Results are logged to replaced.txt and errors.txt in the cwd via loguru.
+
+## Interface
+- _RGLIB_SKIP_DIRS: the standard prune set: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle.
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: scandir-based recursive fnmatch walker that never follows symlinks and does not descend into symlinked directories, but must report symlink entries themselves as matches; prunes skip dirs; unreadable directories contribute nothing; patterns containing a slash delegate to Path.rglob.
+- MAX_WORKERS: Final int = 8; REPLACED_LOG_NAME = "replaced.txt"; ERRORS_LOG_NAME = "errors.txt".
+- ProcessResult: NamedTuple(status: str, msg: str) with status "replaced" or "error".
+- process_symlink(symlink_path: Path) -> ProcessResult | None.
+- main() -> None, exit 0.
+
+## Behavior & Invariants
+process_symlink:
+- The target comes from readlink(); relative targets resolve against the link's parent; absolute targets are used as given.
+- Silent skip (None) when the link's parent directory is named "bin" and the target resolves into that same directory, or when the target's suffix is ".so".
+- A missing target returns ("error", "Target does not exist: {link} -> {target}").
+- Otherwise unlink the link, then shutil.copytree for directory targets or shutil.copy2 otherwise; return ("replaced", "Replaced: {link} -> {target}"). Any exception returns ("error", "Failed to process {link}: {exc}").
+Main flow:
+- A Pool of MAX_WORKERS with imap_unordered; None results ignored; messages collected per status.
+- No symlinks found: log "No symlinks found." and return.
+- replaced.txt and errors.txt are each written (lines joined with newlines plus a trailing newline) only when their lists are nonempty; counts and file names are logged (info for replacements, error for failures).
+
+## Known Issues
+- The bundled rglob skipped every symlink entry before matching, so the scan could never find any symlink and the tool always reported none. Fixed behavior: symlink entries must appear in rglob results (symlinked directories still are not descended into).
+
+## Constraints
+- ; no __future__ import. stdlib: fnmatch.fnmatchcase, os, pathlib, shutil, typing (Final, NamedTuple); multiprocessing.pool.Pool and loguru imported lazily in main.
+- Entry: raise SystemExit(main()).
 """
 
 from fnmatch import fnmatchcase

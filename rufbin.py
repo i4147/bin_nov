@@ -1,4 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement rufbin.py, a script that detects Python files in the current directory and formats each with ruff.
+
+## Goal
+Pick likely Python files among the cwd's immediate files (by shebang, Python content markers, or .py suffix), run ruff format on each, and tally successes and failures.
+
+## Interface
+- is_python_file(path: Path): heuristic detector.
+- format_with_ruff(path: Path) -> tuple[bool, str]: formats one file; (True, empty string) on success, (False, reason) otherwise.
+- main() -> None: driver.
+Script entry: run main() and exit with its return.
+
+## Behavior and Invariants
+- is_python_file reads at most the first 1024 characters as UTF-8 ignoring decode errors. A shebang start followed by python anywhere in that text is positive. Otherwise any of these lowercase markers in the text is positive: def with space, class with space, import with space, from with space, async def, the main guard idiom, print call, raise with space, try colon, except with space, __init__. Otherwise positive only when the suffix equals .py case-insensitively. Any read error yields False.
+- format_with_ruff runs ruff format <path> with captured text output, no shell, and a 30 second timeout. Zero exit is success. TimeoutExpired yields the failure reason Timeout (30s); a missing ruff executable yields ruff not installed or not in PATH; other exceptions yield their text. Failures carry the stripped stderr.
+- main iterates cwd.iterdir() keeping existing files that pass is_python_file; an empty selection returns immediately. Each file is formatted in order; successes and failures are counted and failure messages collected as <file name>: <reason>. The function performs the pass silently apart from the internal tallies (no per-file printing).
+
+## Constraints
+Shebang: Termux env python; from __future__ import annotations first. Stdlib: pathlib, subprocess. External tool invoked as a subprocess: ruff, with the exact subcommand format and 30 second timeout above. Keep the three-function split.
+
+## Known Issues
+The original entry wrapped the exit value in a second SystemExit, forcing exit status 1; exit with main's return directly.
+"""
+
 from __future__ import annotations
 from pathlib import Path
 import subprocess

@@ -1,4 +1,56 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Termux CLI scanner that finds duplicated top-level Python objects (functions, classes, constants) across a directory tree, reports duplicate groups, and can either copy the duplicates into a generated utils.py or move them there and rewrite the source files with import lines.
+
+## Goal
+Given the current working directory as the scan root, the tool collects every Python file (including .py files inside supported compressed archives, extracted to temporary directories), extracts top-level objects, hashes each object's normalized snippet, groups objects by identical hash, and reports groups whose content appears in more than one place. In report-only mode it just prints the groups. In copy mode it writes one copy of each duplicate into a new utils.py-style module. In move mode it additionally deletes the duplicated lines from every participating source file and inserts a "from utils import names" line, validating after each transformation that the file still parses. Concurrency uses a multiprocessing pool so parsing offloads to worker processes.
+
+## Interface
+Constants that are part of the contract:
+- _RGLIB_SKIP_DIRS: a set of directory names to avoid while walking (VCS dirs, __pycache__, tool caches, virtualenvs, node_modules, site-packages, dist, build, target, IDE dirs, and similar).
+- SKIP_DIRS: a smaller set of directory names skipped during file collection.
+- SUPPORTED_ARCHIVES: extensions .zip, .tar, .tar.gz, .tgz, .tar.bz2, .tbz2, .tar.xz, .txz, .gz, .bz2, .xz, .zst, .br.
+- _ENCODING_RE: compiled regex matching PEP 263 coding-comment lines.
+
+Functions:
+- rglob(root, pattern="*", skip_dirs=None): recursive name match built on os.scandir; never follows symlinks (files or dirs); skips skip_dirs names when descending; matches entries by fnmatchcase against the pattern; patterns containing a slash delegate to pathlib's rglob; a directory that cannot be scanned is silently ignored. Returns a list of Paths.
+- sha256(text: str) -> str: hex digest of the UTF-8 encoding.
+- normalize_newlines(text: str) -> str: convert CRLF and lone CR to LF.
+- safe_read_text(path: Path) -> str | None: read UTF-8 with newline normalization; log and return None on any failure.
+- safe_write_text(path: Path, content: str) -> bool: write UTF-8 with LF newlines; log and return False on failure.
+- is_supported_archive(path: Path) -> bool; should_skip_dir(name: str) -> bool.
+- extract_archive(path: Path) -> str: extract into a fresh mkdtemp directory (prefix dedup_py_) dispatched by suffix; zip and tar members use the safe "data" extraction filter; bare .gz/.bz2/.xz decompress to a file named after the stem; .zst requires the optional zstandard package and .br requires brotli, logging an error when missing; any extraction error is logged and the temp dir path is returned regardless.
+- collect_python_files(base: Path): recursive walk skipping SKIP_DIRS, warning on PermissionError, collecting .py files and expanding supported archives via extract_archive plus rglob for *.py.
+- get_module_docstring_line_span(tree: ast.Module) -> tuple[int, int | None] | None: span of a leading string literal, else None.
+- source_segment(code: str, node) -> str | None: ast.get_source_segment with a line-slice fallback using lineno/end_lineno.
+- is_simple_constant_assign(node: ast.Assign) -> bool: exactly one Name target.
+- extract_with_ast(code: str): parse the code; on failure log and return []; otherwise one record per top-level FunctionDef/AsyncFunctionDef (kind "function"), ClassDef (kind "class"), and single-Name constant Assign (kind "constant", excluding __all__, __version__, __doc__), each with name, kind, snippet, lineno, end_lineno.
+- extract_with_tree_sitter(code: str) / extract_objects(code: str): tree-sitter availability is detected once (tree_sitter plus tree_sitter_python, else the tspack bridge, else unavailable); when available, a python parser is built via tspack.get_parser or a raw Parser configured with the python language, the code is parsed as a sanity check, and any parser failure logs a warning and falls back; the returned records always come from the AST extractor.
+- process_file(path_str: str): pool worker; read the file (unreadable means an empty result), extract objects, drop blank snippets, and return records adding file (path string) and hash (sha256 of the stripped snippet).
+- get_utils_path(base: Path) -> Path: base/utils.py, or base/utils_1.py, utils_2.py, and onward, first nonexistent.
+- write_utils_file(path: Path, objects) -> bool: deduplicate by (hash, name), join rstripped snippets with blank-line separation plus a final newline, require the result to ast.parse (log and refuse on SyntaxError), then write safely.
+- find_import_insertion_index(code: str) -> int: line index after an optional shebang line, an optional PEP 263 coding comment (also recognized on line two when there is no shebang), and the module docstring span.
+- add_import_line(code: str, module_name: str, names) -> str: sorted unique names; a "from module import (a, b)" line; unchanged if that exact line already exists.
+- merge_overlapping_ranges(ranges): sort and coalesce ranges whose start does not exceed the previous end.
+- remove_line_ranges(code: str, ranges) -> str: ranges are 1-based inclusive line spans; merge, cut, and collapse runs of three or more newlines to a blank line.
+- file_is_under_base(path: Path, base: Path) -> bool: resolved-path containment, False on any error.
+- update_file_for_move(path: Path, objects_to_remove, utils_module_name: str) -> bool: gather line ranges and names from records that have both bounds (none means warn and fail), delete the ranges, require the result to parse, insert the import line, require the result to parse again, and write safely; every failure logs a specific message and returns False without writing.
+
+CLI (argparse): description "Find repeated top-level Python objects and optionally move/copy them to utils.py"; -m/--move and -c/--copy store_true; -j/--jobs int default max(1, cpu_count - 1); --log-level default INFO (uppercased for loguru). Selecting both --move and --copy logs an error and exits 2. Logging goes to stderr at the chosen level. Entry: main guard with raise SystemExit(main()). Exit codes: 2 conflicting mode flags; 1 when the utils file cannot be written; 0 otherwise.
+
+## Behavior and Invariants
+- Report-only runs (neither flag) print, for each duplicate group, the 12-character hash prefix and one line per member: file, object name, kind, and line span.
+- Duplicate groups contain only hashes shared by two or more records; the utils file receives exactly the first record of each group, so each duplicated body appears once.
+- Move mode touches only existing .py files under the scan base and never edits the generated utils file itself; each updated file is reported as Updated or an error.
+- A missing tree-sitter stack, zstandard, or brotli degrades the corresponding feature rather than crashing; unreadable files and unparseable code are logged and skipped.
+- Empty scan results terminate early with informative messages and exit 0.
+
+## Constraints
+Stdlib: argparse, ast, bz2, collections, fnmatch, gzip, hashlib, lzma, os, pathlib, re, sys, tempfile, multiprocessing (imported in main), tarfile, zipfile. Third-party as used: loguru (logger imported lazily inside functions; remove sinks and add a stderr sink), tree_sitter plus tree_sitter_python or the tspack bridge (get_parser("python")), zstandard (ZstdDecompressor().decompress on full input), brotli (brotli.decompress); all optional with graceful degradation. Keep the scandir-based walker with symlink refusal and the skip tables; keep extraction to per-archive mkdtemp directories; keep process-file hashing in worker processes.  and from __future__ import annotations required.
+
+## Spec Gaps
+Archive extraction creates temporary directories that are never cleaned up; the spec preserves this behavior, but an implementer may treat deletion after scanning as acceptable if scanning completes first.
+"""
+
 from __future__ import annotations
 import argparse
 import ast

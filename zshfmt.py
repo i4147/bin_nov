@@ -1,12 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Custom creative .zsh formatter using the tree-sitter Python bindings.
+"""PROMPT: Implement an in-place .zsh formatter that trims trailing whitespace and collapses blank-line runs under tree-sitter syntax-error protection, reporting per-file byte deltas in a parallel, column-aligned rich table.
 
-- Formats .zsh files (and common zsh dotfiles) in place - Uses
-tree-sitter to parse & guard against introducing syntax errors - Uses
-pathlib + multiprocessing for file handling - Prints a lively,
-column-aligned report via rich
+## Goal
+Given command-line inputs (paths or directories; default "."), collect .zsh files and zsh dotfiles, format each in place, and print one line per file "[i/total]  name  delta" plus a summary; delta is bytes freed (positive), bytes added (negative), or 0. Requires Python 3.12+ (exit with a message otherwise).
 
+## Interface
+- _RGLIB_SKIP_DIRS: the standard skip set (VCS dirs, __pycache__, caches, venv/env variants, node_modules, site-packages, dist/build/target, IDE dirs, .gradle, __pypackages__, .env).
+- rglob(root, pattern="*", skip_dirs=None): scandir-based recursive matcher returning matching paths; never follows symlinks (symlinked files and dirs are skipped), prunes skip_dirs names, swallows OSError on unreadable directories, and delegates to Path.rglob when the pattern contains a slash.
+- ZSH_DOTFILES frozenset: .zshrc, .zshenv, .zprofile, .zlogin, .zlogout, .zpreztorc.
+- format_zsh(content: str) -> str.
+- process_file(path_str: str) -> tuple[str, int] (module-level so multiprocessing can pickle it).
+- collect_files(inputs: list[str]) -> list[Path].
+- main() -> int.
+
+## Behavior & Invariants
+- Dependency policy: import tree_sitter (Language, Parser) with tspack for the language (tspack.get_language("zsh")), falling back to tree_sitter_zsh via Language(tree_sitter_zsh.language()); a missing tree-sitter/tspack dependency exits with "Missing dependency: ... Install with: pip install tree-sitter tspack (or tree-sitter-zsh)"; a missing rich exits with "Missing dependency: ... Install with: pip install rich".
+- format_zsh transformations: strip trailing spaces and tabs from every line; collapse runs of more than two blank lines down to two; guarantee exactly one final newline. Guard: parse the original with the zsh parser; if parsing fails at any point, or the reformatted text has parse errors where the original had none, return the original unchanged.
+- process_file: read UTF-8 (OSError or UnicodeDecodeError returns (name, 0)); format; write back only when changed (write errors also yield delta 0); return the UTF-8 byte delta.
+- collect_files: directories are scanned with sorted rglob("*") keeping files whose suffix is .zsh or whose name is in ZSH_DOTFILES; plain file arguments pass through; dedupe by resolved path preserving first-seen order.
+- main: argument defaults to ["."]; multiprocessing Pool with imap so report order matches file order; column widths derive from console width (delta column right-justified in width 10, filename width max(8, remaining) truncated with an ellipsis); prefix "[{i}/{total}]" in cyan with four-space gutters; delta colored yellow when positive, green when negative, dim when zero; blank line then a summary line: bold yellow "Total space freed: {n:,} bytes", bold green "Total space occupied: {n:,} bytes more", or dim "Total: no change"; always returns 0. The main guard maps KeyboardInterrupt to printing "Interrupted." and exit 130.
+
+## Constraints
+Stdlib sys, fnmatch, os, pathlib, multiprocessing. Third-party exactly: tree-sitter with tspack (or tree-sitter-zsh fallback) and rich (Console, Text). No argparse. No from __future__ import.  required.
 """
 
 import sys

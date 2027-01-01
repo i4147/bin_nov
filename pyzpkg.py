@@ -1,19 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Zip an installed package and install a loader stub for it.
-Locates the package in the user site-packages, copies its files into a
-.zip (compiling them first when possible), removes the original
-directory and writes a loader stub so the import still resolves
-through the archive.
+"""PROMPT: Implement a site-packages packer that zips installed packages and swaps in loader stubs.
 
-Usage:
-    pyzpkg PACKAGE [PACKAGE ...]
+## Goal
+For packages installed in the user site-packages, zip each package directory in place, delete the original directory, and install a {name}.py loader stub so imports keep resolving through the archive, including python -m execution. An in-place space optimization tool; users should keep a backup of site-packages.
 
-Examples:
-    $ pyzpkg requests Modifies the installed package in place; keep a
-    backup of site-packages.
+## Interface
+- get_user_site_packages() -> Path: Path(site.getusersitepackages()).
+- check_dist_info_safely(dist_info_path: Path) -> tuple[bool, str]: reads top_level.txt (utf-8); more than one non-empty top-level name gives (True, "Multi-folder package detected ({comma-separated names})"); unreadable prints a warning naming the dist-info and continues. Reads RECORD as csv; any entry ending ".so" gives (True, "Contains compiled C-extensions (.so binary)"); any entry ending ".pth" gives (True, "Contains path configuration file (.pth)"); unreadable prints a warning. Otherwise (False, "").
+- create_loader_stub(pkg_name: str, site_packages: Path) -> None: writes {pkg_name}.py containing a stub that inserts str(site_packages/{pkg_name}.zip) at sys.path position 0 when absent, imports the package with __import__ and registers it in sys.modules; when the stub is executed as __main__ and the package directory contained a __main__.py at stub-creation time, it locates the spec for {pkg_name}.__main__ and runs it with runpy.run_path using run_name "__main__". Prints "  Created loader stub: {pkg_name}.py (with __main__ execution hook: {has_main})".
+- process_package(pkg_name: str, site_packages: Path) -> bool: returns False silently when the package directory does not exist, the name ends with .dist-info, .egg-info or __pycache__, or the name contains a hyphen or underscore. Missing __init__.py prints "Skipped: {name} (Missing __init__.py - likely a shared namespace package)" and returns False. The matching {name}.dist-info directory is found by case-insensitive prefix match over site-packages entries; absence prints "  Warning: No .dist-info found for {name}. Proceeding cautiously..." and proceeds; an unsafe verdict prints "  Skipped: {name} -> {reason}" and returns False. Otherwise: compileall.compile_dir(pkg_dir, quiet=1, legacy=True); write {pkg_name}.zip with ZIP_DEFLATED containing every file under the package directory with arcnames relative to it (os.walk order); create the loader stub; shutil.rmtree the package directory, returning True with "  Successfully zipped into {pkg_name}.zip" or printing a deletion error and returning False.
+- main() -> None: resolve user site-packages (missing prints a message and stops), chdir into it; one CLI argument processes only that package ("Targeting single package via CLI: {name}"); no arguments iterates every entry of site-packages; finish with "Finished! Successfully converted {n} package(s) to zip format."
 
+## Behavior & Invariants
+- The zip contains both the freshly compiled bytecode and all original files.
+- Packages with compiled extensions, .pth files or multiple top-level folders are never zipped.
+- Exit 0 always; failures are reported, not raised.
+
+## Known Issues
+The docstring advertises PACKAGE [PACKAGE ...] but only the first CLI argument is processed; keep single-package behavior and document single-package usage.
+
+## Constraints
+; from __future__ import annotations. Stdlib: compileall, csv, os, pathlib, shutil, site, sys, typing (TYPE_CHECKING only), with zipfile imported lazily inside process_package. No third-party dependencies.
 """
 
 from __future__ import annotations

@@ -1,4 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement crun.py, a Termux tool that finds every .c and .cpp file under the current directory, compiles each with clang or clang++ in parallel, and prints the resulting size change of the working tree.
+
+## Interface
+- def get_filez(root_dir: str | Path): generator of paths. When root is not a directory, yield it unchanged. Otherwise os.walk topdown=True, pruning directory entries for which dh.should_skip is true or whose resolved path was already visited (symlink-loop protection), and yielding each file path that dh.should_skip does not reject.
+- def process_file(path): compile one file; return truthy on success.
+- def main() -> None; wrapped in raise SystemExit(main()).
+
+## Behavior and invariants
+main snapshots the total size of the cwd with dh.gsz, collects from get_filez the regular files with suffix .c or .cpp, runs process_file over them via dh.mpf (process pool over a list), then prints dh.fsz of the difference between the before and after directory sizes. process_file: a nonexistent path returns False; .c files compile with "clang SRC -o TARGET" and .cpp files with "clang++ SRC -o TARGET", TARGET being path.with_suffix(""); the command runs through the device helper returning (rc, stdout, stderr), the captured text is printed, and the return code is returned.
+
+## Constraints
+Shebang "#!/data/data/com.termux/files/usr/bin/env python"; from __future__ import annotations; stdlib os.walk and pathlib; dh.fsz (human-readable size), dh.gsz, dh.mpf, dh.should_skip.
+
+## Known Issues
+The buggy version calls an undefined run_command, which raises NameError at runtime. The fixed implementation runs the compile through dh.runcmd(cmd: list[str], show_output: bool = False) -> (rc, stdout, stderr), passing the two-element command list.
+"""
+
 from __future__ import annotations
 from os import walk as os_walk
 from pathlib import Path

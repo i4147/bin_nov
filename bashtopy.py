@@ -1,4 +1,32 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a converter that extracts the embedded Python heredoc from a shell script, reformats it one statement per line, and writes it to a non-colliding extracted .py file in the current directory.
+
+## Goal
+Input: one shell script containing an invocation like python3 - <<'PY' ... PY. Output: a new file {stem}_extracted.py in the cwd containing the heredoc body, token-reformatted for readability.
+
+## Interface
+- HEREDOC_START: compiled VERBOSE regex matching python, python3 or pythonN.N, then optional flags, the "-" stdin marker, the heredoc operator (two less-than signs, optionally followed by a hyphen, with optional whitespace), an optional single or double quote, and the delimiter tag (an identifier); captures the quote character (group "quote") and the tag (group "tag").
+- extract_heredoc(source: str) -> tuple of (code, tag): no match -> ValueError("No Python heredoc was found. Expected syntax like: python - <<'PY' ... PY"). The body starts at the end of the match. Preferred terminator: a line whose content is only the tag with optional horizontal whitespace on both sides; the body is the text before that line, stripped. Fallback: the LAST occurrence of the tag delimited by whitespace or string boundaries; none -> ValueError("Closing heredoc delimiter {tag!r} was not found."); body is the text before it, stripped.
+- add_line_breaks(code: str) -> str: token-based reprinter (rules below).
+- output_path_for(input_path: Path) -> Path: cwd / f"{stem or 'extracted'}_extracted.py", suffixing _2, _3, ... on collision.
+- main() -> None.
+
+## Behavior & Invariants (add_line_breaks)
+- A trailing newline is appended before tokenizing; ENCODING, ENDMARKER and NL tokens are skipped; NEWLINE ends the logical line.
+- Four-space indentation per INDENT/DEDENT level (DEDENT floors at 0).
+- Opening brackets increase a paren depth, closing brackets decrease it (floor 0); commas emit a comma plus one space; semicolons emit a line break; a colon at paren depth 0 emits a line break and increases the indent (one-line compound statements are expanded).
+- Comments get one space before them when mid-line and always end their line.
+- Statement keywords (import, from, for, while, if, elif, else, try, except, finally, with, def, class, return, raise, print) immediately following a closing bracket or string literal at paren depth 0 start a new line first.
+- One space between adjacent NAME, NUMBER or STRING tokens; operators from the assignment, comparison and arithmetic sets get one space on each side.
+- Result rstripped plus exactly one trailing newline.
+
+## CLI contract
+Exactly one argument required: otherwise "Usage: {program} INPUT_FILE" to stderr and exit 2. Not a file -> "Error: not a file: {input_path}" to stderr, exit 1. OSError, ValueError, SyntaxError or tokenize errors during read/extract/format -> "Error: {message}" to stderr, exit 1. Success writes the file and prints "Extracted heredoc {tag!r} to: {output_path}".
+
+## Constraints
+Stdlib only: io, pathlib, re, sys, tokenize. Shebang + from __future__ import annotations.
+"""
+
 from __future__ import annotations
 import io
 from pathlib import Path

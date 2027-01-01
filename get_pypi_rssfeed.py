@@ -1,4 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement get_pypi_rssfeed.py, a Termux script that fetches the PyPI new-packages RSS feed, displays it, and optionally saves a report file.
+
+## Goal
+Download https://pypi.org/rss/packages.xml, parse RSS items into package records, pretty-print them (optionally limited to the newest N), and optionally write a dated text report to pypi_packages.txt.
+
+## Interface
+- PYPI_RSS_URL = "https://pypi.org/rss/packages.xml".
+- fetch_rss_feed(url: str) -> str | None: GET with a 55 second timeout, raise_for_status, return the response text; requests.exceptions.RequestException prints "Error fetching RSS feed: {e}" to stderr and returns None.
+- parse_rss_feed(xml_content: str) -> list[dict[str, str]]: per item, keys title, link, description, pub_date, guid with findtext defaults Unknown, Unknown, No description, Unknown, Unknown, plus package_name = first whitespace token of the title or "Unknown"; a missing channel element prints "Error: Invalid RSS format - no channel found" and returns the empty list; ET.ParseError prints "Error parsing XML: {e}"; any other parsing failure prints "Unexpected error during parsing: {e}"; in every case whatever was collected so far is returned.
+- display_packages(packages: list[dict[str, str]], limit: int | None = None): a header block framed by 40 equals signs with total and shown counts and a fetched-at timestamp, then per package numbered blocks with Name, Full Title, Link, Published, Description (truncated to 100 characters with an ellipsis appended when longer), GUID, and a 40-dash separator; an empty list prints "No packages found in the RSS feed.".
+- save_to_file(packages: list[dict[str, str]], filename: str = "pypi_packages.txt"): same per-package fields with the full description, headed by "PyPI Latest Packages - {timestamp}" and an equals rule; prints "Packages saved to '{filename}'"; OSError prints an error to stderr.
+- main(): manual argv handling, entry raise SystemExit(main()).
+
+## Behavior & Invariants
+- A numeric argv[1] becomes the display limit and must be at least 1, else "Error: Limit must be a positive number" on stderr and exit 1; a non-numeric argv[1] is accepted only as --save or -s, else a two-line usage message and exit 1; --save or -s anywhere in argv enables saving.
+- Flow: print "Fetching PyPI RSS feed..."; a None fetch exits 1; then parse, display with the limit, optionally save, and print "Successfully extracted {n} packages from PyPI RSS feed.".
+- requests and xml.etree.ElementTree are imported inside the functions that use them.
+
+## Constraints
+ Stdlib: datetime, sys, xml.etree.ElementTree. Third-party: requests only (get with timeout, raise_for_status, exceptions.RequestException). No dh, no argparse.
+"""
+
 from __future__ import annotations
 from datetime import datetime
 import sys

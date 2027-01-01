@@ -1,21 +1,42 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-translate_files.py — a single CLI that merges four sibling translation
-scripts.
+"""PROMPT: Implement translate_files.py, a unified Termux CLI with four subcommands (vi, ko, zh, ru) translating text files to English via deep_translator's GoogleTranslator, each mode preserving batching, retry, progress, and output conventions of the scripts it merges.
 
-Third-party dependencies (must be installed): pip install
-deep-translator tenacity loguru
+## Goal
+One CLI replaces four sibling scripts: vi batch-translates cwd .txt files from Vietnamese with per-chunk resume; ko translates one Korean file in fixed-size chunks; zh walks a directory recursively, translating any text file containing non-ASCII; ru translates one Russian file line-by-line via a worker pool, rewriting in place plus a JSON mapping. Every hardcoded original constant is a CLI flag defaulting to the original value.
 
-Original script -> merged equivalent
------------------------------------- vitrans.py -> python
-translate_files.py vi tkor.py -> python translate_files.py ko
-<input_file> [--game GAME] tchn.py -> python translate_files.py zh
-[--root DIR] trans_ru.py -> python translate_files.py ru <input_file>
+## Interface
+Functions:
+- rglob(root, pattern="*", skip_dirs=None): scandir-based recursive matcher; never follows symlinks; skips skip_dirs names (VCS dirs, __pycache__, caches, venvs, node_modules, site-packages, dist, build, target, IDE dirs, .gradle); fnmatch on entry names, files and directories; unreadable directories ignored; delegates to pathlib only for slashed patterns.
+- read_text_auto(path) -> str: strict decode trying utf-8, utf-8-sig, utf-16, cp1258, gb18030; final fallback utf-8 with replacement.
+- is_text_file(path) -> bool: first 2048 bytes contain no NUL byte; unreadable means not text.
+- chunk_smart(text, max_chars) -> list[str]: whole text when short; else cut at the last blank line in the window (only if >= max_chars//4), else last newline, else last space, else hard cut; remainder stripped of leading newlines.
+- chunk_fixed(text, size) -> list[str]: consecutive size-character slices.
+- chunk_lines(lines, max_chars) -> list[list[str]]: greedy grouping, a line costs len+1; an oversized line gets its own group.
+- dedupe_preserve_order(items) -> list[str].
+- _classify_error(exc): RateLimitError when the lowercased message contains 429, rate limit, too many, or quota; else TransientError.
+- translate_with_retry(text, *, source, target, attempts, base_delay, max_delay, raise_on_empty=True) -> str: fresh GoogleTranslator per call; None or (when raise_on_empty) blank raises TransientError; between attempts sleeps min(base_delay * 2**(attempt-1), max_delay) plus jitter up to 25 percent (RateLimitError prints a notice); re-raises the last exception.
+- translate_single_shot(text, *, source, target) -> str: one call; None or any exception returns the original text.
+- make_progress_path(src): suffix gains .viprogress; make_output_path(src, style): suffix appends .en; stem style yields stem_eng plus suffix.
+- InterruptFlag: boolean flag whose trigger suits a SIGINT handler; first trigger prints a Ctrl+C notice, sets the flag.
+- RateLimitError, TransientError; run_vi, run_ko, run_zh, run_ru (Namespace -> int); helpers _translate_one_vi_file, _translate_zh_file, _ru_translate_chunk, _ru_per_line, _ru_store_chunk, _save_vi_progress, _load_vi_progress, _clear_vi_progress; build_parser() -> argparse.ArgumentParser; main(argv=None) -> int.
 
-Every hardcoded constant from the originals is exposed as a CLI flag
-whose default matches the original value, so default invocations
-reproduce the original behavior exactly.
+CLI (prog translate_files.py, subcommand required, dest mode): common --source (per-mode default) and --target (en). vi: --chunk-size int 4800, --delay float 1.2 between chunks, --file-delay float 3.0, --save-every int 5, --attempts int 5, --retry-base-delay float 3.0, --retry-max-delay float 90.0; default source vi. ko: positional input_path, --chunk-size int 32768, -g/--game accepted but unused; default source ko. zh: --root default cwd, --chunk-size int 32768, --workers int 8 (threads); default source auto. ru: positional input_path, --chunk-size int 2000 per line-group, --workers int 8 (processes), --attempts int 4, --retry-base-delay float 0.6; default source ru. Exit codes: 0 success or nothing to do; 1 errors, unreadable input, unsupported extension, Ctrl+C (farewell printed).
 
+## Behavior & Invariants
+- Logging: loguru starts with default sinks removed, one stderr sink at WARNING; user progress prints with emoji markers on stdout; retry warnings, per-line fallback failures, chunk store failures, JSON write errors go through the logger.
+- vi: candidates are cwd *.txt regular files whose names avoid a small skip set (lazy, .git, __pycache__, cache dirs); processed sorted, sleeping file-delay after each success; first failing file stops the batch. Per file: empty files skip as success; chunks translate sequentially with retry; an interrupt saves progress and aborts the file (progress JSON: source path, ISO timestamp, total chunks, string-keyed index-to-translation map); cached indexes skip on resume only when the source path matches; progress saves every save_every chunks, deleted after output; output is chunk translations newline-joined to the .en path; failed chunks store the original text and count; read or write failures are reported per file. SIGINT: InterruptFlag lets the in-flight chunk finish and saves progress, previous handler restored; main turns uncaught KeyboardInterrupt into a farewell, return 1.
+- ko: input must exist with extension .txt, .md, .csv, .json, or .py (case-insensitive); errors to stderr, exit 1; fixed chunks translated with one translator instance, concatenated; output to the stem_eng path.
+- zh: walk root with rglob, keep regular files passing the NUL-byte check, print candidate count, process in a thread pool; skip unreadable files and files without non-ASCII; chunks translate concurrently with translate_single_shot (failures yield the original chunk), join, write to stem_eng; per-file exceptions print, never fatal; missing root exits 1.
+- ru: read utf-8 dropping blank lines; exit 0 with a message when none; select Cyrillic lines (regex over Cyrillic ranges), print counts, dedupe preserving order, group by character budget, dispatch to a multiprocessing Pool whose workers translate each newline-joined group with exponential backoff plus jitter, returning group and None after exhaustion. Results consumed in submission order: a translated group merges into an original-to-translation mapping only when its line count matches, else per-line fallback (errors keep the original). The mapping writes to a JSON file (source path with .json suffix, indent 2, non-ASCII preserved); the input is then rewritten in place, mapped lines replaced, printing replaced and kept counts. The pool always closes and joins. Missing input or read errors exit 1.
+
+## Constraints
+- ; from __future__ import annotations at top.
+- Stdlib: argparse, datetime, fnmatch (fnmatchcase), json, os, pathlib, random, re, signal, sys, time, typing, concurrent.futures, multiprocessing.pool.
+- Third-party: loguru imported at module level as the logging facade; deep_translator GoogleTranslator lazily imported in translating functions (source and target keywords; translate(text) -> str or None). tenacity is optional: an availability probe only.
+- The rglob walk must be scandir-based (no os.walk), never following symlinks; chunking functions stay pure so multiprocessing can pickle them (ru pickles worker and args namespace).
+
+## Known Issues
+The original imports five tenacity names in a try/except and sets a flag never referenced; keep the optional import as a probe or drop it. zh mode's text filter is content-based (no NUL bytes), not extension-based; intentional, must be preserved.
 """
 
 from __future__ import annotations

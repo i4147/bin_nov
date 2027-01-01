@@ -1,7 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Find near-duplicate files using fuzzy (ssdeep-style) hashes.
+"""PROMPT: Implement a fuzzy near-duplicate file finder that hashes files with ssdeep-style fuzzy hashes, groups similar files, and produces group copies, CSV/JSON reports, or a colored similarity matrix.
 
+## Goal
+Scan a directory tree, compute a fuzzy hash per file, and report files whose pairwise similarity score meets a user-supplied threshold. Four modes: copy similar files into per-group folders (originals kept), write a CSV group report, write a JSON group report, or write and print a threshold-filtered similarity matrix. Runs on Termux; the output directory is excluded from scanning so reruns stay clean.
+
+## Interface
+- Constants: MAX_MATRIX_PRINT = 50; EPILOG, a multi-line help block rendered verbatim:
+examples:
+  %(prog)s 80
+  %(prog)s 70 csv
+  %(prog)s 90 json --path ~/Photos --output ~/Reports
+  %(prog)s 60 matrix --path ./docs
+  %(prog)s 85 copy --dry-run
+
+modes:
+  copy    copy similar files into output/group_N (originals are kept)
+  csv     write similar_report.csv
+  json    write similar_report.json
+  matrix  write similarity_matrix.csv and print a colored grid
+- collect_files(root: Path, exclude: Path) -> list[Path]; hash_files(files: list[Path]) -> dict[Path, str]; find_groups(hashes: dict[Path, str], threshold: int) -> list[list[Path]]; copy_groups(groups: list[list[Path]], out_dir: Path, dry_run: bool) -> None; write_csv_report(groups: list[list[Path]], out_dir: Path) -> None; write_json_report(groups: list[list[Path]], out_dir: Path) -> None; build_matrix(hashes: dict[Path, str], threshold: int) -> tuple[list[Path], list[list]]; write_matrix_csv(names: list[Path], grid: list[list], out_dir: Path) -> None; colorize(score, threshold: int) -> str; print_matrix(names: list[Path], grid: list[list], threshold: int) -> None; parse_args(argv: list[str] | None) -> argparse.Namespace; main(argv: list[str] | None = None) -> int.
+- CLI (description "Find near-duplicate files using fuzzy (ssdeep-style) hashes.", RawDescriptionHelpFormatter with EPILOG): positional threshold (int, "similarity score 0-100 (higher is stricter)"); positional mode (nargs "?", default "copy", choices copy/csv/json/matrix); --path (Path, default "."); --output (Path, default "output"); --dry-run (store_true, copy mode prints planned copies only). Threshold outside 0..100 -> parser.error("threshold must be between 0 and 100").
+- Exit codes: 1 when the scan root is not a directory; otherwise 0 (including when no similar files are found). Module flags HAS_TABULATE / HAS_COLOR record optional-dependency availability.
+
+## Behavior & Invariants
+- Root and output are expanduser().resolve()d. collect_files walks with os.walk and prunes any subdirectory whose resolved path equals the output directory, so previous results are never re-hashed. After collection print "Found {n} files. Computing hashes...".
+- hash_files uses ppdeep.hash_from_file; per-file failures print "Skipping {path}: {exc}" and are omitted, as are empty digests.
+- find_groups: one greedy pass in file order; each unassigned file seeds a group and captures every later unassigned file with ppdeep.compare(first, other) >= threshold; only groups with two or more members are kept, in discovery order.
+- copy mode: for group number N, target out_dir/group_N (created with parents); member k is copied with shutil.copy2 to "{k}_{original name}" so same-named files do not collide; OSError prints "Failed to copy {path}: {exc}"; --dry-run prints "[dry-run] {src} -> {dst}" and creates nothing; on success print "Copied groups to '{out_dir}'.".
+- csv mode: similar_report.csv, utf-8 with newline translation disabled, header Group,File then one row per member. json mode: object mapping "group_N" to lists of path strings, indent 2. Both print where they were written.
+- matrix mode: names in hash order; diagonal is 100; each unordered pair is computed once via compare and stored symmetrically only when >= threshold, otherwise the cell holds the empty string. similarity_matrix.csv has a header row of all names plus one row per file. The grid prints through tabulate (tablefmt "grid") when available, else as pipe-separated rows over a dashed separator; labels are "i:filename" and column headers are indices. colorize: empty cell -> "."; plain text without colorama; otherwise green when 100 or >= threshold + 10, yellow when >= threshold, red below. More than MAX_MATRIX_PRINT files -> CSV only plus "Matrix has {n} files; too large to print. See the CSV.".
+- "Comparing files..." prints before grouping or matrix building. With no groups: "No similar files found." and return 0; otherwise "Found {n} groups of similar files." and the output directory is created (parents allowed) before any mode writes.
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations required.
+- Stdlib: argparse, csv, json, os, pathlib, shutil.
+- Third-party: ppdeep (hash_from_file(path: str) -> str; compare(a: str, b: str) -> int similarity 0-100) is required; tabulate (tabulate(rows, headers=..., tablefmt="grid")) and colorama (Fore, Style, init(autoreset=True)) are optional with graceful degradation.
 """
 
 from __future__ import annotations

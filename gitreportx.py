@@ -1,23 +1,36 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Report the files added or removed in every commit of a repository. Walks the history through subprocess, GitPython, pygit2 or Dulwich (-b), prints each commit with the added and removed paths, can skip the commits without changes and limit the walk with --max-commits.
+"""PROMPT: Implement a Git history reporter CLI that prints, for every commit of a repository, the files it added or removed, selectable across four interchangeable backends (subprocess, GitPython, pygit2, dulwich).
 
-Usage:
-    gitreportx [repo] [-b BACKEND] [--only-with-changes] [--max-commits N]
+## Goal
+Given a repository path, walk the whole history (newest first) and print each commit with its author and the paths it added or removed. The same report stream must be producible through whichever Git access library is installed; plain subprocess git is always available and is the default. Termux CLI tool, run as python gitreportx.py or an installed command.
 
-Positional arguments:
-    repo Path to the Git repository (default: current directory)
+## Interface
+Data model (frozen dataclasses with slots):
+- FileChange(path: str, status: "A" or "D") - the public per-path change type (declared API even though the backends aggregate into lists; keep it).
+- CommitReport(sha: str, short_sha: str, summary: str, author: str, added: tuple[str, ...], removed: tuple[str, ...]); added/removed always sorted alphabetically.
+- GitBackend: typing.Protocol with a single method iter_commits(self) -> Iterator[CommitReport].
+Backends - each constructor takes repo: Path and raises RuntimeError("{library} is not installed") when its library is unavailable:
+- SubprocessBackend: runs git with cwd set to the resolved repo, check=True, text mode.
+- GitPythonBackend: git.Repo; root commits (no parents) list every blob via tree.traverse(); other commits diff against parents[0] keeping change_type A/D; commit.summary may be bytes and must be decoded utf-8 with replacement.
+- Pygit2Backend: pygit2.Repository; walk the head target sorted by time plus topological; root commits collect blobs recursively; other commits use repo.diff(parent, commit) deltas (GIT_DELTA_ADDED / GIT_DELTA_DELETED); helper _collect_blobs(entry, prefix, out) skips entries whose name is None and recurses into trees.
+- DulwichBackend: dulwich.repo.Repo; get_walker(include=[head]); root commits walk the tree recursively via _walk_tree(tree, prefix bytes, out), distinguishing directories by mode bits (directory when mode masked with 0o170000 equals 0o040000); other commits use dulwich porcelain diff_tree changes of type "add"/"delete"; byte fields decoded utf-8 with replacement, ids ascii.
+- create_backend(name, repo) -> GitBackend: dispatch on subprocess/gitpython/pygit2/dulwich; unknown name raises ValueError.
+- Module setup: import git (as gitpython), pygit2, and dulwich (porcelain plus Repo) each inside its own try/except ImportError block setting HAS_GITPYTHON / HAS_PYGIT2 / HAS_DULWICH; BackendName = Literal of the four names; AVAILABLE_BACKENDS (list) starts ["subprocess"] and appends each available library name in that order.
+- parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace; main(argv=None) -> int; entry raise SystemExit(main()).
+CLI (description "Report files added or removed in every commit of a Git repository.", RawDescriptionHelpFormatter, epilog = module docstring): positional repo (type=Path, nargs "?", default Path(), meaning current directory); -b/--backend choices=AVAILABLE_BACKENDS default "subprocess"; -o/--only-with-changes store_true; -m/--max-commits type=int default None metavar N.
 
-Options:
-    -b, --backend --only-with-changes Skip commits that neither added nor removed any files --max-commits Stop after processing N commits
+## Behavior & Invariants
+- Repository check: resolve repo; if neither repo/.git nor repo/HEAD exists (bare repos allowed), print "error: {repo} does not look like a Git repository" to stderr and return 1.
+- Backend creation failures of any kind print "error: failed to initialise backend '{name}': {exc}" and return 1.
+- Header: "Repository : {repo}", "Backend    : {name}", then a line of 72 dashes.
+- Subprocess change extraction: git log --pretty=format:%H for the sha list; per sha metadata from log -1 --pretty=format:%h%n%s%n%an <%ae> (three lines: short sha, subject, author with email); changes from diff-tree --no-commit-id --name-status -r --diff-filter=AD -z sha, falling back to show --pretty=format: --name-status --diff-filter=AD -z sha when diff-tree raises CalledProcessError; the output is NUL-separated status/path pairs consumed two at a time; a status starting with A means added, D means removed.
+- Printing per commit: "commit {short_sha}  {summary}", "Author: {author}", then "  Added:" with "    + {path}" lines and/or "  Removed:" with "    - {path}" lines; commits with neither print "  (no files added or removed)"; a blank line follows every commit.
+- --only-with-changes skips commits whose added and removed are both empty BEFORE counting; --max-commits N stops the loop after N printed commits (the generator is lazy and the counter is the stop condition).
+- Footer: "Processed {count} commit(s)."; return 0.
 
-Examples:
-    $ gitreportx . --only-with-changes --max-commits 50
-
-Command-line script:
-    run python gitreportx.py or the gitreportx command.
-
+## Constraints
+Stdlib: argparse, dataclasses, pathlib, subprocess, sys, typing (Protocol, Literal, cast, Any). Third-party git (GitPython), pygit2 and dulwich are OPTIONAL dependencies - each import must be guarded and the corresponding backend simply absent from AVAILABLE_BACKENDS when missing; use only the calls listed above. Keep the Protocol/backend layering: one class per library, identical CommitReport output regardless of backend. Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations required; main guarded.
 """
 
 from __future__ import annotations

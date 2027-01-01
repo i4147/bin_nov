@@ -1,4 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a PyPI update checker that records per-package check results in a resumable JSON state file, queries pypi.org in parallel for unchecked packages, and writes a requirements file of upgradable pins.
+
+## Goal
+List installed packages via dh, skip those already recorded in pkgs_state.json, query https://pypi.org/pypi/{name}/json for the rest through a multiprocessing pool, store PackageInfo results, save state, and emit requirements_upgradable.txt listing name==latest for upgradable packages plus a summary. A keyboard interrupt exits 0 with state saved; fatal errors exit 1.
+
+## Interface
+setup_logging(verbose: bool = True) -> None — removes loguru handlers; adds a stdout sink at DEBUG (verbose) or INFO with format "[{time:YYYY-MM-DD HH:mm:ss}] {level:<8} | {message}", plus a DEBUG file sink on pkg_updater.log. Invoked at import time with verbose=True.
+PackageInfo dataclass: pkgname: str, installed_version: str, latest_version: str | None = None, upgradable: bool = False, checked_at: str = "", error: str | None = None; to_dict(self) -> dict (asdict); from_dict(data) classmethod returning cls(**data).
+PackageStateManager: __init__(self, state_file: Path = Path("pkgs_state.json")) -> None — loads JSON into PackageInfo values, printing "✓ Resumed state: {n} packages loaded from {file}", or on JSONDecodeError/KeyError logging "✗ Failed to load state: {e}. Starting fresh." and resetting, or printing "📁 No existing state file. Starting fresh."; save_state(self) -> None (indent-2 JSON dump, debug log "💾 State saved: {file}"); update_package(self, pkg_info) -> None; get_pending_packages(self, all_packages: list[str]) -> names missing from state; get_upgradable_packages(self) -> list[PackageInfo].
+query_pypi(package_name: str, installed_version: str, retries: int = 2) -> PackageInfo; _is_upgradable(installed: str, latest: str) -> bool; main() -> None.
+
+## Behavior & Invariants
+- query_pypi: GET with timeout 10 and raise_for_status; latest version from data["info"]["version"]; upgradable decided by _is_upgradable; a debug line prefixes "🔄 upgradable" or "✓ up-to-date" with padded columns. Timeout retries once per remaining attempt after a 1-second sleep, then sets error "Timeout" with warning "⏱ Timeout: {name}". HTTP 404 sets error "Not found on PyPI" and warns "❌ Not found: {name}"; other HTTP errors set "HTTP {code}" and warn "⚠ HTTP error: {name} ({code})". Any other exception stores its text as error. checked_at is a "%Y-%m-%d %H:%M:%S" timestamp captured before querying.
+- _is_upgradable: packaging.version.parse comparison; on failure compare the first three dot-separated integer components as tuples; otherwise False.
+- main: banner lines of 40 equals around "🚀 PyPI Package Update Checker (Multiprocessing Enabled)"; installed pairs (name, version) from dh.get_installed_packages(); pending names not in state; print "📊 Status: {checked} checked, {pending} pending"; when nothing is pending print "✓ All packages already checked. Skipping PyPI queries.", otherwise build (name, installed version) pairs (version looked up from the installed list) and run Pool(min(cpu_count, 8)) starmap query_pypi with chunksize max(1, len divided by workers), then merge the results; print "✓ Completed {n} PyPI queries". save_state always runs. Upgradable packages are written to requirements_upgradable.txt as "{name}=={latest}" lines sorted by name, with the message "📝 {n} upgradable packages saved to {file}"; otherwise print "✓ All packages are up-to-date!". A final summary block between equals lines shows total, upgradable and up-to-date counts.
+- Entry guard: KeyboardInterrupt prints a new line plus "⏹ Interrupted by user. State saved." and exits 0; any other exception logs "✗ Fatal error: {e}" with traceback via loguru and exits 1.
+
+## Constraints
+Shebang; from __future__ import annotations; stdlib dataclasses, json, pathlib, sys, time, typing; multiprocessing imported lazily. Third-party: loguru; requests (lazy; exceptions.Timeout and exceptions.HTTPError); packaging (version, lazy). dh.get_installed_packages() -> list of (name, installed_version) pairs.
+"""
+
 from __future__ import annotations
 from dataclasses import asdict, dataclass
 import json

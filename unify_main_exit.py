@@ -1,9 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Script to replace sys.exit(main()) or main() with raise
-SystemExit(main()) under if __name__ == "__main__": blocks in Python
-files.
+"""PROMPT: Implement an in-place rewriter that converts sys.exit(main()) or bare main() calls inside main-guard blocks into raise SystemExit(main()) across given files or recursively under directories.
 
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list of Path: scandir walk matching fnmatchcase; never follows symlinks; skips _RGLIB_SKIP_DIRS (default skip set: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); slash patterns delegate to Path.rglob; matching directories included.
+- find_main_blocks(content: str) -> list of (start, end, block_text): regex locates every main-guard header (the phrase if __name__ == "__main__" with single or double quotes and flexible whitespace); a block spans from the header to just before the next non-blank line whose indentation is less than or equal to the header's (blank lines inside are kept); end = start + len(block_text).
+- replace_in_block(block: str) -> str: body indent taken from the first non-blank body line; empty body -> unchanged; per body line the first matching pattern wins, preserving indentation and any trailing comment: "sys.exit(main())" alone or with a trailing comment becomes "raise SystemExit(main())"; a bare "main()" alone or with a trailing comment likewise becomes "raise SystemExit(main())".
+- process_file(filepath: Path) -> bool: read utf-8 (UnicodeDecodeError or IOError -> "Error reading {path}: {e}" to stderr, False); no main block -> False; replacements applied in reverse block order to preserve offsets; on success write utf-8, print "Modified: {filepath}", True; write IOError -> "Error writing {filepath}: {e}" to stderr, False.
+- main().
+
+## CLI contract (no argparse)
+Positional arguments are files or directories. Fewer than 2 argv entries -> two usage lines to stderr ("Usage: python script.py <file_or_directory> [file_or_directory ...]" and an example line "python script.py .  # Process all Python files in current directory"), exit 1. File arguments kept only when the suffix is .py; directories are walked with rglob "*.py"; nonexistent paths warn "Warning: {path} does not exist" to stderr. No files found -> "No Python files found to process." and exit 0. Summary afterwards (always exit 0): a newline then "Done. Modified {n} file(s) out of {total} processed.".
+
+## Behavior & Invariants
+- Rewriting is unconditional (no dry-run flag); each modified file is written immediately after processing.
+- Only statements inside main-guard blocks are touched; sys.exit(main()) or main() occurrences elsewhere are left alone.
+- Reads and writes are strict utf-8; nested guard blocks each get their own replacement pass.
+
+## Constraints
+Stdlib: fnmatch.fnmatchcase, os, pathlib, re, sys, typing (List, Tuple). No third-party modules. Shebang only; no __future__ import in source.
 """
 
 from fnmatch import fnmatchcase

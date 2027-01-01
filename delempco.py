@@ -1,13 +1,34 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Refactored blank line remover script.
-This is a parallel file processing tool that recursively removes blank
-lines (and optionally whitespace-only lines) from text files.
-It uses multiprocessing.Pool with a fixed pool of 8 workers, loguru
-for logging, pathlib for path handling, and complete type annotations.
-The script detects binary files and skips them, reports progress, and
-provides a summary of modified files, removed lines, and errors.
+"""PROMPT: Implement a CLI that recursively removes blank lines (optionally whitespace-only lines) from text files using a fixed pool of eight workers, skipping binary files and reporting modified, unchanged, skipped and failed files with colored output.
 
+## Goal
+
+Termux CLI. Inputs: one or more directories (default "."), scanned recursively for every regular file not rejected by dh.should_skip. Each text file is rewritten in place without blank lines; with -s whitespace-only lines are removed too. Binary files are detected and skipped; the run ends with a detailed report and a summary.
+
+## Interface
+
+ANSI constants ANSI_RESET, ANSI_BOLD, ANSI_DIM, ANSI_CYAN, ANSI_GREEN, ANSI_YELLOW, ANSI_RED plus an ANSI class exposing RESET, BOLD, DIM, CYAN, GREEN, YELLOW, RED and a disable() classmethod that sets every one of them to an empty string. Constants NUM_WORKERS 8 and MAX_PREVIEW_FILES 5.
+
+FileResult dataclass: path Path, status str, total_lines int = 0, removed_lines int = 0, error_message str = "", is_bin bool = False. ProcessingStats dataclass: total_files, text_files, binary_files, files_modified, lines_removed, errors_count ints = 0, results list[FileResult] (default factory list).
+
+Functions: remove_blank_lines(path, remove_spaces=False) -> tuple(int, int): read the file utf-8 with errors="ignore", filter, and return (total lines, removed count); OSError on read or write raises OSError("Failed to read file: ...") / OSError("Failed to write file: ..."); the file is rewritten (utf-8, plain write) only when at least one line was removed. process_file_worker(path, remove_spaces=False) -> FileResult: read the first 8192 bytes (OSError here gives status "error" with message "Permission denied"); dh.is_binary(path) gives status "skipped_binary" with is_bin True; otherwise run remove_blank_lines and set status "processed" when lines were removed, else "unchanged"; OSError becomes status "error" with its text and any other exception "error" with "Unexpected error: <e>". discover_files(directories) -> tuple(list[Path], int): each argument is resolved; a missing or non-directory path logs a warning and increments the skipped count; directories are walked with rglob(root, "*") keeping regular files where not dh.should_skip(path). print_header(), print_directory_list(directories), print_mode(remove_spaces), print_separator(), print_results(stats, show_binary=False), print_summary(stats), main() -> int.
+
+CLI: positional directories nargs="*" default ["."] ("Directories to process (default: current directory)"); -s/--space store_true ("Also remove lines containing only whitespace"); --show-binary store_true ("Show all skipped binary files instead of just first 5"); --no-color store_true. Colors are disabled when --no-color is given or stdout is not a tty. Exit 0 unless at least one error occurred, then 1.
+
+## Behavior & Invariants
+
+- Default mode removes only lines that are exactly a bare line terminator (LF, CRLF or CR); whitespace-only lines survive. With -s only lines whose stripped content is non-empty survive. The rewrite is a direct read-modify-write, not a temp-file rename.
+- A multiprocessing Pool of 8 workers receives one apply_async per file and results are consumed in submission order; counters update by status: processed adds to files_modified, lines_removed and text_files; unchanged adds to text_files; skipped_binary adds to binary_files; error adds to errors_count.
+- Report: boxed header, resolved directory list, mode line, a scan phase ("Scanning for files..." then the found count), worker count, then after processing a progress line with text and binary counts, the results section and the summary. Results: all modified files listed with their total and removed line counts; the first 5 unchanged files (plus "... and N more"); skipped binary files (first 5 unless --show-binary, plus "... and N more binary files"); errors are emitted through loguru with the file path and message. The summary uses thousands separators and a final elapsed-time line closes the run.
+- No files found: warning through loguru and exit 0.
+
+## Constraints
+
+Stdlib: argparse, dataclasses, fnmatch, os, pathlib, sys, time, typing, multiprocessing. Third-party exactly: dh (is_binary(path) -> bool, should_skip(path) -> bool), loguru. Keep the scandir-based rglob helper (symlinks never followed, heavy directories skipped), the fixed apply_async pool, and dataclass-based aggregation.
+
+## Spec Gaps
+
+None.
 """
 
 import argparse

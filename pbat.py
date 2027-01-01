@@ -1,21 +1,36 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-pybat.py — a Python port of the Rust `bat` crate.
+"""PROMPT: Implement a cat-style CLI named pybat that prints files (or stdin) with Pygments syntax highlighting, line numbers, grid rules, file headers, git change markers, line ranges and highlighting, with optional paging.
 
-A `cat` clone with syntax highlighting, line numbers, Git modification
-markers, and pretty file headers.
+## Goal
 
-Install dependencies: pip install pygments
+Termux CLI reading any number of files; "-" or no arguments means stdin. A NUL byte in the first 8192 bytes marks a file binary and the run aborts with exit 1. Each file's output is rendered in memory; all chunks are concatenated and either written to stdout or piped through the pager.
 
-Usage:
-    python pybat.py [OPTIONS] [FILE...]
+## Interface
 
-Examples:
-    python pybat.py main.py python pybat.py -n -r 10:40 app.rs python
-    pybat.py --plain README.md python pybat.py -H 12 -H 20 config.yaml
-    cat file.py | python pybat.py -l python - python pybat.py
-    --list-languages python pybat.py --list-themes
+BatConfig dataclass: files list, language str | None = None, theme str = "monokai", show_numbers, show_grid, show_header, show_changes all bool = True, plain bool = False, line_range tuple | None = None, highlight_lines set, paging str = "auto", tab_width int = 4, color str = "auto"; method apply_plain() clears the four show flags when plain is set.
 
+GitDiffCalculator(path): populates added (set of line numbers), modified (set) and removed_before (dict line number to count) from "git -C <file parent> diff --no-color -U0 -- <file name>" with a 5 second timeout; git missing, not a repo, or any subprocess failure yields empty data. Hunk parsing: new count > 0 and old count > 0 marks modified lines; old count == 0 marks added lines; new count == 0 records removals at (new start + 1), accumulating. status_for(line) returns "added", "modified" or None; removed_marker(line) returns the recorded count.
+
+Printer(config) with print_file(path: Path | None, content: str) -> str and helpers: _get_lexer prefers the -l name, then the filename, then content guessing, falling back to TextLexer, all with stripnl=False and tabsize=tab_width; _get_formatter returns None when color is "never", otherwise TerminalTrueColorFormatter when COLORTERM contains "truecolor" or "24bit", else Terminal256Formatter, with theme lookup falling back to the "default" style; _highlight_lines returns the raw lines when plain or no formatter, otherwise Pygments-highlighted lines joined and re-split; _resolve_range clamps the configured range to (max(1, start), min(total, end)); _print_header draws a rounded-corner title bar containing the file name or "STDIN"; _print_line builds the prefix (change marker, right-aligned width-4 line number, grid vertical bar, space-joined) and applies the highlight background to lines selected with -H.
+
+Module functions: parse_line_range(s) accepts "30:40", "30:" (end None), ":40" (start 1) and a bare n (start and end n); read_input(path) returns (Path | None, str) reading bytes, decoding utf-8 with replacement on failure, printing "pybat: <path>: <error>" or the binary-detected message to stderr and exiting 1 on unreadable or binary files; list_languages() prints lexers sorted case-insensitively with the name padded to 30 columns plus alias list; list_themes() prints sorted style names; build_arg_parser() (prog "pybat"); config_from_args(args) -> BatConfig; should_page(cfg, line_count) -> bool (always True for "always", False for "never", otherwise stdout must be a tty and line count must exceed the terminal height); page_output(text) runs PAGER or "less" with -R, writing to stdout when the pager binary is missing; main(argv=None) -> int.
+
+CLI: files nargs="*" ("Files to display (use '-' for stdin)"); -l/--language; --theme default monokai; -p/--plain store_true; --style choices full, plain, numbers, grid, header, changes, default full; -r/--line-range; -H/--highlight-line action append type int default []; --paging choices auto, always, never default auto; --color choices auto, always, never default auto; --tabs type int default 4 dest tab_width; --list-languages and --list-themes store_true. Exit 0 normally, 1 for read errors or binary refusal.
+
+## Behavior & Invariants
+
+- Style resolution: "full" keeps every element; "plain" sets plain mode; a single-component style clears all four show flags then enables only that one; -p then runs apply_plain. Plain mode also disables syntax highlighting.
+- Layout: when a header is shown it replaces the top rule; the bottom grid rule is drawn whenever show_grid is on. Git markers: "+" for added, "~" for modified, "‾" over the line following a removed hunk, each colored.
+- --color never strips every ANSI sequence (ESC CSI ... m pattern) from the final text.
+- --list-languages / --list-themes run before any file is read and exit 0.
+
+## Known Issues
+
+--color auto never checks whether stdout is a tty; the intended auto semantics are to emit color only when stdout is a tty (always and never behave as specified). Implement the tty check for auto.
+
+## Constraints
+
+Stdlib: argparse, dataclasses, io, os, pathlib, re, shutil, subprocess, sys. Third-party exactly pygments (get_lexer_by_name, get_lexer_for_filename, guess_lexer, TextLexer, Terminal256Formatter, TerminalTrueColorFormatter, get_style_by_name, get_all_lexers, get_all_styles, ClassNotFound). Git is invoked via subprocess only for change markers. Keep the render-then-write model, the exact prefix layout, and the binary sniff on the first 8192 bytes.
 """
 
 from __future__ import annotations

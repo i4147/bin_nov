@@ -1,40 +1,38 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Convert HTML files to Markdown or plain text.
+"""PROMPT: Implement a Termux CLI that converts HTML files to Markdown or plain text (batch, parallel, in place) and fetches a URL as text, optionally rendering JavaScript with a headless browser.
 
-Subcommands:
+## Goal
 
-    to-md:
-        converts with an external htm2md, html_to_markdown, pandoc or
+Three subcommands: `to-md` batch-converts HTML files to sibling .md files using the best available conversion engine; `to-text` strips tags to plain .txt files with the stdlib parser only; `fetch` downloads a URL and emits its text (with optional JS rendering and PNG screenshot). Designed for Android/Termux; heavy third-party converters are optional and imported lazily so the stdlib-only paths work without them.
 
-    readability:
-        and can remove the originals
+## Interface
 
-    to-text:
-        strips the tags with the stdlib parser and
+Constants: `HTML_SUFFIXES` frozenset {.html, .htm, .xhtml, .xhtm}; `SKIP_TAGS` frozenset {script, style, noscript, template, head}; `BLOCK_TAGS` frozenset of common block-level tags (address, article, aside, blockquote, br, dd, div, dl, dt, fieldset, figcaption, figure, footer, form, h1-h6, header, hr, li, main, nav, ol, p, pre, section, table, td, th, tr, ul); a compiled pattern collapsing runs of three or more newlines to exactly two; `_RGLIB_SKIP_DIRS` heavy-directory skip set.
 
-    fetch:
-        downloads a URL as text (optionally rendering the JS with pyppeteer and taking a screenshot).
+Class `TextExtractor(html.parser.HTMLParser)` with `__init__(self, markdown: bool = False)` (convert_charrefs=True) and `get_text() -> str`; it tracks a skip depth for SKIP_TAGS, emits markdown headings (two newlines then # repeated for h1-h6), a "- " bullet for li, a newline for BLOCK_TAGS start/end and self-closing, and only non-blank data. `get_text` collapses per-line whitespace, collapses blank-line runs, strips, and appends exactly one trailing newline (empty string if nothing).
 
-Usage:
-    html2markdown {to-md,to-text,fetch} [options] [paths ...]
+Functions: `html_to_text(source: str, markdown: bool = False) -> str` (feed+close+get_text); `clean_with_soup(source: str, keep_forms: bool) -> str` (BeautifulSoup html.parser; decompose script, style, nav, footer, aside, iframe, noscript, plus form unless keep_forms); `main_content(source: str) -> str` (readability Document summary html); `convert_engine(source, engine, keep_forms, only_main, command, source_path) -> str`; `pick_engine(requested: str) -> str` (auto: first installed of trafilatura, html_to_markdown, html2text, markdownify via importlib.util.find_spec, else "text"); `convert_one(job: tuple[Path, str, bool, bool, str, bool]) -> tuple[Path, bool, str]`; `find_html(inputs: Sequence[Path], recursive: bool) -> list[Path]` (default root cwd; files pass through; dirs scanned with rglob or iterdir; suffix-match lowercase; deduplicated, sorted); `run_batch(files, engine, args) -> int`; `cmd_to_md`, `cmd_to_text`, `fetch_plain(url) -> str`, `cmd_fetch`, `write_fetch(args, text) -> None`, `build_parser() -> argparse.ArgumentParser`, `main(argv: Sequence[str] | None = None) -> int`.
 
-Positional arguments:
-    paths ... Files or dirs (default: .) url
+## Behavior and Invariants
 
-Subcommands:
-    to-md Convert HTML files to Markdown to-text Strip HTML tags to plain text (stdlib) fetch Fetch a URL as text
+CLI (subcommands required, dispatch via `args.handler`, module guard raises SystemExit): `to-md`: paths nargs "*" type Path; `-e/--engine` choices auto/trafilatura/html_to_markdown/html2text/markdownify/command/text default auto; `-c/--command` default "rhtml2md"; `-m/--main-content` (readability pre-extract); `-k/--keep-forms`; `-r/--remove-original` (delete HTML only after a successful write); `-n` sets recursive False (default True). `to-text`: paths; `-o/--out-dir` Path default None (default destination beside source); `-r`; `-N` non-recursive. `fetch`: positional url; `-o/--output` Path default None (default: print to stdout); `-R/--render` (pyppeteer); `-s/--screenshot` Path (PNG saved only with --render).
 
-Options:
-    --engine --command External converter (htm2md default) --main-content Readability-extract first (needs readability-lxml) --keep-forms Keep <form> (html_to_markdown engine) -r, --remove-original Delete HTML after success --no-recursive -o, --out-dir Output dir (default: beside source) -o, --output --render Render JS with pyppeteer --screenshot With --render, save a PNG here
+Engine semantics: trafilatura extract with markdown output, links/images/tables on, fallback off, falling back to the markdownify engine on empty result; html_to_markdown after soup-cleaning with Options(extract_headers/links/images True, structured data False, github_flavored True); html2text with links/images/tables kept and body_width 0; markdownify plain; command runs `[command, source_path]` with captured output and check=True (a nonzero exit surfaces as a failure); text uses the markdown-mode stdlib extractor. Unknown engine raises AssertionError.
 
-Examples:
-    $ html2markdown to-md --main-content pages/ $ html2markdown fetch https://example.com -o page.txt
+to-md pipeline: convert_one returns (path, success, note); skips when the .md target exists (note "skipped (md exists)", counted as success); reads source utf-8 errors-ignore; failures catch ImportError, subprocess.CalledProcessError, OSError and report "TypeName: message"; empty markdown fails ("no content extracted"); writes via `dh.atomic_write(dest, text, encoding="utf-8")` guaranteeing a trailing newline, then optionally unlinks the source. run_batch uses a ProcessPoolExecutor with max(1, dh.MAX_WORKERS) and pool.map (order preserved), prints "OK/FAIL <name> <note>" per file, then "Conversion complete: ok/total (engine=...)" and returns 0 only if all succeeded, else 1. "No HTML files found." returns 0.
 
-Command-line script:
-    run python html2markdown.py or the html2markdown command.
+to-text: sequential, reads utf-8 errors-replace, skips empty results, destination is out_dir/stem.txt or sibling .txt, creates parent dirs, atomic write, optional original removal, prints "<name> -> <dest>" lines and a final count; always exit 0.
 
+fetch: plain mode uses urllib.request with User-Agent "html-to-markdown-tool", 30 second timeout, utf-8 replace decode, then stdlib text extraction; output written or printed with a "Wrote <path> (N chars)" note. Render mode launches pyppeteer with --no-sandbox, navigates, optionally screenshots to the given path, extracts document.body.textContent (force expression), closes the browser, and writes that raw text (no tag stripping). If pyppeteer is not installed, warn on stderr and fall back to plain fetch.
+
+## Constraints
+
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`. Stdlib: argparse, asyncio, html.parser, importlib.util, fnmatch, os, pathlib, re, subprocess, sys, urllib.request, concurrent.futures. Third-party (all optional, imported inside functions, never at module import time): bs4.BeautifulSoup, readability.Document, trafilatura.extract, html2text.HTML2Text, html_to_markdown.{Options, convert}, markdownify.markdownify, pyppeteer.launch. Device helpers: `dh.MAX_WORKERS` (int) and `dh.atomic_write(path, text, encoding="utf-8")`. Keep the scandir-based rglob, lazy imports, and picklable module-level convert_one.
+
+## Known Issues
+
+The original wrapped a no-op statement in try/except ImportError for pyppeteer, so a missing pyppeteer crashed at function entry instead of falling back. Correct behavior: probe pyppeteer availability (try the import, catch ImportError), warn on stderr ("--render needs pyppeteer... Falling back to plain fetch") and use fetch_plain when unavailable.
 """
 
 from __future__ import annotations

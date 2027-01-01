@@ -1,23 +1,20 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Extract the keys of a JSON document into a text file. Recurses through the objects and the lists, writes the keys one per line to keys.txt (or -o) and can sort them (-s) and keep only the unique ones (-u).
+"""PROMPT: Implement a JSON key extractor CLI: pull the keys of a JSON document into a text file, one per line, with optional sorting and deduplication.
 
-Usage:
-    getkeys INPUT.json [-o keys.txt] [-s] [-u]
+## Interface
+- load_json(path: Path) -> Any: json.load from a utf-8 opened handle.
+- extract_keys(data: Any) -> list[str]: dict gives its keys as str in original order; list gives the stringified indices 0 through n-1; anything else raises TypeError("Unsupported top-level JSON type: <TypeName>").
+- dedupe(keys: list[str]) -> list[str]: order-preserving uniqueness via dict.fromkeys.
+- write_keys(keys: list[str], path: Path) -> None: refuses to overwrite: if the path exists print "<name> exists. remove it and run again." and write nothing; otherwise one key plus a newline per key, utf-8.
+- parse_args(argv: list[str] | None = None) -> argparse.Namespace: description "Extract JSON keys to a text file."; positional input (type=Path, "Path to input JSON file"); -o/--output (type=Path, default Path("keys.txt"), "Output text file (default: keys.txt)"); -s/--sort store_true ("Sort keys alphabetically before writing"); -u/--unique store_true ("Write only unique keys").
+- main(argv: list[str] | None = None) -> int.
 
-Positional arguments:
-    input Path to input JSON file
+## Behavior & Invariants
+Load then extract; OSError, json.JSONDecodeError or TypeError print "Error: <e>" to stderr and return 1. -u applies dedupe first, then -s sorts alphabetically. After write_keys, print "Extracted N keys from <input> to <output>" (even when the write was refused because the output file already existed) and return 0.
 
-Options:
-    -o, --output Output text file (default: keys.txt) -s, --sort Sort keys alphabetically before writing -u, --unique Write only unique keys
-
-Examples:
-    $ getkeys data.json -s -u
-
-Command-line script:
-    run python getkeys.py or the getkeys command.
-
+## Constraints
+; from __future__ import annotations; stdlib only: argparse, json, pathlib, sys, typing.
 """
 
 from __future__ import annotations

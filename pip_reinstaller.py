@@ -1,4 +1,16 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement pip_reinstaller.py, a stdlib-only script that force-reinstalls every package listed in a text file, one pip invocation per package, logging failures to a file in the home directory.
+
+## Interface
+- def main(): no parameters; wrapped in raise SystemExit(main()).
+
+## Behavior and invariants
+Usage: ARGV0 <pkg_list_file>; a missing argument prints the usage line and exits 1. Expanduser the path; not a file: print "File not found: PATH" and exit 1. Read the file, strip each line, drop blanks. Truncate and create ~/reinstall_pip_failed.txt (empty) at start. Print "Total packages to reinstall: N", then "Interpreter: EXE" and an empty line. Copy os.environ into a per-run env where CFLAGS defaults to "-O2" when unset. For each package with a 1-based counter: print "[i/N] Reinstalling PKG ..." with flush=True, then run the current interpreter with -m pip install --force-reinstall --no-input --disable-pip-version-check --root-user-action=ignore PKG under that env, output streaming straight to the terminal. A nonzero return prints "  !! Failed: PKG (exit CODE)" and appends the package name plus a newline to the failure log; success prints "  ok". Sleep 0.2 seconds between packages. Finish with an empty line then "Done. Failures logged to ~/reinstall_pip_failed.txt".
+
+## Constraints
+Shebang "#!/data/data/com.termux/files/usr/bin/env python"; NO from __future__ import annotations; stdlib os, pathlib, subprocess, sys, time; no third-party modules.
+"""
+
 import os
 from pathlib import Path
 import subprocess

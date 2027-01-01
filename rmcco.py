@@ -1,34 +1,65 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Generate a Python utility that strips comments and docstrings from
-Python source files and .whl archives.
+"""PROMPT: Implement a Termux CLI utility that strips comments and docstrings from Python source files and from the .py members of .whl wheel archives, rewriting files in place only when something changed, with a dry-run mode, an 8-process worker pool, and a per-file report plus summary.
 
-The script should: - Accept a file or directory path as a positional
-argument (default: current directory). - Recursively discover .py
-files and .whl archives, skipping common cache and virtualenv
-directories. - For each .py file, remove inline comments (while
-preserving shebangs, encoding declarations, type comments, noqa,
-pragma, and pylint comments) and remove function, async function, and
-class docstrings.
-Optionally remove module-level docstrings via a flag. - For each .whl
-file, process its contained .py members the same way and rewrite the
-archive in place only if changes were made. - Support a --dry-run flag
-to report changes without writing files. - Use
-multiprocessing.Pool.apply_async with a fixed pool of 8 worker
-processes for .py file processing. - Use loguru for all logging
-output. - Use pathlib exclusively for filesystem operations. -
-Preserve the original source formatting except for removed comments
-and docstrings (do not reformat via ast.unparse). - Print a per-file
-result list and a final summary of total files, changed files,
-comments removed, docstrings removed, and errors. - Exit with status 0
-if no errors occurred, otherwise 1.
+## Goal
 
-The implementation should include dataclasses for FileResult and
-ProcessingStats, a CommentRemover class, a DocstringRemover AST
-transformer, functions for processing single files, wheel files,
-discovering files, printing results and summaries, and a main entry
-point with argparse.
+Given a file or directory (default: current directory), discover every .py file and .whl archive (skipping cache, venv, and build directories), remove inline comments and function/async/class docstrings while preserving shebangs, encoding declarations, type/noqa/pragma/pylint comments, and the original formatting (never reformat via ast.unparse), then report per-file results and totals. Module-level docstrings are preserved unless --remove-module-docstring is given. Wheel archives are processed by rewriting them in place only when at least one member would change. Exit 0 when no errors occurred, 1 otherwise (including when nothing was found).
 
+## Interface
+
+CLI (description "Strip comments and docstrings from Python source files"; RawDescriptionHelpFormatter with an Examples epilog):
+- positional path, nargs="?", default "." — file or directory to process.
+- --remove-module-docstring, store_true — also strip module-level docstrings (preserved by default).
+- --dry-run, store_true — show what would change without modifying files.
+Exit status: 0 when stats.errors == 0, else 1.
+
+Module-level API:
+- _RGLIB_SKIP_DIRS — set of directory names the low-level walker skips (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle).
+- SKIP_DIRS: frozenset used by discovery — {".git", "__pycache__", ".mypy_cache", ".ruff_cache", ".pytest_cache", ".venv", "venv", "lazy", ".env", "node_modules"}.
+- POOL_SIZE = 8.
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path].
+- _remove_docstrings_from_source(source: str, remove_module_docstring: bool) -> tuple[str, int].
+- process_single_file(path: Path, remove_module_docstring: bool = False, dry_run: bool = False) -> FileResult.
+- process_wheel_file(wheel_path: Path, remove_module_docstring: bool = False, dry_run: bool = False) -> list[FileResult].
+- _worker_process_file(args: tuple[Path, bool, bool]) -> FileResult.
+- discover_files(start_path: str) -> tuple[list[Path], list[Path]] — (python files, wheel files).
+- print_header(python_count: int, wheel_count: int) -> None; print_results(stats: ProcessingStats, base_dir: Path) -> None; print_summary(stats: ProcessingStats) -> None; _accumulate_result(stats: ProcessingStats, result: FileResult) -> None.
+- main() -> int.
+- class CommentRemover: __init__(self, source: str) -> None; remove_comments() -> str; _process_line(line: str) -> tuple[str, int]; static _is_shebang/_is_encoding_declaration/_is_type_comment/_strip_inline_comment.
+- class DocstringRemover(ast.NodeTransformer): __init__(self, remove_module_docstring: bool = False) -> None; visit_FunctionDef, visit_AsyncFunctionDef, visit_ClassDef, visit_Module; static _has_docstring(node) -> bool, _is_module_level(node) -> bool.
+- Dataclasses: FileResult(path: str, is_error: bool = False, error_message: str = "", comments_removed: int = 0, docstrings_removed: int = 0, is_wheel_member: bool = False); ProcessingStats(total_files: int = 0, changed_files: int = 0, comments_removed: int = 0, docstrings_removed: int = 0, errors: int = 0, results: list[FileResult] = factory list).
+
+## Behavior and Invariants
+
+Discovery (discover_files): resolve the start path; missing paths log "Path not found: ..." and yield two empty lists. A file start is classified by exact suffix (.py or .whl, case-sensitive), anything else ignored. A directory start is walked top-down with pathlib, pruning directories named in SKIP_DIRS in place so skipped subtrees are never entered, and every entry classified by suffix into the two lists.
+
+Low-level walk (rglob): an os.scandir-based replacement for Path.rglob. It recurses below root, never follows symlinks (symlinked files and directories are skipped entirely), skips directory names in skip_dirs (default _RGLIB_SKIP_DIRS), and collects entries whose names match the fnmatch pattern case-sensitively. Scandir OSError silences that subtree. A pattern containing a slash delegates to Path.rglob. Used inside wheel processing.
+
+Comment removal (CommentRemover): operates line by line on the split source. Lines that are a shebang (start with "#!"), an encoding declaration (a "#" comment containing "coding:" or "coding=" with a charset), or carry "# type:", "# noqa", "# pragma", or "# pylint" comments pass through untouched. All other lines go through a character scanner that tracks single/double-quoted strings and triple-quoted blocks and truncates the line at the first "#" outside any string, then right-strips trailing whitespace. A line left with real code and a removed comment counts as one removed comment; a line that was entirely a comment becomes an empty line (line count is preserved) and does NOT increment the counter. remove_comments rejoins with newlines.
+
+Docstring removal (_remove_docstrings_from_source): parse the source; a SyntaxError returns the source untouched with count 0. Collect the physical line ranges (start through end line) of the first-statement string docstring of the module (only when the flag is set) and of every FunctionDef, AsyncFunctionDef, and ClassDef. Delete exactly those lines from the split source; the returned count is the number of physical lines removed. The result must parse: re-parse the stripped text and, where a definition lost its entire body, insert a "pass" statement line at that definition's indentation (four spaces deeper than the def/class line; a fully emptied module gets a top-level "pass"). Return the final text and the count.
+
+Single file (process_single_file): read as UTF-8 ignoring errors, strip comments, strip docstrings, then validate the result with ast.parse — a failure returns an error FileResult "Validation error: <e>" without writing. When the processed text differs from the original and not in dry-run, write it via a temp file (mkstemp in the target's directory, prefix ".tmp.", suffix ".py") moved over the target with shutil.move, removing the temp file on failure; write failures return "Write error: <e>". Dry-run reports the same counts but never writes.
+
+Wheels (process_wheel_file): extract the archive into a temporary directory, then for every *.py member found by rglob: probe with a dry-run pass first, and only when the probe shows changes run the real processing (honoring the caller's dry-run), so untouched members are not rewritten. Member results are reported as "<wheel name>::<relative path>" with is_wheel_member True. When any member changed and not in dry-run, rebuild the wheel as ZIP_DEFLATED from all extracted files (preserving member paths), writing to "<wheel name>.tmp" and moving it over the original. Archive-level exceptions produce a single error FileResult "Wheel processing error: <e>".
+
+The DocstringRemover AST transformer must exist with these semantics: for each FunctionDef, AsyncFunctionDef, and ClassDef whose first body statement is a string constant, drop it (inserting ast.Pass when the body becomes empty) and count it; visit_Module drops the module docstring only when the flag is set; _is_module_level reports False (non-module nodes are never exempted by the flag branch in visit_FunctionDef).
+
+Orchestration (main): wheels are processed sequentially; .py files are processed through multiprocessing.Pool(POOL_SIZE) with one apply_async per task of (path, remove_module_docstring, dry_run), collecting results in submission order and printing "  Processed: x/y" every 10 completions plus a final "  Processed: y/y". Accumulation (_accumulate_result): append the result; errors increment the error counter; results with either count positive count as one changed file and add their counts to the totals (total_files is fixed at discovery time). Header line "Found: N Python files, M wheel files". Reporting (print_results): results sorted by path; errors via the logger as "✗ <path>" plus "  Error: <msg>"; unchanged files print "○ <path> (no change)"; changed files print "✓ <path> (<n> comment(s), <m> docstring(s) removed)" with correct singular/plural. Summary inside "=" * 40 rules: total files, files changed, total comments removed, total docstrings removed, and an "  Errors: N" line only when errors exist. When discovery finds nothing, log "No Python files found" and return 1.
+
+## Constraints
+
+- First line exactly: #!/data/data/com.termux/files/usr/bin/env python
+- Begin with from __future__ import annotations.
+- Stdlib: argparse, ast, dataclasses, fnmatch, os, pathlib, re, shutil, tempfile, typing; zipfile, multiprocessing.Pool, and loguru are imported locally where used (discover_files, print_results, main, process_wheel_file).
+- Third party: loguru only (logger.error for error-level messages; plain print for normal output).
+- Keep these design decisions: dataclasses for FileResult and ProcessingStats; line-based comment stripping with an escape-aware string scanner (no tokenize); line-range docstring deletion to preserve formatting instead of ast.unparse; temp-file-plus-move for atomic file replacement; extraction-based wheel rewriting only when changed; os.scandir-based rglob to avoid symlinked trees; Pool.apply_async with POOL_SIZE = 8. Guard the entry point with if __name__ == "__main__" and raise SystemExit(main()).
+
+## Known Issues
+
+- In the original, pass-statement insertion after docstring removal sits behind a successful re-parse, so a definition whose body was only a docstring produces text that no longer parses; the original then returns that broken text, which the caller rejects with a "Validation error" instead of healing it. The specified behavior inserts the pass line so the final source always parses.
+- The DocstringRemover transformer is defined but never called by the processing pipeline (the line-based remover runs instead); keep it as part of the API with the specified semantics.
+- visit_FunctionDef's module-level exemption branch is dead because _is_module_level always returns False; keep the method and its constant result.
 """
 
 from __future__ import annotations

@@ -1,20 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Run the felo superagent query and save the returned code as a Python file. Calls the external felo command with the query and the timeout, extracts the fenced Python blocks of the output and writes them to ~/tmp/apps/felo_<timestamp>.py, printing the path.
+"""PROMPT: Implement felopy.py, a Termux CLI wrapper that runs the external felo superagent command, extracts fenced Python code blocks from its output, and saves them as a timestamped Python file.
 
-Usage:
-    felopy [--timeout SECONDS] QUERY ...
+## Interface
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`, docstring mentioning usage `felopy [--timeout SECONDS] QUERY ...`, stdlib argparse/datetime/os/pathlib/re/subprocess/sys only.
 
-Positional arguments:
-    query ... Query string to pass to felo superagent
+Constants: `SAVE_DIR` = Path("~/tmp/apps").expanduser().
 
-Options:
-    --timeout Timeout in seconds for the felo command (default: 300)
+Functions:
+- `extract_code_blocks(text: str) -> list[str]` — find all fenced blocks via a DOTALL regex for triple-backtick fences optionally tagged python; if none found, retry with a generic fence regex; return each block's inner text stripped.
+- `main() -> None`.
 
-Examples:
-    $ felopy write a csv deduplicator Requires the felo CLI on PATH.
-
+## Behavior
+argparse: description "Run felo superagent and save returned code as a Python file."; flag `-t/--timeout` type int default 300, help "Timeout in seconds for the felo command (default: 300)"; positional `query` nargs +, help "Query string to pass to felo superagent". Join query words with spaces. Build command: `felo superagent --timeout <timeout> --query <query>`; print `[wrapper] Running: <joined command>` to stderr; run it with capture_output and text mode. Combine stdout, a newline, and stderr as the searched text. If no blocks found: print `[wrapper] No code blocks found in felo output.` to stderr, echo the full felo output between `---- felo output ----` and `---------------------` banner lines to stderr, and exit with status 1. Otherwise join blocks with a blank-line separator, create SAVE_DIR if needed, write to `felo_<YYYYmmdd_HHMMSS>.py` (local time, e.g. felo_20270101_121500.py) as UTF-8, and print the saved file path to stdout. Entry: under main guard `raise SystemExit(main())`.
 """
 
 from __future__ import annotations

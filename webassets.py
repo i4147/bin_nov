@@ -1,34 +1,66 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-webassets.py — Unified web-asset minifier + Meson JSON-doc validator.
+"""PROMPT: Implement webassets.py, a self-contained Termux CLI that minifies web assets (HTML, CSS, JS, JSON, SVG), truncates files at their last closing tag, dispatches mixed asset types by extension, and validates Meson JSON documentation files, all through one argparse subcommand dispatcher with parallel per-file workers.
 
-Merges 11 original scripts into a single argparse CLI:
+## Goal
 
-fixsvg.py -> webassets.py truncate [paths...] hmin.py -> webassets.py
-html --backend hmin [paths...] htmin.py -> webassets.py html --backend
-htmin [paths...] jm2.py -> webassets.py json --spaced [paths...]
-jsonvalidator.py -> webassets.py validate-meson-json <doc_file>
-mincss.py -> webassets.py css --backend csso [paths...] minjch.py ->
-webassets.py mixed [paths...] mjb.py -> webassets.py json --dry
-[paths...] pcssmin.py -> webassets.py css --backend rcssmin [paths...]
-pjsmin.py -> webassets.py js [paths...] pysvg2.py -> webassets.py svg
-[paths...]
+Android/Termux command-line utility that operates on user-supplied paths (files or directories; empty positional list defaults to the current directory). It exposes eight subcommands: html, css, js, json, svg, truncate, mixed, validate-meson-json. External tools are used when available: html-minifier-terser and csso (npm), svgcleaner (Rust binary); pure-Python fallback backends rcssmin and rjsmin are used when installed. Every mutating subcommand prints one line per file, then a summary block, and exits 0 only if every processed file succeeded.
 
-External tools (install as needed, same as originals): npm install -g
-html-minifier-terser csso-cli svgcleaner
+## Interface
 
-Python packages (optional; for the pure-Python backends): pip install
-rcssmin rjsmin
+Module-level API (underscore-prefixed names are internal but their behavior is contractual):
 
-Examples -------- python webassets.py html # hmin backend, ./ 8 procs
-python webassets.py html --backend htmin -t 60 # CLI-flags backend,
-60s timeout python webassets.py css --backend rcssmin # pure Python
-python webassets.py css --backend csso # external CLI python
-webassets.py js ./public python webassets.py json --dry python
-webassets.py svg ./icons --skip-part lazy python webassets.py truncate
---ext .html,.htm,.svg,.xml python webassets.py mixed python
-webassets.py validate-meson-json docs/meson.json
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive glob using fnmatch syntax; never follows symlinks; silent on unreadable dirs.
+- cprint(msg: str, color: str = "white") -> None: prints msg wrapped in ANSI SGR codes (map: red 31, green 32, yellow 33, cyan 36, white 37, grey 90, reset 0); unknown color prints uncolored; always appends the reset sequence.
+- file_size(p: Path | str) -> int: st_size, or 0 on any OSError.
+- dir_size(p: Path | str) -> int: file input yields its size; nonexistent yields 0; directory yields the summed size of all recursively collected regular files.
+- human_size(n: float) -> str: formats as B/KB/MB/GB/TB with two decimals, dividing by 1024, keeping a leading minus sign for negatives, capping at TB.
+- find_files(root: Path | str, extensions: Sequence[str], exclude_parts: Sequence[str] = ()) -> list[Path]: file root is included only when its lowercase name ends with one of the extensions; missing root yields []; directories are walked recursively; files with any exclude_parts string in their path parts are skipped; returns a sorted, de-duplicated list.
+- parallel_map(func: Callable[[Any], Any], items: list[Any], workers: Optional[int] = None) -> list[Any]: empty items give []; workers None means os.cpu_count() or 1; workers <= 1 or a single item runs sequentially inline; otherwise a ProcessPoolExecutor maps over items preserving input order. Target callables must be picklable (module-level functions or partials thereof).
+- require_tool(tool: str, hint: str = "") -> None: raises RuntimeError("'{tool}' is not installed." plus optional hint) when shutil.which finds nothing.
+- Result dataclass: fields path: Path, original_size: int, minified_size: int, success: bool, error: Optional[str] = None, no_change: bool = False, dry_run: bool = False; properties saved = original minus minified, ratio = (1 - minified/original) * 100 (0.0 when original is 0).
+- print_file_result(r: Result) -> None: one line per result (shape below).
+- print_summary(results: Sequence[Result], title: str = "Summary") -> None.
+- Backends: minify_html_hmin(path: Path, timeout: Optional[int] = None) -> Result; minify_html_htmin(path: Path, timeout: int = 30) -> Result; minify_css_csso(path: Path) -> Result; minify_css_rcssmin(path: Path) -> Result; minify_js_rjsmin(path: Path) -> Result; minify_json(path: Path, dry: bool = False, spaced: bool = False) -> Result; minify_svg_svgcleaner(path: Path, skip_parts: Sequence[str] = ("lazy",)) -> Result; truncate_at_last_tag(path: Path, tags: Sequence[str] = DEFAULT_TRUNCATE_TAGS) -> Result; minify_mixed(path: Path) -> tuple[Path, str].
+- validate_meson_json(doc_file: Path) -> int: returns 0 on validity; AssertionError carries the failure description.
+- build_parser() -> argparse.ArgumentParser; main(argv: Optional[Sequence[str]] = None) -> int.
 
+Contract constants: DEFAULT_TRUNCATE_TAGS = ("</svg>", "</html>", "</body>", "</script>", "</div>"); HTML_HMIN_CONFIG, a JSON-serializable dict of html-minifier-terser options enabling collapse of boolean attributes, inline tag whitespace and general whitespace, entity decoding, html5 mode, CSS/JS/URL minification, conditional-comment processing, removal of comments, empty attributes, empty elements, redundant attributes, script/style type attributes, tag whitespace and optional tags, attribute and class-name sorting, short doctype, trimmed custom fragments, double-quote character; HTML_HTMIN_FLAGS, the equivalent list of 18 dashed CLI flags (--collapse-whitespace, --remove-comments, --remove-optional-tags, --remove-redundant-attributes, --remove-attribute-quotes, --minify-css, --minify-js, --minify-urls, --use-short-doctype, --remove-empty-attributes, --remove-empty-elements, --sort-attributes, --sort-class-name, --remove-script-type-attributes, --remove-style-link-type-attributes, --collapse-inline-tag-whitespace, --remove-tag-whitespace, --decode-entities); and the skip-directory set (git/hg/svn, __pycache__, caches, venvs, node_modules, site-packages, dist, build, target, IDE dirs, __pypackages__, .gradle).
+
+CLI contract: prog "webassets.py"; description plus the module docstring as epilog with RawDescriptionHelpFormatter; subparsers with dest "command", required, metavar COMMAND.
+- html: positional paths (nargs *, default ["."]); -b/--backend choices hmin|htmin default hmin; -t/--timeout int default 30 (htmin only); -j/--processes int default 8; --ext default ".html,.htm".
+- css: paths; -b/--backend choices rcssmin|csso default rcssmin; -j default None (CPU count); --ext default ".css".
+- js: paths; -j default None; --ext default ".js".
+- json: paths; --dry store_true; --spaced store_true; -j default None; --ext default ".json".
+- svg: paths; --skip-part action append default ["lazy"]; -j default None; --ext default ".svg".
+- truncate: paths; --ext default ".html,.htm,.svg,.xml"; --tag action append default None (fall back to DEFAULT_TRUNCATE_TAGS); -j default None.
+- mixed: paths; --ext default ".css,.json,.html,.htm"; -j default None.
+- validate-meson-json: positional doc_file (type Path).
+Exit codes: 0 on success; 1 when no files matched, any file failed, or validation failed; 130 on KeyboardInterrupt.
+
+## Behavior and Invariants
+
+- File discovery: paths are resolved, then walked; the extension string is split on commas, stripped, and emptied entries dropped; matches are de-duplicated and sorted.
+- rglob walks via os.scandir, skipping any entry that is a symlink, not descending into directories named in the skip set, and silently returning on OSError; an entry (file or dir) is emitted when its name matches the pattern; patterns containing a slash delegate to Path.rglob.
+- Output line shapes (path rendered relative to cwd when possible, else absolute): failure: check-cross mark, space, path, colon, space, error text. No-change: equals mark with "(no change)". Dry-run: tilde mark, "would save {human(saved)} ({ratio:.1f}%)". Success: check mark, "{human(original)} arrow {human(minified)} (-{human(saved)}, {ratio:.1f}%)". Summary prints a banner of 40 equals characters around the title, then Files processed, Successful (green), Unchanged (yellow, only if nonzero), Failed (red, only if nonzero), Original size, Minified size, Total saved with aggregate percentage.
+- html hmin backend: verifies the tool exists; serializes HTML_HMIN_CONFIG into a temporary JSON file (delete=False, UTF-8); reads the source as UTF-8; pipes it on stdin to ["html-minifier-terser", "--config-file", tmp] with captured output and no timeout by default; nonzero exit produces a failed Result carrying stripped stderr; stdout is post-processed (a missing space between the doctype keyword and html is reinserted for both the case-insensitive lowercase form and the exact uppercase form, and a required single space is restored between an immediately adjacent inline closing tag and inline opening tag for span, a, strong, em, b, i, code, label); the result is written back to the same file as UTF-8; the temp config is always removed. Missing file yields failed Result "file not found" with zero sizes.
+- html htmin backend: runs html-minifier-terser with HTML_HTMIN_FLAGS and --output path path (in-place); missing binary gives "html-minifier-terser not found"; subprocess timeout gives "timeout ({timeout}s exceeded)"; nonzero exit gives stripped stderr or "exit code N".
+- css: csso backend runs ["csso", "-i", path, "-o", path] in place, marking no_change when the resulting size equals the original; rcssmin backend reads UTF-8, minifies via rcssmin.cssmin, detects no-change by equality, writes UTF-8 otherwise, and reports "rcssmin not installed (pip install rcssmin)" when the import failed.
+- js: identical pattern to rcssmin using rjsmin.jsmin and the corresponding not-installed message.
+- json: unreadable file gives "cannot read: {exc}"; invalid JSON gives "invalid JSON: {exc}"; --spaced serializes with default separators and indent None; default mode serializes compactly with comma and colon separators; both pass ensure_ascii=False; a whitespace-stripped equality with the source marks no_change; --dry reports a dry_run Result whose minified_size is the UTF-8 byte length of the would-be output without writing; write failures give "cannot write: {exc}".
+- svg: files whose path parts contain any skip_parts value, or that do not exist, yield a successful no-change Result with zero sizes; svgcleaner runs as ["svgcleaner", path, tmp] into a temporary .svg file (delete=False); empty output fails with "svgcleaner produced empty output"; otherwise the temp file atomically replaces the original via Path.replace; the temp file is removed in a finally block.
+- truncate: reads the file as UTF-8 keeping line endings; scans lines bottom-up, and per line tries each tag in order taking the rightmost occurrence (rfind); the cut index is the summed length of preceding lines plus match offset plus tag length; no tag found yields no-change; otherwise the file is rewritten as the byte-prefix through the cut index, dropping trailing garbage after the last closing tag.
+- mixed: dispatch on lowercase suffix; .css goes to rcssmin (missing module becomes an ERR line), .json to compact dumps with default ensure_ascii True, .html/.htm to whitespace collapsing (whitespace between angle brackets removed, runs of two or more whitespace characters to one space, ends stripped); anything else is SKIP. Returns (path, message) pairs where messages start with "OK arrow ", "SKIP arrow ", or "ERR (path): "; prints each message and a final "{ok}/{n} file(s) processed successfully." line counting OK and SKIP as ok; exit 0 only when ok equals the total.
+- validate-meson-json: loads the JSON document into the module-global _MESON_DB (must be a dict). Root schema: version_major int, version_minor int, meson_version str, functions dict, objects dict, objects_by_type dict; unknown root keys are rejected. objects_by_type holds elementary, builtins, returned as lists of names and modules as a dict of module name to list of names; every listed name must exist in objects and each object's object_type must match its category (ELEMENTARY, BUILTIN, RETURNED, MODULE), with modules entries also matching their defined_by_module. Object bodies require name (nonempty str equal to the key), description (nonempty str), since and deprecated (str or null), notes and warnings (lists of nonempty str). Functions additionally require returns (list of object references, each validated), returns_str (nonempty), example (str or null), posargs/optargs/kwargs (dicts of arguments), varargs (dict or null, validated under its own name), arg_flattening (bool). Arguments require type (list of object references), type_str (nonempty), required (bool), default (str or null), min_varargs/max_varargs (positive int or null). Objects additionally require example (str or null), object_type (str), methods (dict of functions), is_container (bool), extends (str or null referencing objects), returned_by (list of str), extended_by (list of str, all existing), defined_by_module (str or null; when set the object_type must be RETURNED, the defining object must be MODULE, and the name must appear in objects_by_type.modules under that module). Every container rejects leftover unknown keys after extracting its schema. All checks use AssertionError with messages naming the offending path/key; the CLI catches AssertionError, prints "Validation failed: {exc}" to stderr and exits 1, or prints "OK: {doc_file} is valid." and exits 0.
+- main dispatch: FileNotFoundError and RuntimeError print "Error: {exc}" to stderr and return 1; KeyboardInterrupt prints "Interrupted." to stderr and returns 130.
+
+## Constraints
+
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; file starts with from __future__ import annotations.
+- Stdlib only: argparse, dataclasses, fnmatch (fnmatchcase), functools (partial), json, os, pathlib (Path), re, shutil, subprocess, sys, tempfile, typing (Any, Callable, Optional, Sequence); concurrent.futures imported lazily inside parallel_map.
+- Third-party optional: rcssmin.cssmin and rjsmin.jsmin imported inside try/except ImportError and set to None when absent; backends must degrade to a failed Result with a pip-install hint, never crash at import time.
+- Keep the module docstring that maps the eleven merged original scripts onto the new subcommands and shows examples; it is reused verbatim as the parser epilog.
+- Design decisions to keep: os.scandir walker instead of Path.rglob for speed and symlink safety; ProcessPoolExecutor per-file parallelism; stdin/stdout piping for the hmin backend; temp-file plus Path.replace atomicity for svgcleaner; Result-based error channeling (backends never raise to the worker).
+- Entry point: under if __name__ == "__main__", raise SystemExit(main()).
 """
 
 from __future__ import annotations

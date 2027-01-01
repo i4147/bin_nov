@@ -1,8 +1,35 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-A lightweight Python implementation of termimage.
-Displays images directly in the terminal using ANSI escape codes.
+"""PROMPT: Implement a terminal image viewer that renders image files in the terminal using ANSI half-block characters.
 
+## Goal
+A Termux/Android CLI tool that displays images directly in the terminal as 24-bit color art. Inputs are image file paths and/or directories on the command line (default: the current directory, searched recursively). For every image it prints a separator line followed by the rendered art. Warnings go to stderr, everything else to stdout. Typical use: viewing screenshots on a phone from the shell.
+
+## Interface
+Constants:
+- IMAGE_EXTENSIONS: set of lowercase suffixes .png, .jpg, .jpeg, .gif, .bmp, .webp.
+- _RGLIB_SKIP_DIRS: directory names pruned during recursion (VCS dirs, __pycache__, tool caches, virtualenvs, node_modules, site-packages, dist, build, target, IDE dirs, .gradle).
+
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursive fnmatchcase match of entry names below root built on os.scandir; never follows or yields symlinks; does not descend into names in skip_dirs (default set above) though it still lists them; OSError while scanning is swallowed silently; a pattern containing a slash delegates to Path.rglob; scandir order, root itself excluded.
+- is_image_file(path: Path) -> bool: True when path is an existing file whose lowercased suffix is in IMAGE_EXTENSIONS.
+- get_terminal_width() -> int: os.get_terminal_size().columns, 80 on OSError.
+- load_ppm(path: Path): parse PPM (P6 binary and P3 ASCII). Header tokens are read line by line, skipping blank lines and lines starting with the comment marker #, until four tokens exist (magic, width, height, max value). Pixels come from the remaining bytes grouped three at a time (raw bytes for P6, whitespace-separated ints for P3); trailing incomplete groups are dropped. Returns (width, height, pixels) with pixels as (r, g, b) tuples.
+- render_half_blocks(width, height, pixels, max_width) -> str: downscale by scale = max(1, width // max_width), sampling pixel (x*scale, y*scale) clamped to image bounds, black for out-of-range indexes. Pairs of pixel rows merge into one text line using the upper half block glyph U+2580: top pixel as SGR 38;2;r;g;b foreground, bottom pixel as SGR 48;2;r;g;b background, then SGR 0 reset. A trailing odd row is dropped. Lines join with a single newline.
+- render_file(path: Path, max_width: int) -> None: print a blank line and a "--- {path} ---" separator; render via Pillow when importable (open, convert to RGB, getdata); without Pillow, render .ppm files via load_ppm (parse errors print "Error reading PPM file {path}: {e}"); otherwise print a hint to install pillow for PNG/JPG/WebP/GIF support.
+- traverse_directory(root_dir: Path) -> list[Path]: sorted image files under root_dir via rglob.
+- main() -> None.
+
+CLI (argparse, default prog): positional paths, nargs="*", type=Path, help "Image files or directories to render. Defaults to current directory recursively if omitted."; -w/--width, int, default None, help "Target rendering width in terminal columns (defaults to auto terminal width).".
+
+## Behavior & Invariants
+- Render width: -w when given, else the terminal width.
+- No paths: traverse the current directory. Each given directory is traversed; each supported image file is rendered; anything else prints "Warning: '{path}' is not a directory or supported image file." to stderr.
+- No images found: "No image files found." then exit 0.
+- Images render in collection order; a broken image never aborts the run (per-file fallback and error handling).
+- Entry point: under __main__, raise SystemExit(main()); normal runs exit 0.
+
+## Constraints
+. Stdlib: argparse, fnmatch, os, pathlib, sys. Third-party: Pillow only, imported lazily inside render_file; the tool must remain usable without Pillow for .ppm input.
 """
 
 import argparse

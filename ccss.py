@@ -1,4 +1,20 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Minify CSS files in place with cleancss -O2, reporting per-file results and total bytes freed.
+
+## Interface
+- def process_file(path) -> bool: True when the file was rewritten, False when skipped or on tool error. A file whose text is a single line is skipped without output. A missing file returns False silently.
+- def main() -> None. Entry: raise SystemExit(main()).
+dh: gsz (byte size of a file or tree), fsz (human-readable size), get_files(root, ext=[...]), mpf (parallel map), runcmd(cmd, show_output=True) returning (rc, stdout, stderr), cprint(text, color=...).
+
+## Behavior
+- File list: sys.argv[1:] paths, else all .css/.min.css files under the cwd; before = gsz(cwd).
+- Per file: print "{name} " with no newline; run ["cleancss", "-O2", "all:off;removeDuplicateRules:on", src, "-o", src] in place. rc 0: compare sizes; no change prints "[NO CHANGE]" in white; otherwise "[OK] - {fsz(freed)} {pct:.1f}%" in cyan where pct = abs(after / before * 40); returns True. Non-zero rc: "[ERROR]" in red, returns False.
+- End: cprint "space freed : {fsz(before - gsz(cwd))}" in green. Exit 0.
+
+## Constraints
+; from __future__ import annotations; stdlib pathlib, sys; dh helpers as listed; cleancss (clean-css-cli) must be on PATH.
+"""
+
 from __future__ import annotations
 from pathlib import Path
 import sys

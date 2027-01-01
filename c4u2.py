@@ -1,4 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a PyPI upgradability checker that inventories installed packages, queries PyPI for each latest version, caches results to /sdcard/upgradable.json, and reports updatable packages.
+
+## Goal
+On a Termux/Android device, enumerate every installed Python package, fetch its latest version from PyPI, keep an incremental JSON cache so unchanged packages are not re-queried across runs, print per-package progress, and finish with a summary of updatable packages plus a ready-to-paste pip upgrade command. Results live at /sdcard/upgradable.json. No argparse; the script runs directly and exits 0 on all normal paths.
+
+## Interface
+Constants: MAX_WORKERS = 8 (declared but unused; the check loop is serial), TIMEOUT = 15 (seconds, PyPI request timeout), RESULTS_FILE = "/sdcard/upgradable.json".
+- get_latest_version(pkg_name: str) -> str | None: query https://pypi.org/pypi/{pkg_name}/json with pycurl (follow redirects, SSL peer and host verification on, User-Agent "Package-Updater/1.0", timeout TIMEOUT). Return info.version, or None when the response code is not 200, the version string is empty, or any exception occurs. On success print f"{pkg_name}:{latest}".
+- load_previous_results() -> dict[str, dict]: parse RESULTS_FILE as UTF-8 JSON or return an empty dict when absent; on JSONDecodeError print a red cprint warning about the corrupted file and return an empty dict.
+- save_results(results: dict[str, dict]) -> None: dump JSON with indent=4, UTF-8, overwriting.
+
+## Behavior & Invariants
+- Main guard: time the run; dh.get_installed_packages() returns a dict of name to installed version; print blue "Found N installed packages." then, after computing the work list, blue "Will check N packages.".
+- Incremental rule: when a previous record exists, its installed_version equals the currently installed version, and its latest_version is not the literal string "null", carry the previous record over unchanged with no network call; otherwise re-check (see Known Issues).
+- Per package (progress indexed [i+1/total]): record installed_version, latest_version, and checked_at from time.strftime("%Y-%m-%d %H:%M:%S"). Compare with packaging.version.Version: strictly older installed means updatable, printed green as "pkg: old -> new (Updatable!)" and collected; otherwise white "pkg: installed (Latest: x)". Version parse errors print a yellow message; a missing latest version prints yellow "Could not get latest version from PyPI.".
+- Persist current_results every 10 packages and after the last one, printing blue "Results saved periodically.".
+- Summary: magenta "pkg: old -> new" lines, then a yellow hint "To update these packages, you can use: pip install --upgrade" followed by the package names; when there are none, green "All installed packages are up to date or could not be checked."; finally blue elapsed seconds with two decimals.
+
+## Known Issues
+The re-check guard compares latest_version against the string "null", but a genuine JSON null from a failed prior check decodes to None, which is falsy, so the stale record is reused forever while the installed version is unchanged. Fixed behavior: re-check whenever the stored latest_version is missing, None, or the string "null".
+
+## Constraints
+; from __future__ import annotations. Stdlib: io (BytesIO), json, pathlib, time. Third-party exactly: dh (cprint(message, color) used with blue, red, green, white, yellow, magenta; get_installed_packages()), packaging.version.Version, pycurl (Curl with setopt URL, WRITEDATA, FOLLOWLOCATION, TIMEOUT, USERAGENT, SSL_VERIFYPEER, SSL_VERIFYHOST, then perform, getinfo RESPONSE_CODE, close; imported inside get_latest_version).
+"""
+
 from __future__ import annotations
 from io import BytesIO
 import json

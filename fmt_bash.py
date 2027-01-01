@@ -1,19 +1,35 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Format shell scripts under CWD with shfmt -w.
+"""PROMPT: Implement a shfmt wrapper CLI that formats shell scripts under the working directory (or one explicitly given file) using a multiprocessing pool, with optional quarantine of failed files.
 
-Behavior: * If exactly one file path is given on the command line,
-format it directly (no multiprocessing Pool).
-The file does NOT need a .sh extension or a shebang -- it is
-treated as a shell script as long as it is not binary. * Otherwise,
-collect shell files under CWD (*.sh files plus extension-less
-files whose first 256 bytes start with a bash/sh shebang), skip
-binaries via dh.is_binary, and run shfmt -w on each using a
-fixed 8-worker multiprocessing.Pool selected by --pool-method
-(starmap by default, plus map, imap_unordered, apply_async). * Log
-progress and list failures with loguru. * Optionally move failed files
-into an error subdirectory under CWD via -m/--move.
+## Goal
+Format shell scripts in place with shfmt -w. One explicitly named file is formatted directly without a pool and needs no .sh extension or shebang — only "not binary". Otherwise collect shell scripts under CWD (all .sh files plus extension-less files whose first line is a bash/sh shebang, excluding binaries) and format them through a fixed 8-worker pool. Failed files are logged and can be moved into an error/ subdirectory.
 
+## Interface
+Constants: POOL_WORKERS = 8; POOL_METHODS = ("starmap", "map", "imap_unordered", "apply_async"); SHEBANG_READ_BYTES = 256; ERROR_DIR_NAME = "error"; FormatResult is a type alias for tuple[bool, str].
+Functions:
+- has_shell_shebang(path: Path) -> bool — first line (read up to 256 bytes, decode ignoring errors) starts with "#!" and contains "bash" or "sh"; OSError gives False.
+- is_shell_file(path: Path) -> bool — regular file, and (.sh suffix, or no suffix with a shell shebang), and not binary.
+- is_formattable_file(path: Path) -> bool — regular file and not binary.
+- process_file(path_str: str) -> FormatResult
+- _process_file_tuple(item: tuple[str]) -> FormatResult — adapter calling process_file(item[0]).
+- _run_pool(paths: Sequence[str], method: str) -> list[FormatResult]
+- collect_shell_files(cwd: Path) -> list[Path]
+- move_failed_files(failed: Sequence[Path], cwd: Path) -> list[Path]
+- parse_args() -> argparse.Namespace
+- main() -> int
+CLI: positional paths (nargs "*"); --pool-method with choices POOL_METHODS, default "starmap"; -m/--move (store_true). The argparse description is the module docstring.
+
+## Behavior & Invariants
+- process_file logs "Formatting:  {name}" (loguru info), runs runcmd(["shfmt", "-w", path], show_output=True) and returns (False, path_str) with an error log "shfmt failed on {name}: {stderr}" when the exit code is nonzero, else (True, path_str).
+- _run_pool opens an 8-process Pool and dispatches per method: starmap calls pool.starmap(process_file, one-argument tuples); map, imap_unordered and apply_async go through _process_file_tuple (apply_async collects .get() of every AsyncResult). Unsupported method raises ValueError.
+- collect_shell_files: dh.get_files(cwd) filtered to .sh-suffix or no-suffix-with-shebang files that are not binary.
+- Single-file mode (exactly one CLI path): warn "Not a formattable file (missing or binary), skipping: {p}" and return 0 when not formattable; otherwise log "Single file mode: formatting {name} directly.", format it, and with -m move it on failure; always return 0.
+- Multi mode: CLI paths are filtered through is_shell_file; empty result warns "No shell files found to format." and returns 0. Otherwise log "Processing {n} files...", run the pool, collect failures (paths made relative to CWD when possible), log "Failed files:" bullets, and with -m move them.
+- move_failed_files: creates error/ under CWD; skips files already inside error/ (resolved-parent check) and missing files with warnings; destination name collisions get ".1", ".2", ... inserted before the suffix; shutil.move each file, logging "Moved to error dir: {src} -> {dest}" or "Failed to move {src} to {dest}: {exc}"; returns the moved destinations.
+- main returns 0 in every path.
+
+## Constraints
+Shebang; from __future__ import annotations; stdlib argparse, collections.abc, pathlib, shutil, typing; multiprocessing.pool imported lazily. Third-party loguru (lazy imports inside functions; info/error/warning calls). dh externals as used: get_files(root) -> list[Path] of all files below root; is_binary(path) -> bool; runcmd(cmd: list[str], show_output: bool = False) -> (rc, stdout, stderr).
 """
 
 from __future__ import annotations

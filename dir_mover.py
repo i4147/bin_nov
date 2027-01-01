@@ -1,4 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a directory mover: move every top-level subdirectory from a source directory to a destination directory, skipping name collisions, with a per-item and summary report.
+
+## Interface
+- validate_dirs(source: Path, dest: Path) -> bool: False, with an X-marked print, when source or dest is not an existing directory, or when both are the same path; otherwise True.
+- get_top_level_subdirs(directory: Path) -> list[Path]: the immediate subdirectories of directory, sorted.
+- move_subdirs(source: Path, dest: Path) -> None: prints the resolved source and destination and a separator line. No subdirs prints a warning "No subdirectories found in source" and returns. Destination names are pre-collected; per source subdir: a name already present prints "SKIP: <name> (already exists in destination)" and counts as skipped; otherwise print "MOVE: <name>" with resolved from and to paths, perform shutil.move(str(src), str(dst)), print success, count as moved; any exception prints an error line with the exception and continues. Ends with a separator and a summary listing moved and skipped counts and names as bullet lines.
+- main() -> None.
+
+## Behavior & Invariants
+Exactly two arguments are required, otherwise print the usage lines "Usage: python dir_mver.py <source_dir> <dest_dir>" plus an example line and exit 1. Both paths are expanduser'd and resolved before validation; failed validation exits 1.
+
+## Constraints
+; from __future__ import annotations; stdlib only: pathlib, shutil, sys.
+"""
+
 from __future__ import annotations
 from pathlib import Path
 from shutil import move

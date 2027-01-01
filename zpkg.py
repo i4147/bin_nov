@@ -1,4 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a site-packages packager that compiles, zips, and deletes top-level packages while leaving behind a loader stub that keeps imports and python -m working.
+
+## Interface
+- get_user_site_packages() -> Path: Path(site.getusersitepackages()).
+- check_dist_info_safely(dist_info_path) -> tuple[bool, str]: a (should_skip, reason) pair.
+- create_loader_stub(pkg_name, site_packages) -> None.
+- process_package(pkg_name, site_packages) -> bool: True when the package was zipped and removed.
+- main() -> None.
+
+## Behavior & Invariants
+- check_dist_info_safely: a top_level.txt listing MORE than one entry means skip with reason "Multi-folder package detected (<comma-space joined list>)"; an unreadable top_level.txt only prints "  Warning: Couldn't read top_level.txt for <name>: <e>" and continues; scanning RECORD with csv.reader, a first-column path (lowercased) ending in .so means skip ("Contains compiled C-extensions (.so binary)") and one ending in .pth means skip ("Contains path configuration file (.pth)"); an unreadable RECORD prints "  Warning: Could not read RECORD for <name>: <e>"; otherwise the result is (False, "").
+- process_package: returns False silently when the target is not a directory, or its name ends with .dist-info, .egg-info, or __pycache__, or the name contains "-" or "_"; a missing __init__.py prints "Skipped: <name> (Missing __init__.py - likely a shared namespace package)" and returns False. Then it prints "Checking: <name>..."; it looks for the .dist-info directory whose lowercased name starts with the lowercased package name; when found, the dist-info check may skip with "  Skipped: <name> -> <reason>"; when absent it prints "  Warning: No .dist-info found for <name>. Proceeding cautiously...". Then "  Processing: <name>...": compileall.compile_dir(pkg_dir, quiet=1, legacy=True); every file under the package directory is written into <name>.zip (ZIP_DEFLATED) with arcnames relative to the package directory; the loader stub is created; the original directory is removed with shutil.rmtree — success prints "  Successfully zipped into <name>.zip" and returns True; removal failure prints "  Error deleting original directory for <name>: <e>" and returns False.
+- Loader stub contract: a module <pkg_name>.py beside the zip that prepends "<site_packages>/<pkg_name>.zip" to sys.path when absent, imports the package and registers it in sys.modules, and when executed as __main__ while the package contains a __main__.py, resolves that module spec and runs it via runpy.run_path with run_name "__main__". It prints "  Created loader stub: <name>.py (with __main__ execution hook: <bool>)".
+- main: a missing site-packages directory prints "User site-packages directory not found at: <path>" and returns; otherwise it os.chdir's into site-packages; with one CLI argument only that package name is processed ("Targeting single package via CLI: <name>"), otherwise every direct child entry is tried; it ends with "Finished! Successfully converted <N> package(s) to zip format."
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Stdlib: compileall, csv, os, pathlib, shutil, site, sys; zipfile imported lazily inside process_package. No argparse; no third-party dependencies.
+
+## Known Issues
+- The tool is destructive by design (original package directories are deleted after zipping); this behavior must be preserved exactly.
+"""
+
 from __future__ import annotations
 import compileall
 import csv

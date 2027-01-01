@@ -1,8 +1,57 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Clipboard helpers: file -> clipboard, clipboard -> script file. Analysis / deduplication ------------------------ - l2c.py (copy one 0-based line; it never actually sent the text - the communicate() call was missing) and tcs.py (copy a range / selected lines) are one copy command using 1-based lines. Original tcs -s selection is copy --lines 3,7,9. - tcg.py vs tcg3.py both write the clipboard to a new script, fix the shebang and add an extension-less symlink. tcg3 detects the language from content when the extension is unknown and has the correct python shebang, so its behaviour (plus tcg's rust support and -a archiving) is the merged paste command. - f2l.py rewrites a file's lines as {"a", "b"} and copies it: the to-list command. Clipboard commands default to Termux (termux-clipboard-get/set) as in the originals; on desktop Linux pass --get-cmd wl-paste / --set-cmd wl-copy or xclip -o / xclip -selection clipboard. Examples -------- python3 clipboard_tool.py copy notes.txt # whole file python3 clipboard_tool.py copy notes.txt 10 20 # lines 10-20 python3 clipboard_tool.py copy notes.txt --lines 1,5 python3 clipboard_tool.py paste myscript.py python3 clipboard_tool.py to-list names.txt
+"""PROMPT: Implement a Termux clipboard CLI with copy (file or 1-based line selection), paste (clipboard to a new script with shebang fix, chmod, and symlink), and to-list (rewrite file lines as a quoted braced set and copy) subcommands.
 
+## Goal
+
+Move text between files and the Android clipboard. Defaults use termux-clipboard-get/set; desktop Linux users pass alternative commands. The paste command turns clipboard content into a ready-to-run script when working inside a script directory.
+
+## Interface
+
+Constants:
+- DEFAULT_GET_CMD = "termux-clipboard-get"; DEFAULT_SET_CMD = "termux-clipboard-set"
+- SHEBANG_PREFIX = "#!/data/data/com.termux/files/usr/bin"
+- SHEBANGS: python, bash, sh map to SHEBANG_PREFIX plus /python, /bash, /sh; rust maps to the rust-script path under ~/.cargo/bin.
+- EXT_TO_LANG: .py and .pyw -> python; .sh and .bash -> bash; .rs -> rust.
+- DEFAULT_SCRIPT_DIRS: ~/bin, ~/bashbin, ~/.local/bin, ~/.cargo/bin.
+- DEFAULT_ARCHIVE_DIR = ~/isaac/may/scripts
+
+Functions:
+- clipboard_get(cmd: str) -> str
+- clipboard_set(text: str, cmd: str) -> None
+- run_clipboard(cmd: str, stdin_text: str | None) -> subprocess.CompletedProcess[str]
+- select_lines(lines: list[str], start: int | None, end: int | None, wanted: list[int] | None) -> str
+- parse_line_list(spec: str) -> list[int]
+- cmd_copy(args: argparse.Namespace) -> int
+- detect_language(filename: str, content: str) -> str
+- with_shebang(content: str, language: str, prefix: str) -> str
+- unique_path(path: Path) -> Path
+- cmd_paste(args: argparse.Namespace) -> int
+- cmd_to_list(args: argparse.Namespace) -> int
+- build_parser() -> argparse.ArgumentParser
+- main(argv: Sequence[str] | None = None) -> int
+
+CLI: global -g/--get-cmd default DEFAULT_GET_CMD and -s/--set-cmd default DEFAULT_SET_CMD; subcommand required (dest command), handlers via defaults.
+- copy: path (type=Path); start nargs="?" type=int (first line, 1-based); end nargs="?" type=int (last line, 1-based); -l/--lines default "" (explicit comma-separated 1-based lines, e.g. 1,5,9); -S/--stdout store_true (print instead of copying).
+- paste: filename (output filename, e.g. myscript.py); -a/--archive store_true (archive an existing file first); -A/--archive-dir type=Path default DEFAULT_ARCHIVE_DIR; -c/--script store_true (force script mode: shebang plus chmod plus symlink); -n/--no-symlink store_true (skip the extension-less symlink); -h/--shebang-prefix default SHEBANG_PREFIX (desktop alternative: /usr/bin).
+- to-list: path (type=Path); -N/--no-write store_true (do not rewrite the input file).
+main returns int(handler(args)).
+
+dh usage: atomic_write(path, data, encoding=...) atomic temp-plus-rename write.
+
+## Behavior & Invariants
+
+Clipboard execution: commands are shlex.split then run with text mode, captured stdio, and check=True. A missing binary raises SystemExit with a message naming the command plus install hints (termux-api on Termux; --get-cmd/--set-cmd on desktop); a failing command raises SystemExit with "Clipboard command failed: {stripped stderr}".
+
+copy: missing file -> stderr "Error: file not found: {path}" and rc 1; read as UTF-8 with errors="replace" keeping line endings. Selection rules: a non-empty -l list wins (comma-separated 1-based integers, spaces tolerated, out-of-range numbers silently dropped, every chosen line newline-terminated); otherwise start None means the whole file; otherwise an inclusive range with start clamped to [1, total] and end clamped to [start, total] (None end means total). Empty selection -> stderr "Nothing selected to copy." and rc 1. With -S print the selection verbatim; otherwise clipboard_set it and print "Copied {n} line(s) from {path}". rc 0.
+
+paste: script mode when the current directory is one of DEFAULT_SCRIPT_DIRS, or its name is bin, or -c was given. With -a and an existing target: create the archive dir (parents ok), move the old file to a unique name there (unique_path appends _1, _2, ... before the suffix) and print "Archived previous file to {dest}". Clipboard content that is whitespace-only becomes a single newline with the notice "Clipboard is empty; creating an empty file." In script mode: detect the language (extension map first; else a shebang containing python; else score keyword hints over the first 500 lowercased characters — python hints import, from, def, class, if __name__, print(, async def versus bash hints echo, export, if [, then, fi, done, esac, command substitution and parameter expansion tokens; ties go to bash), print "Language: {language}", and replace any leading shebang lines with the correct one (prefix substitution applies for python/bash/sh; rust keeps its fixed path), ensuring a trailing newline. Write via atomic_write, print "Created: {output}", chmod 0o755 in script mode, and in script mode when the output has a suffix and -n is absent create an extension-less symlink named after the stem in the same directory (replace a stale symlink first, never clobber a real file) and print "Symlink: {link}". rc 0.
+
+to-list: missing file -> stderr "Error: file not found: {path}" and rc 1; strip every line, drop empties; quote each item with double quotes unless it contains a double quote, then single quotes; join with comma-space inside braces; unless -N rewrite the input atomically; copy the result to the clipboard; print the formatted string. rc 0.
+
+## Constraints
+
+; from __future__ import annotations. Stdlib only: argparse, collections.abc, pathlib, shlex, shutil, subprocess, sys, typing; plus dh.atomic_write as above. Keep subprocess in text mode without shell=True; clipboard failures must exit via SystemExit messages, not tracebacks.
 """
 
 from __future__ import annotations

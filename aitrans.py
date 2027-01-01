@@ -1,17 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Translate text files in place with an AI model. Collects the files of the requested extensions (txt and md by default), translates each one with the OpenAI client and falls back to Gemini when OpenAI is unavailable, writing the translation over the original in the target language.
+"""PROMPT: Implement an in-place AI file translator CLI that overwrites matching text files in the current directory with their translation, using OpenAI with a Gemini fallback.
 
-Usage:
-    aitrans [-e txt,md] [-l LANGUAGE]
+## Goal
+Translate every file of the requested extensions in the cwd (non-recursive) in place into the -l language. Credentials come from OPENAI_API_KEY or GEMINI_API_KEY, loaded from ~/.env. Configuration or package errors exit 1.
 
-Options:
-    -e, --extensions Comma-separated file extensions to look for (default: txt,md) -l, --lang Target translation destination language (default: English)
+## Interface
+- load_env_file(env_path: Path) -> None: missing file -> no-op; per line: skip blanks, "#" comments, lines without "="; split on the first "=", key stripped, value stripped of surrounding whitespace and of paired single or double quotes; assignment into os.environ is unconditional (may override existing variables).
+- UniversalTranslator: __init__() loads ~/.env then reads OPENAI_API_KEY and GEMINI_API_KEY; builds an OpenAI(api_key=...) client when the key exists and the openai package is importable, else a google genai.Client(api_key=...) when the Gemini key exists and google-genai is importable; otherwise no client. is_configured() -> bool: either client present. translate_text(text: str, target_lang: str = "English") -> str: whitespace-only text returned unchanged; otherwise a high-fidelity prompt (professional translation engine, fluent {target_lang}, preserve formatting, code blocks, placeholders and structure, output only the translation, then "Source Text:" and the text); OpenAI path: chat.completions.create(model="gpt-4o-mini", system message "You are a helpful translation assistant.", temperature 0.3), returns the stripped content; on any exception prints "OpenAI translation error: {e}. Falling back to alternative methods..." to stderr and lazily constructs the Gemini client when the key exists; Gemini path: models.generate_content(model="gemini-2.5-flash", temperature 0.3), returns the stripped response text; Gemini failure prints "Gemini translation error: {e}" to stderr; with no working client raises RuntimeError("No operational translation client or fallback API routes available.").
+- process_file(file_path, translator, target_lang) -> None: prints "Processing: {path}..."; whitespace-only file -> "Skipping empty file: {path}" and skip; translate then overwrite utf-8; prints "Done."; failures print "Error processing {path}: {e}" to stderr.
+- main() -> None: argparse description "Inplace file translator using ChatGPT (with Gemini fallback)."; -e/--extensions default "txt,md,py,rst"; -l/--lang default "English".
 
-Examples:
-    $ aitrans -l English -e md Needs an API key for OpenAI or Gemini and overwrites the source files with their translation.
+## Behavior & Invariants
+- Neither provider package importable -> stderr "Error: Missing required packages. Run: pip install openai google-genai", exit 1. No usable key/client -> stderr "Error: Valid credentials missing. Ensure OPENAI_API_KEY or GEMINI_API_KEY is defined in ~/.env", exit 1. Announce the engine: "Primary Translation Engine Active: ChatGPT (gpt-4o-mini)" or "Fallback Translation Engine Active: Gemini (gemini-2.5-flash)" (each prefixed with a rocket emoji in the original).
+- Extensions: split on commas, strip, drop leading dots; candidates via glob.glob(f"*.{ext}") in the cwd only; none -> "No files found matching extensions ({joined}) in the current directory." exit 0; else "Found {n} target file(s) for inplace translation." then sequential processing.
+- All reads/writes utf-8; overwrites are destructive and unverified (no backup).
 
+## Constraints
+Stdlib: argparse, glob, os, pathlib, sys, typing.Any. Third-party: openai (OpenAI client) and google-genai (google.genai + google.genai.types), both imported under try/except ImportError with the name bound to None when absent. Shebang + from __future__ import annotations.
 """
 
 from __future__ import annotations

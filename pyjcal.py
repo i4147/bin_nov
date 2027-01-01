@@ -1,4 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Jalali (Persian) calendar library and CLI that converts between Jalali and Gregorian dates, prints month grids, and formats dates in English or Persian.
+
+## Goal
+Stdlib-only module usable as a library (import jcal/jdate/JalaliDate/...) and as a script printing today's Persian calendar month or formatted date, with -fa switching all output to Persian.
+
+## Interface
+JalaliDate: __init__(self, jalali_year: int, jalali_month: int, jalali_day: int) -> None storing .year/.month/.day; class attributes JALALI_MONTHS_EN (Farvardin through Esfand), JALALI_MONTHS_FA (the Persian month names), JALALI_WEEKDAYS_EN (Shanbeh, Yekshanbe, Doshanbe, Seshanbe, Chaharshanbe, Panjshanbe, Jomeh), JALALI_WEEKDAYS_FA (the Persian weekday names); staticmethods today_with_time() -> tuple[JalaliDate, datetime], today() -> JalaliDate, from_gregorian(g_year: int, g_month: int, g_day: int) -> JalaliDate; methods to_gregorian(self) -> tuple[int, int, int], weekday(self) -> int, is_leap_year(self) -> bool, days_in_month(self) -> int; __str__ zero-padded year/month/day joined by slashes; __repr__ "JalaliDate(y, m, d)".
+JalaliCalendar: __init__(self, year: int | None = None, month: int | None = None) -> None defaulting both to today; get_month_calendar(self) -> list[list[int]]; print_month(self, language: str = "en", show_header: bool = True) -> str.
+JalaliDateFormatter: static format(date: JalaliDate, time: datetime, fmt: str) -> str (English tables) and format_fa(date: JalaliDate, fmt: str = "%Y/%m/%d %H:%M:%S") -> str (Persian tables, current wall time); directives %Y %y %m %B %b %d %A %a %H %M %S.
+Module functions: jcal(month: int | None = None, year: int | None = None, language: str = "en") -> str; jdate(fmt: str | None = None, language: str = "en") -> str with default format "%A %d %B %Y %H:%M:%S".
+
+## Behavior and Invariants
+- Conversions implement the standard Jalali calendar: weekday() maps Saturday to 0 through Friday to 6; months 1-6 have 31 days, months 7-11 have 30, month 12 has 30 in leap (kabiseh) years and 29 otherwise; leap status must agree with the conversions and the real calendar (1399 and 1403 are leap years, 1402 is not). from_gregorian and to_gregorian must round-trip exactly across the modern era using the classical anchors: Gregorian 1600-03-20 is Jalali 979/1/1, day numbering via 33-year cycles of 12053 days, Gregorian side via the classical day-count constants.
+- Calendar grid: weeks start on Saturday; leading blanks and a trailing short week are zero-padded to seven cells. print_month centers a "{month name} {year}" header in a 28-column field when show_header, then a weekday row of three-character cells joined by two spaces (Persian uses the full Persian weekday names), a 28-dash separator, and one row per week, cells joined by single spaces: zero cells render as three spaces, today's number prints with a trailing asterisk, day cells right-aligned in three characters.
+- Formatter: %B/%b and %A/%a pull from the English or Persian name tables according to the function used; %H/%M/%S come from the datetime argument for format and from datetime.now() for format_fa; %y is the two-digit year.
+- jcal and jdate fill unset month/year from today. CLI under the main guard: no arguments prints the current month grid; first argument "jdate" prints today's formatted date, "-fa" selects Persian, an argument starting with "+" supplies the format (leading plus removed); first argument "jcal" (or any other argument list containing digits) treats numeric arguments as month then year (first is the month, second the year) with "-fa" for Persian; with digits present print the calendar, otherwise print jdate.
+
+## Known Issues
+The conversion routines in the original are wrong and must be reimplemented correctly per the invariants above: from_gregorian omitted the Jalali epoch offset (2024-03-20 came out as year 424 instead of 1403), decomposed the day count with Gregorian 400/100/4-year constants instead of the 33-year 12053-day cycle, and its month loop walked only the six 31-day months, so dates in months 8-12 collapsed into month 7 with impossible day numbers. to_gregorian used a shifted epoch (1403/1/1 came out as Gregorian 2877 instead of 2024) and did not round-trip with from_gregorian. is_leap_year computed a leap value from the breaks table but discarded it, returning instead a Gregorian leap test on year+1474, mislabeling leap years (1402 flagged leap, 1403 not). The fixed implementation must give correct dates in both directions and consistent leap years.
+
+## Constraints
+Pure stdlib: datetime, sys; no third-party imports. Shebang and the annotations future import required. Keep the public names and signatures above; conversions are pure integer arithmetic.
+"""
+
 from __future__ import annotations
 from datetime import datetime
 

@@ -1,37 +1,38 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-pyclean.py - unified Python source cleaner (docstrings + comments).
+"""PROMPT: Implement pyclean.py, a unified Python source cleaner CLI with three subcommands (strip, check, clean-module-doc) that remove docstrings and comments from Python files in place using selectable engines, never writing output that fails AST validation.
 
-Combines eight standalone scripts into one CLI with three subcommands.
+## Goal
+Termux/Android maintenance tool for Python source trees. Inputs are .py files or directories (default: current directory); outputs are rewritten files plus a console summary. The module merges earlier one-off scripts whose behaviors map to: strip with engine ast-rewrite / ast-unparse / text-fallback / libcst, check with optional auto-removal, and clean-module-doc for auto-generated "Module for X." docstrings. Exit codes: 0 success, 1 when any file failed processing or an unexpected error occurs, 2 when the libcst engine is selected without libcst installed.
 
-Original -> merged mapping -------------------------- brmc.py ->
-python pyclean.py strip --engine ast-rewrite brmc2.py -> python
-pyclean.py strip --engine ast-unparse remc.py -> python pyclean.py
-strip --engine text-fallback --tidy rmccst.py -> python pyclean.py
-strip --engine libcst --remove-comments --no-preserve-fmt-type
-rmcst.py -> python pyclean.py strip --engine libcst --remove-comments
-check_rmc.py -> python pyclean.py check [dir] [-a] [-w N]
-rm_moduledoc.py -> python pyclean.py clean-module-doc [dir] [-w N]
-[--top N]
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: scandir-based recursive walk, never follows symlinks, skips heavy dirs (default _RGLIB_SKIP_DIRS), fnmatchcase name matching, patterns containing a slash delegate to Path.rglob, unreadable dirs silently skipped.
+- strip_ast_rewrite(source: str, *, preserve_module_docstring: bool = True) -> tuple[str, int]: splice every bare string-expression statement out of the text using AST line/column spans, keeping all comments and formatting; returns (possibly modified source, count); unparseable input returns (source, 0).
+- strip_ast_unparse(source: str, *, preserve_module_docstring: bool = True) -> tuple[Optional[str], int]: rebuild the module via the AST after removing docstrings; returns (None, 0) on parse or unparse failure; loses comments and formatting.
+- strip_text_fallback(source: str, *, preserve_module_docstring: bool = True) -> tuple[str, int]: delete the whole line range of each real docstring (first statement of module/function/class, respecting the preserve flag); when the AST parse fails, fall back to a heuristic line scanner that removes triple-quoted blocks whose leading prefix is empty or ends with a colon.
+- strip_libcst(source: str, *, preserve_module_docstring: bool = True, remove_comments: bool = True, preserve_shebang: bool = True, preserve_fmt_type: bool = True) -> tuple[Optional[str], int, int]: libcst-based lossless transform returning (code or None, comments removed, docstrings removed); (None, 0, 0) when libcst is missing or the transform fails; the shebang line is split off before parsing and reattached when preserve_shebang and the source starts with a hash-bang.
+- cmd_strip(args: argparse.Namespace) -> int; cmd_check(args: argparse.Namespace) -> int; cmd_clean_module_doc(args: argparse.Namespace) -> int: subcommand handlers.
+- build_parser() -> argparse.ArgumentParser: prog "pyclean.py", RawDescriptionHelpFormatter, epilog equal to the module docstring, subparsers dest "command" required True.
+- main(argv: Optional[Sequence[str]] = None) -> int: parse, configure logging, dispatch args.func(args), convert KeyboardInterrupt to return 130 and any other exception to return 1 after logging it with a traceback.
+Internal helpers with fixed contracts: _is_valid_python(source) -> bool (AST parse test); _read_source(path) -> Optional[str] (utf-8, then latin-1, else None); _collect_py_files(paths, recursive=True) -> sorted deduped list of resolved .py files, walking dirs via rglob or non-recursive glob; _default_paths(raw) -> [Path.cwd()] when empty else expanduser-ed paths; _tidy(source) -> collapse runs of blank lines to one and right-strip every line.
+Constants: _RGLIB_SKIP_DIRS (heavy-dir name set: VCS, caches, venvs, node_modules, site-packages, build/dist/target, IDE dirs); DEFAULT_WORKERS = 8; DEFAULT_TOP_LINES = 5; ANSI color constants GREEN, WHITE, YELLOW, RESET (bright green 92, bright white 97, bright yellow 93, reset 0).
 
-Examples -------- # Find but don't modify python pyclean.py check
-./src
+## CLI contract
+strip: positional paths (nargs "*", default cwd); --engine {ast-rewrite, ast-unparse, text-fallback, libcst} default ast-rewrite; --preserve-module-docstring via BooleanOptionalAction default True; --remove-comments store_true (libcst engine only); --preserve-shebang BooleanOptionalAction default True; --preserve-fmt-type BooleanOptionalAction default True; --tidy store_true (text-fallback engine); -w/--workers int default DEFAULT_WORKERS.
+check: positional directory (nargs "?", default "."); -a/--auto-remove store_true; -w/--workers int default 4.
+clean-module-doc: positional directory (nargs "?", default "."); --top int default DEFAULT_TOP_LINES; --pattern default None (overrides the default matcher, which must match the entire stripped line: a triple-double-quoted string whose content is Module for followed by the file base name and an optional period); -w/--workers int default DEFAULT_WORKERS.
 
-# Remove only docstrings (keep comments), preserving module docstring
-python pyclean.py strip ./src
+## Behavior & Invariants
+- strip: collect files, warn "No Python files found to process." and return 0 when none; selecting the libcst engine without libcst installed logs an error naming pip install libcst and returns 2. Each file is processed by _process_strip: unreadable file skipped silently; engine dispatch per the signatures above (tidy applied after text-fallback when requested); a None result yields error "engine produced no output"; an unchanged file counts as not changed; modified output that fails AST validation yields error "modified source failed AST validation" and is NOT written; success writes utf-8 in place. Parallelism: ProcessPoolExecutor with max_workers = --workers and chunksize 8 when workers > 1 and more than one file, else sequential. Changed files print "path: comments=N docstrings=M" (libcst engine) or "path: docstrings=N" (other engines); a summary block wrapped in separator lines reports Files changed, Comments removed, Docstrings removed, Failures; return 0 only when failures == 0.
+- libcst engine details: comments are removed only when --remove-comments is set; comments whose stripped text starts with the hash-bang, "# fmt", or "# type" prefixes survive when --preserve-fmt-type is on (default); emptied function/class bodies get a single pass statement; the module docstring is dropped only when --no-preserve-module-docstring; counters track removed comments and docstrings.
+- check: a non-directory argument prints an error to stderr and returns 1. Each file is scanned with utf-8 errors-ignored reading: docstring line ranges come from the AST; comment findings are lines containing a hash whose prefix has balanced double and single quote counts (a naive string-awareness heuristic), excluding a first-line hash-bang and comment directives of the form hash, optional whitespace, type or fmt, then colon. Findings print one per line as colored "path:LINENO [docstring|comment] text" (line numbers 1-based; green path, yellow label; label "comment" is padded to fixed width). With -a, flagged lines are removed from the file (rewritten as newline-joined remaining lines) and "[REMOVED N lines]" is printed per file, findings listed in reverse line order; the run ends with "Removed N comments/docstrings."; without -a it ends with "Total findings: N" and a hint to use -a. Returns 0 (including when nothing found: "No comments or docstrings found.").
+- clean-module-doc: collect files under the directory, always excluding the running script's own file name; scan at most the top --top lines per file for the module-doc pattern (custom --pattern or the default for the file's name); remove only the first matching line, then validate the result with AST parse and refuse to write (logged error "Refusing to write ... modified source failed AST validation") when invalid; success prints "Cleaned docstring at line L of: path" (1-based). Summary line "Fast cleanup complete! (N file(s) modified)"; returns 0. Read failures and pattern-absent files are skipped silently.
+- All multiprocessing uses the ProcessPoolExecutor with chunksize 8 and the same sequential fallback rule.
 
-# Aggressive: also remove comments and disable fmt/type preservation
-python pyclean.py strip ./src --remove-comments --no-preserve-fmt-type
+## Constraints
+Stdlib: argparse, ast, fnmatch, io, os, pathlib, re, sys, typing, plus concurrent.futures imported lazily inside handlers. Third-party as used: loguru is required at runtime (imported inside main and the strip/clean-module-doc handlers; main reconfigures it to a stderr sink, level INFO, message format "LEVEL: message") and is used for warnings/errors; libcst is optional and feature-detected at import into a HAS_LIBCST boolean, needed only for the libcst engine. Style musts: shebang exactly #!/data/data/com.termux/files/usr/bin/env python; file begins with from __future__ import annotations; end with a main guard raising SystemExit with main's return value. All file writes are utf-8. Safety invariant: no file may ever be rewritten with source that fails ast.parse.
 
-# Text-based (also strips module docstrings, collapses blank lines)
-python pyclean.py strip . --engine text-fallback
---no-preserve-module-docstring --tidy
-
-python pyclean.py clean-module-doc ./src --top 5
-
-Optional third-party packages: libcst (required only for --engine
-libcst)
-
+## Spec Gaps
+The exact text of the regex-fallback heuristics for pathological inputs (unterminated triple quotes, docstring-like assignments) is not fully pinned; implementers should follow the described prefix rules (empty prefix, colon-terminated prefix, or prefix without an equals sign for multi-line blocks) and keep the count of removed blocks.
 """
 
 from __future__ import annotations

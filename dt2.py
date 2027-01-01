@@ -1,4 +1,36 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Termux CLI that batch-translates the lines of a text file through deep_translator GoogleTranslator using a multiprocessing pool, with chunking, Cyrillic pre-filtering, exponential-backoff retries, a periodic progress saver and three output formats.
+
+## Goal
+Translate one phrase per line from a source language (default Russian) to a target (default English), writing results next to the input file: stem_target plus the input suffix, a stem_target.json report and a stem_target_failed.txt list. Built for interrupted-friendly long runs on Android: progress is saved repeatedly and Ctrl+C or SIGTERM exits gracefully without losing completed work.
+
+## Interface
+Module constants (Final): MAX_WORKERS 8, RETRY_ATTEMPTS 4, RETRY_DELAY 0.6, MAX_CHUNK_SIZE 2000, SAVE_INTERVAL 10, and CYRILLIC_RE, a compiled regex matching Cyrillic Unicode blocks (0400 to 04FF, 0500 to 052F, 2DE0 to 2DFF, A640 to A69F, 1C80 to 1C8F). Module-global flag interrupted starts False.
+
+Functions:
+- signal_handler(signum: int, frame: Any) -> None. Sets interrupted True and logs a warning that progress will be saved and the process exits gracefully.
+- contains_cyrillic(text: str) -> bool. True when CYRILLIC_RE finds a match.
+- create_chunks(lines: list[str], max_chunk_size: int) -> list[list[str]]. Greedy packer that charges each line its length plus one for the joining newline; a line longer than the budget is flushed alone into its own chunk; preserves input order.
+- translate_chunk(chunk: list[str], source_lang: str, target_lang: str) -> tuple[list[str], str | None]. Worker-side function; constructs a fresh GoogleTranslator per call, joins the chunk with newlines and retries up to RETRY_ATTEMPTS; on exception it logs a warning naming the attempt, the chunk head truncated to 60 characters and the error, then sleeps RETRY_DELAY times two to the power attempt minus one plus uniform jitter up to a quarter of that delay (no sleep after the final attempt); returns the chunk paired with the translated text, or None when interrupted or all attempts fail.
+- save_progress(all_lines: list[str], results: dict[str, str], output_path: Path, json_path: Path, failed_path: Path, source_lang: str, target_lang: str, output_type: str = "json") -> None.
+- main() -> None.
+
+## Behavior & Invariants
+CLI: description "Translate lines in a text file with progress saving."; -i/--input (no default; when absent parser.error with "the following arguments are required: -i/--input", exit 2); -s/--source default ru; -t/--target default en; -o/--output-type choices text, json, merged, default json; --max-workers int default MAX_WORKERS; --max-chunk-size int default MAX_CHUNK_SIZE; --save-interval int default SAVE_INTERVAL. SIGINT and SIGTERM both install the handler. A missing input file logs "Input file not found: path" and returns without writing anything; a read error logs "Error reading input file: reason"; an empty file prints "No non-empty lines found in name". Lines are read as UTF-8 with newline stripping and blank lines dropped.
+
+When the source language lowercased starts with ru, only lines containing Cyrillic are queued and the rest are counted as skipped; any other source queues everything. A summary line reports loaded, flagged and skipped counts, then duplicate source lines are dropped preserving first occurrence order and a dedup count is printed. If nothing remains, print "No lines to translate for source_lang=..." and return. results maps each unique original line to its translation; duplicates therefore share one entry.
+
+Output paths are siblings of the input: stem_target with the input suffix, stem_target.json, and stem_target_failed.txt. save_progress classifies lines: successful means present in results with a truthy translation different from the original; failed means present but empty or identical to the original; everything else is untranslated. In json mode it writes metadata (source and target languages, total, translated, failed, untranslated, interrupted flag, timestamp formatted year-month-day hour:minute:second) plus the successful translations, ensure_ascii False, indent 2, and separately writes each failed line to the failed file; the saved message appends the failed count and file. In text mode it writes one line per input line, the translation when known else the original. In merged mode it writes each original line followed by its translation, a blank line when untranslated or identity-translated. Unknown output type logs an error and returns. The whole save is wrapped so any exception is logged as "Error saving progress: reason" instead of crashing.
+
+Execution: save once before translating, then chunk the unique lines. Worker count is max(1, --max-workers) capped at the chunk count. A daemon saver thread saves every save-interval seconds under a lock, and the result loop also saves whenever the interval has elapsed since the last save. Chunks are submitted with apply_async to a multiprocessing Pool and harvested in submission order; each success splits the returned text by newlines and, only if the line count matches the source chunk, maps line by line into results, printing a per-chunk progress line with truncated samples. A mismatch logs a warning and falls back to translating each line individually; a failed chunk logs an error and also retries per line, recording the original text whenever a single line fails or returns None. Interruption during harvesting prints "Interrupted. Waiting for running tasks to complete...", terminates the pool and breaks; a KeyboardInterrupt inside the loop sets the interrupted flag. After the loop, save progress one final time; when interrupted, warn that progress was saved and print "You can resume by running the command again."; otherwise print "Translation complete: X/Y lines translated successfully" counting lines whose translation differs from the original.
+
+## Constraints
+Shebang "#!/data/data/com.termux/files/usr/bin/env python"; no future import in this module. Third-party as used: loguru logger with brace-style formatted warnings and errors; deep_translator GoogleTranslator(source=..., target=...).translate(text) returning str or None, imported lazily inside the worker and main. multiprocessing is imported inside main. Stdlib: argparse, json, pathlib, random, re, signal, sys, threading, time, typing. Keep the pool-of-chunks design with per-chunk retries and the daemon saver thread protected by a lock. Guard: call main under SystemExit and turn a caught KeyboardInterrupt into sys.exit(1).
+
+## Known Issues
+The closing message claims the run can be resumed, but no prior output is ever read back: results start empty on every invocation, so rerunning repeats all translation work. The fixed behavior is to keep processing from scratch and not imply otherwise (or implement resume by loading the JSON report, which the original never does).
+"""
+
 import argparse
 import json
 from pathlib import Path

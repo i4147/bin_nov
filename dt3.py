@@ -1,4 +1,51 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement dt3.py, a resumable chunked file translator for Termux that fans text chunks out to a thread pool across pluggable translation backends, saving progress atomically every N chunks and recording permanently failed chunk indexes.
+
+## Goal
+Translate a UTF-8 text file in independently resumable chunks: input text is split into roughly chunk-size pieces, each piece is translated by one of several backend libraries or HTTP APIs, results land in a JSON object keyed by chunk index, failures are appended to a failure file, and interrupted runs resume by skipping already-translated chunks.
+
+## Interface
+CLI (argparse):
+- -i/--input Path default "input.txt"; -o/--output Path default "chunks.json"; --failed Path default "failed.txt".
+- -s/--source str default "en"; -t/--target str default "fr".
+- -b/--backend default "auto", choices sorted((*BACKEND_FACTORIES, "auto")).
+- -w/--workers int default 2 (validated: must be 1 or 2); -d/--delay float default 0.5 (validated: non-negative).
+- --chunk-size int default 2500 (must exceed zero); --save-every int default 10 (must exceed zero); --no-continue store_true (ignore existing output).
+Entry: main() -> int behind the __main__ guard; the guard first configures loguru: remove the default sink, add a stderr sink at level ERROR with enqueue, and add a "translate_chunks.log" sink at level DEBUG with rotation "5 MB" and retention 3 and enqueue; then raise SystemExit(main()) wrapped so KeyboardInterrupt logs and exits 130 and any other exception logs via logger.exception and exits 1.
+
+Module contract:
+- Translator: TypeAlias = Callable[[str], str].
+- LANGUAGE_CODES: dict mapping common codes (auto, ar, bg, bn, ca, cs, da, de, el, en, es, et, fa, fi, fr, he, hi, hr, hu, id, it, ja, ko, lt, lv, ms, nb, nl, no, pl, pt, pt-br, ro, ru, sk, sl, sr, sv, sw, ta, te, th, tl, tr, uk, ur, vi, zh, zh-cn, zh-tw) to backend codes; nb maps to no, pt-br to pt, zh to zh-cn.
+- DEEPL_LANGUAGE_CODES: LANGUAGE_CODES plus uppercase overrides en to EN, en-us to EN-US, en-gb to EN-GB, pt to PT-PT, pt-br to PT-BR, zh to ZH, zh-cn to ZH.
+- GOOGLE_LANGUAGE_CODES: LANGUAGE_CODES with zh mapped to zh-cn.
+- _TRANSLATION_LOCK: a shared threading.Lock used by the googletrans and pygoogletranslation factories.
+- BACKEND_FACTORIES: dict with keys deep_translator, deepl, translate, translators_bing, googletrans, pygoogletranslation, boto3, azure, baidu, alibaba, watson; values are factories taking (source: str, target: str) and returning a Translator.
+- FALLBACK_ORDER: ("googletrans", "deep_translator", "translate", "translators_bing", "deepl", "pygoogletranslation").
+- class RequestLimiter: __init__(self, delay: float) -> None; wait(self) -> None. Thread-safe minimum-interval limiter; delay clamped to at least zero; wait() sleeps under the lock until delay has elapsed since the previous wait, using time.monotonic.
+
+Functions: _map_language(language, mapping); _make_deep_translator / _make_deepl / _make_translate / _make_translators_bing / _make_googletrans / _make_pygoogletranslation / _make_boto3 / _make_azure / _make_baidu (each (source, target) -> Translator); _make_alibaba and _make_watson always raise; _module_available(module_name: str) -> bool; _select_backend(requested: str, source: str, target: str) -> tuple[str, Translator]; _split_chunks(text: str, chunk_size: int) -> list[str]; _load_output(path: Path) -> dict[str, str]; _atomic_save(path: Path, translations: dict[str, str]) -> None; _is_identity_translation(original: str, translated: str) -> bool; _translate_with_retry(index: int, text: str, translator: Translator, limiter: RequestLimiter, source: str, target: str) -> tuple[int, str]; _append_failed(path: Path, index: int) -> None; _parse_args() -> argparse.Namespace; main() -> int.
+
+## Behavior & Invariants
+- Language mapping: strip and lowercase the code; unknown codes raise ValueError listing the sorted supported codes.
+- Backends construct a translating closure per factory call: deep_translator builds GoogleTranslator(source, target) per invocation and raises TypeError on non-string results; deepl requires env DEEPL_API_KEY (otherwise RuntimeError "DEEPL_API_KEY is not set") and calls deepl.Translator(api_key).translate_text with source_lang None for auto; translate wraps translate.Translator(from_lang, to_lang); translators_bing calls translators.translate_text(query_text, translator="bing", from_language, to_language); googletrans and pygoogletranslation serialize client creation and the translate call through _TRANSLATION_LOCK, the latter also accepting dict results via translatedText/translation/text keys; boto3 calls boto3.client("translate").translate_text; azure requires AZURE_TRANSLATOR_KEY (endpoint overridable via AZURE_TRANSLATOR_ENDPOINT, default https://api.cognitive.microsofttranslator.com), POSTs Translator v3 JSON with a 60 second timeout and wraps URLError in RuntimeError; baidu requires BAIDU_APP_ID and BAIDU_SECRET_KEY, signs with the MD5 hex of appid + text + salt + secret (salt a random int from 10000 to 99999), POSTs to the Baidu vip/translate endpoint, raises RuntimeError on error_code, and joins per-item dst fields with newline; alibaba and watson always raise RuntimeError stating they are not configured.
+- _select_backend: an explicit name missing from the factories raises ValueError listing sorted names; an explicit name invokes its factory immediately. auto: iterate FALLBACK_ORDER, skip deepl when DEEPL_API_KEY is unset, skip backends whose import module is absent (importlib.util.find_spec) or whose factory raises (logged at debug), and return the first usable one; none usable raises RuntimeError "No usable translation backend was found. Install one of: ..." listing FALLBACK_ORDER.
+- Chunking: chunk_size at or below zero raises ValueError; split at whitespace boundaries when possible, hard-cut at chunk_size otherwise; chunks are stripped and empty chunks dropped.
+- Resume: _load_output returns an empty dict for a missing file, raises ValueError on invalid JSON or non-object JSON, and keeps only str-to-str entries. Unless --no-continue, saved translations are loaded and pending is the chunks whose string index is absent. When nothing is pending: save atomically, log, return 0.
+- Identity guard: a translation equal to the source after whitespace normalization and casefold, an empty result, or a difflib SequenceMatcher ratio of at least 0.995 is treated as failure and retried.
+- Retry: when source equals target (stripped, case-insensitive) the chunk is returned unchanged. Otherwise three attempts, each preceded by limiter.wait(); failures log via logger.exception and back off 1 then 2 seconds (2 ** (attempt - 1)); exhaustion raises RuntimeError "Chunk {index} failed after 3 attempts: {last_error}".
+- Concurrency: ThreadPoolExecutor(max_workers=workers, thread_name_prefix="translator"); all pending chunks are submitted up front and results are collected with as_completed. Success stores translations[str(index)]. Permanent failure logs and appends the index plus a newline to the failed file (parent directory created first). Both outcomes count toward the save cadence: every save_every completions triggers an atomic save with an info log.
+- Atomicity: _atomic_save creates the parent directory, writes digit keys only, sorted numerically, into a NamedTemporaryFile in the target directory (prefix dot plus name, suffix .tmp, delete=False) with ensure_ascii=False and indent=2 plus one trailing newline, flushes and fsyncs, then replaces the target.
+- Shutdown: on KeyboardInterrupt, log, cancel futures, save, shutdown(wait=False, cancel_futures=True), return 130. The finally block performs a final save when completions occurred since the last save and shuts the executor down. The final log reports the translated count and remaining failures; return 0.
+
+## Constraints
+
+- Stdlib: argparse, difflib.SequenceMatcher, hashlib, importlib.util, json, os, pathlib, random, sys, tempfile.NamedTemporaryFile, threading, time, typing, urllib (error/parse/request), concurrent.futures.
+- Third-party pinned: loguru (logger with brace placeholder formatting); backend libraries are imported lazily inside their factory functions only: deep_translator (GoogleTranslator), deepl, translate, translators, googletrans, pygoogletranslation, boto3.
+
+## Known Issues
+- The original chunker calls str.rfind with None as the search argument, which raises TypeError whenever a boundary search is needed. The intended behavior, specified above, is to split at the last whitespace character before the hard boundary and fall back to the hard cut when none exists.
+"""
+
 from __future__ import annotations
 import argparse
 from difflib import SequenceMatcher

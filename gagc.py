@@ -1,14 +1,16 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Commit the current directory and push it to GitHub with one command. Initializes a repository when needed, updates submodules, stages everything, commits with an Auto-commit: <timestamp> message and then pushes to the existing origin — creating a new public GitHub repository with gh repo create or forking the upstream when the current user does not own it.
+"""PROMPT: Implement a one-shot GitHub commit-and-push tool: run it inside any directory and it commits everything and pushes, initializing or forking the repository as needed.
 
-Usage:
-    gagc
+## Interface
+- run_command(command: list[str]) -> subprocess.CompletedProcess: prints "Running: <space-joined command>" then runs subprocess.run with capture_output=True, text=True, check=True (so a nonzero exit raises CalledProcessError).
+- auto_git_workflow() -> None: uses GitPython's Repo, imported locally.
 
-Examples:
-    $ gagc Runs as a script (python gagc.py) in the directory it should act on; the module can also be imported.
+## Behavior & Invariants
+repo_path is the cwd and repo_name its basename. An existing repository (Repo() succeeds) is announced with a header print; otherwise print "Not a git repository. Initializing...", Repo.init, stage everything (git add -A) and commit "Initial commit: <YYYY-MM-DD HH:MM:SS>". If the repo has submodules run git submodule update --init --recursive. Stage everything and commit "Auto-commit: <YYYY-MM-DD HH:MM:SS>", echoing the message. Remotes: none, run gh repo create <repo_name> --public --source=. --push; on CalledProcessError prompt "Repository exists. Enter a unique name for the new repo: " via input() and retry with that name. With a remote: get the GitHub login via gh api user --jq .login; when the login is not a substring of the origin URL print "Not the owner. Forking repository...", run gh repo fork --remote true and push the active branch to the remote named fork; otherwise push to origin. Finish with "Workflow completed successfully.". As a script, any exception prints "Error: <e>" to stderr and exits 1.
 
+## Constraints
+; from __future__ import annotations; stdlib datetime/os/pathlib/subprocess/sys/typing; third-party GitPython (git.Repo, Repo.init, index.commit, the repo.git submodule and push API); the gh CLI must be on PATH.
 """
 
 from __future__ import annotations

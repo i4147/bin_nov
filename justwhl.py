@@ -1,14 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Reduce each sub-directory of the current directory to its single .whl file. Looks for a wheel in the sub-directory or its dist/ folder, moves it up when needed and deletes every other file and folder in that sub-directory, leaving one wheel per project. Sub-directories without a wheel are skipped.
+"""PROMPT: Reduce each top-level sub-directory of the current directory to exactly one wheel file, deleting everything else.
 
-Usage:
-    justwhl
+## Goal
+For every non-hidden sub-directory of the cwd: locate its .whl file (in the sub-directory itself, else its dist/ folder), move it up to the sub-directory root when needed, then delete every other file and directory in that sub-directory. Sub-directories without a wheel are left untouched.
 
-Examples:
-    $ justwhl Deletes the build leftovers of each sub-directory, so review the tree before running it.
+## Interface
+- find_whl(subdir: Path) -> Path | None: checks subdir then subdir/dist (when each is a directory); returns the first *.whl glob match in the first location that has one, else None.
+- clean_subdir(subdir: Path) -> None: applies the reduction to one sub-directory.
+- main() -> None: lists cwd children that are directories and do not start with "."; runs clean_subdir on each. Entry: raise SystemExit(main()), exit code 0.
 
+## Behavior & Invariants
+- No wheel: print "[skip]  {subdir.name}: no .whl file" and change nothing.
+- Wheel found in dist/: shutil.move it to subdir/{wheel name} and print "[move]  {relative path} -> {target name}".
+- Deletion pass: iterate subdir entries; the kept wheel (compared via resolved paths) is never deleted; real directories are shutil.rmtree'd, everything else (including symlinks) unlinked; each deletion prints "[rm]    {subdir.name}/{entry.name}".
+- Finishes with "[done]  {subdir.name}: kept {wheel name}".
+- No sub-directories at all: print "No top-level subdirectories found." and return.
+- Output prefixes align with two spaces after the bracket tag; the destructive deletes are unconditional once a wheel exists, so the tool is review-before-run by design.
+
+## Constraints
+Stdlib only: __future__ annotations, pathlib, shutil, typing.TYPE_CHECKING. Termux shebang required.
 """
 
 from __future__ import annotations

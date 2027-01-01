@@ -1,46 +1,44 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Extract the subtitle streams embedded in a video with ffmpeg/ffprobe.
+"""PROMPT: Implement pyxsrt, a stdlib-only Termux CLI that uses ffprobe and ffmpeg to list, extract-all, or extract-one embedded subtitle streams from a video file into .srt (or codec-named) files, with configurable naming, overwrite and error policies.
 
-Subcommands:
+## Goal
+Probe a video for subtitle streams, then either list them, extract every one of them into named files, or extract a single chosen stream to <video>.srt. Runs on Android/Termux where ffmpeg/ffprobe are external binaries; the tool never parses video data itself, only ffprobe JSON.
 
-    extract:
-        writes every subtitle stream
+## Interface
+CLI (argparse, prog "extract_subs.py", subcommand required):
+- Shared parent parser (add_help=False) used by extract and first: `-c` / `--check-ffmpeg` (store_true) runs "ffmpeg -version" first and aborts if missing; `-N` / `--no-overwrite` (store_true) omits the -y flag so ffmpeg prompts before overwriting.
+- `extract VIDEO`: extracts all subtitle streams. Options: `-o` / `--output-dir` (str, default None, meaning the video's directory); `-a` / `--naming` with choices ("indexed", "rich", "codec"), default "indexed"; `-O` / `--on-error` with choices ("abort", "continue"), default "abort"; `-v` / `--verbose` (store_true) prints raw and parsed stream details.
+- `first VIDEO`: extracts one stream to <video>.srt. Options: `-o` / `--output` (str, default None, meaning <video>.srt); `-n` / `--stream-index` (int, default 0), mapped as 0:s:N.
+- `list VIDEO`: prints the streams without extracting; `-V` / `--verbose` (store_true) also prints the raw ffprobe stream records.
+- No arguments at all (argv is None and sys.argv has only the script name): print help to stderr and return 2.
+- Exit codes: 0 success (including a video with no subtitle streams), 1 on missing video/tools/probe/ffmpeg failures, 2 for the help case.
 
-    first:
-        only the first one as
+Constants: `SRT_CODEC_NAMES` = frozenset {"subrip", "srt"}; `PROBE_ENTRIES` = "stream=index,codec_name:stream_tags=language,title:stream_disposition=forced" (the -show_entries value).
 
-    <video>.srt:
-        and
+Exceptions and data:
+- `ToolError(RuntimeError)` and `MissingToolError(RuntimeError)` with no extra behavior.
+- `SubtitleStream` frozen slots dataclass with fields in order: stream_index (int), relative_index (int), codec_name (str), language (str), title (str or None), forced (bool).
 
-    list:
-        prints the streams without extracting; the
+Functions:
+- `require_ffmpeg() -> None`: run "ffmpeg -version" (check=True, output captured); FileNotFoundError raises MissingToolError("ffmpeg is required but not installed.").
+- `probe_subtitles(video: Path) -> list[dict]`: run ffprobe with -v error, -select_streams s, -show_entries PROBE_ENTRIES, -of json, on the video path, capturing text output; missing binary raises MissingToolError("ffmpeg/ffprobe is required but not installed."); nonzero exit raises ToolError(stderr stripped or "ffprobe failed on <video>"); returns the JSON "streams" list (empty list when absent).
+- `parse_stream(raw: dict, relative_index: int) -> SubtitleStream`: index from raw["index"], codec_name defaulting "sub", language from tags defaulting "und", title from tags or None, forced from the disposition dict (bool, default 0).
+- `run_ffmpeg(args: list[str]) -> None`: run ["ffmpeg", *args] capturing text; same MissingToolError message; nonzero exit raises ToolError(stderr stripped or "ffmpeg failed").
+- `extract_one(video: Path, subtitle_index: int, dest: Path, overwrite: bool) -> None`: build [-y when overwrite] -i video -map 0:s:<subtitle_index> dest and run it.
+- `sanitize_rich_title(title: str) -> str`: replace every non-alphanumeric character with "_".
+- `build_output_path(info: SubtitleStream, naming: str, video: Path, out_dir: Path) -> Path`: indexed = "<stem>.sub<relative_index>.<language>.srt"; rich = "<stem>.sub<stream_index>" plus ".<language>" when not "und", plus ".<sanitized title>" when a title exists, plus ".forced" when flagged, then ".srt"; codec = "<stem>.<language>" plus ".<title with spaces replaced by underscores>" when present, then "." + ("srt" when codec_name is in SRT_CODEC_NAMES, else codec_name). All under out_dir.
+- `load_streams(video: Path) -> tuple[list[dict], list[SubtitleStream]]`: probe and parse in order.
+- `cmd_extract(args) -> int`, `cmd_first(args) -> int`, `cmd_list(args) -> int`, `build_parser() -> argparse.ArgumentParser`, `main(argv: list[str] | None = None) -> int`.
 
-    --naming:
-        scheme (indexed, rich or codec) controls the file names and
+Imports: argparse, dataclasses, json, pathlib, subprocess, sys, typing.TYPE_CHECKING. Stdlib only; ffmpeg and ffprobe are invoked as subprocesses with captured output (text mode).
 
-    --check-ffmpeg:
-        verifies the tools first.
-
-Usage:
-    pyxsrt {extract,first,list} VIDEO [-o OUTDIR] [--naming indexed|rich|codec]
-
-Positional arguments:
-    video Video file containing subtitle streams
-
-Subcommands:
-    extract Extract all subtitle streams first Extract one subtitle stream to <video>.srt list List subtitle streams without extracting
-
-Options:
-    --check-ffmpeg Run 'ffmpeg -version' first and abort if missing (exsrt2.py behaviour) --no-overwrite Omit -y so ffmpeg prompts before overwriting existing files (exsrt.py behaviour) -o, --output-dir Output directory (default: video's directory; xsub.py used 'subtitles') --naming Output naming scheme: indexed=stem.sub<i>.<lang>.srt, rich=stem.sub<abs>.<lang>.<Title>.forced.srt, codec=stem.<lang>[.<Title>].<srt|codec> (default: indexed) --on-error Abort at first ffmpeg failure or continue with the next stream (default: abort) --verbose Also print raw and parsed stream details (exsrt3.py behaviour) -o, --output Output .srt path (default: <video>.srt) -n, --stream-index Subtitle stream to map, as 0:s:N (default: 0)
-
-Examples:
-    $ pyxsrt list movie.mkv $ pyxsrt extract movie.mkv -o subs/
-
-Command-line script:
-    run python pyxsrt.py or the pyxsrt command.
-
+## Behavior and Invariants
+- All commands first check that the video path exists, printing "File not found:<path>" and returning 1 when not.
+- extract: with --check-ffmpeg, run require_ffmpeg before probing (missing tool prints its message and returns 1). Probe failures print "Error probing file:<error>" and return 1. Verbose mode prints each raw stream dict and each parsed SubtitleStream before the "Found N subtitle streams." line. With zero streams print "No subtitle streams found." and return 0 without creating the output directory. Otherwise create the output directory (parents, exist_ok) and, per stream in probe order, compute the destination, print "Extracting subtitle stream <index>-><dest>" (verbose prints a detailed line with index, language, forced flag, codec and destination instead), then run extract_one with overwrite = not no_overwrite and relative_index as the map index. Missing ffmpeg aborts immediately (print message, return 1); a ToolError in "abort" mode prints "Error:<error>" and returns 1 at once, while in "continue" mode it prints "Failed to extract subtitle stream <index>:<error>", counts a failure, keeps going, and prints "Extracted:<dest>" for each success in that mode. After the loop, print "<failures> of <total> subtitle stream(s) failed." when any failed, then always print "Done." and return 0.
+- first: destination defaults to the video path with suffix replaced by ".srt"; optional --check-ffmpeg runs first; any missing-tool or ToolError prints and returns 1; success returns 0 (silent).
+- list: probe (no --check-ffmpeg support on this subcommand), print each parsed SubtitleStream, print raw dicts first when verbose, print "No subtitle streams found." when empty, return 0.
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`, stdlib only, main-guard entry raising SystemExit(main()).
 """
 
 from __future__ import annotations

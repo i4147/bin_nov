@@ -1,22 +1,43 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Python Entity Extractor
+"""PROMPT: Implement a LibCST-based Python entity extractor that scans the current directory recursively for Python files (with or without extension) and archives, pulls out top-level functions, classes, and UPPER_CASE constants, and saves each one as its own .py file under an output directory organized by entity type.
 
-This module provides functionality to extract Python entities
-(functions, classes, and constants) from various sources including: -
-Python source files (.py) - Python files without extensions (detected
-by shebang or content) - Archive files (.whl, .zip, .tar.gz, .tgz,
-.tar.zst, .tar.xz, .tar, .zst)
+## Goal
+Build a corpus of code entities from a directory tree on Termux: every top-level function, class, and constant found in candidate sources is written to "output/{function|class|constant}/{Name}.py", each file prefixed with a comment recording the original path of the source. Sources include plain .py files, extensionless Python scripts detected by shebang or content, and Python members inside archives (.whl, .zip, .tar.gz, .tgz, .tar.zst, .tar.xz, .tar, .zst). Extraction uses LibCST with position metadata so the sliced code preserves original formatting exactly. Work is distributed over a CPU-sized multiprocessing pool; no CLI options.
 
-The extracted entities are saved to an output directory, organized by
-entity type.
+## Interface
+Constants (part of the contract):
+- OUTPUT_DIR = Path("output").
+- ARCHIVE_EXTENSIONS: tuple (".whl", ".zip", ".tar.gz", ".tgz", ".tar.zst", ".tar.xz", ".tar", ".zst").
+- ALLOWED_PYTHON_EXTENSIONS: tuple (".py", "").
 
-Usage:
-    python entity_extractor.py The script will scan the current
-    directory recursively for Python files and archives, extract
-    top-level functions, classes, and constants, and save them to the
-    'output' directory organized by type.
+Functions and classes:
+- class EntityExtractor(cst.CSTVisitor) with METADATA_DEPENDENCIES = (PositionProvider,):
+  - __init__(source_content: str, original_path: Path): keeps the source split into lines with line endings, the original path (used as the entity's "path"), an empty entities list, and a scope depth of 0.
+  - _get_source_slice(node: cst.CSTNode) -> str: using PositionProvider metadata, slice the original source lines from the node's start line/column to its end line/column (single-line nodes sliced by column, multi-line nodes keep the first line from the start column and the last line up to the end column); any failure falls back to whole lines for simple-statement suites and otherwise returns "".
+  - _extract_and_save(node, entity_type: str, name: str): append a dict with keys name, full_name (both the name), type (entity_type), code (the source slice), path (str of original_path), and boolean flags is_constant, is_class, is_function derived from entity_type.
+  - visit_FunctionDef / visit_ClassDef: at scope depth 0 record the entity and return False (do not descend into nested definitions); otherwise return True. visit_Assign: at depth 0, a single target that is a bare Name matching the uppercase convention (first char a letter or underscore, rest uppercase letters, digits, underscores) is recorded as a "constant"; visit_AnnAssign handles the annotated form the same way. visit_IndentedBlock / leave_IndentedBlock increment and decrement the scope depth.
+  - Net effect: only module-level definitions and constants are captured; anything inside a function or class body is skipped.
+- get_unique_path(base_path: Path) -> Path: return base_path when it does not exist; otherwise try "{stem}_{i}{suffix}" for i = 1, 2, 3 ... until free.
+- save_entity(entity: dict[str, Any]) -> None: target is OUTPUT_DIR / entity type / "{full_name}.py"; create parents; content is a first line "# Original path: {entity path}" followed by a newline and the entity code; write through get_unique_path as UTF-8; write failures print "Error saving {path}: {e}" and do not raise.
+- extract_entities_from_content(content: str, path: Path) -> list[dict[str, Any]]: parse with cst.parse_module, wrap in libcst.metadata.MetadataWrapper, visit an EntityExtractor and return its entities; a ParserSyntaxError yields an empty list silently; any other exception prints "Error parsing CST for {path}: {e}" and yields an empty list.
+- is_python_file_no_extension(path: Path) -> bool: only for paths with no suffix; reads up to roughly the first kilobyte and returns True when it sees a python shebang (hash-bang, optional whitespace, a path, then python) or the first lines contain "def ", "class ", or "import "; errors return False.
+- process_single_file(path: Path) -> list[dict[str, Any]]: when the suffix is .py or the file qualifies as extensionless Python, read it as UTF-8 with errors ignored and extract; otherwise return []; read failures print "Error reading file {path}: {e}".
+- process_archive(path: Path) -> list[dict[str, Any]]: for .zip/.whl iterate zipfile members, for the tar family open with the right mode (".tar.gz" and ".tgz" gzip, ".tar.zst" zstd, ".tar.xz" xz, ".tar" plain) and iterate members; only regular members whose name ends in .py are decoded as UTF-8 with errors ignored and extracted under a virtual path "{archive}/{member}" so saved headers still identify the true origin. ZIP-level exceptions print "Error processing ZIP/WHL archive {path}: {e}"; tarfile.ReadError is silently ignored; other tar exceptions print "Error processing TAR archive {path}: {e}".
+- worker_process(path_str: str) -> list[dict[str, Any]]: dispatch on the file name ending with any archive extension -> process_archive, else process_single_file. Top-level and picklable for pool.map.
+- main() -> int.
 
+## Behavior and Invariants
+- Output dir is reset each run: if OUTPUT_DIR exists it is removed with shutil.rmtree (printing "Cleaned previous output directory: {dir}"), then created. This makes runs repeatable, never appending to stale results.
+- Candidate collection uses os.walk from the current directory: a path is an archive when its suffix or full name ends with any ARCHIVE_EXTENSIONS entry, and is Python when its suffix is .py or empty (empty checked through is_python_file_no_extension); anything already under OUTPUT_DIR is skipped. With no candidates print "No Python files or archives found to process." and return 0.
+- Banner prints: "Starting analysis in {cwd}...", "Found {n} relevant files/archives. Starting multiprocessing pool...", "Processing complete. Extracted {n} entities.", "Saving entities to {dir}...", then after saving two closing lines: "All tasks finished successfully!" (preceded by two blank lines) and "Results are saved in the '{dir}' folder, organized by entity type (class, function, constant)."
+- Extraction runs in a multiprocessing Pool sized to cpu_count via pool.map over worker_process; workers return entity dicts, and all saving happens in the parent process sequentially (workers never write).
+- Each extracted file must compile-plausible: it is the verbatim source slice plus one comment line, so re-parsing it as Python is expected to work for valid sources.
+- Entry raises SystemExit(main()); exit code 0 on completion (including the no-candidates case).
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python. Include from __future__ import annotations.
+- Stdlib: os, pathlib, re, shutil, typing; tarfile and zipfile imported lazily inside process_archive; multiprocessing (Pool, cpu_count) imported lazily inside main. Third-party: libcst (module import plus libcst.metadata MetadataWrapper and PositionProvider), exactly that.
+- Keep: the metadata-driven exact source slicing, the scope-depth model restricting results to top-level entities, the uppercase-name constant convention, virtual archive member paths, and the pool-for-extraction / parent-only-writing split.
 """
 
 from __future__ import annotations

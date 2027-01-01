@@ -1,23 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-An ncdu-style disk usage browser in Python. Scans the directory in parallel (eight workers, hardlink dedup, optional one-file-system and apparent size), shows the tree in a curses browser sorted by size, name, item count or mtime, and can export or import the ncdu JSON format (-o/-f) without the UI.
+"""PROMPT: Implement an ncdu-style curses disk usage browser (prog ncdu2.py) that scans a directory tree with a fixed pool of device-defined workers, deduplicates hardlinks, aggregates sizes, and offers JSON export/import plus a non-interactive summary mode.
 
-Usage:
-    ncdu [PATH] [-o export.json] [-f export.json] [-x] [--si]
+## Goal
 
-Positional arguments:
-    path Directory to scan
+Termux replacement for ncdu: input is a directory (or a previously exported ncdu JSON v2 file); outputs are either an interactive curses browser sorted by size, a plain-text summary of the largest entries, or a JSON v2 export file. Scanning happens in parallel (worker count MAX_WORKERS imported from the dh device helper library, fixed at eight in practice), with per-subtree worker isolation and hardlink de-duplication.
 
-Options:
-    -o, --output Export to ncdu JSON v2 and exit (no UI) -f, --file Load a previous export instead of scanning -x, --one-file-system Do not cross filesystem boundaries -L, --follow-symlinks Follow symlinks (dangerous: loops) --exclude Exclude entries with this exact name (repeatable) --apparent-size Show apparent size instead of disk usage --si Use powers of 1000 instead of 1024 -v, --verbose Increase verbosity (-v, -vv, -vvv) -q, --quiet Only warnings/errors --log Log file used while the TUI is active (default: ncdu2.log) ... plus 3 more; run ncdu --help for the full list.
+## Interface
 
-Examples:
-    $ ncdu ~ -o usage.json
+CLI (parse_args(argv) -> Namespace, prog PROGNAME `ncdu2.py`): positional path (nargs "?", default ".", type Path); -o/--output FILE (export JSON and exit, no UI); -f/--file FILE (load a previous export instead of scanning); -x/--one-file-system; -L/--follow-symlinks (dangerous: loops); -e/--exclude NAME (append, exact-name exclusion); -a/--apparent-size; -s/--si (powers of 1000); -v/--verbose (action count, default 1); -q/--quiet; -l/--log FILE (default ncdu2.log; used while the TUI runs); -n/--no-ui; -t/--top N default 20 (with --no-ui); -V/--version prints `ncdu2.py 2.0.0`.
 
-Command-line script:
-    run python ncdu.py or the ncdu command.
+Public API: setup_logging(verbosity, logfile) sets the loguru sink to logfile or stderr with level WARNING/INFO/DEBUG for verbosity 0/1/2+ and logs a startup banner; redirect_logging_to_file(path) swaps the sink during TUI operation; fmt_size(n, si=False) right-aligned five-character values (integer bytes under the base unit, else one decimal) using KiB-style or SI unit tables; fmt_count comma-grouped; Node dataclass (name, is_dir, size, dsize, own_size, own_dsize, items=1, children, parent, err, dev, ino, nlink, dup, mtime) with a path property rebuilt from parent links, iter_all preorder iterator, and repr; build_tree(dict, parent) -> Node; dedup_hardlinks(root) -> int marks non-dir nodes with nlink above 1 whose (dev, ino) was already seen as dup; aggregate(node) computes directory size/dsize/items bottom-up from children and zeroes dup files; parallel_scan(root, *, one_filesystem, follow_symlinks, exclude, verbosity) -> Node; export_json(root, out); import_json(path) -> Node; Browser class; print_summary(root, top, apparent, si); main(argv) -> int.
 
+Scan node dict schema (contract between workers and the builder): keys n (name), d (is dir), s (apparent size), b (disk usage in bytes, st_blocks times 512), e (read error), dev, ino, l (nlink), m (mtime float), c (child list for dirs, None for files), plus _stats (dirs, files, errors, seconds, root) on subtree roots.
+
+## Behavior and Invariants
+
+- Scanning: the root must resolve and be a directory (otherwise a `PROGNAME: cannot stat/is not a directory/cannot read ROOT: exc` message exits via SystemExit). Top-level entries are listed, name-sorted, filtered by --exclude names, and dispatched one subtree per apply_async job to a fork-context Pool of MAX_WORKERS processes (spawn on Windows). Each worker lstats entries; symlinks stay lstat-sized unless --follow-symlinks (then the target's stat replaces the lstat, best effort); files are leaves, directories recurse; --one-file-system marks directories on a different st_dev as empty; excluded names are pruned; unreadable dirs get an error flag with an empty child list; lstat failures yield a zero-sized error node. Workers never raise: failures come back as error nodes, and a worker exception at collection is replaced by an error stub for that entry. Per-child collection logs progress (i/N), then hardlink dedup and aggregation run, followed by a summary block (directories, files, errors, apparent, disk usage, elapsed seconds, items per second).
+- Aggregation: a directory's size and dsize are the sum over children and its items one plus children's items; a dup hardlinked file contributes zero to both size fields.
+- Export: ncdu JSON v2 array [1, 2, {progname, progver, timestamp}, tree]; directories encode as [info, child...]; files as a bare info dict with keys name, asize, dsize, ino, dev, nlink, mtime (int seconds), read_error true when set, hlnkc true for dup hardlinks; written with compact separators via dh.atomic_write (temp plus rename atomicity).
+- Import: the file must be a list of at least four elements or the program exits with `not an ncdu export`; the header (major, minor, meta) logs; the tree decodes back into Nodes preserving dup/error flags, and aggregate() recomputes totals.
+- No-UI path: --no-ui or a non-TTY stdout prints a summary: root header, total apparent or disk usage, item count, then the top N entries by the chosen size metric (excluding the root), each line showing a right-aligned size, a d or dash type flag, and the path.
+- TUI path: logging redirects to --log first; the browser hides the cursor, enables keypad, and when colors are available uses five pairs (header bar, directories cyan, errors red, selection inverse). Header shows program, version, mode, total size, and item count; a separator line shows the current path; body rows show error or hardlink flags (! or H), size, optional percent column, optional ten-cell # graph, directory slash marker, and name; the footer shows a message or the key cheat sheet.
+- Keys: arrows or j/k move (clamped); PageUp/PageDown page; Home and End jump (the bare letters g and G are also bound to these); right or Enter descends into a selected directory pushing (node, cursor, offset) onto a stack; left, Backspace, or h pops it; n, s, C, M select sort by name, size, items, mtime (name sort flips the reverse default so it reads ascending); o toggles order; a toggles apparent versus disk usage; p toggles the percent column; i opens an info popup (name, path, type, both sizes with raw bytes, items, inode/dev/nlink, formatted mtime, flags); d asks `Delete TARGET? [y/N]` and on confirmation rmtree/unlinks the file, logs a warning, shows an error message on failure, subtracts the node's totals from every ancestor, removes it from its parent, and reports freed space; e exports the whole tree to ncdu2-export-TIMESTAMP.json in the cwd and reports the result in the footer; r rescans the current directory in-process (one filesystem off, no symlink following, no excludes) and splices the fresh subtree into the parent (or replaces the root) keeping name and parent, then re-aggregates; ? shows the help popup; q or Escape quits. Popups are boxed centered windows dismissed by any key. KeyboardInterrupt during the UI is caught and logged; main returns 0 in all normal paths.
+
+## Constraints
+
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`.
+- Stdlib: argparse, curses, dataclasses, json, multiprocessing, multiprocessing.pool, os, pathlib, shutil, stat, sys, time, typing; imported at module top are `dh` (MAX_WORKERS, atomic_write) and `loguru` logger.
+- dh contract: MAX_WORKERS is the fixed worker count for pools and rescan messaging; atomic_write(path, data, encoding) writes through a temp file and rename so exports never leave partial files.
+- Keep: per-subtree worker isolation with error stubs instead of crashes, the fork start method, the ncdu v2 JSON schema exactly, ancestor subtraction on delete, and the fixed operation order dedup-before-aggregate.
+
+## Known Issues
+
+- The footer and help advertise a g key that toggles the graph column, but the graph toggle handler is a dead no-op: because ord('g') equals the home-key constant branch, pressing g jumps the cursor to the top instead. The correct behavior is that g toggles the graph column, G (or End) jumps to the last row, and Home keeps its meaning.
+- A dead always-false symlink check inside the directory walker should be removed; symlinks are already handled as lstat-sized leaf nodes unless --follow-symlinks is active.
 """
 
 from __future__ import annotations

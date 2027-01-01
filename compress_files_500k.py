@@ -1,20 +1,37 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Compress the files above 500 KB below the current directory. Streams each large file through xz (or the -b algorithm: gz, bz2, br, zst, lz4, 7z) in 1 MB chunks and replaces it with the archive; -d decompresses the recognised archives and --list/--show-reduction only the report the candidates.
+"""PROMPT: Implement compress_files_500k, a Termux CLI that recursively compresses every file above 500 KB under the current directory into a single-file archive (replacing the original), decompresses those archives back with -d, and can list candidates with optional test-compression size-reduction percentages.
 
-Usage:
-    compress_files_500k [-b ALGO] [-d] [--list] [--show-reduction]
+## Goal
+Free disk space under the current folder: each large file (> 500 KB, not already an archive) is streamed through the chosen algorithm in 1 MiB chunks, written atomically as <name>.<ext>, and the original is removed only after a successful write. The reverse mode (-d) restores archives to their original names, except 7z which is never decompressed. List mode never modifies files.
 
-Options:
-    -b Compression algorithm (default: xz) -d Decompress supported archive files instead of compressing --list Print matching filenames without compressing or deleting files --show-reduction With --list, test-compress files and show their size reduction
+## Interface
+CLI (argparse, description "Recursively compress or decompress files under the current folder.", no positional arguments — the scan root is always the current directory):
+- `-b` (choices "xz", "zstd", "gz", "bz2", "br", "lz4", "7z", default "xz"): compression algorithm.
+- `-d` (store_true): decompress supported archives instead of compressing.
+- `-l` / `--list` (store_true): print matching filenames without compressing or deleting.
+- `-s` / `--show-reduction` (store_true): with --list, test-compress each candidate and show its size reduction.
+- Exit code 0 on normal completion (individual file failures are reported, not fatal).
 
-Examples:
-    $ compress_files_500k -b zst --show-reduction
+Constants: `THRESHOLD` = 500 * 1024 bytes; `CHUNK_SIZE` = 1 MiB; `ARCHIVE_SUFFIXES` = dict mapping ".xz", ".gz", ".bz2", ".br", ".zst", ".lz4", ".7z" to empty strings (used as the "already compressed" suffix table); `_RGLIB_SKIP_DIRS` = the standard heavy-directory set (.git, __pycache__, venvs, caches, node_modules, build/dist/target, editor dirs) used as rglob's default.
 
-Command-line script:
-    run python compress_files_500k.py or the compress_files_500k command.
+Functions:
+- `rglob(root, pattern="*", skip_dirs=None) -> list[Path]`: os.scandir-based recursive fnmatch matcher, never following symlinks, pruning skip_dirs; delegates to pathlib for patterns containing a slash.
+- `list_matches(root: Path, algorithm: str, show_reduction: bool) -> None`: report candidates (see Behavior).
+- `compress_stream(source: Path, destination: Path, algorithm: str) -> None`: stream-compress one file by algorithm name.
+- `decompress_stream(source: Path, destination: Path, algorithm: str) -> None`: stream-decompress one file by algorithm name.
+- `algorithm_for(path: Path) -> tuple[str | None, Path | None]`: names ending .tar.gz/.tar.bz2/.tar.xz return (None, None); otherwise the first matching suffix from .xz, .gz, .bz2, .br, .zst, .lz4, .7z yields (algorithm name, path with that suffix stripped); no match yields (None, None).
+- `compress_tree(root: Path, algorithm: str) -> None`, `decompress_tree(root: Path) -> None`, `main() -> None`.
 
+Imports: argparse, bz2, fnmatch.fnmatchcase, gzip, lzma, os, pathlib, shutil, sys, tempfile, typing.TYPE_CHECKING, dh (atomic_write). Lazy imports inside compress_stream: brotli, lz4.frame, py7zr, zstandard — all four are imported unconditionally when the function is called, so they must be installed regardless of the chosen algorithm. Lazy imports inside decompress_stream: brotli, lz4.frame, zstandard. dh.atomic_write(path, data, format="bytes") writes a file atomically; it also accepts mode_from=<path> to copy the source file's permission mode.
+
+## Behavior and Invariants
+- Algorithm contracts (compression): xz via lzma.open preset 6; gz via gzip.open compresslevel 6; bz2 via bz2.open compresslevel 9 — all three streamed with copyfileobj in CHUNK_SIZE reads; zstd via zstandard.ZstdCompressor(level=3).copy_stream; br via brotli.Compressor() default quality, 1 MiB chunks through process() plus the finish() tail; lz4 via lz4.frame.open streamed; 7z via py7zr.SevenZipFile write with arcname = file name. Decompression: xz/gz/bz2 via the matching stdlib module opened "rb" streamed; zstd via ZstdDecompressor().copy_stream; br via brotli.Decompressor().process chunks; lz4 via lz4.frame.open "rb" streamed; 7z decompression is deliberately unsupported.
+- Candidate rule: regular files strictly larger than THRESHOLD whose lowercased name does not end with any archive suffix. The file list is collected with rglob("*") before processing.
+- Compression mode per file: destination is the name plus the algorithm's suffix; when it already exists print "SKIP <source>: output already exists: <name>" and continue. Otherwise create a NamedTemporaryFile (prefix ".compress-", delete=False, same directory), compress into it, atomically write its bytes to the destination with the source file's mode preserved (atomic_write with mode_from=source), unlink the original only after that write, and print "<source>: <original with thousands separators> -> <compressed> bytes (<ratio to 1 decimal>% of original; saved <saved> bytes)". Any exception prints "ERROR compressing <source>: <error>" to stderr; the temp file is always removed in a finally block. After the loop print an empty line plus "Compressed N file(s); net space freed: N bytes" with freed = sum of per-file savings.
+- Decompression mode per file: determine (algorithm, destination) via algorithm_for; skip non-archives, print "SKIP <source>: 7z extraction is not supported by this single-file script" for 7z, and "SKIP <source>: output already exists: <name>" for existing destinations. Otherwise NamedTemporaryFile (prefix ".decompress-"), stream-decompress into it, atomically write the bytes to the destination (default mode, no mode_from), unlink the archive, and print "<source>: <archive size> -> <output size> bytes (archive is <ratio>% of output; net space freed <bytes>)". Errors print "ERROR decompressing <source>: <error>" to stderr with the same finally cleanup; summary line "Decompressed N file(s); net space freed: N bytes".
+- List mode: without --show-reduction simply print each candidate path. With it, test-compress each candidate into a temp file (prefix ".compress-test-", same directory) using the selected algorithm, print "<path>  (<reduction to 1 decimal>% reduction)" where reduction = (original - compressed) / original * 100, and print "ERROR testing <path>: <error>" to stderr on failure; temp files are always cleaned up. List mode never deletes or replaces anything.
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`, stdlib + dh + brotli + lz4 + py7zr + zstandard, main-guard entry raising SystemExit(main()).
 """
 
 from __future__ import annotations

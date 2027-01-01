@@ -1,4 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a build helper that writes print-style.css, inlining the Inter and JetBrains Mono font files found in the current directory as base64 data URIs inside @font-face rules.
+
+## Interface
+- get_font_b64_or_fallback(filename) -> str: when the file does not exist in the cwd, print two warning lines ("Warning: '{filename}' not found in current directory." and "   WeasyPrint will fall back to default system typography for this style.", the first prefixed with a warning emoji) and return the empty string; otherwise return the base64 encoding of the raw bytes as a utf-8 string.
+- build_precise_css() -> None: prints "Parsing typography file tree..."; gathers five fonts from the cwd: Inter-Regular.ttf, Inter-Bold.ttf, Inter-Italic.ttf, Inter-BoldItalic.ttf, JetBrainsMono-Regular.ttf; emits one @font-face block per present font (font-family 'Inter' for the first four with font-style normal, normal, italic, italic and font-weight 400, 700, 400, 700; 'JetBrains Mono' normal 400 for the mono file; each with src url(data:font/truetype;charset=utf-8;base64,{payload}) format('truetype')); blocks joined by blank lines; writes the full stylesheet to print-style.css (utf-8) in the cwd and prints a blank line plus "Process Complete! Output saved to: print-style.css" (party emoji prefix).
+- Entry point runs build_precise_css() directly: no CLI arguments, no exit-code contract.
+
+## CSS content contract (print-style.css)
+- Banner comment "1. PRECISION FONT REGISTRATION (AUTOMATICALLY INLINED)" followed by the font-face blocks.
+- Base typography: html and body with zero margin and padding, font-family 'Inter', -apple-system, sans-serif, font-size 10.5pt, weight 400, line-height 1.6, plus -webkit-print-color-adjust: exact; h1-h4 in 'Inter' bold with page-break-after avoid; h1 26pt with letter-spacing -0.02em and 20pt bottom margin; h2 18pt with a 0.75pt bottom rule and 24pt/12pt margins; h3 14pt with 18pt/8pt margins; paragraphs justified with 10pt bottom margin.
+- Code: code, pre, kbd, samp in 'JetBrains Mono' 9pt, left-to-right, pre-wrap; pre blocks with background color, 0.5pt border, 4px radius, 10pt 12pt padding and page-break-inside avoid; inline p code with background color, 2pt 4pt padding and 3px radius.
+- Emphasis variants: em/i italic, strong/b bold, and combined bold-italic for nested pairs.
+- Paged media: @page A4 portrait with margins 25mm 20mm 20mm 20mm; @top-left "Official Document Title" 8.5pt with a bottom rule; @top-right "Confidential" bold 8.5pt; @bottom-left "Generated Document" 8pt; @bottom-right "Page " counter(page) " of " counter(pages); @page :first with margin-top 20mm and normal (empty) top boxes.
+- Structure: .page-break forcing a break; tables full width, collapsed, 16pt bottom margin; tr with page-break-inside avoid; thead as table-header-group; th and td with 8pt 10pt padding at 9.5pt and bottom rules (2pt for th, 1px for td).
+
+## Known Issues
+- Several declarations in the original template were emitted with empty values ("color:" alone, "background-color:" alone, "border-bottom: ... solid" with no color), producing invalid CSS. The stylesheet must carry concrete color values for: base text, headings, the h2 rule, pre background and border, inline-code background and color, the four margin-box text colors and their border rules, the th background, color and rule, and the td rule.
+
+## Constraints
+Stdlib only: base64, pathlib. Shebang + from __future__ import annotations.
+"""
+
 from __future__ import annotations
 import base64
 from pathlib import Path

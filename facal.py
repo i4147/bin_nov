@@ -1,14 +1,37 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Print a Persian (Jalali) calendar with the current day highlighted. Converts the Gregorian date with its own Jalali arithmetic, prints the month grid with Persian month names, Persian digits and right-to-left alignment (through faprint) and marks today.
+"""PROMPT: Implement facal.py, a Persian (Jalali) calendar printer for Termux that prints today's full date in Persian with an optional month grid.
 
-Usage:
-    facal
+## Goal
+Convert today's Gregorian date to Jalali with self-contained arithmetic, print the full Persian date line, and unless -d is given, print the month grid with Persian month names, Persian digits, and Saturday-first columns through faprint (right-to-left aware terminal printing).
 
-Examples:
-    $ facal Runs as a script (python facal.py) in the directory it should act on; the module can also be imported.
+## Interface
+Constants:
+- _PERSIAN_DIGITS: str.maketrans table mapping ASCII 0-9 to the Persian digits ۰ through ۹.
+- _JALALI_MONTHS_FA: the 12 month names فروردین, اردیبهشت, خرداد, تیر, مرداد, شهریور, مهر, آبان, آذر, دی, بهمن, اسفند.
+- _WEEKDAYS_FA_BY_PY_WEEKDAY: indexed by Python date.weekday() (0 = Monday): دوشنبه, سه‌شنبه, چهارشنبه, پنج‌شنبه, جمعه, شنبه, یکشنبه.
+- _WEEKDAY_ABBR_FA: Saturday-first column headers شن, یک, دو, سه, چه, پن, جم.
 
+Functions:
+- to_persian_digits(s: str) -> str
+- gregorian_to_jalali(gy: int, gm: int, gd: int) -> tuple[int, int, int] and jalali_to_gregorian(jy: int, jm: int, jd: int) -> tuple[int, int, int]: classic integer-arithmetic conversions, no calendar libraries.
+- is_jalali_leap(jy: int) -> bool: true exactly when ((jy + 12) mod 33) mod 4 equals 1.
+- jalali_days_in_month(jy: int, jm: int) -> int: months 1-6 have 31 days, 7-11 have 30, month 12 has 30 in leap years else 29.
+- jalali_weekday_index(jy: int, jm: int, jd: int) -> int: convert to Gregorian, take the Python weekday plus 2 mod 7, so 0 = Saturday.
+- format_full_date(jy: int, jm: int, jd: int) -> str: "{weekday name} {Persian day} {month name} {Persian year}".
+- format_calendar(jy: int, jm: int) -> list[str]: header row of space-joined abbreviations; leading empty cells for the first day's weekday index; one space-joined row per 7 days; the trailing row padded with empty cells.
+- main() -> None; entry raise SystemExit(main()).
+
+## Behavior & Invariants
+- Round-trip guarantee: gregorian_to_jalali and jalali_to_gregorian invert each other across the supported era (roughly Gregorian years 1600-2800).
+- main scans argv for -d or --date anywhere: with either flag only the full-date line prints; otherwise the full-date line and then every grid line, each through faprint.
+- Grid day numbers are Persian digits, 1-based.
+
+## Constraints
+ Stdlib: datetime.date, sys. Third-party: faprint only, used as faprint(text) to print Persian text with proper terminal shaping. No argparse; a manual flag scan. No dh.
+
+## Spec Gaps
+- faprint's exact contract beyond "prints the given string" is defined by that library; the calendar logic must not depend on it beyond printing.
 """
 
 from __future__ import annotations

@@ -1,4 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement an LZ4 folder compressor that packs subfolders into .tar.lz4 archives and restores them.
+
+## Goal
+Compress each subfolder of the current directory into an in-memory tar stream compressed with LZ4 level 3, saved as {name}.tar.lz4, then delete the folder; decompress .tar.lz4 archives back by extracting the tar in place and removing the archive. Termux-oriented, with a human-readable compression report.
+
+## Interface
+- get_folder_size(folder_path): os.walk sum of os.path.getsize over files that still exist.
+- compress_folder(folder_path) -> dict | str: returns the string "Skipped {path}: Not a directory" when the target is not a directory and "Skipped {path}: Already compressed" when {name}.tar.lz4 exists (target built with Path.with_suffix(".tar.lz4")). Otherwise: measure the original size; tar the folder into memory with arcname set to the folder name; lz4.frame.compress with compression_level=3; write the archive; record its size; shutil.rmtree the folder. Return a dict with keys folder (name), original_size, compressed_size, space_freed, ratio (original over compressed, 0 when compressed is 0), compression_percent ((1 minus compressed over original) times 40, 0 when original is 0), status "success". Any exception returns {"folder": name, "error": str(e), "status": "error"} without deleting the folder.
+- decompress_file(path) -> str: "Skipped {path}: Not a tar.lz4 file" unless the suffix is ".lz4" and the stem ends with ".tar"; the restored folder name is the stem minus its last four characters (".tar"); an existing target gives "Skipped {path}: Already decompressed"; otherwise read the archive bytes, lz4.frame.decompress, tarfile.open from the in-memory buffer, extractall(path=parent, filter="data"), unlink the archive, and return "Decompressed: {file} -> {folder_path}"; exceptions return "Error decompressing {file}: {e}".
+- print_compression_report(results) -> None: split dicts by status; nothing successful prints "No folders were compressed successfully". Table columns Folder(20), Original(12), Compressed(12), Freed(12), Ratio(10), Saved %(10); sizes via dh.fsz; ratio formatted as a two-decimal value followed by x; percent as one decimal followed by %. A totals row aggregates sizes, overall ratio and percent; an ERRORS section lists each failed folder with its message; footer "Total space freed: {fsz}" and "Average compression ratio: {two-decimal}x".
+- main(): argparse, description "Compress/decompress folders with LZ4", epilog "Default action: compress subfolders in current directory"; a mutually exclusive, non-required group with -c/--compress (help "Compress subfolders") and -d/--decompress (help "Decompress .tar.lz4 files").
+
+## Behavior & Invariants
+- No flag defaults to compress mode. Compress items: every directory directly under cwd. Decompress items: files with .lz4 suffix whose stem ends with .tar. An empty selection prints "No folders found" or "No .tar.lz4 files found" and exits 0.
+- Announce "{Compressing|Decompressing} {n} items using {p} processes..." with cpu_count, and run multiprocessing Pool(processes=cpu_count()) with pool.map. Compress results feed the report; decompress results print one message per line followed by "{action} complete!". Exit 0.
+
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, io, os, pathlib, shutil, multiprocessing, with tarfile and lz4 imported lazily inside the worker functions. Third-party: lz4 (lz4.frame.compress/decompress). External: dh.fsz, a human-readable byte-size formatter used for all size columns.
+"""
+
 from __future__ import annotations
 import argparse
 import io

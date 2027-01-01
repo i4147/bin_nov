@@ -1,23 +1,38 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Fix the escaped regexes, invalid escape sequences, bytes literals and is comparisons. Rewrites the regex patterns and the string literals that should be raw, doubles the invalid escapes, fixes the non-ASCII bytes and the is comparisons with literals (--no-is skips that); --check makes it a CI gate, --diff/--backup/--dry-run control the output.
+"""PROMPT: Implement pyenhance.py, a Termux code-fixing CLI (prog pyenhance) that rewrites regex and other literals to raw form, doubles invalid escape sequences, escapes non-ASCII bytes literals, and rewrites is/is not comparisons against literals, with dry-run, check, diff, and backup modes.
 
-Usage:
-    pyenhance [options] [paths ...]
+## Goal
+Batch-fix common Python 3.12 SyntaxWarning sources across a file tree using byte-precise edits (byte spans spliced into the source), verifying each result still compiles and that the AST is unchanged beyond the intended fixes.
 
-Positional arguments:
-    paths ... Files or directories (default: current directory, recursive)
+## Interface
+CLI: positional paths nargs="*" (default: current directory, recursive); -s/--select nargs="+" choices sorted(ALL_FIXES) metavar FIX; -N/--no-is store_true; -n/--dry-run store_true; -c/--check store_true (report only; exit 1 when any file needs fixes); -d/--diff store_true; -b/--backup store_true; -e/--exclude action append default [] metavar NAME (directory names to skip, repeatable).
 
-Options:
-    -s, --select --no-is Do not rewrite `is` comparisons with literals -n, --dry-run Report only, write nothing --check Report only; exit 1 if any file needs fixes (for CI / pre-commit) --diff Print a unified diff for each changed file --backup Keep a .bak copy of each changed file -e, --exclude Directory name to skip (repeatable)
+Constants: PYTHON_SUFFIXES = frozenset({".py", ".pyw", ".pyi"}); ALL_FIXES = frozenset({"regex", "escape", "bytes", "is"}); RE_FUNCS = frozenset({"compile", "match", "search", "fullmatch", "sub", "subn", "split", "findall", "finditer"}); PATTERN_NAME_RE (case-insensitive: names containing pattern, regex, or regexp, ending in _re, or starting with re_); LITERAL_RE (prefix letters, then a quote from triple-single/triple-double/single/double, body, matching close quote; fullmatch with DOTALL); IS_OP_RE (byte regex matching "is not" or "is"); STR_ESCAPES: valid escape letters for str, namely newline, carriage return, backslash, single quote, double quote, a b f n r t v, octal digits 0-7, x, N, u, U; BYTES_ESCAPES: the same set minus N, u, U.
 
-Examples:
-    $ pyenhance --check src/ $ pyenhance -s escape --diff src/
+Imported from dh: MAX_WORKERS (pool size), SKIP_DIRS (skip-directory name set), atomic_write(path, data, backup) writing atomically with an optional .bak copy.
 
-Command-line script:
-    run python pyenhance.py or the pyenhance command.
+Data types: Config frozen slots dataclass with fields fixes: frozenset[str] = ALL_FIXES, write: bool = True, show_diff: bool = False, backup: bool = False and method enabled(self, name: str) -> bool. Edit NamedTuple (start: int, end: int, replacement: bytes). FixResult dataclass (text: str, counts: Counter[str], warnings: list[str]). FileReport dataclass (path: Path, counts: Counter default empty, changed: bool = False, warnings default empty, diff: str = "", error: str | None = None, skipped: bool = False). Positions(text: str) precomputes per-line byte start offsets; from_tokenize(row, col) converts a tokenize position to a byte offset by encoding the preceding columns; from_ast(row, col) adds the AST byte column to the line start. _NormalizeIs(ast.NodeTransformer) with visit_Compare rewriting Is to Eq and IsNot to NotEq, used only for fingerprinting.
 
+Functions (exact signatures): splice(src: bytes, edits: Sequence[Edit]) -> bytes; iter_string_tokens(src: bytes, text: str, pos: Positions) -> Iterator[tuple[int, int, str, str]]; split_literal(tok: str) -> tuple[str, str, str] | None; parse(text: str) -> ast.Module; compile_check(text: str) -> None; compile_warnings(text: str) -> list[str]; fingerprint(text: str) -> str; regex_constant_spans(tree: ast.AST, pos: Positions) -> set[tuple[int, int]]; to_raw_literal(tok: str) -> str | None; double_invalid_escapes(body: str, valid: frozenset[str]) -> str; string_edits(src: bytes, text: str, tree: ast.AST, pos: Positions, cfg: Config) -> tuple[list[Edit], Counter[str]]; fix_nonascii_bytes(text: str) -> tuple[str, int]; is_literal(node: ast.expr) -> bool; is_edits(src: bytes, tree: ast.AST, pos: Positions) -> tuple[list[Edit], Counter[str]]; fix_source(original: str, cfg: Config) -> FixResult; looks_like_python(text: str) -> bool; process_file(path: Path, cfg: Config) -> FileReport; discover(inputs: Sequence[str], excludes: set[str]) -> list[Path]; iter_results(files: list[Path], cfg: Config) -> Iterator[FileReport]; display(path: Path) -> str; build_parser() -> argparse.ArgumentParser; main(argv: Sequence[str] | None = None) -> int.
+
+## Behavior & Invariants
+- Token scanning: tokenize over the text; STRING tokens yield kind "string", FSTRING_MIDDLE tokens (when available) yield kind "fmiddle"; yielded offsets are byte spans decoded from the source slice.
+- regex fix: collect byte spans of str/bytes constants that are either the first positional argument or the pattern keyword of re-function calls (tracking re module aliases and from-re imports of RE_FUNCS names) or plain calls of imported re functions, or values assigned/annotated to PATTERN_NAME_RE names. Eligible tokens containing backslashes convert to raw literals when to_raw_literal succeeds: prefix limited to b/u, literal_eval must succeed, bytes bodies must be ASCII, the body must not contain the quote character or control characters (below space or DEL), and the rebuilt raw literal must evaluate equal; counted as "regex".
+- escape fix: non-raw string/bytes literals with backslashes get invalid escapes doubled (STR_ESCAPES for str, BYTES_ESCAPES for bytes); fstring middle parts also get invalid escapes doubled with STR_ESCAPES; counted as "escape".
+- bytes fix (applied first, before parsing for the others): bytes literals with non-ASCII bodies are re-emitted with each non-ASCII character replaced by its UTF-8 bytes as hex escapes; counted as "bytes".
+- is fix: for Compare nodes with an Is or IsNot op where either side is a literal (str, bytes, int, float, complex constant), the operator text located by IS_OP_RE between the left expression end and the right expression start is replaced with the equality or inequality operator; counted as "is".
+- splice applies edits sorted by start and raises ValueError "overlapping edits" on overlap.
+- fix_source: unchanged text returns FixResult(original, empty counts, no warnings); otherwise the result must pass compile_check (compile with warnings suppressed); if the bytes fix did not alter the text but the is-normalized AST fingerprint (ast.dump of the transformed tree) changed, raise ValueError "AST changed beyond the intended fixes; refusing to write"; returned warnings are SyntaxWarning messages captured while compiling the fixed text.
+- process_file: read errors produce an error report; undetectable or undecodable encoding produces a skipped report; suffix-less files must look like Python (a shebang containing python or a parseable body) else skipped; fix failures become error reports "{ExceptionType}: {msg}"; writing uses dh.atomic_write(path, encoded bytes, backup) only when cfg.write; the unified diff (difflib.unified_diff, fromfile the path, tofile "path (fixed)") is stored when show_diff.
+- discover: inputs default to the cwd; the skip set is dh.SKIP_DIRS plus the excludes; dedupe by resolved path; directories are walked with rglob keeping files with no suffix or a PYTHON_SUFFIXES suffix, with skip checks on the relative directory parts; missing roots log "Not found: {root}"; result sorted.
+- Parallelism: iter_results uses multiprocessing.Pool(MAX_WORKERS) with imap_unordered and chunksize max(1, len(files) // (MAX_WORKERS * 4)); an OSError creating the pool logs a warning and falls back to sequential map.
+- main: loguru gets a stderr INFO sink after removing defaults. Fixes default to all, -s selects, -N removes "is". Writing is disabled by --dry-run or --check. No files found logs a warning and returns 0. Per report: skipped files ignored; errors counted and logged; up to three remaining warnings logged per file; changed files print "{name} {kind}:{count} ..." plus the diff when present; the final line is "{n} file(s) changed, {total} fix(es)" with " (dry run, nothing written)" appended when not writing, followed by per-kind totals. Exit codes: 2 when any file errored; 1 when --check and any file changed; else 0.
+
+## Constraints
+
+- Stdlib: argparse, ast, collections.Counter, collections.abc, dataclasses, difflib, fnmatch.fnmatchcase, functools.partial, io, os, pathlib, re, sys, tokenize, typing, warnings, multiprocessing.
+- Third-party as used: dh (MAX_WORKERS, SKIP_DIRS, atomic_write; device-side helper with the behavior above); loguru (logger.warning/error, imported inside the functions that use it).
 """
 
 from __future__ import annotations

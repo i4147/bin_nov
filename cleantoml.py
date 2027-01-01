@@ -1,4 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a parallel TOML comment stripper that rewrites files in place using tree-sitter parsing.
+
+## Goal
+Remove TOML comments from .toml files in place (tree-sitter parsed, so string values are never touched), also trimming the whitespace immediately preceding each comment; print a per-file table with timing and size deltas. Fixed pool of 8 workers. No argparse: command-line arguments are raw paths.
+
+## Interface
+Constants: _RGLIB_SKIP_DIRS (shared prune set); _WORKERS: Final[int] = 8; _NAME_WIDTH: Final[int] = 50; _parser module-level cache starting None.
+
+- rglob(root, pattern="*", skip_dirs=None): shared contract; recursive fnmatchcase name match via os.scandir, symlinks never followed or yielded, skip_dirs pruning (VCS, caches, virtualenvs, node_modules, build dirs), OSError swallowed, slash patterns delegate to Path.rglob.
+- _get_parser() -> Any: lazy singleton; try Parser(tspack.get_language("toml")), falling back to Parser(Language(tree_sitter_toml.language())) on ImportError or LookupError; tree_sitter and tree_sitter_toml are imported lazily inside.
+- remove_toml_comments(content: str) -> str: encode utf-8 and parse; collect the byte ranges of every node of type "comment" via an iterative depth-first traversal with an explicit stack; no ranges returns the original content unchanged. Otherwise delete the ranges from a bytearray in descending start order, extending each deletion backwards over immediately preceding space and tab bytes (0x20 and 0x09); decode utf-8 and return.
+- process_file(path: Path) -> tuple[str, float, int, int]: read utf-8, measure the before size as the utf-8 byte length, clean, write back, and return (str(path), elapsed milliseconds, before, after). Any exception prints "Error processing {path}: {e}" to stderr and returns (str(path), elapsed milliseconds, 0, 0).
+- collect_toml_files(paths: list[Path]) -> list[Path]: existing files with lowercased suffix .toml pass through; directories contribute rglob "*.toml" results; other paths are silently ignored.
+- main() -> int: sys.argv[1:] become Paths, otherwise the current directory.
+
+## Behavior & Invariants
+- No files found: print "No .toml files found to process." and exit 0. Otherwise print "Found {n} TOML file(s) to process...", a separator, and the header row Filename(50), Time (ms)(10), Before(12), After(12), Ratio(8).
+- mp.Pool(_WORKERS) with imap_unordered; each row prints as it completes: the name truncated to the width with a leading "..." plus the final 47 characters when longer than 48, elapsed time right-aligned to 2 decimals, sizes via dh.fsz, and ratio as after over before in percent with 1 decimal (0.0 when before is 0).
+- Footer: a separator, "Total: {n} file(s) processed in {total_ms} ms" (2 decimals), "Size reduction: {fsz(before)} -> {fsz(after)} ({pct}% of original)" (1 decimal). Exit 0.
+
+## Constraints
+; from __future__ import annotations. Stdlib: fnmatch, os, pathlib, sys, time, typing, with multiprocessing imported lazily in main. Third-party as used: tree_sitter (Language, Parser), tree_sitter_toml (language()), tspack (get_language("toml") as the preferred language source), dh.fsz (human-readable size string).
+"""
+
 from __future__ import annotations
 from fnmatch import fnmatchcase
 import os

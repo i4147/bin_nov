@@ -1,9 +1,32 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-List system-site distributions that install exactly one module: a
-top-level .py or a single-folder package with only __init__.py.
+"""PROMPT: Implement a Termux CLI tool that scans the base interpreter's system site-packages directories and lists every installed distribution that ships exactly one importable module.
 
+## Goal
+Audit the system site directories (purelib/platlib of the base interpreter, ignoring any active venv) for distributions whose entire payload is a single top-level .py file or a single folder package containing only __init__.py. Input: the filesystem (dist-info and egg-info metadata folders). Output: one line per match, "name==version -> label", sorted by lowercased name, plus loguru progress logs on stderr. Exit code 0.
+
+## Interface
+- WORKERS: int = 4, the process pool width.
+- system_site_dirs() -> list[Path]: purelib and platlib computed via sysconfig.get_path with vars base/platbase set to sys.base_prefix; return the sorted, deduplicated, existing paths.
+- find_dist_infos(site_dirs: list[Path]) -> list[Path]: sorted unique *.dist-info and *.egg-info folders found directly inside the given dirs.
+- parse_record(dist: Distribution) -> list[str] | None: the first comma field of every nonblank RECORD line; None when RECORD is absent.
+- is_editable(dist: Distribution, entries: list[str]) -> bool: True when direct_url.json has dir_info.editable true (unparseable JSON logs a warning and does not count as editable) or any entry starts with "__editable__".
+- installed_module_files(entries: list[str]) -> list[str]: drop entries starting with ".." (console scripts outside site-packages), empty paths, first components ending in .dist-info, .egg-info or .data, and anything containing a __pycache__ component.
+- describe_single_module(path: str) -> str | None: a single component ending .py, or two components with the second equal to "__init__.py"; otherwise None.
+- inspect_dist(dist_path: Path) -> tuple[str, str, str] | None: open with Distribution.at; name is the metadata Name or the folder stem; return None for a missing RECORD, editable installs (debug log), payloads other than exactly one file, and non-module shapes; otherwise return (name, version, label). Any exception logs with logger.exception and yields None.
+- main() -> None.
+
+## Behavior & Invariants
+- Logging: default loguru handlers removed; a stderr handler at level INFO installed in main. Worker functions import loguru lazily so forked pool processes do not inherit handlers.
+- A multiprocessing Pool of WORKERS inspects dist folders with imap_unordered; results are collected into a dict keyed by lowercased package name, later duplicates overwrite earlier ones.
+- INFO logs: "Scanning N system site dir(s)", "Found N distribution metadata folders"; final success log "N package(s) installing exactly one module".
+- Empty site dirs, zero distributions or zero matches are not errors; the report is simply empty.
+
+## Constraints
+
+- stdlib: importlib.metadata.Distribution, json, pathlib.Path, sys, sysconfig, typing.TYPE_CHECKING, multiprocessing.Pool (lazy in main).
+- Third-party: loguru only (lazy imports inside functions); methods used: info, success, warning, debug, exception.
+- Entry: raise SystemExit(main()) under the main guard.
 """
 
 from __future__ import annotations

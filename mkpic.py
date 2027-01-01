@@ -1,4 +1,36 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a bytecode-compilation utility that compiles Python files in a directory tree to .pyc via compileall, with optional optimize level, legacy layout, and source removal.
+
+## Goal
+
+Walk the current directory (or given files/directories), compile every Python file to bytecode using compileall, and optionally delete the original .py sources. Intended for Termux/Android where shipping source may be undesired. Runs as a CLI script; importable.
+
+## Interface
+
+Module globals acting as configuration (mutated by main): REMOVE_ORIG = False (delete the .py after compiling), LEGACY_MODE = False (create a .pyc beside the source instead of cache-dir layout), OPTIMIZE_LEVEL = 0 (0, 1, or 2).
+
+- _RGLIB_SKIP_DIRS: set of heavy directory names (VCS, caches, venvs, node_modules, site-packages, build/dist/target, editor dirs) skipped during scans.
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: scandir-based recursive fnmatch matcher; skips symlinks and skip_dirs; silently tolerates unreadable directories; patterns containing a slash delegate to pathlib rglob; the root itself is never returned.
+- process_file(path) -> bool | None: given a file or directory. Returns False if the path does not exist, is a symlink, or lies under any .git component. A directory recursively processes every *.py below it via rglob. A file is compiled with compileall.compile_file(path, optimize=OPTIMIZE_LEVEL, legacy=LEGACY_MODE); in legacy mode any pre-existing sibling .pyc with the same stem is removed before compiling; if REMOVE_ORIG the source file is unlinked after successful compilation; returns True. Anything else returns False.
+- main() -> int: sets environment variable PYTHONPYCACHEPREFIX to "__pycache__" (redirects bytecode cache into a local __pycache__ tree) before any compilation. Parses sys.argv[1:] manually: -o/--optimize takes the next argument as an int; values outside 0-2 print "Error: Optimize level must be 0, 1, or 2 (got {n})" and return 1; non-numeric prints "Error: Invalid optimize level: {arg}" and returns 1; missing value prints "Error: -o/--optimize requires an argument (0, 1, or 2)" and returns 1. -l/--legacy enables legacy mode. -h/--help prints a usage block (options -o LEVEL, -l legacy, -h help, and files/directories positional) and returns 0. Any other token stops flag parsing, so all options must precede paths. Remaining arguments are paths: existing files are compiled directly; directories are expanded via dh.get_pyfiles into their Python files. With no arguments the current directory is expanded. An empty selection prints "No Python files found to process" and returns 0. A single file is processed inline; multiple files are dispatched through dh.mpf(process_file, files), which runs the callable over the file list in a multiprocessing pool. Returns 0 on success. Entry point: raise SystemExit(main()).
+
+## Behavior & Invariants
+
+- Compilation is delegated to stdlib compileall; the tool adds selection, skip rules, and cleanup only.
+- Symlinks are never followed or replaced; .git content is always excluded.
+- Directories passed on the command line are expanded to .py files, but process_file itself still re-guards each path (existence, symlink, .git).
+- Missing files after expansion (race conditions) degrade to False, never exceptions.
+
+## Constraints
+
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Stdlib: compileall, fnmatch, os, pathlib, sys. Third-party: dh exposing get_pyfiles(directory) returning the Python files below a directory (respecting common skip dirs) and mpf(func, items) running func over items in a multiprocessing pool.
+
+## Known Issues
+
+- process_file returns False after handling a directory even though its children were processed; callers must not treat the return value as the sole success signal for directories.
+"""
+
 from __future__ import annotations
 import compileall
 from fnmatch import fnmatchcase

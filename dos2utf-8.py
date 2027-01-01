@@ -1,14 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Re-encode every text file below the current directory as UTF-8 with LF line endings. Walks plain files and the members of the archives it can open (through archive_walker), skips binary data (NUL bytes), decodes as UTF-8 with a Latin-1 fallback, normalizes CRLF/CR to LF and writes the file back only when something changed.
+"""PROMPT: Re-encode every text file below the current directory as UTF-8 with LF line endings, including inside archives.
 
-Usage:
-    dos2utf-8
+## Goal
+Normalize encodings across a tree: plain files plus archive members reached through archive_walker (max_archive_depth 3). Binary data is skipped, CRLF and lone CR become LF, non-UTF-8 bytes are decoded with a Latin-1 fallback, and files are rewritten only when the bytes actually change.
 
-Examples:
-    $ dos2utf-8 Runs as a script (python dos2utf-8.py) in the directory it should act on; the module can also be imported.
+## Interface
+- process_entry(entry: VirtualFile) -> None: entry.read_bytes(); if a NUL byte appears in the first 8192 bytes, return (binary skip). Decode as utf-8, falling back to latin-1 on UnicodeDecodeError. Replace CRLF then lone CR with LF, re-encode utf-8. When bytes differ, write through dh.atomic_write(entry, new_data) and log info "Converted → UTF-8 + LF: {path}"; write failures log error "Cannot write {path}: {exc}". Unreadable entries log error "Cannot read {path}: {exc}" and are skipped. Never raises.
+- main() -> None: iterate AdvancedWalker(".", max_archive_depth=3) as a context manager, process every entry, then log info "Done (archives rewritten if any changes were made)." Entry: raise SystemExit(main()).
 
+## Behavior & Invariants
+- Logging is loguru to stderr, level INFO, format "time | level (8 wide) | message", after removing default handlers.
+- Only changed files are written; untouched files keep their bytes exactly.
+
+## Constraints
+Third-party: archive_walker (AdvancedWalker(root, max_archive_depth=N) yielding VirtualFile entries with .path and .read_bytes(); VirtualFile objects also usable by atomic_write), dh.atomic_write(entry, bytes) for safe in-place writes, loguru. Stdlib: __future__ annotations, sys, typing.TYPE_CHECKING. Termux shebang.
+
+## Known Issues
+Entry line double-wrapped main in SystemExit so exit code was always 1; fixed entry exits 0.
 """
 
 from __future__ import annotations

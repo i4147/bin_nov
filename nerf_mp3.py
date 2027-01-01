@@ -1,24 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Generate a Python CLI tool that halves the bitrate of MP3 files.
+"""PROMPT: Implement a CLI that halves the bitrate of every MP3 file under the given directories using ffmpeg, re-encoding each file to a temporary sibling and atomically replacing the original, with a pool of eight workers and a colored progress and summary report.
 
-Requirements: - Use argparse to accept zero or more directory paths
-(default: current working directory). - Provide a --no-color flag to
-disable ANSI colored output. - Use loguru for all logging/output (no
-print(statements, no standard logging).) - Use pathlib exclusively for
-filesystem paths (no os.path). - Use multiprocessing.Pool with a fixed
-pool of 8 workers via apply_async for parallel conversion. - For each
-MP3, probe the original bitrate/size with ffprobe (JSON output); if
-bitrate is unavailable, estimate it from size and duration. - Compute
-new_bitrate = original_bitrate // 2; skip files where new bitrate < 8
-kbps. - Re-encode with ffmpeg (libmp3lame, -ab <new_bitrate>k) to a
-temporary file, then atomically replace the original on success. -
-Collect per-file ConversionStats (path, bitrates, sizes, success,
-error, duration) and print(a final summary with total space saved and
-elapsed time.) - Include docstrings on module, classes, and functions;
-full type hints throughout. - Verify ffmpeg and ffprobe are installed
-at startup and exit(1) if missing.
+## Goal
 
+Termux/Android CLI. Inputs: zero or more directories (default: current working directory). For every MP3 (name patterns *.mp3, *.MP3, *.Mp3, matched recursively) the original bitrate and size are probed with ffprobe, the new bitrate is the old one halved (integer division, kbps), files whose new bitrate would drop below 8 kbps are skipped, and the rest are re-encoded with libmp3lame. ffmpeg and ffprobe must be present at startup or the tool exits 1.
+
+## Interface
+
+Constants: NUM_WORKERS 8; MIN_BITRATE_KBPS 8; STDERR_PREVIEW_LEN 100; MP3_GLOBS ("*.mp3", "*.MP3", "*.Mp3"); BITRATE_PERCENT_DIVISOR (percentage factor, see Known Issues); MS_PER_SECOND (milliseconds factor, see Known Issues); SECONDS_PER_MINUTE 60.0. A Colors class holding ANSI escape attributes (HEADER, CYAN, GREEN, YELLOW, RED, BOLD, DIM, END, CLEAR_LINE). ConversionStats dataclass: path Path, original_bitrate int, new_bitrate int, original_size int, new_size int, success bool, error_message str = "", duration float = 0.0.
+
+Functions: check_ffmpeg() -> None (calls ffmpeg.probe("dummy"); FileNotFoundError means the binaries are missing: log an error and exit 1; an ffmpeg.Error from probing the dummy file means ffmpeg exists and is tolerated); format_duration(seconds) -> str (under one second: milliseconds; under a minute: seconds with one decimal; otherwise "Mm Ss"); get_audio_info(mp3_file) -> tuple(int | None, int | None) via ffprobe -v quiet -print_format json -show_format: bitrate is bit_rate // 1000 when positive, otherwise estimated as int(size * 8 / (duration * 1000)) when both duration and size are positive, else (None, None); the probed size falls back to the file's stat size; json, key, value and OSError failures and ffmpeg.Error all yield (None, None); subprocess_run(cmd) -> stdout string using subprocess.run(capture_output=True, text=True, check=True); convert_single_file(mp3_file, base_dir) -> ConversionStats (never raises; path recorded relative to base_dir); print_file_result(stat, index, total) -> None; print_final_summary(stats, total_duration) -> None; find_mp3_files(directories) -> list (deduplicated by resolved path, sorted); process_directory(directory) -> None; main() -> int.
+
+CLI: positional directories nargs="*" type=Path default [Path.cwd()] ("Directories to process (default: current directory)"); --no-color store_true. Logging: logger.remove() then a stderr sink with colorize = not --no-color, format "<level>{message}</level>", level INFO.
+
+## Behavior & Invariants
+
+- Per directory: missing or non-directory paths log a warning and are skipped; otherwise the found count is announced and a multiprocessing Pool of NUM_WORKERS workers converts every file via apply_async; results are consumed in submission order and each is printed immediately (success: check mark, index/total, path, original and new sizes via dh.fsz, percent saved, old and new kbps, conversion duration; failure: cross mark, path, error text). After the pool, failed files are re-listed and the final summary prints totals: files, successful, failed, before/after/saved sizes and saved percentage, and total elapsed time between rule lines.
+- Conversion: the temp file is the original with its suffix replaced by ".tmp_convert.mp3"; ffmpeg runs with -y -loglevel error -i input -codec:a libmp3lame -ab <N>k output, check=False. Success requires returncode 0 and the temp file existing; its size is recorded and the temp file replaces the original via Path.replace (atomic on the same filesystem). On failure the temp file is removed (missing_ok) and error_message is "ffmpeg error: " followed by the first 100 characters of ffmpeg's stderr, or the truncated exception text; probe failure yields "Could not determine bitrate"; a too-low bitrate yields "Calculated bitrate too low (N kbps)".
+- User-facing output goes through loguru with color markup, honoring --no-color.
+
+## Known Issues
+
+Several summary lines were emitted with plain print() carrying literal markup tags, which reach stdout unrendered and ignore --no-color; the intended behavior routes all output through loguru so markup renders or is disabled with the flag. The percentage and millisecond constants hold anomalous values (40.0 and 400.0); implement the corrected factors: percentage = saved divided by original times 100, and milliseconds = seconds times 1000.
+
+## Constraints
+
+Stdlib: argparse, dataclasses, fnmatch, json, os, pathlib, subprocess, sys, time, typing, multiprocessing. Third-party exactly: dh (fsz(size) -> human-readable size string), ffmpeg-python (only ffmpeg.probe and ffmpeg.Error), loguru. Pathlib only for paths; fixed Pool of 8 workers via apply_async; keep the temp-file-plus-replace atomicity and the probe-then-halve pipeline.
 """
 
 from __future__ import annotations

@@ -1,23 +1,73 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Strip the comments, docstrings and type annotations of Python files. -c removes the comments (keeping the shebang, # type: and # fmt:), -d the docstrings except the module one, -a everything and -t the annotations; the backend is LibCST, ast or tree-sitter (-b) and the output is validated before it is written.
+"""PROMPT: Implement grmc, a Termux CLI that strips comments, docstrings, and/or type annotations from Python source files using a selectable LibCST, tree-sitter, or ast backend, validating every transformed file before atomically rewriting it with a multiprocessing pool.
 
-Usage:
-    grmc [-c] [-d] [-a] [-t] [-b BACKEND] [paths ...]
+## Goal
 
-Positional arguments:
-    paths ... Files or directories to process (default: current directory).
+Given files and/or directories (default: the current directory), discover Python source files, remove from each of them what the flags request, and rewrite them in place. On Termux/Android it must run against device-side helper services; the tool is used like `grmc -c -t src/`. Nothing is removed unless a flag says so, except inline (trailing) comments, which are always removed unless they are protected comments (see Behavior). Every rewritten file must still parse as valid Python. The command never crashes on a single bad file; per-file problems become logged FAILURE entries, and the process exits 0 regardless.
 
-Options:
-    -c, --comments Remove all comments except shebang, # type:, and # fmt:. -d, --docstring Remove all docstrings except the module-level docstring. -a, --all Remove all comments and docstrings, including shebang, module docstring, # type:, and # fmt:. -t, --type Remove type annotations. -b, --backend Select parsing backend (default: libcst).
+## Interface
 
-Examples:
-    $ grmc -c -t src/
+Module-level API (signatures are the contract):
+- transform_ast(source: str, options: StripOptions) -> str: pure-stdlib transform (docstrings, annotations; never comments).
+- transform_libcst(source: str, options: StripOptions) -> str: LibCST transform; raise RuntimeError("libcst library is not installed.") when unavailable.
+- transform_tree_sitter(source: str, options: StripOptions) -> str: tree-sitter transform; raise RuntimeError("tree-sitter or tree-sitter-python library is not installed.") when unavailable.
+- validate_transformed_code(code: str) -> bool: True iff ast.parse succeeds.
+- read_file_safely(path: Path) -> str | None: try encodings utf-8, utf-8-sig, latin-1 in order; return None on UnicodeDecodeError or PermissionError.
+- is_python_file(path: Path) -> bool: see Behavior.
+- discover_files(targets: list[Path]) -> list[Path]: recursive discovery; returns a sorted set of paths.
+- process_file_worker(args_tuple: tuple[str, dict[str, Any]]) -> tuple[str, str, str]: worker returning (path, status, message) with status in SUCCESS, SKIPPED, ERROR; must be picklable (top-level, StripOptions serializable via to_dict/from_dict).
+- run_pipeline(paths: list[Path], options: StripOptions) -> None: orchestration plus all logging.
+- build_arg_parser() -> argparse.ArgumentParser; main() -> None (parse args, build options, run_pipeline).
 
-Command-line script:
-    run python grmc.py or the grmc command.
+StripOptions: frozen, slotted dataclass with fields backend: str = "libcst", remove_comments: bool = False, inline_comments_only: bool = True, remove_docstrings: bool = False, preserve_module_docstring: bool = True, remove_types: bool = False, remove_all: bool = False; classmethods from_args(argparse.Namespace) and from_dict(dict), instance method to_dict() -> dict (dataclasses.asdict). ASTStripper(ast.NodeTransformer) implements the ast backend (constructor takes StripOptions). LibCSTStripper(cst.CSTTransformer) implements the LibCST backend. Module-level availability flags HAS_LIBCST and HAS_TREESITTER are set at import time by guarded imports (libcst; tree_sitter Parser/Language plus tspack, falling back to tree_sitter_python as the grammar provider).
 
+CLI contract (script name grmc / grmc.py):
+- paths, nargs="*", type Path — files or directories, default current directory.
+- -c/--comments (store_true) — remove comments, keeping shebang, `# type:`, and `# fmt:` comments.
+- -d/--docstring (store_true) — remove docstrings, keeping the module-level docstring.
+- -a/--all (store_true) — remove all comments and docstrings including shebang, module docstring, `# type:`, `# fmt:`.
+- -t/--type (store_true) — remove type annotations.
+- -b/--backend, choices libcst | tree-sitter | ast, default libcst.
+
+-a implies -c and -d. Exit status is 0 even when some files fail (failures are reported only through logging).
+
+## Behavior & Invariants
+
+Option derivation (StripOptions.from_args): remove_all comes from -a; remove_comments is -c or -a; remove_docstrings is -d or -a; preserve_module_docstring is True unless -a is given (i.e. -d alone still preserves the module docstring); inline_comments_only is True when neither -c nor -a was given; remove_types is -t.
+
+Discovery: with no targets, use the current directory. For each target: a file is accepted only if is_python_file passes; a directory is walked with os.walk, pruning directory names that start with a dot and every name in dh.SKIP_DIRS. is_python_file rejects dot-files and suffixes .pyc, .pyo, .so, .dll, .exe; accepts suffixes .py, .pyw, .pyi; for extensionless files it accepts either a first-line shebang containing "python" or a first 4096-byte sample (decoded, errors ignored) that ast.parse accepts; everything else is rejected.
+
+Backend selection: the requested backend is used when its dependency is importable; otherwise the worker silently falls back to the ast backend (run_pipeline additionally logs a warning that libcst / tree-sitter was requested but not installed and that it is falling back to ast). An unknown backend value also means ast.
+
+ast backend (transform_ast): capture a leading shebang line unless remove_all; ast.parse the source; ASTStripper then: on Module, drop the first statement when it is a string-constant expression, unless it is preserved (preserve_module_docstring and not remove_all); inside function/class bodies drop leading docstrings when remove_docstrings or remove_all; when remove_types or remove_all, strip every function return annotation and every positional/keyword-only/vararg/kwarg argument annotation, and convert AnnAssign statements to plain Assign when a value exists, dropping them entirely when there is no value; a body emptied by this gets a single Pass statement. Fix missing locations, ast.unparse, and re-attach the captured shebang line. Formatting is normalized by unparse; comments are not touched by this backend.
+
+LibCST backend: preserve whitespace/formatting. Trailing (inline) comments on code lines are always removed, except comments starting with `# type:`, `# fmt:`, or `# type :` (special) which are kept unless remove_all, and except remove_all which strips everything. Standalone comment lines are removed only when remove_comments; shebang comment lines and special comments are always kept unless remove_all. Parameter annotations are removed when remove_types or remove_all. Module and class/function bodies get the same docstring rules as the ast backend (module docstring preserved unless remove_all; other docstrings removed when remove_docstrings or remove_all; AnnAssign converted to Assign or dropped; emptied non-module bodies get `pass`).
+
+tree-sitter backend: parse UTF-8 bytes with the Python grammar (grammar from tspack.get_language("python"), falling back to Language(tree_sitter_python.language())). Collect byte-range edits in one recursive walk: comment nodes — removed when remove_all; kept when a shebang or special comment; removed when remove_comments; otherwise removed only when code precedes them on the same line (inline). String-only expression statements are docstrings: the module docstring (first child of module) is removed only when remove_all or (remove_docstrings and not preserve_module_docstring); other docstrings are removed when remove_docstrings or remove_all, replacing with `pass` when they are the only statement of an enclosing block. When remove_types or remove_all: typed_parameter nodes are replaced by their name field text; a function_definition return type is removed together with its preceding `->` token. Edits are applied to a bytearray from the end backwards, and an edit is skipped if it would overlap an already-applied later edit. Result decoded with errors="replace".
+
+Worker (process_file_worker): read the file with read_file_safely (None yields ERROR "Failed to read file or incompatible encoding"); run the backend transform, catching any exception as ERROR "Transformation error: {exc}"; validate with validate_transformed_code (failure yields ERROR "Validation failed: transformed source is invalid Python syntax"); unchanged output yields SKIPPED "No changes required"; otherwise dh.atomic_write(path, transformed) (atomic temp-then-replace write; failure yields ERROR "Failed to write transformed file: {exc}"), and success yields SUCCESS "Successfully stripped".
+
+Concurrency: multiprocessing.Pool with dh.MAX_WORKERS processes; every discovered file is submitted with pool.apply_async before close/join; results are collected afterwards. Logging uses loguru configured at import time: default handler removed, stderr sink, INFO level, format "<green>{time:YYYY-MM-DD HH:mm:ss}</green> | <level>{level:<=8}</level> | <cyan>{message}</cyan>". run_pipeline logs an info line announcing the discovered file count and chosen backend, logs "SUCCESS: {path}" per success, "FAILURE: {path} - {message}" per error, and finishes with "Summary: {n} processed, {n} skipped, {n} failed." When no files are discovered it logs a warning and returns without error.
+
+Edge cases: empty files and files needing no changes are SKIPPED; unreadable or oddly-encoded files are ERRORs; a directory containing only skipped dot/cache dirs yields the no-files warning; flags given with no effect for the ast backend (comments) still behave consistently.
+
+## Constraints
+
+Required stdlib: argparse, ast, dataclasses, multiprocessing (imported inside run_pipeline), os, pathlib, sys, typing (TYPE_CHECKING, Any). Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations` at top.
+
+External dependencies as used:
+- dh (device-side helper lib, not in this repo): SKIP_DIRS (collection of directory names to prune during walks), MAX_WORKERS (int worker count for the pool), atomic_write(path, text) performing an atomic write of text content to path via temp file and replace.
+- loguru: logger.remove(), logger.add(stderr sink) as specified above; logger.info/warning/error for all reporting (no plain print).
+- libcst: cst.parse_module, cst.CSTTransformer, node.with_changes, cst.SimpleStatementLine, cst.Expr, cst.SimpleString/ConcatenatedString/FormattedString, cst.AnnAssign, cst.Assign, cst.AssignTarget, cst.Pass, cst.IndentedBlock, transformed .code.
+- tree_sitter: Parser(lang), Language(pointer); tspack.get_language("python") with tree_sitter_python.language() fallback; node fields start_byte, end_byte, children, child_by_field_name, text, type.
+- libcst and tree_sitter are optional at runtime: guarded imports set HAS_LIBCST / HAS_TREESITTER, and the ast backend is the universal fallback.
+
+Design decisions to keep: three pluggable backends behind one StripOptions value object that round-trips through a dict for pickling; edit-list + reverse-order application for tree-sitter; worker returns plain tuples rather than objects; per-file isolation (no exception escapes the pool). Script entry: `if __name__ == "__main__": raise SystemExit(main())`.
+
+## Known Issues
+
+The shipped from_args computed preserve_module_docstring as False whenever -d was given, so -d deleted the module docstring, contradicting the documented flag help ("Remove all docstrings except the module-level docstring"). The correct behavior, specified above, is that -d preserves the module docstring and only -a removes it; implement from_args accordingly. The ast backend cannot remove comments (they do not exist in the AST), so comment flags are no-ops there; keep this limitation. run_pipeline's info message hardcodes a worker count in its text; compute the message from the actual worker count (dh.MAX_WORKERS) instead.
 """
 
 from __future__ import annotations

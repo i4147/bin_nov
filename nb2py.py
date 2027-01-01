@@ -1,24 +1,33 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Generate a Python CLI script that converts Jupyter notebooks (.ipynb)
-into standalone Python scripts.
-The generated script should:
+"""PROMPT: Implement a notebook-to-script converter that turns .ipynb files into standalone Python scripts with a merged import header, commented magics, and the executable body inside a main guard.
 
-- Recursively discover .ipynb files from CLI-provided paths (files or
-directories), defaulting to the current working directory. - For each
-notebook, write a sibling .py file, skipping outputs that already
-exist. - Convert markdown cells into comment blocks; lift top-level
-`import ...` / `from ...` statements into a header; hoist `os.environ`
-and `sys.path` lines immediately after their matching `import os` /
-`import sys` statements; and comment out IPython magics and shell
-escapes (`%`, `!`, `%%`) as `# [MAGIC] ...` lines, honoring backslash
-continuations. - Wrap the remaining body inside an `if __name__ ==
-'__main__':` block. - Process files concurrently with
-multiprocessing.Pool.apply_async using a fixed pool of 8 workers (no
-CLI flag controls parallelism). - Use loguru for all logging output. -
-Include complete type annotations, docstrings on all functions, and
-this module-level docstring.
+## Goal
+Discover notebooks from CLI paths (default: every *.ipynb under the CWD) and for each write a sibling .py file, skipping outputs that already exist. Markdown cells become comment blocks; import lines are hoisted into a header; os.environ and sys.path lines follow their respective imports; IPython magics and shell escapes are commented as "# [MAGIC] ..." lines; the remaining body is indented inside "if __name__ == '__main__':".
 
+## Interface
+Constants: POOL_SIZE = 8; MAGIC_PREFIXES = ("%", "!", "%%"); IMPORT_PREFIXES = ("import ", "from ").
+rglob plus _RGLIB_SKIP_DIRS: standard scandir-based recursive fnmatch walk (symlinks skipped, standard prune set applied, OSError silent, patterns containing a slash delegate to Path.rglob).
+Functions:
+- is_import_line(line: str) -> bool — startswith any IMPORT_PREFIXES.
+- strip_magics(source: str) -> str
+- nb2py(notebook: NotebookNode) -> str
+- process_file(path: Path) -> str | None
+- _collect_files(args: Sequence[str]) -> list[Path]
+- main(argv: Iterable[str] | None = None) -> int
+CLI: none; arguments come from the argv parameter or sys.argv[1:].
+
+## Behavior & Invariants
+- strip_magics: lines whose stripped content starts with any MAGIC_PREFIXES are rewritten as "# [MAGIC] {original line right-stripped}"; continuation lines following a rewritten line that ends with a backslash are commented the same way; other lines pass through unchanged; lines are rejoined with newlines.
+- nb2py: iterate cells. Markdown: prefix every line with "# " (internal newlines included) and append a comment line. Code: drop lines starting with "!nb2py"; collect import lines preserving order; collect lines starting with os.environ and with sys.path into separate lists; everything else goes through strip_magics into the body. After the loop, insert the collected os.environ lines (reverse-sorted) immediately after the first header line containing "import os" or "from os import"; likewise insert the sys.path lines (reverse-sorted) after the first line containing "import sys" or "from sys import". Output: header lines joined with newlines, two newlines, the guard line with single quotes around __main__, then every body line indented four spaces.
+- process_file: the output target is the same path with a .py suffix; an existing output returns None (skipped); the notebook is read with nbformat.read(as_version=4); on success return "Exported → {output name}".
+- _collect_files: no arguments gives all *.ipynb under the CWD; otherwise file arguments are taken as-is and directory arguments contribute their rglob *.ipynb matches.
+- main: nothing found logs (loguru) "No .ipynb files found" and returns 0; otherwise log "Found {n} notebook(s) to convert using {workers} workers" and run Pool(POOL_SIZE) with one apply_async per file, logging each truthy result message. Return 0.
+
+## Constraints
+Shebang; from __future__ import annotations; stdlib collections.abc, fnmatch, os, pathlib, sys, typing; third-party nbformat (NotebookNode imported at module level; nbformat.read lazily in process_file), loguru and multiprocessing.Pool imported lazily in main.
+
+## Spec Gaps
+The source calls strip_magics once per single line, so its continuation-line handling never engages in practice; the specified contract (multi-line aware, per the module docstring) is the intended behavior.
 """
 
 from __future__ import annotations

@@ -1,27 +1,34 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Recursively strip comments and docstrings from Python files in-place.
+"""PROMPT: Implement a Termux tool that recursively strips comments and docstrings from Python files in place with LibCST (formatting-preserving), keeping the code valid by inserting pass statements where bodies would become empty.
 
-Uses :mod:`libcst` so that only comments / docstrings are removed
-without reformatting the rest of the file.
+## Goal
+Given Python files and/or directories on the command line, remove module/function/class docstrings and every comment while preserving all other formatting and code exactly (LibCST round-trip). If stripping a docstring would leave a function, class, or one-line suite body empty, a pass statement is inserted so the result stays valid Python. Transformed output is re-validated with both ast and libcst before writing; on any doubt the file is left untouched. Directories are scanned recursively; work is distributed over a multiprocessing pool; all reporting goes through loguru.
 
-* If stripping a docstring leaves a function/class body empty, a
-pass statement is inserted so the result stays valid Python. * The
-transformed source is re-parsed with :mod:`ast` *and* :mod:`libcst`
-before writing; if it is not valid Python the file is left untouched.
-* Files are processed in parallel with a :class:`multiprocessing.Pool`
-of WORKERS workers using
-:meth:`multiprocessing.pool.Pool.starmap`. * Every action and every
-error is reported through :mod:`loguru`.
+## Interface
+Constant: WORKERS: int = 8 (pool size).
 
-Usage::
+- class FileReport: dataclass with slots, fields path: Path, docstrings_removed: int = 0, comments_removed: int = 0, pass_inserted: int = 0, written: bool = False, skipped: bool = False. It is the worker return value and must be picklable.
+- class StripTransformer(cst.CSTTransformer): carries a counters dict with keys "docstrings", "comments", "passes". Docstring detection: a simple-statement line consisting of exactly one Expr whose value is a SimpleString or ConcatenatedString (also matches single-element suites). Module level: drop a leading module docstring (no pass inserted at module level). FunctionDef, AsyncFunctionDef and ClassDef bodies: drop the leading docstring; for an IndentedBlock, if the body then becomes empty insert a pass statement line (counted as a pass); for a SimpleStatementSuite (one-line body) drop a leading string-expression statement and insert a Pass if the suite becomes empty. TrailingWhitespace and EmptyLine nodes: any comment is removed (counted) while whitespace is preserved. Counters accumulate docstrings removed, comments removed, passes inserted.
+- process_file(path: Path) -> FileReport: read the file as UTF-8; UnicodeDecodeError logs "skip (not utf-8) {path}" and marks skipped; OSError logs "skip (read error) {path}". Parse with cst.parse_module; ParserSyntaxError logs "skip (parse error) {path}". Run the transformer; any exception is logged with logger.exception ("transformer crashed on {path}") and marks skipped so one bad file never kills the pool. If the transformed code equals the source, log debug "unchanged {path}" and return without writing. Otherwise validate the new code with ast.parse (SyntaxError: "skip (invalid output, not writing) {path}") and with cst.parse_module (ParserSyntaxError: "skip (libcst rejects output, not writing) {path}"). Write with Path.write_text UTF-8; OSError: "skip (write error) {path}". On success set written and print a one-line summary "{path} | {docstrings_removed}| {comments_removed} | {pass_inserted}" followed by one blank line (note: exactly this spacing, no space after the first pipe).
+- _collect_python_files(inputs: Sequence[Path]) -> list[Path]: expanduser each input; a regular file counts only when its suffix is .py (otherwise warning "ignoring non-Python file: {path}"); a directory contributes every rglob "*.py" hit (scandir-based walker skipping symlinks and heavy dirs: .git, caches, venvs, node_modules, site-packages, dist, build, target, IDE dirs, .gradle); anything else warns "path does not exist: {path}". All collected paths are resolved absolute and deduplicated by a seen set; the final list is sorted.
+- _configure_logger() -> None: loguru logger.remove() then add stderr sink, level INFO, format with green HH:mm:ss time, 8-wide level, cyan process name, then message, and enqueue=True (multiprocessing-safe logging).
+- main(argv: Sequence[str] | None = None) -> int.
+CLI: no argparse. Arguments are raw path strings (sys.argv[1:] unless argv is given); with no arguments the current directory is used. There are no flags.
 
-strip_comments.py [PATH ...]
+## Behavior and Invariants
+- Idempotence and safety: a file whose stripped form is unchanged is never rewritten; the output must parse under both ast and libcst or it is not written; every skip path logs the reason and keeps the original file byte-identical.
+- Only comments and docstrings are removed; string literals elsewhere (e.g. default arguments, assignments) are untouched because docstring detection only matches the first statement of a module, function, class, or one-line suite.
+- Parallelism: multiprocessing Pool of WORKERS processes with pool.starmap over single-element tuples and chunksize max(1, number of files divided by WORKERS times 4). Worker function is process_file (top-level, picklable).
+- Exit codes: 0 when nothing was skipped (including no files at all, after warning "no Python files found in: {comma-separated inputs}"), 2 when at least one file was skipped for any reason, 130 on KeyboardInterrupt with a "interrupted by user" warning. Per-file outcomes are visible through loguru messages and the printed summary line.
+- Loguru output is INFO level and above, so debug "unchanged" lines are normally hidden.
 
-Every PATH may be either a Python file or a directory; directories
-are searched recursively for *.py files.
-With no arguments the current directory is used.
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python. Include from __future__ import annotations.
+- Stdlib: ast, dataclasses, fnmatch, os, pathlib, sys, typing, multiprocessing (lazy import inside main). Third-party: libcst imported at module top as cst; loguru imported lazily in process_file, _collect_python_files, _configure_logger and main.
+- Keep: LibCST transform (never regex stripping), the validate-before-write double parse, the pass-insertion rules, the scandir rglob with skip table, and the pool-based parallel processing with enqueue=True logging.
 
+## Known Issues
+- The original computes aggregate totals (written, skipped, docstrings, comments, passes) after the pool but never prints or logs them; that aggregation is dead code. Intended behavior: keep the per-file report line and the exit-code contract; a summary line through the logger is optional. Do not change the exit codes.
 """
 
 from __future__ import annotations

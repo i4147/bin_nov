@@ -1,17 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-find_repeated_texts.py
+"""PROMPT: Implement a two-pass parallel scanner that finds repeated multiline text blocks (more than N lines) across text files under the current directory and writes the merged blocks to a report file.
 
-Detect repeated multiline texts (blocks of more than N lines, N = sys.argv[1])
-in text-based files under the current directory ('.'), recursively.
+## Goal
+CLI: the script name followed by N and an optional output path (no argparse; raw sys.argv). Detects windows of N+1 consecutive lines appearing at least twice across all candidate text files under ".", merges consecutive duplicate windows into maximal blocks, and saves them (default repeated_texts.txt) separated by three newline characters.
 
-Repeated blocks are saved to 'repeated_texts.txt', separated by 3 blank lines.
+## Interface
+- OUTPUT_NAME = "repeated_texts.txt".
+- read_text_lines(path: Path) -> list of str or None: read_bytes; OSError -> None; decode utf-8, fall back to latin-1; return splitlines (lines without newline characters).
+- collect_candidate_files(root: Path) -> iterator of Path: rglob("*") files; never scans the output file itself; when the lowercased suffix is non-empty and not in dh.TEXT_EXT, include only if dh.is_binary(str(path)) is False (is_binary may raise OSError -> skip the file); extensionless or TEXT_EXT-listed files are always candidates.
+- scan_hashes(args) -> (path_str, list of sha256 hex digests): args (path_str, window); files with line count <= window contribute nothing; each block is the window lines joined with newline characters, hashed as utf-8 bytes with decode errors replaced.
+- scan_blocks(args) -> list of (path_str, start, end, text): args (path_str, window, repeated_hashes); collects start offsets per repeated hash in the file, merges consecutive starts into maximal runs; block text is the joined lines from run start to run end; start is 1-based, end exclusive.
+- main().
 
-Usage:
-    python find_repeated_texts.py <N> [output_file]
+## Behavior & Invariants
+- Usage errors via sys.exit(message): fewer than 2 argv -> "Usage: python {script name} <N> [output_file]"; non-integer N -> "Error: N must be an integer, got {arg!r}"; N < 1 -> "Error: N must be >= 1". window = N + 1 ("more than N lines").
+- Candidate files are sorted; none -> "No text files found." and stop. Worker count = min(32, cpu_count + 4).
+- Pass 1 counts window hashes with ProcessPoolExecutor and as_completed; per-future failures print "[warn] scan failed: {exc}" to stderr and continue; live progress "Progress: {done}/{total} files ({pct}%)" on one carriage-returned line, then a final newline. Repeated hashes are those with count >= 2; none -> "No repeated multiline texts found." and an empty output file is still written.
+- Pass 2 extracts merged blocks only for repeated hashes; failures print "[warn] extraction failed: {exc}". No records -> the same message plus an empty output file.
+- Dedupe: records sorted by (path, start); a block overlapping an already-kept line range in the same file is dropped.
+- Output file: each record rendered as "--- {path} : lines {start}-{end} ---" then a newline then the text; records joined by three newline characters, one trailing newline. Final stdout line: "Found {k} repeated text block(s). Saved to: {out_path}".
 
-Requirements:
-    pip install binaryornot
+## Constraints
+Stdlib: hashlib, os, sys, collections (Counter, defaultdict), concurrent.futures (ProcessPoolExecutor, as_completed), pathlib. dh contracts: TEXT_EXT is a collection of lowercase text-file extensions; is_binary(str_path) -> bool, may raise OSError. Shebang only; no __future__ import in source.
 """
 
 import hashlib

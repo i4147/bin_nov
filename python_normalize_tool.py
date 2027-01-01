@@ -1,14 +1,59 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Small Python-source normalizers: brackets, is not, print separators.
+"""PROMPT: Implement a three-subcommand Python-source checker/normalizer (brackets, is-not, print-sep) that is dry-run by default and rewrites files only when asked.
 
-Analysis / deduplication ------------------------ - ensurebracket.py checks bracket balance by counting characters (it calls Path(path) on an undefined name first, and its naive counter is fooled by brackets inside strings/comments). The merged brackets command uses tokenize so only real bracket tokens count; use --naive for the exact original algorithm. - fix_is_not.py -> is-not: same tokenize-based rewrite of is not to != (note: only safe when comparing values, which is why fixing still requires --fix), with is -> == left alone exactly as in the original. - normalize_print_sep.py -> print-sep: rewrites print("="*60)-style separator lines to print('-'*42); its NamedTuple was never actually given fields (it would crash), and the cprint alternative in the regex is preserved.
+## Goal
 
-All commands are dry-run by default; --fix/-a writes files.
+Termux utilities for small Python-source fixes: verify bracket balance using real tokenizer data, rewrite "is not" comparisons to "!=" on request, and normalize print/cprint separator calls. All commands report first; only explicit flags write files.
 
-Examples -------- python3 python_normalize_tool.py brackets src/ python3 python_normalize_tool.py is-not . --fix python3 python_normalize_tool.py print-sep . -a --replacement "print('='*60)"
+## Interface
 
+Constants:
+- SEPARATOR_RE: matches a print or cprint call whose first argument is exactly one character inside single or double quotes, followed by optional whitespace, an asterisk, and one or more digits, then any remaining text up to the closing parenthesis.
+- DEFAULT_REPLACEMENT = "print('-'*42)"
+- OPENERS maps ( to ), [ to ], { to }; CLOSERS is the inverse mapping.
+- _RGLIB_SKIP_DIRS: standard heavy-directory skip set used by the walk helper.
+
+From dh: SKIP_DIRS (collection of directory names skipped during scanning) and atomic_write(path, data, encoding=...) atomic temp-plus-rename write.
+
+Dataclass (slots=True) ScanResult: path: Path; count: int = 0; ok: bool = True; detail: str = "".
+
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]
+- find_py_files(inputs: Sequence[Path]) -> list[Path]
+- tokens_of(path: Path) -> list[tokenize.TokenInfo]
+- brackets_balanced_tokens(path: Path) -> bool
+- brackets_balanced_naive(text: str) -> bool
+- cmd_brackets(args: argparse.Namespace) -> int
+- fix_is_not(path: Path, fix: bool) -> ScanResult
+- cmd_is_not(args: argparse.Namespace) -> int
+- normalize_separators(content: str, replacement: str) -> tuple[str, int]
+- cmd_print_sep(args: argparse.Namespace) -> int
+- build_parser() -> argparse.ArgumentParser
+- main(argv: Sequence[str] | None = None) -> int
+
+CLI (description "Python source normalizers/checks."; subcommand required, handler default per subcommand):
+- brackets: paths nargs="*" type=Path; -n/--naive (original char-counting algorithm); -b/--bad-only (only list unbalanced files); -v/--verbose. Exit 1 when any file is unbalanced or errors, else 0.
+- is-not: paths nargs="*" type=Path; -a/--fix (rewrite files, default report). Exit 0 always.
+- print-sep: paths nargs="*" type=Path; -r/--replacement default DEFAULT_REPLACEMENT; -a/--fix. Exit 0 always.
+
+## Behavior & Invariants
+
+File collection: inputs or the current directory; directories walked with the helper for *.py; the running script itself is excluded by resolved-path comparison; any path part appearing in SKIP_DIRS disqualifies a file; the result is a sorted set. tokens_of opens the file in binary mode and returns the full tokenize.tokenize stream; TokenError, SyntaxError, and OSError are the expected failure modes.
+
+brackets: token mode counts only OP tokens using a stack — a closer that mismatches the popped opener or arrives on an empty stack makes the file unbalanced, as do leftover openers at the end. The -n flag switches to the original character counter over the raw text (read UTF-8 errors="ignore"), where brackets inside strings and comments do count and a closer on an empty stack is a mismatch. Balanced files print their bare name unless -b; unbalanced files increment the failure count and print "UNBALANCED: {path}" when -b or -v is set; tokenize/parse/IO errors print "error: {path}: {exc}" and count as bad.
+
+is-not: the token scan pairs a NAME token "is" immediately followed by the NAME token "not"; each occurrence increments the count and records its line number. With --fix the "is" token is replaced by the OP token "!=" and the "not" token is dropped, the token stream is untokenized, and the file is rewritten via atomic_write as UTF-8 bytes. Per-file report "[FIXED] {path} -> {count}x (lines a, b)" or "[FOUND] {path} -> {count}x (lines a, b)"; unreadable files print "error: {path}: {detail}". Summary line "Summary: {files} file(s), {hits} instance(s) of 'is not'" plus " (dry run; add --fix)" when not fixing. The rewrite is purely syntactic and only safe for value comparisons, which is why fixing stays opt-in.
+
+print-sep: read each file as UTF-8 errors="ignore", run the separator substitution; a file with matches prints "{path}: {count} replacement(s)" plus " (dry run)" when not fixing, and with --fix is rewritten via atomic_write with the replacement text. Final lines "Summary: {files} file(s), {hits} replacement(s)." and, when hits exist without --fix, "Run with --fix (-a) to apply."
+
+## Constraints
+
+; from __future__ import annotations. Stdlib: argparse, collections.abc, dataclasses, fnmatch, os, pathlib, re, tokenize, typing; dh as above. Keep the tokenize-first strategy (strings and comments respected) with the naive counter preserved behind a flag.
+
+## Known Issues
+
+The merged ScanResult dataclass replaces an earlier NamedTuple that was declared without fields (it would crash); implement the dataclass.
 """
 
 from __future__ import annotations

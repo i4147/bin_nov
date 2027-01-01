@@ -1,11 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Universal command wrapper with: - Glob expansion for arguments -
-Colored output (auto-disables when not a TTY) - Logging to
-~/tmp/log/apps/ - Exit code preservation - Optional timestamp prefix -
-Clipboard support via termux-clipboard-set (max 1MB) — ENABLED BY
-DEFAULT
+"""PROMPT: Implement a universal command wrapper that runs an arbitrary command with glob-expanded arguments, ANSI-colored and optionally timestamped streaming output, automatic logging under the user's tmp tree, clipboard capture via termux-clipboard-set, and faithful exit-code propagation.
 
+## Goal
+Usage: wrapper [flags] COMMAND [args...]. The child's merged stdout and stderr stream line by line (error-ish lines tinted), every raw line is mirrored into a per-run log file, the captured output is copied to the Android clipboard by default, and the child's exit status becomes the wrapper's (127 when the command is missing, 130 on Ctrl-C, 1 for wrapper-level failures).
+
+## Interface
+- Constants: LOG_DIR = Path.home() joined with tmp/log/apps; CLIPBOARD_MAX_BYTES = 1 MiB; COLORS map of ANSI codes for reset, bold, red, green, yellow, blue, magenta, cyan, and gray (90-series).
+- supports_color() -> bool: False when NO_COLOR is set, TERM is "dumb", or stdout is not a TTY.
+- color(text: str, color_name: str = "reset", bold: bool = False) -> str: plain text when colors are unsupported, otherwise prefix plus reset; unknown names fall back to reset.
+- expand_glob_args(args: list[str]) -> list[str]: arguments containing a star, question mark, or open bracket are glob-expanded (sorted matches appended; no matches keeps the literal argument); others pass through. Only arguments expand, never the command name.
+- create_log_file(name: str) -> Path: LOG_DIR created; "{name}_{YYYYmmdd_HHMMSS}_{millis:03d}.log" with _{counter} collision suffixes.
+- write_log_header(log_file, command: list[str], cwd: str) and write_log_footer(log_file, exit_code: int): appended blocks framed by 50 equals signs with "Command:" (shlex-joined), "Timestamp:", "Cwd:" and "Exit Code:", "Completed:" lines.
+- copy_to_clipboard(data: str) -> bool: termux-clipboard-set with the text on stdin and a 10 s timeout; True only on return code 0; FileNotFoundError and TimeoutExpired yield False.
+- parse_args(argv: list[str]) -> tuple[str, list[str], argparse.Namespace]: flags --no-color, --no-log, --timestamp, --no-clipboard, --help (all store_true; parser built with add_help=False); parse_known_args so flags may appear anywhere; --help prints help and exits 0; a missing wrapped command prints usage to stderr and exits with "error: provide a command to wrap, e.g. wrapper.py ls -la *.py".
+- class nullcontext: local stand-in for contextlib.nullcontext (enter returns None, exit returns False).
+- main() -> None, ending with SystemExit(exit_code).
+
+## Behavior & Invariants
+- Child: subprocess.Popen([name, *args], stdout piped, stderr merged into stdout, text mode, line-buffered). Line styling: lines starting with "Error:", "error:", "WARNING:", or "warning:" become yellow; "Fatal:", "fatal:", or "Traceback" become bold red; --timestamp prefixes "[HH:MM:SS] " in gray before styling. Every raw uncolored line is appended to the log and flushed; console writes flush immediately.
+- Clipboard capture collects lines until the UTF-8 byte total exceeds 1 MiB, then disables itself with a yellow stderr notice "[clipboard] Output exceeds 1024KB limit, skipping copy"; --no-clipboard disables it from the start; the joined text is copied after the child exits.
+- No log file with --no-log; otherwise the footer records the final exit code and stderr shows "Log saved to: {path}" in cyan.
+- KeyboardInterrupt while streaming: exit 130 plus bold red "Interrupted by user"; FileNotFoundError: exit 127 plus bold red "Error: command '{name}' not found" and a log note; any other exception: exit 1 plus bold red "Error running command: {exc}" and a log note.
+
+## Constraints
+Stdlib only: argparse, datetime, glob, os, pathlib, shlex, subprocess, sys, time. No from __future__ import.  required. Entrypoint raises SystemExit(main()).
 """
 
 import argparse

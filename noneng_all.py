@@ -1,23 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Detect the language of every file below a directory. Runs pycld2, gcld3, cld3, langdetect, py3langid, fast-langdetect or lingua (-b) on each file and prints the language and the confidence, with --only-non-english for the filtered list.
+"""PROMPT: Implement a directory scanner that detects the language of every non-hidden file with one of seven pluggable backends and prints a table of file path, language, confidence and snippet.
 
-Usage:
-    noneng_all [ROOT] [-b BACKEND] [--only-non-english]
+## Interface
+- DetectionResult = tuple of (str, float): language code and confidence between 0 and 1.
+- Backend functions (lazy imports; each returns DetectionResult): pycld2 -> cld2.detect details first entry (code, percent / 100; empty details -> ("unknown", 0.0)); gcld3 -> module-level cached gcld3.NNetLanguageIdentifier(min_num_bytes=0, max_num_bytes=1000), FindLanguage -> (language, probability); cld3 -> cld3.get_language (None -> ("unknown", 0.0)); langdetect -> DetectorFactory.seed = 0, detect_langs top entry (lang, prob); pylangid -> langid.rank top language with a softmax confidence over the top ten scores (subtract the max, exponentiate, normalize); fast_langdetect -> detect() accepting either a dict or a list of dicts with lang and score keys (lang lowercased; otherwise unknown); lingua -> module-level cached LanguageDetectorBuilder.from_all_languages().build(), compute_language_confidence_values top entry, language iso_code_639_1.name lowercased.
+- BACKENDS dict keys: pycld2, gcld3, cld3, langdetect, pylangid, fast_langdetect, lingua. INSTALL_HINT maps each to its pip package (pylangid -> py3langid, fast_langdetect -> fast-langdetect, lingua -> lingua-language-detector, others identical).
+- detect_language(text: str, backend: str) -> DetectionResult: any backend failure -> ("error", NaN).
+- scan_and_detect(root_dir: str, backend: str, only_non_english: bool) -> None.
+- main() -> None. Flags: positional root (nargs "?", default "."); -b/--backend choices list(BACKENDS) default "pycld2"; -o/--only-non-english store_true.
 
-Positional arguments:
-    root Root directory to scan (default: .)
+## Behavior & Invariants
+- Header output (flushed): "Backend : {backend}", "Scanning: {absolute root}" then a blank line, the table header with columns File Path (width 50), Lang (10), Conf (6), Snippet, then a rule of 120 dashes.
+- os.walk with hidden directories (leading dot) pruned in place and hidden files skipped; each file read utf-8 with errors ignored and stripped; unreadable or empty files skipped; snippet = first 40 characters with newlines replaced by spaces plus "..." when longer; confidence column "  n/a" for NaN else formatted as a percent; row layout "  {path:<50} | {lang:<10} | {conf:<6} | {snippet}". With -o, rows whose language is "en" are dropped.
+- Startup probe: run the chosen backend once on "hello world"; ImportError -> stderr "ERROR: backend '{b}' is not available: {e}" plus "       Install with:  pip install {hint}", exit 1.
 
-Options:
-    -b, --backend Language detection backend (default: pycld2) --only-non-english Only print files detected as non-English
+## Known Issues
+- In the original, detect_language swallowed every exception, so the startup probe could never observe ImportError (dead check). Required behavior: the probe must see backend import failures - have it call the backend callable directly, or make detect_language re-raise ImportError while still converting other errors to ("error", NaN).
 
-Examples:
-    $ noneng_all ~/docs -b lingua --only-non-english
-
-Command-line script:
-    run python noneng_all.py or the noneng_all command.
-
+## Constraints
+Stdlib: argparse, math, os, pathlib, sys, typing (Callable). Third-party backends imported lazily and only the selected one must be installed: pycld2, gcld3, cld3, langdetect, py3langid (import name langid), fast-langdetect (import fast_langdetect), lingua-language-detector (import lingua). Shebang + from __future__ import annotations.
 """
 
 from __future__ import annotations

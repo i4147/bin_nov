@@ -1,4 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Termux CLI tool that renames a project's identifiers: given an old text and a replacement, it rewrites every text file under the current directory and renames every file and directory whose name contains the old text.
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None): scandir-based recursive matcher (fnmatchcase patterns, never follows symlinks, skips _RGLIB_SKIP_DIRS names such as .git, __pycache__, venvs, node_modules, caches, ignores unreadable dirs, slash patterns delegate to pathlib rglob).
+- replace_in_file(path: Path, old: str, new: str) -> None: reads utf-8 with errors ignored; silently returns on UnicodeDecodeError or PermissionError or when old is absent; otherwise writes the fully replaced text back as utf-8.
+- rename_path(path: Path, old: str, new: str) -> Path: when old is not in path.name return path unchanged; otherwise the target is the parent joined with the name with replacements; if the target exists print a two-line message (first line "path by name <target> already exists", second line "rename it manually") and return path; on any move failure return path; on success return the new Path.
+- main() -> None.
+
+## Behavior & Invariants
+CLI: exactly two arguments (old, new) else print "Usage: <script> <text_to_change> <replacement_text>" and exit 1. Phase 1: for every rglob "*" path that is a file run replace_in_file. Phase 2: collect rglob "*" again, sort by number of path parts descending (deepest first so children rename before parents), then rename_path each.
+
+## Constraints
+; from __future__ import annotations; stdlib only: fnmatch, os, pathlib, shutil, sys.
+"""
+
 from __future__ import annotations
 from fnmatch import fnmatchcase
 import os

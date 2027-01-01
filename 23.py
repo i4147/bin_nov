@@ -1,4 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement 23.py, a parallel code-quality driver that runs ruff check --fix and ruff format over every Python file under the current directory using a multiprocessing pool.
+
+## Interface
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`; stdlib: collections (deque), multiprocessing (Lock, Pool), pathlib, sys; device-side helper libs: `from dh import runcmd` (runcmd(cmd list, show_output bool) returns (rc, stdout, stderr)) and `from fastwalk import walk_files` (recursive file-path generator under root).
+
+Constants: `MAX_WORKERS` = 8; `print_lock` = a multiprocessing Lock.
+
+Functions:
+- `is_python_file(path: Path) -> bool` — True when the suffix is .py; for extension-less files, read the first 64 bytes and return True only when both the string python and a hash-bang appear in that head (unreadable files return False).
+- `process_file(path: str | Path) -> None` — print `[OK] <file name>` immediately. Run `ruff check --fix --unsafe-fixes --line-length 120 --quiet <path>` with output shown, then `ruff format --config /data/data/com.termux/files/home/.config/ruff/ruff.toml <path>`. Collect report blocks: when the check run failed or produced stderr, a header `--- Issues fixing <name> ---` followed by stderr then stdout as available; when the format run failed or produced stderr, a header `--- Issues formatting <name> ---` followed by stderr. Emit collected blocks under print_lock with a flushed stdout.
+- `get_all_files(cwd)` — list of Paths from walk_files(cwd) that are files and pass is_python_file.
+- `main() -> None`.
+
+## Behavior
+main walks the cwd; with no Python files print `no file found.` and return. Otherwise create a Pool with MAX_WORKERS processes and submit files with apply_async, keeping a bounded pending deque of results: once more than 32 are pending, pop the oldest and block on its get(); drain the remaining results the same way at the end, then close and join the pool. Entry: main guard `raise SystemExit(main())`.
+
+## Known Issues
+The source referenced deque without importing it, raising NameError on any run with files. The fixed implementation must import deque from collections.
+"""
+
 from __future__ import annotations
 from multiprocessing import Lock, Pool
 from pathlib import Path

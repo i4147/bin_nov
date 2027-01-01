@@ -1,4 +1,51 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a command-line WHOIS client for the WhoisXML API service that queries one domain, prints the record as colorized JSON or plain text, supports history queries with date filters, and reads its API key from rc files or the command line.
+
+## Goal
+Behave like the classic whois command but against the WhoisXML API: given a domain name (Unicode or IDN allowed), fetch the WHOIS record over HTTPS and display it as pretty JSON (colorized via pygments unless disabled) or as an indented textual dump, optionally trimming raw-text fields or dropping empty fields. Runs as a top-level Termux script; the whole flow executes at module level (no main function, no main guard), ending with sys.exit.
+
+## Interface
+Module constants: IDN (True when the optional idna package imports, else False); VERSION = "0.1.0"; MYNAME = sys.argv[0] with a leading "./" stripped; RC_FILE_LOCS = [".bestwhoisrc", the expanded home path "~/.bestwhoisrc", and the path string "data/data/com.termux/files/usr/etc/bestwhois/bestwhoisrc"]; ARGS_PARSER (the ArgumentParser built at import time); ARGS (its parse result); apiKey, URL, recordno (module-level working state).
+
+- valid_date(s) -> str: validate s as a "%Y-%m-%d" date with datetime.strptime and return s unchanged; on ValueError raise an argparse ArgumentTypeError with message "Not a valid date: '<s>'."
+- dictstr(structure, ntabs: int) -> None: render a nested dict into the module-level global string buffer raw_str, one field per line with ntabs tab characters of indentation; list values are printed on the key's line joined with ", "; dict values recurse with ntabs plus one; anything else prints "key: value".
+- is_empty_field(field) -> bool: True when the value is None, "", {}, or [].
+- purge_empty_fields(structure) -> dict: recursively delete empty fields (iterating over a copy of the keys) and return the structure.
+
+CLI (ArgumentParser, prog MYNAME, description "Command-line utility to query domains in the WhoisXML API WHOIS service similarly to the whois command."):
+- positional domainName (str): the domain to query; Unicode or IDN domains allowed.
+- --version: action version printing MYNAME, " ver. ", VERSION, and "(c) WhoisXML API Inc." on the next line.
+- --rcfile (str): use this rc file, overriding all default ini locations.
+- --apikey (str): API key directly, overriding any ini file.
+- --nocolor (store_true): no colorized output.
+- --text (store_true): textual output instead of JSON style, similar to whois.
+- --fullrawtext (store_true): print all raw text field contents (default suppresses raw texts fully).
+- --strippedrawtext (store_true): print truncated raw text fields (first 64 characters plus an ellipsis).
+- --keep-empty (store_true): keep and display fields with empty and null values.
+- --history (store_true): query the history API; any date option implies it.
+- --since-date, --created-date-from, --created-date-to, --updated-date-from, --updated-date-to, --expired-date-from, --expired-date-to: each with metavar "YYYY-MM-DD" and type valid_date.
+
+## Behavior and Invariants
+- API key resolution: --rcfile, when given, is prepended to RC_FILE_LOCS. With --apikey the key comes straight from the flag; otherwise the first rc file in RC_FILE_LOCS that opens successfully provides the key (whole contents, stripped). When no key is found anywhere raise ValueError("No API key found. Check rc files or specify directly.").
+- Domain encoding: when IDN is available encode the domain with idna.encode and decode the punycode result as UTF-8; when idna is missing and the domain contains non-ASCII characters, write a stderr message telling the user to install the idna package and exit with code 3; otherwise use the domain as given.
+- Endpoints: history mode (--history or any date option set, which also forces the history flag on) uses the whois-history-api host with outputformat JSON and mode purchase; otherwise the main whoisserver endpoint with outputformat JSON and ip 1. The URL always carries apiKey and outputformat, then domainName, then the date parameters in this order: sinceDate, createdDateFrom, createdDateTo, updatedDateFrom, updatedDateTo, expiredDateFrom, expiredDateTo (only the ones provided).
+- Request: plain requests.get(URL).json(). On any exception write two stderr lines ("Error invoking API. The API key or the domain name is probably invalid." and "Error text: <exception>") and exit with code 1.
+- No records: history mode reads recordsCount (missing counts as 0) and exits with code 2 after printing "No records found. The output of the API was:" plus the JSON dump (indent 1) when the count is 0; normal mode requires a WhoisRecord key and likewise exits 2 with the dump when it is missing, otherwise stores it as a single-element records list.
+- Per record (records numbered from 1): unless --keep-empty, purge empty fields recursively. Raw-text fields are rawText, strippedText, cleanText, header, footer: with --strippedrawtext truncate each (top level and inside top-level sub-dicts) to the first 64 characters plus "..." with failures silently suppressed; with --fullrawtext keep everything; by default pop those fields at both levels, suppressing any lookup failures.
+- Output per record: history mode first prints a header "Historic record no. N of M for <domain>:" followed by a dash rule and a blank line; --text mode renders via dictstr into a fresh raw_str and prints it; --nocolor (or a Windows platform) prints plain JSON (indent 1); otherwise print the JSON colorized with pygments highlight using JsonLexer and TerminalFormatter.
+- Exit code 0 after all records are printed.
+
+## Constraints
+- ; from __future__ import annotations; script executes top-to-bottom at import with no main guard.
+- Stdlib: argparse (ArgumentParser), contextlib, datetime, json, pathlib, sys. Third-party pinned: pygments (highlight, JsonLexer, TerminalFormatter), requests, idna (optional; its absence only disables IDN support).
+- Keep the design: module-level procedural flow with module constants for state, single HTTP request per run, records loop, dictstr-driven text renderer using a global buffer.
+
+## Known Issues
+- valid_date raised argparse.ArgumentTypeError while the module only imported ArgumentParser, so an invalid date crashed with a NameError; the fixed behavior imports the argparse module and raises the proper ArgumentTypeError.
+- The --strippedrawtext help text claimed 128 characters while the code truncated to 64; the implemented contract is 64 characters plus an ellipsis.
+- The third default rc location is stored as a relative path (no leading slash), so it resolves against the current directory rather than the Termux prefix root.
+"""
+
 from __future__ import annotations
 from argparse import ArgumentParser
 import contextlib

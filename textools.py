@@ -1,8 +1,41 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Text kit: count words and characters in text files in parallel.
+"""PROMPT: Implement a text-analysis CLI ("textkit") with three subcommands — parallel word-frequency counting across text files, single-file character counting, and unique-character collection over a directory tree — writing JSON through atomic writes and degrading gracefully when nltk is absent.
 
+## Goal
+A Termux text kit. words computes word frequencies over many text files using a process pool; chars counts characters of one file (optionally with byte size); collect-chars gathers every unique character found in a directory tree into a sorted output file plus a statistics block. Word counts can also be dumped to JSON with optional metadata.
+
+## Interface
+CLI: prog "textkit", description "Unified text-analysis toolkit: word frequency, character counting, and unique-character collection.", RawDescriptionHelpFormatter, epilog examples; required subparsers (dest "command") with set_defaults(func=...) dispatching words -> cmd_words, chars -> cmd_chars, collect-chars -> cmd_collect_chars. main(argv: Sequence[str] | None = None) -> int wraps the handler: 0 on success, 130 on KeyboardInterrupt (prints "Interrupted."), 1 on RuntimeError (prints "Error: {exc}" on stderr).
+
+- words: files nargs="*" type=Path (default: scan the cwd); -n/--top int default 50; -m/--min-count int default 1; -M/--min-length int default 3; -t/--tokenize choices (regex, alnum, nltk) default regex; -s/--stopwords-source choices (none, file, nltk) default none; -S/--stopwords-file type=Path default /sdcard/data/stopwords; -p/--per-file store_true; -f/--format choices (plain, table, one-line, json) default plain; -j/--json type=Path default None; -w/--with-metadata store_true.
+- chars: file positional type=Path; -b/--bytes store_true.
+- collect-chars: directory positional nargs="?" type=Path default Path(); -o/--output type=Path default chars.txt.
+
+Public functions: rglob(root, pattern="*", skip_dirs=None) -> list[Path]; is_text_file(path: Path) -> bool; iter_text_files(root: Path) -> list[Path]; tokenize(text: str, min_length: int = 3, mode: str = "regex") -> list[str]; load_stopwords(source: str, path: Path | None) -> set[str]; _worker_word_counts(task: tuple[str, int, str, set[str]]) -> tuple[str, Counter, str | None]; _worker_collect_chars(path_str: str) -> set[str]; _resolve_files(raw: Sequence[Path]) -> list[Path]; _write_json(path: Path, counter: Counter, with_metadata: bool) -> None; _emit_aggregate(counter: Counter, args) -> None; cmd_words, cmd_chars, cmd_collect_chars(args: argparse.Namespace) -> int; build_parser() -> argparse.ArgumentParser.
+
+Constants: TEXT_EXTS (suffix set: txt md py js json yaml yml xml html css java cpp c h hpp rs go rb php sh bash sql pl lua ts tsx jsx vue scss less log csv tsv ini cfg conf properties gradle maven cmake makefile dockerfile gitignore editorconfig eslintrc prettierrc); BINARY_EXTS (bin exe dll so o a zip tar gz jpg png gif ico pdf mp3 mp4 mov avi wmv flv mkv webm wav flac); SPECIAL_NAMES (makefile, dockerfile, gemfile, procfile, rakefile, guardfile, capfile, thorfile); token patterns: regex mode matches runs of lowercase ASCII letters, alnum mode runs of ASCII letters and digits.
+
+## Behavior & Invariants
+Text detection: a binary extension disqualifies immediately; a TEXT_EXTS suffix or a SPECIAL_NAMES basename qualifies; extensionless dotfiles qualify; other extensionless files qualify when more than 75 percent of the first 8192 bytes are printable (ASCII 32 through 126, tab, newline, or carriage return), while unreadable or empty files do not; otherwise a "text/" MIME guess decides. iter_text_files walks rglob (scandir, fnmatch against basenames, never follows symlinks, prunes .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle), sorted, skipping directories, any path containing a dh.SKIP_DIRS component, and symlinks.
+
+Tokenization lowercases first. regex mode keeps runs of lowercase letters; alnum mode runs of ASCII alphanumerics; nltk mode requires nltk (RuntimeError "nltk is not installed; use --tokenize regex|alnum instead"), quietly downloads the punkt tokenizer when missing, and keeps alphanumeric word_tokenize tokens. All modes drop tokens shorter than min_length. Stopwords: "none" gives an empty set; "nltk" gives the English stopword corpus (a stderr warning and an empty set when nltk is missing; a quiet download when the corpus is missing); "file" reads one lowercased word per non-empty line that does not start with a hash comment (a missing file warns and yields an empty set).
+
+Words command: with no arguments the cwd is scanned; directories are scanned recursively; missing paths print "Warning: {item} not found; skipping."; no files at all prints "No input files found." on stderr and returns 1. Per-file counting runs in a multiprocessing.Pool of dh.MAX_WORKERS processes when MAX_WORKERS > 1 and there is more than one file (imap, order preserved), otherwise sequentially; workers read UTF-8 with errors ignored and return an OSError message as the third tuple element, printed as "Warning: could not read {path}: {err}". Aggregate mode merges the Counters, optionally writes the -j JSON, then emits: most_common ordering, a minimum-count filter (counts >= --min-count when > 1), truncated to --top; formats — plain "{word:<15} {count}" lines; a table with Rank/Word/Count/Frequency-percent columns and totals between 40-dash rules; one-line space-joined words; a JSON object with indent 2. Per-file mode prints top-N per file (plain/one-line: space-joined words; table: "{path}:" plus ranked "  {rank:<4} {word:<20} {count}" lines; json: one single-line object {path: {word: count}}); see Known Issues for -j in this mode.
+
+JSON writing: items sorted by descending count then word; with metadata the payload is {"metadata": {total_words, unique_words, timestamp (ISO now)}, "word_counts": {...}}, otherwise the bare mapping; written via dh.atomic_write with UTF-8 and reported "Results saved to {path}".
+
+Chars command: a missing file prints "Error: File '{path}' not found." and returns 1; symlinks and non-text files return 0 silently; prints "Number of characters in '{path}': {n}" where n is the decoded length (UTF-8 errors ignored); with -b also prints "char : {n}" and "size : {byte size}".
+
+Collect-chars: resolves the directory and prints "Scanning directory: {root}"; with no text files prints "No text files found!" and returns 0; otherwise prints "Found {n:,} text files", "Processing files with {MAX_WORKERS} workers...", and counts characters via a Pool of MAX_WORKERS workers (or sequentially) reading each file in 8192-character chunks, printing "  Processed: {n:,} files | Unique chars so far: {m:,}" every 100 files and check-marked totals at the end. The output file contains one character per line ordered as: control characters other than tab, newline, and carriage return first (by codepoint), then ASCII 32 through 126 (space included, by codepoint), then everything else (tab, newline, CR, non-ASCII) by codepoint. Encodings in the file: newline, carriage return, and tab are written as the two-character U+005C-escaped letters n, r, and t respectively; space is written as the word SPACE; other control characters as U+005C, the letter x, and two hex digits; everything else raw. A statistics block prints total, ASCII, control, whitespace, digit, letter, and unicode (non-ASCII) counts.
+
+nltk is optional: a module-level try/except ImportError sets _HAS_NLTK, and every nltk feature must guard on it.
+
+## Known Issues
+In per-file mode (-p) a -j/--json path was written as an empty JSON object even though the flag promises results. Fixed behavior: the JSON file must contain the computed per-file counts (a path-to-word-to-count mapping).
+
+## Constraints
+Required stdlib: argparse, collections, datetime, fnmatch, json, mimetypes, os, pathlib, re, sys, typing, multiprocessing. Third-party exactly: dh (MAX_WORKERS int pool size; SKIP_DIRS dir-basename collection; atomic_write(path, data, encoding=None) temp-plus-rename write) and nltk (optional, guarded, auto-downloads punkt and stopwords quietly). Keep the Pool-based counting pipeline with picklable task tuples, streaming character collection, the rglob skip table, and Counter-based aggregation. Shebang "#!/data/data/com.termux/files/usr/bin/env python"; "from __future__ import annotations"; full type hints.
 """
 
 from __future__ import annotations

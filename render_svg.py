@@ -1,14 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Wrap a Mermaid or SVG diagram in a self-contained HTML page. Reads the .mmd/.svg file, embeds the diagram (Mermaid loaded from its CDN, or the SVG inlined as a data URI) into a minimal HTML document and writes it next to the source with an .html suffix.
+"""PROMPT: Implement render_svg.py, a Termux CLI that wraps a Mermaid or SVG diagram in a self-contained HTML page.
 
-Usage:
-    render_diagram FILE.mmd
+## Goal
+Read a .mmd or .svg file and write a standalone HTML preview next to it (same stem, .html suffix): the SVG is embedded as a base64 data URI inside a styled page; the Mermaid source is embedded in a mermaid-class pre element with the mermaid library loaded from a CDN and initialized on DOMContentLoaded with startOnLoad and the default theme.
 
-Examples:
-    $ render_diagram flow.mmd Runs as a script (python render_diagram.py) in the directory it should act on; the module can also be imported.
+## Interface
+- render_to_html(input_path_str: str) -> None
+No other public functions. Script usage: one argument required; without it print "Usage: python render_diagram.py <path_to_file.mmd_or_svg>" and exit 1.
 
+## Behavior & Invariants
+- The input path is resolved; a missing file prints "Error: File not found at '<path>'" to stderr and exits 1.
+- A suffix other than .svg or .mmd (checked lowercased) prints "Error: Unsupported format '<suffix>'. Supported formats are .svg or .mmd" to stderr and exits 1.
+- Both HTML documents share a minimal structure: DOCTYPE, UTF-8 charset and viewport meta, a title naming the source file, embedded CSS, and the diagram body. The SVG page centers an img tag in a card-like container on a light background; the Mermaid page shows a heading, a horizontal rule, and the diagram code inside the pre element, with the mermaid engine configured in a DOMContentLoaded listener.
+- SVG content is stripped, UTF-8 encoded, base64 encoded, and embedded as "data:image/svg+xml;base64,<data>" in the img src; the SVG text is not otherwise escaped.
+- The output file is written with dh.atomic_write(output_path, html_content, encoding="utf-8") and "Successfully generated standalone layout at: <path>" is printed.
+
+## Constraints
+Termux shebang; from __future__ import annotations; stdlib (base64, pathlib, sys) plus dh.atomic_write (atomic temp-file write with rename).
+
+## Known Issues
+The source's mermaid script src is a bare CDN domain without a path; the correct behavior loads an actual mermaid library URL (a full CDN script path), keeping the initialize call as described.
 """
 
 from __future__ import annotations

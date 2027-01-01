@@ -1,4 +1,48 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Termux CLI named tree2fs that recreates a directory tree on disk from a plain-text tree listing or from a screenshot of one, using OCR with depth inferred from column positions.
+
+## Goal
+
+The input is either a text file (output of a tree-like command or a hand-written indented list) or an image (screenshot or photo of such a listing). The tool parses entries with depths, decides file versus directory, and creates the tree under --base (default: current directory). A dry-run prints the plan without touching disk.
+
+## Interface
+
+Constants: NODE_MARKERS is the tuple of tree-prefix markers ├──, └──, and the ASCII forms pipe-dash-dash and backtick-dash-dash; FOOTER_RE matches trailing summary lines such as "12 directories, 34 files" (also dirs and items variants); JUNK_LINE_CHARS is the set of characters that make a whole line pure decoration (spaces plus box-drawing verticals, corners, bars, plus, hyphen, backtick); JUNK_TOKEN_RE matches OCR tokens made only of box-drawing, bar, plus and hyphen characters; LEAD_JUNK_RE matches leading box-drawing decoration to strip; IMG_EXTS = {.png, .jpg, .jpeg, .webp, .bmp, .gif, .tif, .tiff}.
+
+Functions (all module-level):
+- strip_leading_junk(left, text) -> (adjusted left offset, remaining text).
+- find_node_marker(line) -> (index of the earliest marker occurrence or None, marker length).
+- clean_name(raw, keep_suffix=False) -> (name or None, explicit_dir flag): strips whitespace, drops a trailing space-hash comment, rejects empty or comment-only names, treats a trailing slash as an explicit directory marker, strips tree -F suffixes (star, at, equals, pipe) unless keep_suffix, and normalizes the literal name consisting of a single dot followed by a backslash character to a plain dot.
+- median(values) -> float (0.0 for an empty list).
+- cluster_means(values, min_gap=None) -> list[float]: sorts and splits into clusters wherever the gap to the previous value exceeds min_gap (default max(4.0, 0.3 times the largest consecutive difference)); returns per-cluster means.
+- parse_tree_text(text, keep_suffix=False, warn=print) -> list of entry dicts {depth, name, is_dir, explicit_dir, line_no}: lines containing a marker yield entries from the text after the marker with leading dashes and spaces stripped, at the marker column; when no line anywhere contains a marker the input is a flat list and every non-empty, non-comment line becomes a depth-1 entry; footer and pure-decoration lines are ignored; comment lines (starting with #) are ignored; before the first recognized entry, unrecognized lines are accepted as depth-0 entries, after which unrecognized lines produce "warning: ..." messages via warn; marker columns are ranked in sorted order and mapped to depths 1 upward.
+- load_ocr(choice) -> (engine_name, run) where run(img) returns a list of (left, top, width, text, confidence) tuples; rapidocr is preferred for auto with pytesseract as fallback; an explicitly requested missing engine exits with a pip install hint; no engine at all exits with an install hint naming both options.
+- detect_marker_xs(img, rows, pitch, char_width) -> list: per row, scan the vertical band from top minus 0.35 pitch to top plus 0.55 pitch for dark pixels (intensity below 180), find horizontal dark runs of 1.2 to 6 character widths that start left of the row text, and take the smallest such x, else None.
+- image_to_entries(path, keep_suffix=False, engine="auto") -> (engine_name, entries, stats dict with tokens and rows).
+- finalize(entries, assume_dir=False): entries named dot and explicit directories are directories; every other entry is a directory when the next entry is deeper or assume_dir is set, else a file.
+- ambiguous_notes(entries, assume_dir=False) -> list[str]: one note about childless non-explicit entries, worded differently for assume-dir on and off, with singular and plural forms.
+- _unsafe_name(name) -> bool: true for empty names, names containing a backslash character, absolute paths, or names with empty, dot, or dot-dot parts.
+- create_tree(entries, base_dir: Path, dry_run=False) -> counts dict with keys dirs, files, existing, skipped.
+- detect_mode(path) -> "image" or "text": image by extension or magic bytes (PNG signature, JPEG, GIF8, RIFF, BM, and the TIFF byte orders).
+- main().
+
+CLI (prog tree2fs): positional input (type=Path); --base type=Path default Path.cwd(); -d/--assume-dir store_true; -n/--dry-run store_true; --engine choices auto, rapidocr, pytesseract, default auto; --keep-suffix store_true. Exit codes: 0 on success; 1 with a stderr message for a missing input file, unreadable input, or no entries found; OCR engine problems exit with a message.
+
+## Behavior and Invariants
+
+- Text path: the file is read as UTF-8 with errors replaced; the tool prints "Text: parsed N entries".
+- OCR path: the image is opened with PIL (failure exits with a message), exif-transposed, converted to grayscale, inverted when the mean brightness is below 128, autocontrasted, and upscaled with LANCZOS by factor min(800 divided by the smaller side, 4) when that side is under 800 px. Tokens with confidence under 0.4, decoration-only tokens, footer matches and comment-like text are dropped, and leading decoration is stripped with the left offset adjusted. Tokens are grouped into rows by top coordinate with threshold max(6, 0.45 times pitch), where pitch is the median positive gap between consecutive tops (default 40). Each row's text joins its tokens left to right, collapsing whitespace around dots. The character width is the median of token width over token length for tokens of at least 2 characters, falling back to pitch divided by 2.2. Per-row depth prefers the detected marker column (marker xs clustered into 1-based depths, nearest cluster) and otherwise the row's left column (row-left means clustered likewise), both clustered with gap 0.8 times the character width. Entries carry the rounded top coordinate as line_no. A status line "OCR (engine): R rows from T raw tokens" is printed. OCR finding no readable or no usable entries exits with an error message.
+- Creation: the base directory is resolved and created (unless dry run); a depth stack tracks the parent chain, popping while the top depth is at or below the entry depth (pop while stack top depth >= entry depth); an entry named dot seeds the stack with the base. Unsafe names are skipped with a stderr message and counted. Directories: mkdir with parents; print EXIST when already present else DIR (prefixed DRYRUN in dry-run mode), then push onto the stack. Files: create the parent, print EXIST when present else touch and FILE. Failures print to stderr and count as skipped. Ambiguity notes print before creation. The final line reads "Created/Would create D dir(s), F file(s) (E already existed, S skipped).".
+- Dry run changes nothing on disk.
+
+## Constraints
+
+
+- Stdlib: argparse, itertools, pathlib, re, sys.
+- Third-party exactly, all lazy-imported inside load_ocr and image_to_entries: PIL (Image.open, ImageOps.exif_transpose, ImageOps.invert, ImageOps.autocontrast, ImageStat.Stat, Image.LANCZOS), numpy (np.array of the PIL image fed to the OCR engine), pytesseract (image_to_data with Output.DICT and config --psm 6, using left, top, width, text and conf fields, dropping confidence below 40), rapidocr_onnxruntime (RapidOCR() called with the numpy array, returning results of box, text, score triples). OCR engines are optional at import time; text mode requires none of them.
+- Keep the column-clustering depth inference (both the marker-pixel and text-left heuristics), the median and cluster helpers, and the stack-based creation walk.
+"""
+
 from __future__ import annotations
 import argparse
 import itertools

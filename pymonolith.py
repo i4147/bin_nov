@@ -1,37 +1,33 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-monolith.py — Unified single-file webpage archiver.
+"""PROMPT: Implement a webpage-archiver CLI named monolith that fetches a URL or local HTML file and produces one self-contained HTML document with stylesheets, scripts, images and fonts embedded.
 
-Merges the behaviours of monolithei.py and pymonolith.py into
-a single, well-structured CLI.
-Given a URL or a local HTML file, it downloads the page and produces
-one self-contained HTML document with external CSS / JS / images /
-fonts embedded.
+## Goal
+Given a URL (http/https) or a local file path, download and parse the page with BeautifulSoup (html.parser) and rewrite it so external CSS, JavaScript, images and fonts are inlined: CSS as a style block or a data URI per css_mode, scripts inline, images and srcset candidates as data URIs. Output goes to stdout or a file. This is a merged tool: defaults reproduce the monolithei behavior; the pymonolith style is reachable via --css-mode data-uri --prettify --no-meta-charset.
 
-Third-party dependencies (already required by the originals): *
-requests * beautifulsoup4
+## Interface
+- class Monolith with keyword-only __init__(timeout: int = 10, encoding: str = "utf-8", ignore_errors: bool = False, no_images: bool = False, css_mode: str = "inline", prettify: bool = False, inject_meta_charset: bool = True, user_agent: str = DEFAULT_USER_AGENT, mime_types: Optional[dict[str, str]] = None). Methods: fetch(url) -> bytes (memoized per URL; file:// URLs read from the parsed path; otherwise a requests Session GET with redirects allowed and raise_for_status; on error re-raise, or when lenient print a skip notice to stderr and return empty bytes); to_data_uri(data, mime="application/octet-stream") -> str (empty string for empty data, else a base64 data URI); guess_mime(url, default) -> str via the suffix map; resolve_url(url) -> str (pass through data and fragment refs, add the base scheme to protocol-relative // URLs, else urljoin against base_url); replace_css_urls(css, base_url) -> str; inline_stylesheets, inline_scripts, inline_images, process_style_tags, ensure_meta_charset (all mutate a BeautifulSoup in place); process_html(html, base_url) -> str; from_url(url) -> str; from_file(path) -> str.
+- Module constants: DEFAULT_MIME_TYPES mapping suffixes .css, .js, .svg, .woff, .woff2, .ttf, .eot, .png, .jpg, .jpeg, .gif, .webp to their MIME strings; DEFAULT_USER_AGENT "Mozilla/5.0 (X11; Linux x86_64) Monolith/1.0"; CSS_URL_RE matching the contents of a css url() token with optional surrounding quotes.
+- build_parser() -> argparse.ArgumentParser (prog "monolith", ArgumentDefaultsHelpFormatter); main(argv: Optional[list] = None) -> int.
+- CLI: positional source; -o/--output; -t/--timeout int default 10; -e/--ignore-errors store_true; -i/--no-images store_true; --encoding default utf-8; --css-mode choices inline, data-uri, default inline; --prettify store_true; --no-meta-charset store_true; --user-agent default DEFAULT_USER_AGENT. requests is imported lazily inside Monolith.__init__ and main.
 
-Usage ----- python monolith.py <source> [options]
+## Behavior & Invariants
+- A css_mode outside inline or data-uri raises ValueError naming the value.
+- Source dispatch: strings starting with http:// or https:// use from_url, everything else from_file (path resolved; base_url becomes a file URI so relative links resolve on disk).
+- from_url: GET with the configured timeout, raise_for_status; when the response has no encoding it is set to the configured encoding; the decoded text is processed with the page URL as base.
+- Stylesheets: every link with rel stylesheet and an href is fetched; inline mode decodes utf-8 ignoring errors, rewrites url() references inside the CSS into data URIs (data and fragment refs untouched; unreachable refs left verbatim in lenient mode), and replaces the link with a new style tag carrying type text/css; data-uri mode rewrites the href attribute to a base64 text/css data URI instead.
+- Scripts: script tags with src are fetched, the src attribute removed and the content inlined as text decoded utf-8 ignoring errors.
+- Images: with no_images every img element is decomposed and srcset left alone; otherwise each img src (skipping data URIs) becomes a data URI using the guessed image MIME with default image/png; every element carrying a srcset has each candidate (except data URIs) replaced by a data URI while preserving descriptors and order; failed candidates are kept verbatim in lenient mode.
+- process_style_tags rewrites url() references inside style blocks against the page base URL.
+- ensure_meta_charset: an existing meta with a charset attribute gets its value overwritten with the configured encoding; otherwise a new meta is inserted as the first child of head, creating a head as the first child of html when head is absent; skipped entirely when inject_meta_charset is False.
+- Final output: soup.prettify() when prettify else str(soup).
+- Lenient mode (-e): every sub-resource failure prints a warning-glyph line to stderr naming the URL and continues; strict mode re-raises.
+- main returns 0 on success and 1 for requests.RequestException (network error message), FileNotFoundError, or any other exception, each printing a prefixed error line to stderr. Status messages (fetching, loading, writing, done) go to stderr with emoji prefixes; the HTML itself goes to stdout or the output file written with the configured encoding.
 
-Examples -------- # URL, monolithei-style (defaults) python
-monolith.py https://example.com -o page.html
-
-# URL, pymonolith-style (data-URI CSS, prettified, no meta-charset)
-python monolith.py https://example.com --css-mode data-uri --prettify
---no-meta-charset -o page.html
-
-# Local file python monolith.py ./index.html -o bundle.html
-
-Original → merged mapping ------------------------- monolithei.py
-<source> [-e] [-i] [-o OUT] → python monolith.py <source> [-e] [-i]
-[-o OUT] (defaults match: --css-mode inline, no --prettify,
-meta-charset injected)
-
-pymonolith.py <url> [-o OUT] [-t TIMEOUT] → python monolith.py <url>
---css-mode data-uri --prettify --no-meta-charset [-o OUT] [-t TIMEOUT]
-(pymonolith never crashed on sub-resource errors; emulate lenient mode
-with -e if you want monolithei's --ignore-errors behaviour too.)
-
+## Constraints
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`.
+- Stdlib: argparse, base64, pathlib, re, sys, typing, urllib.parse.
+- Third-party (pinned): requests (Session with a User-Agent header) and beautifulsoup4 (BeautifulSoup with html.parser). Keep requests imports lazy inside the class and main.
+- Keep the single Monolith class with the fetch cache and the processing order: meta charset, stylesheets, scripts, images, style tags.
 """
 
 from __future__ import annotations

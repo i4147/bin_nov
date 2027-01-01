@@ -1,4 +1,30 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a CLI that translates predominantly-Chinese lines to English in place across text and code files, preserving each line's indentation and trailing whitespace.
+
+## Goal
+Given files or directories, find lines whose non-whitespace characters are at least 30 percent CJK ideographs, translate each such line to English with an online translator, and rewrite the file keeping its line structure. Per-file failures are logged, never fatal. Termux/Android CLI.
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursively matches pattern (fnmatch, case-sensitive) against every entry name below root, returning Paths for files and directories; never follows or returns symlinks; prunes directories named in skip_dirs (default the module set _RGLIB_SKIP_DIRS of VCS, cache, venv, node_modules, site-packages, build/dist/target and IDE directories); unreadable directories yield nothing; patterns containing a slash delegate to pathlib.Path.rglob.
+- is_chinese_text(text: str, threshold: float = 0.3) -> bool: drop all whitespace; empty text is False; True iff the CJK-ideograph character count divided by the remaining length meets the threshold.
+- is_non_english(text: str) -> bool: blank text is False, otherwise is_chinese_text.
+- class UniversalTranslator: __init__ prefers deep_translator.GoogleTranslator(source="auto", target="en") (mode "deep"), else googletrans.Translator() (mode "google"). translate(text: str) -> str: blank text is returned unchanged; deep mode calls translate(text); google mode calls translate(text, dest="en").text; any exception logs a warning with the error and returns the original text.
+- process_file(path: Path, batch_size: int = 10) -> None: reads UTF-8 ignoring errors, splits keeping line endings, replaces each non-English line with its translated stripped content wrapped in the original leading and trailing whitespace, prints a "Progress: {i}/{n} lines translated" line every batch_size translations, writes the file back; per-file skip and completion notices are printed; every exception is logged with loguru.
+- worker(args: tuple[Path, int]) -> None: calls process_file with the unpacked pair.
+- main() -> None, argparse description "Translate non-English (Chinese) lines in-place.": positional files nargs="+" ("Files or directories to process"); --extensions nargs="+" default [".txt", ".md", ".py", ".js", ".html", ".css", ".json", ".xml", ".csv"]; --workers type=int default multiprocessing.cpu_count(); --batch-size type=int default 10 ("Batch size for progress logging"); --exclude nargs="+" default [] ("Paths to exclude"). File arguments are taken as-is unless excluded (resolved-path comparison); directories expand via rglob with pattern "*{ext}" for each extension, dropping excluded paths and any path having a dot-leading part. With nothing to do print "No files to process."; otherwise print "Found {n} files. Using {w} workers...", run (file, batch_size) tasks sequentially when workers is 1 else through multiprocessing.Pool.map, and end with an all-done banner.
+
+## Behavior & Invariants
+- loguru is configured at import: stderr sink, INFO level, message-only format; without googletrans and deep_translator the tool logs "Please install either googletrans (4.0.0rc1) or deep-translator." and exits 1; deep_translator wins when both exist.
+- A file without matching lines is never rewritten.
+
+## Constraints
+ Stdlib plus loguru, googletrans (optional) and deep_translator (optional, preferred). multiprocessing imported lazily in main.
+
+## Known Issues
+- The source's CHINESE_PATTERN encodes supplementary-plane CJK ranges with malformed escapes; the corrected pattern must match CJK ideographs in U+4E00-U+9FFF, U+3400-U+4DBF and U+F900-U+FAFF (plus the intended supplementary ideograph planes) using valid escapes or Unicode properties.
+- A frozenset SKIP_DIRS ("lazy", ".git", "__pycache__", ".mypy_cache", ".ruff_cache", ".pytest_cache") exists but is unused; keep it defined for compatibility.
+"""
+
 from __future__ import annotations
 import argparse
 from fnmatch import fnmatchcase

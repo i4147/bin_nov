@@ -1,4 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: List other files in the same directory that were created (or modified) on the same day as a given file.
+
+## Interface
+- get_file_creation_time(path: str) -> datetime | None: os.stat; on Windows returns datetime.fromtimestamp(st_ctime), on every other platform datetime.fromtimestamp(st_mtime) (POSIX "same day" grouping is modification-time based). Any exception prints "Error: {e}" and returns None. Never raises.
+- main() -> None. Entry: raise SystemExit(main()).
+
+## Behavior & Invariants
+- CLI: exactly one positional filename. Wrong argument count prints "Usage: python script.py <filename>" and exits 1; missing file prints "Error: File '{filename}' does not exist." and exits 1.
+- The reference directory is the file's parent (current directory when the path has none). If the reference timestamp cannot be read, exit 1 silently.
+- Header output: "Input file: {filename}", "Created on: {date}", a 40-dash separator.
+- Scan: os.listdir of that directory; skip non-files and the input file itself (samefile). Keep entries whose date equals the reference date; sort by timestamp then name (tuple sort, oldest first).
+- No matches: "No other files found created on the same day." Matches: "Found {n} other file(s) created on the same day:" then one line each "{HH:MM:SS} - {filename}". Exit code 0.
+
+## Constraints
+Stdlib only: __future__ annotations, datetime, os, pathlib, sys. Termux shebang.
+
+## Known Issues
+Entry line double-wrapped main in SystemExit so the exit code was always 1; fixed entry exits 0 on success and 1 on the error paths above.
+"""
+
 from __future__ import annotations
 from datetime import datetime
 import os

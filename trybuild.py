@@ -1,8 +1,30 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Build every Python project under the current directory.
+"""PROMPT: Implement a batch project builder that finds every Python package under the current directory and runs the build frontend on each in a multiprocessing pool, with per-project timeouts, optional artifact retention, and an OK/SKIP/FAIL report.
 
+## Goal
+Discover projects by marker files (setup.py or pyproject.toml), build each in an isolated environment by default, print status lines as projects finish (unordered), then a grouped summary. Exit 0 when nothing failed, 1 when at least one build failed (also when no projects were found or the build package is missing), 130 on Ctrl-C.
+
+## Interface
+- Uses dh.MAX_WORKERS as the pool size and dh.SKIP_DIRS as the pruned directory-name set. tomllib is optional: set to None when unavailable.
+- MARKERS = ("setup.py", "pyproject.toml"); TAIL_LINES = 40.
+- @dataclass(frozen=True, slots=True) Result: rel: str; status: str; seconds: float = 0.0; reason: str = ""; output: str = "".
+- relpath(path: Path, base: Path) -> str.
+- find_projects(root: Path) -> list[Path]: iterative scan; a directory counts when it directly contains either marker; recursion descends into real non-symlink directories whose names are not in SKIP_DIRS and do not end with ".egg-info"; unreadable dirs log a warning; result sorted.
+- is_buildable(directory: Path) -> bool: True when setup.py exists; True when tomllib is missing; an unparseable pyproject counts as buildable; an unreadable one returns False; otherwise requires a "project" or "build-system" top-level table.
+- kill_tree(process) -> None: SIGKILL the process group on POSIX, taskkill /F /T plus kill() elsewhere; errors suppressed.
+- build_one(task: tuple[str, str], *, out_root: str | None, no_isolation: bool, timeout: int) -> Result.
+- tail(text: str | None) -> str: the last 40 lines of stripped text.
+- parse_args() -> argparse.Namespace; main() -> int.
+
+CLI: -o/--out (metavar DIR) keeps artifacts; -n/--no-isolation builds in the current environment; -t/--timeout int default 900, must be at least 1 else parser.error "--timeout must be at least 1"; -l/--log-file (metavar FILE) adds a loguru ERROR-level file sink.
+
+## Behavior & Invariants
+- build_one: non-buildable -> status "skipped", reason "pyproject.toml has no [project] or [build-system]". Output location: -o given -> resolved out_root joined with the project relative path having separators replaced by double underscores (root project becomes "root"), created on demand; otherwise a temporary "pkgbuild_" directory discarded afterward. Command: sys.executable -m build --outdir {dir} plus --no-isolation when asked, then "."; stdin DEVNULL, stdout and stderr merged, text with replacement, new session on POSIX. TimeoutExpired -> kill the tree, drain output, Result failed "timed out after {t}s" with the tail; non-zero exit -> failed "exit code {rc}" with the tail; success -> "ok" with elapsed seconds; unexpected exceptions (KeyboardInterrupt propagates) -> failed "{TypeName}: {msg}".
+- main: loguru stderr sink at INFO with format "<level>{level: <8}</level> {message}"; missing build package -> logged error and exit 1; no projects -> print "No setup.py or pyproject.toml found." exit 1; announce "Found {n} project(s); building with {w} workers."; pool.imap_unordered prints "[ OK ] {rel}  ({s:.1f}s)", "[SKIP] {rel}  ({reason})", or "[FAIL] {rel}  ({reason})" plus a logged failure block with the output tail or "<no output>"; Ctrl-C prints "interrupted" to stderr and exits 130; summary under 60 equals signs lists sorted ok, failed, and (when present) skipped relative paths; return 1 if any failed else 0. The main guard calls mp.freeze_support() first.
+
+## Constraints
+Stdlib argparse, contextlib, dataclasses, functools, importlib.util, multiprocessing, os, pathlib, signal, subprocess, sys, tempfile, time, typing, tomllib. Third-party loguru. dh.MAX_WORKERS and dh.SKIP_DIRS as used. Shebang and from __future__ import annotations required.
 """
 
 from __future__ import annotations

@@ -1,15 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Generate a Python script that fixes batch-renamed .whl files by
-reading the METADATA inside each wheel to recover the true package
-name and version, then renames files to the canonical PEP 427 wheel
-filename format.
-Use loguru for logging, pathlib for all path handling,
-multiprocessing.Pool.apply_async with a fixed pool of 8 workers for
-parallel info extraction, and full strict type annotations throughout.
-Support CLI flags: directory, --apply, --no-backup, --info-only.
-Provide a dry-run default.
+"""PROMPT: Implement a Termux command-line tool that repairs batch-renamed .whl files by reading the METADATA embedded inside each wheel and renaming files to canonical PEP 427 wheel filenames, with a dry-run default, optional backups, and an 8-worker parallel info mode.
 
+## Goal
+Given a directory of .whl files whose names were mangled by a batch rename, recover the true package name and version from each wheel's internal dist-info METADATA file, derive valid python/abi/platform tags, and rename each file to name-version-pythontag-abi-platform.whl. Runs on Termux/Android; typical use is scanning a downloads folder. Two modes: a sequential rename/dry-run mode (default) and an info-only mode that extracts and prints metadata in parallel.
+
+## Interface
+Module constants (contract): WHEEL_SUFFIX = ".whl"; METADATA_SUFFIX = ".dist-info/METADATA"; WHEEL_METADATA_SUFFIX = ".dist-info/WHEEL"; BACKUP_DIR_NAME = "whl_backup"; POOL_WORKERS = 8. Type aliases: Metadata = dict[str, str] with keys "name" and "version"; Tags = tuple[str, str, str] of (python_tag, abi_tag, platform_tag).
+
+- extract_metadata_from_wheel(wheel_path: Path) -> Metadata | None: open the wheel as a zip, take the first entry ending in METADATA_SUFFIX, parse it as RFC 822 headers (email.parser.HeaderParser), return the Name and Version headers as a dict; None when no METADATA entry, missing Name or Version, BadZipFile, or any read error.
+- extract_wheel_tags(filename: str) -> Tags | None: derive tags from the current filename. Try a strict pattern for common tags (python part like py3, py2.py3, py2, or cpNN; abi like none, abiN, or cpNNm; platform like manylinux variants, linux, win_amd64, win32, macosx variants), then a permissive pattern of three lowercase alphanumeric tag components. If neither matches but the filename contains a cp3N interpreter tag, return (cp3N, "none", "any"). Otherwise None.
+- reconstruct_wheel_name(wheel_path: Path, metadata: Metadata, original_filename: str) -> str | None: combine metadata name and version with tags from extract_wheel_tags on the current filename; when tags are unavailable, read the WHEEL metadata file and if it declares Root-Is-Purelib: true, take python and abi tags from its first "Tag: python-abi-" line (empty abi becomes "none") and platform "any"; final fallback is "py3-none-any".
+- _process_single_file(path: Path, dry_run: bool, backup_dir: Path | None) -> tuple[bool, str | None]: returns (renamed or would-rename flag, failed filename or None).
+- fix_whl_files_by_metadata(directory: str = ".", dry_run: bool = True, backup: bool = True) -> tuple[int, list[str]]: sequential mode; returns (count renamed or would-rename, list of failed filenames).
+- _extract_info_worker(wheel_path: Path) -> tuple[str, Metadata | None, str | None]: pool worker returning (old filename, metadata or None, proposed new filename or None).
+- batch_fix_with_parallel(directory: str = ".") -> None: info-only mode using multiprocessing.
+- _build_arg_parser() -> argparse.ArgumentParser; main() -> int (always returns 0).
+
+CLI (prog = script name; argparse defaults): positional directory, nargs "?", default ".", directory containing .whl files; --write/-w store_true actually rename files (dry run by default); --no-backup/-b store_true skip backups (backups created by default when writing); --info-only/-i store_true only extract and print wheel info via the parallel path, never renaming. main dispatches: info_only triggers batch_fix_with_parallel(args.directory), otherwise fix_whl_files_by_metadata(directory, dry_run=not write, backup=not no_backup).
+
+## Behavior and Invariants
+- Discovery: sorted(path.glob("*" + WHEEL_SUFFIX)) in the given directory only, non-recursive. No wheels: log a warning and return (0, []) or return quietly in info mode.
+- Per file in sequential mode: metadata failure records the file as failed; a reconstructed name equal to the current name skips it as already correct; dry run prints the proposed name and counts it; otherwise, if backups are enabled, copy2 the file into directory/whl_backup (created with exist_ok) before renaming, then rename within the same directory via Path.rename; rename OSError is logged and the file recorded as failed.
+- Backup directory is created only when not dry-run and backup is enabled; announce its path.
+- Summary always prints the total file count; dry run prints would-rename and would-skip/error counts plus a hint to rerun with the write flag; apply mode prints renamed and failed counts and lists failed filenames.
+- Info-only mode: multiprocessing.Pool(processes=POOL_WORKERS), one apply_async task per file, results collected in submission order via result.get(); per-task exceptions are logged and skipped. Each result prints old name, package name, version, and proposed name; wheels without metadata print a no-metadata placeholder.
+- No exception may escape to the user; every extraction error becomes a logged message and a failed entry.
+
+## Constraints
+- ; from __future__ import annotations; full type annotations.
+- Stdlib only: argparse, email.parser (HeaderParser), pathlib, re, shutil, typing (Any, Final), multiprocessing, zipfile (zipfile and loguru may be imported lazily inside function bodies). Third-party: loguru for logging (brace-style warning/error/success messages).
+- Keep the design: metadata-driven renaming (never trust the current filename for name/version), two-stage tag regexes plus cp3N and WHEEL-file fallbacks, sequential rename mode versus parallel Pool(8) info mode, sorted discovery, rename within the same directory.
+- Entrypoint: under if __name__ == "__main__", raise SystemExit(main()).
+
+## Known Issues
+- The original docstring mentions an --apply flag, but the implemented write flag is --write/-w; --write is the contract.
+- Several progress messages were emitted with print() using loguru-style brace placeholders, which print() does not interpolate (literal braces and stray arguments appeared in output). The fixed behavior: format every human-facing message before printing so actual filenames and counts appear.
 """
 
 from __future__ import annotations

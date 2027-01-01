@@ -1,4 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Check whether Python files have balanced (), [] and {} brackets, printing the names of balanced files.
+
+## Interface
+- MAX_QUEUE = 16 (module constant bounding uncollected worker futures).
+- def process_file(fn: Path) -> bool: read the file as UTF-8 and scan characters with a stack; each closer must match the most recent unclosed opener via the mapping ) (, ] [, } {; a mismatching or unmatched closer (empty stack uses the sentinel # and fails the match) returns False immediately; the result is True exactly when the stack is empty at the end, and balanced files get their name printed. There is no string or comment awareness: brackets inside literals count.
+- def main() -> None: imports multiprocessing.get_context inside; the file list comes from sys.argv[1:] paths or dh.get_files(cwd, ext=[".py"]); a single file is processed directly then exit 0; otherwise a spawn-context Pool of 8 workers with a deque holding at most MAX_QUEUE pending results, collecting as it goes.
+dh: get_files.
+
+## Constraints
+; from __future__ import annotations; stdlib collections.deque, pathlib, sys, multiprocessing; dh.get_files. Exit 0.
+
+## Known Issues
+The source has a stray expression referencing an undefined name at the top of process_file, raising NameError in every worker. The fixed module omits that line; the scanning logic above is the intended behavior.
+"""
+
 from __future__ import annotations
 from collections import deque
 from pathlib import Path

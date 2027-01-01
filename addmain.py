@@ -1,4 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a checker and autofixer that verifies Python files have a main guard and, with -a, wraps top-level code into a generated main() plus guard while preserving the rest of the source text.
+
+## Goal
+Scan .py files (CLI paths, or the current tree recursively). Without -a, report files lacking a main guard. With -a, rewrite them: keep definitions, imports, the module docstring and existing main-guard if-statements in place, move all remaining top-level statements into a newly generated def main(): and append a guard block that calls raise SystemExit(main()) when __name__ equals "__main__".
+
+## Interface
+CLI: positional paths (nargs "*"; default is the current directory scanned recursively); -a/--autofix (store_true). main(argv: list[str]) -> int is invoked with sys.argv[1:].
+rglob plus _RGLIB_SKIP_DIRS: standard scandir-based recursive fnmatch walk (symlinks skipped, standard prune set, OSError silent, patterns containing a slash delegate to Path.rglob).
+Functions:
+- has_main_guard(tree: ast.AST) -> bool — True when a top-level If compares the name __name__ to the single constant "__main__" with a single Eq operation.
+- is_docstring_expr(node: ast.AST) -> bool — an Expr wrapping a string Constant.
+- should_wrap_node(node: ast.stmt) -> bool — False for FunctionDef, AsyncFunctionDef, ClassDef, imports, docstrings and main-guard Ifs; True otherwise.
+- indent_block(block: str, spaces: int = 4) -> str — prefixes non-blank lines with the given spaces.
+- rewrite_file(path: Path) -> tuple[bool, str]
+- iter_py_files(inputs: list[str]) -> list[Path] — directories contribute their sorted rglob *.py hits (files only); file arguments count only with a .py suffix; the overall result is a sorted set.
+
+## Behavior & Invariants
+- rewrite_file: read UTF-8; parse failure gives (False, "SKIP parse error: {e}"); a guard already present gives (False, "SKIP already has main guard"); nothing to wrap gives (False, "SKIP nothing to wrap"); any node lacking lineno or end_lineno gives (False, "SKIP missing lineno/end_lineno (AST limitation)"). Otherwise rebuild the source from the original lines: emit every kept node's exact line span, preserving the text between kept spans, dropping wrapped spans; then append two blank lines, "def main():", the wrapped body re-indented four spaces (a lone pass line when the body is blank), two blank lines, and the guard block whose body is the single statement raise SystemExit(main()). Write UTF-8 and return (True, "OK autofixed").
+- main: per file — unreadable or unparseable files print "{f}: SKIP parse error" to stderr and are skipped; files already having a guard are silently skipped; the rest mark any_missing. Without -a print "{f}: MISSING main guard". With -a print "{f}: {msg}" from rewrite_file and track whether anything changed.
+- Exit codes: without -a, 1 when any file lacked a guard, else 0. With -a, 0 when at least one file was rewritten or nothing was missing; 2 when files needed fixing but none were changed.
+
+## Constraints
+Shebang; from __future__ import annotations; stdlib only: argparse, ast, fnmatch, os, pathlib, sys. No third-party imports.
+"""
+
 from __future__ import annotations
 import argparse
 import ast

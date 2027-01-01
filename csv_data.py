@@ -1,8 +1,41 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-CSV utilities: CSV->JSON, duplicated-line reports, dpkg inventory. Analysis / deduplication ------------------------ - csv2json.py (first two columns -> JSON object) vs csv2json2.py (DictReader -> JSON list): one to-json command with --mode rows|map (new default rows, the safer superset; map preserves the original first script). - lcsv.py vs ltxt.py count identical lines per extension and report lines seen >= 2 times as <ext>.csv vs <ext>.txt: one dup-lines command with --format csv|txt. The exclusion list formerly read from /sdcard/bin / the private dh.BIN_EXT is now --exclude with a built-in binary-extension default. - savepkgstocsv.py (dpkg-query -> installed.tsv/csv in /sdcard/backups) is dpkg-export with -o DIR. Examples -------- python3 csv_data_tool.py to-json data.csv python3 csv_data_tool.py to-json data.csv --mode map -o map.json python3 csv_data_tool.py dup-lines --min-count 3 python3 csv_data_tool.py dpkg-export -o ./backups
+"""PROMPT: Implement a Termux CSV utility CLI that converts CSV to JSON, reports duplicated lines per file extension, and exports the dpkg package inventory to TSV and CSV.
 
+## Goal
+Consolidate three older Termux scripts into one tool: csv2json/csv2json2 (CSV to JSON in two shapes), lcsv/ltxt (per-extension repeated-line reports), and savepkgstocsv (dpkg-query export to /sdcard/backups). Three subcommands: to-json, dup-lines, dpkg-export. Runs on Termux/Android; dpkg-export is meaningful only on Debian-based systems (Termux included).
+
+## Interface
+Module-level constants (part of the contract):
+- BINARY_EXT: frozenset of binary extensions to exclude from dup-lines: .png, .jpg, .jpeg, .gif, .webp, .ico, .pdf, .zip, .tar, .gz, .xz, .bz2, .7z, .mp3, .mp4, .mkv, .pyc, .so, .o, .a, .exe, .dll, .bin, .db, .sqlite3.
+- PKG_FIELDS: ordered list of 15 dpkg fields: Package, Version, Architecture, Status, Priority, Section, Installed-Size, Maintainer, Homepage, Description, Source, Essential, Multi-Arch, Origin, Bugs.
+- PKG_FORMAT: the dpkg-query -f= format string emitting those 15 fields tab-separated with a trailing newline, using ${binary:Package} for Package, ${binary:Summary} for Description, and the identically named ${...} variables for the rest.
+
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive fnmatch walker; skips symlinks and a module-private heavy-dir set (.git, caches, venvs, node_modules, site-packages, dist, build, target, IDE dirs, .gradle); patterns containing a slash delegate to Path.rglob; unreadable directories are skipped.
+- csv_rows(path: Path) -> list[dict[str, str]]: read the CSV with csv.DictReader (UTF-8, newline="") and return the rows as plain dicts; header row required.
+- csv_map(path: Path) -> dict[str, str]: read the first two columns via csv.reader; if the header is missing or has fewer than two columns raise SystemExit with the message "Error: CSV must have at least two columns for --mode map"; for each row with at least two cells and a non-blank first cell, map first.strip() to second.strip(); later duplicate keys overwrite earlier ones.
+- cmd_to_json(args: argparse.Namespace) -> int, count_lines(path: Path) -> Counter[str], group_by_extension(root: Path, excluded: frozenset[str]) -> dict[str, list[Path]], cmd_dup_lines(args: argparse.Namespace) -> int, query_packages() -> list[list[str]], cmd_dpkg_export(args: argparse.Namespace) -> int, build_parser() -> argparse.ArgumentParser, main(argv: Sequence[str] | None = None) -> int.
+
+CLI (argparse, subparsers dest "command", required):
+- to-json: positional input (type=Path, "Input .csv file"); -o/--output type=Path default None (fallback: input with .json suffix); -m/--mode choices rows|map, default rows. Handler cmd_to_json.
+- dup-lines: positional root (nargs="?", type=Path, default Path.cwd()); -f/--format choices csv|txt default csv; -M/--min-count int default 2; -e/--exclude nargs="*", default [], metavar EXT (extra extensions to skip); -o/--out-dir type=Path default Path.cwd(); -j/--workers int default 8 (reader threads). Handler cmd_dup_lines.
+- dpkg-export: -o/--out-dir type=Path default Path("/sdcard/backups"). Handler cmd_dpkg_export.
+- main returns int(handler(args)); entry raises SystemExit(main()).
+
+External: dh.atomic_write(path, text, encoding=...) must write text atomically (write to a temp file in the same directory, then rename over the target) using the given encoding.
+
+## Behavior and Invariants
+- to-json: if input is not a file print "Error: file not found: {input}" to stderr and return 1. Otherwise build the payload (map mode uses csv_map; rows mode uses csv_rows), serialize with json.dumps(data, indent=2, ensure_ascii=False) plus one trailing newline, write it atomically to the output path, print "Converted: {input} -> {output} (mode={mode})", return 0.
+- dup-lines: excluded set is BINARY_EXT plus the user extras, each normalized to lowercase with a leading dot. group_by_extension walks rglob(root, "*") keeping only readable regular files, skipping names starting with a dot and any path containing a ".git" part, then groups files by lowercased suffix unless the suffix is excluded. If no groups remain print "No eligible files found." and return 0 (out-dir not created in that case). Otherwise create out-dir (parents, exist_ok) and for each extension in sorted key order: count lines with a thread pool of max_workers=workers (count_lines reads UTF-8 with errors ignored, strips each line, counts only non-empty lines, and on OSError prints "warning: cannot read {path}: {exc}" to stderr, contributing nothing); keep entries with count >= min_count in most_common() order; label is the extension without its leading dot, or "no_extension" for extensionless files; write {label}.{format} into out-dir. CSV format: header row "number_of_appearance,line", then rows of [count, line]. TXT format: atomically write one line per entry. Print "{label}: {files} file(s), {kept} repeated line(s) -> {out_path}" per extension. Return 0.
+- dpkg-export: query_packages runs dpkg-query -W -f=PKG_FORMAT via subprocess with check=True, capturing text output. FileNotFoundError becomes SystemExit("dpkg-query not found (not a Debian-based system)"); CalledProcessError becomes SystemExit carrying the stripped stderr. Split stdout into lines by tab; keep only lines with exactly 15 columns; sort rows by int(Installed-Size or 0) descending (largest first; blank sizes count as 0). Create out-dir, then atomically write installed.tsv (tab-joined header + one tab-joined row per package) and installed.csv (csv.writer with UTF-8 and newline="", header PKG_FIELDS, then rows). Print "Saved {n} packages:" followed by indented TSV and CSV paths. Return 0.
+- Edge cases: empty CSV in rows mode yields an empty JSON list; dup-lines with --min-count above every observed count yields an empty report file for that extension; blank lines never counted.
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python. Include from __future__ import annotations.
+- Stdlib modules: argparse, collections (Counter, defaultdict), collections.abc, csv, fnmatch, json, os, pathlib, subprocess, sys, typing; concurrent.futures imported lazily inside cmd_dup_lines for the ThreadPoolExecutor.
+- External dependency: dh (device-side helper lib), used only for atomic_write as described above.
+- Keep the design decisions: scandir-based rglob with the heavy-dir skip table, thread-pool line counting (I/O-bound work), one report file per extension, dpkg rows filtered to exactly 15 columns before sorting.
 """
 
 from __future__ import annotations

@@ -1,4 +1,42 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a package-hygiene CLI that verifies every public definition in a package directory is re-exported by __init__.py and can autofix the file by adding import lines and __all__ entries.
+
+## Goal
+For a directory (default cwd) containing __init__.py and sibling modules, compute the public top-level functions, classes and UPPERCASE constants defined in each module, compare them against the names __init__.py exports (via __all__, from-imports and imports), report the missing ones per file and category, and optionally rewrite __init__.py to export them (append style, or --fresh full rewrite with a backup). Exit 0 when everything is exported or the fix succeeded; 1 when definitions are missing without -a, or the autofix failed.
+
+## Interface
+Constants:
+- CATEGORIES = ("functions", "classes", "constants").
+- DEFAULT_SKIP = {"functions": {"main"}, "classes": set(), "constants": {"R", "T", "V"}}.
+- ICONS: one emoji icon per category for the report (functions: wrench emoji; classes: classical-building emoji followed by one space; constants: pushpin emoji).
+- EPILOG: a multi-line examples block shown in the help.
+Functions:
+- parse_module(path: Path) -> ast.Module | None: ast.parse of the utf-8 source; SyntaxError/UnicodeDecodeError and unexpected errors are logged via loguru and yield None.
+- build_skip_rules(extra: list[str], use_defaults: bool) -> dict[str, set[str]]: per-category sets; defaults merged when requested; every extra name is added to ALL categories.
+- is_public(name: str) -> bool: does not start with an underscore.
+- named_targets(node: ast.stmt): yields (category, name) for FunctionDef/AsyncFunctionDef, ClassDef, and Assign/AnnAssign whose target is a Name with .isupper() (constants only).
+- extract_definitions(path: Path, skip: dict[str, set[str]]) -> dict[str, list[str]]: top-level (tree.body) definitions only, public and not skipped; an unparsable file yields empty lists.
+- string_elements(value: ast.expr) -> set[str]: string constants from a List or Tuple literal.
+- extract_exports_from_init(init_path: Path) -> set[str]: names exported by __all__ assignments, ImportFrom aliases (asname preferred; wildcard imports are logged as warnings and skipped) and Import aliases (asname or first dotted component).
+- check_directory(directory=None, skip=None, fresh=False) -> dict[str, dict[str, list[str]]]: the missing map (module filename -> category -> names). fresh skips reading __init__.py (empty export set); otherwise a missing __init__.py is a logged error returning {}. Candidate modules: directory.glob("*.py") sorted, excluding __init__.py and every name starting with "_"; a module whose stem is already exported is skipped entirely; names already exported are filtered per category; files with nothing missing are omitted.
+- build_import_block(missing) -> str: modules sorted by filename; one line per module: "from .{module} import {name}" or the parenthesized form for multiple names (names sorted across all categories).
+- build_all_block(names) -> str: "__all__ = [" then one indented double-quoted name per line (sorted), then "]".
+- merge_into_existing(original, tree, import_block, new_names) -> str: when the module has an __all__ assignment, splice its lines into the sorted union of old and new names (using node lineno/end_lineno offsets) and append the import block after; otherwise append a blank line, the import block, another blank line, and a fresh __all__ block of new_names.
+- render_fresh(import_block, new_names) -> str: import block and __all__ block joined by a blank line.
+- autofix_init(init_path, missing, dry_run=False, fresh=False) -> bool.
+- parse_args() -> Namespace; print_report(missing) -> int (returns the total count); main() -> int; entry raise SystemExit(main()).
+CLI (description "Check and optionally autofix __init__.py exports.", RawDescriptionHelpFormatter, epilog EPILOG): -a/--autofix store_true; --fresh store_true (must parser.error("--fresh requires -a/--autofix") when given without -a); --dry-run store_true; -d/--directory type=Path default cwd; -s/--skip action append default [] metavar NAME; --no-defaults store_true; -v/--verbose store_true.
+
+## Behavior & Invariants
+main configures loguru first: remove default sinks, add a print-based sink (format "{level} | {message}" style, level DEBUG when -v else INFO, colorize). Prints "Checking package definitions in: {resolved directory}".
+--fresh mode: check_directory(fresh=True), print a "Fresh mode" notice, then autofix_init(fresh=True); return 0 on success else 1. The fresh branch of autofix_init renders the from-scratch file; dry-run prints a banner "DRY RUN - would rewrite {init} from scratch:" (framed by 70 equals signs) and the full content; a real run backs up the existing file byte-for-byte to __init__.py.bak first (logged), writes, and logs success with the export count.
+Normal mode: no missing names -> loguru success "All definitions are exported in __init__.py", exit 0. Otherwise print_report: banner of 70 equals signs around "DEFINITIONS NOT EXPORTED IN __init__.py"; per file an emoji-prefixed filename line; per category "{icon} {Category}:" then "      - {name}" lines (names sorted); returns the total, logged as a warning "Total missing definitions: {total}". With -a: a mode line ("Dry-run mode enabled - no files will be modified" or "Autofix enabled - updating __init__.py") then autofix_init; non-fresh dry-run prints "DRY RUN - would write to {init}:", "--- Proposed additions ---", the import block, a blank line and "__all__ entries added: {sorted names}"; a real run writes and logs success with the count. Without -a: print "Run with -a to automatically add these to __init__.py", exit 1.
+autofix_init returns False (logged error, exit 1) when the existing file cannot be read, has a syntax error, or the write fails; it returns True immediately when there is nothing missing (non-fresh). loguru is imported lazily inside the functions.
+
+## Constraints
+Stdlib: argparse, ast, itertools.chain, pathlib. Third-party: loguru (logger.error/warning/debug/success/info calls). Keep the AST-based (not regex) extraction, the line-splice merge that preserves unrelated __init__.py content, and the .bak backup for --fresh. Shebang: #!/data/data/com.termux/files/usr/bin/env python (this module has no from __future__ import); main guarded.
+"""
+
 import argparse
 import ast
 from itertools import chain

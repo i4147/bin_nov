@@ -1,19 +1,32 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-dl — a small pip-style download manager for the command line.
+"""PROMPT: Implement dl (module pyget.py), a pip-style download manager with three interchangeable HTTP backends, resumable .part downloads, skip-if-present behavior, parallel URL downloads, and a self-drawn multi-bar terminal progress display.
 
-Features -------- * Three interchangeable HTTP backends (`-b
-python|requests|pycurl`). * Resumable downloads via `.part` files +
-HTTP `Range`. * Skips files that already exist on disk with a non-zero
-size. * Chunked streaming with adaptive chunk sizes for large files. *
-Reads URLs from the command line and/or from a file (`-f`). *
-Concurrent downloads with a pip-flavoured progress display. * Uses
-`pathlib` for every filesystem traversal.
+## Goal
+Download one or more HTTP URLs from the command line or URL list files, concurrently (default 4 jobs), to the current directory, resuming interrupted transfers through per-URL hidden .part files and HTTP Range requests, with a live pip-flavoured progress view that collapses to final one-line summaries.
 
-Usage ----- dl https://example.com/file.iso dl -b requests -j 4 url1
-url2 url3 dl -f urls.txt -b pycurl dl -o movie.mp4
-https://example.com/video
+## Interface
+Version and tuning constants: __version__ "2.0.0"; CHUNK_SMALL 65536, CHUNK_MEDIUM 262144, CHUNK_LARGE 1048576; BIG_FILE_THRESHOLD 10485760, HUGE_FILE_THRESHOLD 104857600; USER_AGENT "dl/2.0.0 (pip-style download manager)"; bar glyphs FULL (heavy horizontal line), HEAD (right three-eighths block), EMPTY (space); STOP, a module-global threading.Event used to stop all downloads.
 
+Formatting helpers: fmt_size(n) -> str ("?" for None; MB above one million with one decimal, kB forms, else bytes); fmt_pair(done, total) -> str (bytes under one thousand, kB under one million, else MB); fmt_time(seconds) -> str ("--:--:--" for None, negative, or NaN; else H:MM:SS); fmt_bar(fraction, width, spin=0) -> str (width <= 0 empty; None fraction renders a moving block spinner driven by spin; otherwise a clamped fraction renders full blocks, one head block, then empties); shorten(url, n=42) -> str (URL path basename, truncated with an ellipsis character). pick_chunk_size(total) -> int — None gives medium, at least the huge threshold gives large, at least the big threshold gives medium, else small.
+
+Classes:
+- Bar(label, total=None): done, speed, spin, finished, failed, skipped, error, monotonic start; elapsed property (floor 1e-6); _tick exponential moving average speed (weights 0.6 old / 0.4 instant, at most every 0.15 s); _eta; render(width) returning, by state: "label  already downloaded (size)" when skipped, "label: error: msg" when failed, "label  size in time (rate/s)" when finished, else a progress line pairing fmt_pair, speed per second, and eta, with the bar filling leftover width and the label dropped when it does not fit.
+- Progress(stream=None, enabled=None, final=True): context manager; enabled defaults to stream isatty; a daemon thread repaints every 0.1 s under an RLock, bumping each bar's spin; repaint moves the cursor up by the number of previously drawn lines (ANSI cursor-up) and rewrites each line prefixed with the ANSI clear-line sequence; width from shutil.get_terminal_size columns minus 1, minimum 24; close() stops the thread, erases the drawn lines, and when final prints each bar's rendered line once.
+- StreamInfo dataclass: status: int, total_length: Optional[int], content_disposition: Optional[str].
+- Backend(ABC) with abstract open(url, offset, timeout) as a context manager yielding (StreamInfo, chunk-iterator). PurePythonBackend (name "python") uses urllib.request with the User-Agent header and Accept-Encoding identity, adds a Range header when offset is positive, derives status (default 200), Content-Length and Content-Disposition from the response, chooses the chunk size from total length, honors STOP, and closes the response in a finally. RequestsBackend (name "requests") lazily imports requests, GETs with stream=True, allow_redirects=True, raise_for_status, and iterates iter_content. PycurlBackend (name "pycurl") lazily imports pycurl and performs the transfer on a daemon thread with write and header callbacks feeding a queue: the header callback resets state on each HTTP status line, records lowercased headers, and signals headers-ready after the blank line of a non-3xx response; open waits headers-ready up to timeout plus 5 seconds, raises the captured error or "no response received" when no status arrived, and its chunk iterator re-raises transfer errors and terminates on a None sentinel; a stop flag makes the write callback abort the transfer.
+get_backend(name) -> Backend — "python" always; "requests"/"pycurl" exit via SystemExit with a pip-install hint on ImportError; unknown names exit with "unknown backend: X".
+
+Filename helpers: _sanitize(name) — strip directory components (backslashes treated as separators), quotes, and NUL bytes; reject empty, ".", "..". parse_content_disposition(cd) -> Optional[str] — try, in order, an RFC 5987 filename-star form (charset and language stripped, URL-unquoted), a quoted filename form, and a bare filename form, all case-insensitive. guess_from_url(url) -> str — URL path basename or "index.html". filename_from_info(info, url) — disposition name or URL guess. unique_path(path) -> Path — "stem (i)suffix" numbering. part_path(outdir, url) -> Path — outdir / ".dl-" + first 12 hex chars of the sha1 of the URL + ".part".
+
+download_one(progress, backend, url, dest_hint, outdir, resume, timeout) -> tuple[Path, bool] — see below. collect_urls(args, parser) -> list[str]. build_parser() -> argparse.ArgumentParser. main(argv: Optional[list[str]] = None) -> int.
+
+CLI (prog "dl", RawDescriptionHelpFormatter, examples epilog): positional urls (nargs "*"); -f/--file action append (URL list file: one URL per line, blank and hash-prefixed lines ignored; missing file is a parser error); -b/--backend choices python/requests/pycurl default python; -o/--output PATH (single URL only); -j/--jobs int default 4; --no-resume; --timeout float 30.0; -q/--quiet; -V/--version action version printing "dl 2.0.0". Exit codes: 0 success, 1 any download failed, 130 interrupted; parser.error (exit 2) for no URLs, -o with multiple URLs, jobs below 1, or a nonexistent output directory.
+
+## Behavior and Invariants
+main validates via parser.error, uses the current working directory as outdir, and passes dest_hint only to the first URL. Downloads run in a ThreadPoolExecutor with min(jobs, len(urls)) workers; each future wraps download_one: compute the part path and resume offset (part size when resuming and the part exists); open the backend; non-2xx status raises "HTTP N"; when a Range was sent but status is not 206, reset the offset and delete the stale part; resolve the final name from dest_hint (absolute, or relative to outdir) or from Content-Disposition/URL; when the final file already exists with non-zero size, mark the bar skipped, drop the stale part, and return (final, True); otherwise stream chunks into the part file (append and seek when resuming, else write), update bar.done per chunk, abort with KeyboardInterrupt when STOP is set, flush and fsync, and fail with "truncated download (done/total bytes)" when the received total falls short of the advertised length; on success atomically replace the part with the final path (finished, return (final, False)); any exception marks the bar failed with a type-and-message string and re-raises. KeyboardInterrupt while collecting futures sets interrupted and STOP and cancels pending futures; finally, STOP is set and the pool shuts down waiting with cancelled futures. With -q no per-file failure lines and no summary print; otherwise failures print "dl: url: exception" to stderr, "interrupted" appears when interrupted, and a summary line lists downloaded/skipped/failed counts with total new bytes and elapsed time.
+
+## Constraints
+Shebang "#!/data/data/com.termux/files/usr/bin/env python"; "from __future__ import annotations". Stdlib: abc, argparse, contextlib, dataclasses, hashlib, os, pathlib, queue, re, shutil, sys, threading, time, typing, urllib (error, parse, request), concurrent.futures (imported in main). Third-party requests and pycurl are imported lazily inside their backend constructors only; the default backend uses only urllib. __main__ wraps main with a KeyboardInterrupt handler exiting 130.
 """
 
 from __future__ import annotations

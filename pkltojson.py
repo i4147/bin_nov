@@ -1,4 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement pkltojson.py, a CLI tool that loads a Python pickle file, prints a preview, and saves the data as JSON alongside it, coercing non-serializable objects when needed.
+
+## Interface
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`; stdlib json, pathlib, pickle, sys, typing (Any).
+
+Functions:
+- `is_json_serializable(obj: Any) -> bool` — True exactly when json.dumps succeeds without TypeError or ValueError.
+- `serialize_for_json(obj: Any) -> Any` — pass through str/int/float/bool/None; lists and tuples map element-wise to lists; dicts map keys through str and values recursively; sets become lists; any other object (including those with a __dict__) becomes str(obj).
+- `main()`.
+
+## Behavior
+CLI: no argument prints `Usage: python script.py <pickle_file>` and exits 1. Missing file prints `Error: File not found: <path>` and exits 1. A non-.pkl suffix prints `Warning: Expected .pkl file, got <suffix>` but proceeds. Load with pickle; load failures print `Error loading pickle: <e>` and exit 1. On success print a check-mark line `Loaded: <path>`, indented `Type: <type name>` and `Size: <len of str(data)> chars` followed by a blank line, then `Content:` between two 40-dash rules, dumping json.dumps(data, indent=2, default=str). Write output to the input path with suffix replaced by .json with indent 2: if directly serializable dump as-is and print a check-mark line `Saved to: <path>`; otherwise dump serialize_for_json(data) and print a warning-mark line `Converted non-serializable objects -> <path>`; dump failures print a cross-mark `Failed to save JSON: <e>` or `Cannot convert to JSON: <e>` without exiting nonzero. Entry: under main guard `raise SystemExit(main())`.
+"""
+
 from __future__ import annotations
 import json
 from pathlib import Path

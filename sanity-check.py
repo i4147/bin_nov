@@ -1,4 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement sanity-check.py, a Termux health check that audits every installed dpkg package and reports pending apt upgrades.
+
+## Goal
+List all installed packages via dpkg-query, verify each one's dpkg status, then simulate an apt-get upgrade and summarize problems and available updates.
+
+## Interface
+- get_installed_packages() -> list[str]: raw dpkg-query output lines, one per package.
+- check_package_health(package_name: str) -> tuple[bool, str]: (True, OK) when healthy, else (False, reason).
+- check_for_updates() -> str: simulated-upgrade report text.
+- main() -> None: report driver.
+Script entry: run main() and exit with its return.
+
+## Behavior and Invariants
+All shell work goes through dh.runcmd(cmd, show_output=True), which returns (rc, stdout, stderr).
+- get_installed_packages: run dpkg-query -W with a single-quoted format emitting Package, Status, Version separated by tab characters per line; return stdout lines. On any failure print Error listing installed packages and exit 1.
+- check_package_health: run dpkg -l <name>; find the line containing the package name, take its first whitespace-separated token; a token starting with ii means healthy (True, OK); otherwise (False, Status: <token>). On failure return (False, Error checking package). A package with no matching line yields a not-healthy outcome rather than crashing the caller.
+- main splits each installed line on tabs, strips stray single quotes from the package name, and prints a [!] <name>: <message> line per unhealthy package with a running issue count.
+- Update check: run apt-get -s upgrade; if the output contains 0 upgraded, 0 newly installed print All packages are up to date., otherwise print Updates are available. Run 'sudo apt-get upgrade' to update., an Update Info header, and the full simulation output.
+- Final summary prints Issues found: N plus a closing verdict line (All packages are properly installed. when zero).
+
+## Constraints
+Shebang: Termux env python; from __future__ import annotations first. Stdlib: sys. External: dh.runcmd only. Keep the four-function split.
+
+## Known Issues
+The original entry wrapped the exit value in a second SystemExit, forcing exit status 1; exit with main's return value directly.
+"""
+
 from __future__ import annotations
 import sys
 

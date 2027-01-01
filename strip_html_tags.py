@@ -1,4 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement an HTML-to-text converter that replaces an HTML file in place with its extracted visible text, parallelized over tag-safe byte slices of the file.
+
+## Goal
+strip_html_tags.py FILE [workers] extracts readable text (dropping tags, comments and the content of script, style, noscript, template and head) from an HTML file and atomically rewrites the file with the extracted text. Large files are split at tag boundaries and parsed in a process pool.
+
+## Interface
+- SKIP_CONTENT_TAGS = {script, style, noscript, template, head}; BLOCK_TAGS: the standard block-level set (address, article, aside, blockquote, br, dd, div, dl, dt, fieldset, figcaption, figure, footer, form, h1 through h6, header, hr, li, main, nav, ol, p, pre, section, table, tbody, td, tfoot, th, thead, tr, ul); RAWTEXT_TAGS = {script, style, textarea, title}.
+- _find_safe_splits(path: Path, n: int) -> list[int]: returns n-1 byte offsets near the equal partitions of the file, each guaranteed to sit outside any tag and outside any rawtext element; a streaming scan over 1 MiB chunks tracks tag state and, inside a rawtext element, waits for the matching lowercase closing-tag prefix; targets not placed before end of file fall back to the file size; returns [] when n <= 1 or the file is empty.
+- class _TextExtractor(HTMLParser): constructed with convert_charrefs=True; tracks a skip depth for SKIP_CONTENT_TAGS (their content is suppressed) and a pending-space flag set by BLOCK_TAGS on start, end and self-closing tags; handle_data appends the data, preceded by one space when flagged; get_text() returns the whitespace-normalized join (split then single-space join).
+- _parse_slice(args: tuple[str, int, int]) -> str: seek to start, feed 64 KiB chunks decoded UTF-8 with errors replaced, close the parser, return get_text().
+- process_file(path: Path, workers: int | None = None) -> bool; main() -> None; the main guard raises SystemExit(main()).
+
+## Behavior & Invariants
+- process_file: workers default to min(4, cpu count); an empty file returns True untouched; slices are [0, splits, size] mapped over (path, start, end) tuples; a fork start method is preferred with a fallback to the default when unavailable; pieces are joined with single spaces; the output is written to a NamedTemporaryFile in the same directory (prefix: the file name plus a dot, suffix .tmp, delete disabled) and moved onto the target with os.replace, so readers never see partial content; any exception prints "error: {e}" to stderr and returns False.
+- main: fewer than two argv entries prints "usage: {argv0} FILE [workers]" to stderr and exits 2; the optional second argument is the worker count parsed with int(); exit 0 when process_file succeeded, else 1.
+
+## Constraints
+Shebang line: #!/data/data/com.termux/files/usr/bin/env python. Must include from __future__ import annotations. Stdlib only: html.parser, os, pathlib, sys, tempfile; multiprocessing imported inside process_file.
+"""
+
 from __future__ import annotations
 from html.parser import HTMLParser
 import os

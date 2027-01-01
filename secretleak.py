@@ -1,15 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Generate a Python script that scans a directory tree for hardcoded
-secrets using regex patterns, skipping binary/large file types, common
-vendor directories, and any file containing known signatures of a zip
-brute-forcer or a pdfminer-based extraction tool.
-It uses multiprocessing.Pool with a fixed pool of 8 workers, loguru
-for logging, pathlib for path handling, complete type hints, and
-excludes the script itself from the scan.
-The script reports leaks and exits with code 1 if any secrets are
-found, 0 if clean, and 2 on error or interrupt.
+"""PROMPT: Implement a pre-push secret scanner that sweeps the current directory tree with ten case-insensitive regex secret patterns using an 8-worker pool and exits 1 when leaks are found, 0 when clean, 2 on error or interrupt.
 
+## Goal
+No CLI options: it always scans Path("."). Output: a banner "SECRET LEAK DETECTOR - Pre-GitHub Push Scanner" framed by 40-dash rules, per-file leak blocks, then "Scan Complete!" with "Files scanned:", "Leaks found:", "Files with leaks:" counts, and a final loguru verdict line.
+
+## Interface
+- SECRET_PATTERNS (ordered dict name -> regex, matched with re.IGNORECASE): AWS Key (AKIA plus 16 more alphanumerics), Private Key (PEM header for RSA, DSA, EC, or OPENSSH), GitHub Token (ghp_ plus 36 to 255 identifier characters), Generic API Key (api key assignment with a 20-plus character value), Database URL (mysql, postgresql, or mongodb scheme URLs), Slack Token (xox[baprs] followed by two numeric groups), Generic Password (password assignment with an 8-plus character value), AWS Secret (aws_secret_access_key with 40 base64-style characters), Google API Key (AIza plus 35 characters), JWT Token (three dot-separated segments beginning eyJ).
+- SKIP_EXTENSIONS: .pyc .so .o .a .exe .dll .dylib .jpg .png .gif .pdf .zip .tar .gz .git .svg .lock .bin .class. SKIP_PATTERNS: path-part names .git, .venv, venv, __pycache__, node_modules, .env.example. SKIP_CONTENT_SIGNATURES: nine text markers of zip brute-forcers and pdfminer-based extractors (for example "Optimized Zip Brute-Forcer for Python 3.12", "def brute_force_zip(", "CrackResult", "pdfminer.high_level"). SCRIPT_PATH is the resolved module file; POOL_SIZE = 8.
+- _read_file_text(path) -> str | None (UTF-8, errors ignored, None on OSError); _contains_skip_signature(content) -> bool.
+- should_skip_file(path: Path) -> bool: skip when it is the script itself, its lowercased suffix is in SKIP_EXTENSIONS, any SKIP_PATTERNS entry equals a path part, it is a symlink, or its content contains a skip signature.
+- scan_file(path: Path) -> tuple[str, list[dict[str, Any]]]: leak dicts with keys secret_type, line_number (1-based), matched_text (capped at 50 chars with an ellipsis), line_content (capped at 80 chars with an ellipsis).
+- get_all_files(root_dir: Path = Path(".")) -> list[Path]; check_secrets(root_dir: Path = Path(".")) -> tuple[int, int, int] returning files scanned, total leaks, files with leaks; main() -> int.
+
+## Behavior & Invariants
+- Discovery uses the rglob helper over "*"; PermissionError during discovery is swallowed.
+- Empty file set -> print "No files found to scan." and return (0, 0, 0); otherwise print "Scanning {n} files for secrets..." then run a Pool of POOL_SIZE processes with apply_async per file, collecting results in submission order.
+- Leak reporting via loguru warnings: "Found {n} secret(s) in: {path}" then one block per leak with the type and line, the matched text, and the line content.
+- Exits: leaks -> loguru error lines stating secrets were detected and must not be pushed, exit 1; clean -> loguru success "No secrets detected. Safe to push!", exit 0; KeyboardInterrupt -> loguru warning "Scan interrupted by user." exit 2; any other exception -> loguru error "Error during scan: {e}" exit 2.
+
+## Constraints
+Stdlib fnmatch, os, pathlib, re, sys, typing, multiprocessing. Third-party loguru imported lazily inside check_secrets and main. rglob helper with the standard skip-dir set. ; no from __future__ import.
 """
 
 from fnmatch import fnmatchcase

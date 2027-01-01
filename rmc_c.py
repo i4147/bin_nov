@@ -1,57 +1,37 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-strip_comments.py
+"""PROMPT: Implement strip_comments, a Termux CLI that safely strips comments, docstrings, type annotations, and repeated blank lines from Python files in place using LibCST, with opt-in sidecar backups and a restore mode.
 
-Safely remove comments, docstrings, type annotations, and repeated
-blank lines from Python files using LibCST.
+## Goal
 
-Backup / restore model ---------------------- This tool overwrites
-files in place.
-There is no way to "undo" that after the fact unless the original
-content was saved somewhere first.
-To make --reverse actually work (rather than pretend to), a strip
-operation must first write a sidecar backup file (default:
-"<file>.pystripbak") next to the original *before* overwriting it.
+A loss-reduction tool for Python sources on Android/Termux. It rewrites .py/.pyi files in place, removing selected comment/docstring/annotation content while never breaking syntax: every transformed file is re-parsed with ast before writing. Because the edit is destructive, backups are opt-in via a sidecar file, and only backed-up files can be restored by the reverse mode.
 
-Backups are OPT-IN.
-By default this script writes NO backup file and the original bytes
-are gone the moment a file is rewritten.
-To enable backups, pass --backup.
-Only files stripped with --backup can later be restored by --reverse:
---reverse reads the sidecar back, restores the original content, and
-then deletes the sidecar.
+## Interface
 
-If you delete the sidecar files, or run without --backup, there is
-nothing to reverse.
-This is a hard requirement of doing destructive, in-place edits
-without a VCS: either you keep a copy of the original, or you don't,
-and no flag can restore data that was never kept.
-If your files are already tracked in git, `git checkout -- <path>` is
-an alternative to --reverse that doesn't require sidecar files at all,
-provided the file has no other uncommitted changes.
-For throwaway use on scratch files, the default (no backup) is the
-fast path; for anything you care about, either pass --backup or have
-the file under version control.
+File name: rmc_c.py exposing prog `strip_comments`. Shebang `#!/data/data/com.termux/files/usr/bin/env python` (no future import). Third party: libcst only. Stdlib: argparse, ast, functools, io, multiprocessing, os, pathlib, re, sys, tempfile, tokenize.
 
-Commented-out code detection (heuristic, not exact)
----------------------------------------------------- "Skip comments
-that are commented-out code" is implemented via a heuristic: a run of
-one or more consecutive comment lines is treated as commented-out code
-(and therefore preserved, never stripped) if, after removing the
-leading '#' and one optional space from every line in the run, the
-resulting text parses successfully with ast.parse().
+Flags: `-a/--all` store_true (strip everything: all comments including protected, all docstrings including the module docstring, repeated blank lines; does NOT override commented-out-code protection); `-c/--remove-all-comments` store_true (standalone comments too, protected comments still kept); `-d/--remove-docstrings` store_true (function/class docstrings; module docstring preserved); `-t/--type` store_true dest remove_type_annotations (parameter/return/variable annotations and type comments); `--backup` store_true; `--reverse` store_true; positionals `paths` nargs * type Path metavar PATH, default cwd.
 
-This heuristic is NOT exact.
-It will have false positives (plain English comments that happen to be
-syntactically valid Python, e.g. a comment that is just an identifier
-or a short phrase using words like a function call) and false
-negatives (multi-line commented-out code that isn't valid Python on
-its own, e.g. a commented-out `else:` block missing its `if`).
-There is no purely syntactic way to distinguish "prose comment" from
-"commented-out code" with certainty, since both are just '#'-prefixed
-text.
-Treat this as a best-effort safety net, not a guarantee.
+Constants that are part of the contract: `POOL_PROCESSES = 8`, `CHUNK_SIZE = 4`, `PY_SUFFIXES = (.py, .pyi)`, `SKIP_DIR_NAMES` frozenset (.git, .hg, .svn, .tox, .nox, .venv, venv, env, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, node_modules, build, dist, .eggs), `PROTECTED_COMMENT_PREFIXES` (#-, shebang, coding, fmt, type, noqa, pylint, ruff, isort, mypy, pyright, pragma directives as listed: `#!`, `#-*-`, `# coding`, `# fmt`, `# type`, `# noqa`, `# pylint`, `# ruff`, `# isort`, `# mypy`, `# pyright`, `# pragma`), `GREEN`/`RESET` ANSI color codes, `BACKUP_SUFFIX = .pystripbak`. DOC_TH1/DOC_TH2 hold the double- and single-quote triple-quote delimiters used for cheap strippable-content detection.
 
+Exit codes: 0 success; 1 when no Python files (or no backup files, in reverse mode) were found; 2 when processing completed with at least one per-file error. Entrypoint must call multiprocessing.freeze_support() before main.
+
+## Behavior & Invariants
+
+- File discovery: paths may be files (suffix .py/.pyi) or directories walked recursively with pathlib walk, pruning SKIP_DIR_NAMES in place, deduplicating by resolved path, emitting warnings to stderr for walk errors and nonexistent paths.
+- Quick skip: a source containing no hash character and no triple-quote delimiter is left untouched (not an error).
+- Processing pipeline per file: read bytes; detect encoding with tokenize.detect_encoding and decode (failures become per-file errors `encoding error: ...`); parse with libcst (`LibCST parse error: ...`); compute protected lines; run the transformer with PositionProvider metadata; when --all, additionally remove the module docstring; collapse blank lines; re-encode with the detected encoding; skip silently when bytes are unchanged; validate the result with ast.parse (`post-transform validation failed: ...`, nothing written); optionally write the sidecar backup; atomically replace the file. Return value is (path, bytes reduced, changed, error string or None).
+- Atomic writes: create a NamedTemporaryFile in the same directory (hidden dot-prefixed name, .tmp suffix), write, flush, fsync, best-effort chmod to the original mode, then os.replace; on any failure unlink the temp file and re-raise. Backups use the same mechanism, writing `<name>.pystripbak` before the destructive replace.
+- Comment removal rules: a comment on a line belonging to a commented-out-code group is never removed. With --all every other comment goes. Otherwise comments whose text starts with a protected prefix (shebang, encoding, formatter/tool directives) survive; inline trailing comments are always removed; standalone full-line comments are removed only with -c or -a (EmptyLine nodes); trailing whitespace collapses to nothing when its comment is removed.
+- Commented-out-code heuristic: tokenize COMMENT tokens, group consecutive line numbers, strip the leading hash and one optional space from each line, join with newlines, and treat the group as code when ast.parse succeeds; tokenize failures yield no protection. This is best-effort, with known false positives/negatives.
+- Docstring removal: for function and class bodies, remove the first statement when it is a string-literal expression (bytes literals excluded; concatenated strings recurse); if the line held more statements keep them; if the body would become empty or the line had a trailing comment substitute a pass statement; otherwise merge the docstring's leading blank lines into the next statement. One-line suites (SimpleStatementSuite) drop the docstring expression, substituting pass when the suite becomes empty. The module docstring is only removed with --all, with the same leading-line merging and header handling.
+- Annotation removal (-t): drop parameter annotations, return annotations, variable annotations (an annotation-only assignment becomes a pass statement), and type comments on functions, assignments, for statements, and with statements.
+- Blank-line collapse: consecutive blank lines collapse to a single empty line preserving the first line's line-ending style (newline, CR LF, or CR); blank lines inside multi-line string tokens (located via tokenize) are never collapsed; tokenize failure disables collapsing.
+- Concurrency and output: a multiprocessing Pool of 8 processes streams files with imap_unordered and chunksize 4 over the discovery generator, so files are rewritten as results arrive. Each changed file prints its name and the humanized byte reduction in green. format_size: below 1024 bytes prints `N B`; at or above 1024 bytes prints one decimal with trailing zeros stripped followed by `k`; at or above 1024**3 prints with suffix `M`. Final summary `Processed N file(s): C changed, SIZE reduced, E error(s).` goes to stderr when there were errors else stdout.
+- Reverse mode: discover `*.pystripbak` sidecars (same walk rules), restore each original from its sidecar via atomic replace, then delete the sidecar (best-effort). Per-file errors print to stderr; summary `Restored N file(s), E error(s).`; exit 2 on any error else 0; no sidecars found prints to stderr and exits 1.
+
+## Constraints
+
+Keep LibCST (lossless round-trip) as the transform engine with ast.parse validation before every write, the temp-file-plus-os.replace atomicity, the multiprocessing.Pool worker model with the fixed process count and chunk size, and the sidecar backup contract (backup written before overwrite; reverse consumes and deletes the sidecar). Shebang required; entry guarded by `if __name__ == "__main__":` with freeze_support then SystemExit(main()).
 """
 
 import argparse

@@ -1,4 +1,35 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Termux wheel repacker that rebuilds installable wheel files from an installed site-packages tree by copying RECORD-listed files, console scripts and shared data into standard wheel layout, serially or with a spawn-process pool.
+
+## Goal
+
+Run from (or pointed at) a site-packages directory: for every *.dist-info directory, rebuild a wheel named name-version-tagset.whl in an output directory (default ./wheels). This recovers redistributable wheels for packages installed without keeping originals. Console scripts from entry points and data files under the venv share directory are included; pure packages get py3-none-any tags, others get interpreter-specific tags.
+
+## Interface
+
+- WheelBuilder(site_packages, output_dir, force_all=False, parallel=True, max_workers=None): resolves both directories, creates the output directory, defaults max_workers to min(cpu_count, 8), discovers the venv root by walking up at most five parent levels looking for pyvenv.cfg, bin/activate, or Scripts/activate.bat; the bin dir is venv_root/bin or venv_root/Scripts; the share dir is venv_root/share when a venv root exists; tracks processed packages.
+- Methods: _find_venv_root(); _find_bin_dir(); _compute_hash(path) returning a sha256 urlsafe-base64 digest without padding, formatted as sha256= followed by the digest and a trailing space; _read_record(dist_info) -> dict mapping each RECORD path to its hash and size (csv parsing, blank rows skipped, empty dict when RECORD is missing); _find_scripts_for_package(records) locating an entry_points.txt among the record paths, collecting names under its [console_scripts] section, and matching bin entries with no extension or .exe, .bat, .cmd; _find_data_for_package(package_name) returning (path, path-relative-to-share) pairs for files under the share dir whose parent-directory names contain the package name lowercased with hyphens as underscores; _get_wheel_tags() using packaging.tags.sys_tags first tag (interpreter, abi, platform) with a computed cpXY fallback when packaging is unavailable; _detect_purity(records) true when no record path ends with .so, .pyd or .dll; build_wheel(dist_info_dir) -> Path | None; _build_wheel_worker(dist_info) -> (name, result) that never raises; build_all() -> int; _build_serial(dist_infos); _build_parallel(dist_infos).
+- main() -> int with the CLI below.
+
+CLI: --output/-o type=Path default ./wheels; --package/-p name; --all/-a store_true (repack all, overwriting existing wheels); --no-parallel store_true; --workers/-w type=int default None (CPU count capped at 8); --site-packages/-s type=Path (default: current directory). RawDescriptionHelpFormatter with an examples epilog. Exit codes: 1 when the site-packages path does not exist; 1 when the named package matches no dist-info; 1 when zero wheels were built; otherwise 0.
+
+## Behavior and Invariants
+
+- Startup: when no dist-info directories exist, print a warning and interactively prompt "Continue anyway? [y/N]: "; any answer other than y aborts with exit 1. Continuing into an empty tree still ends with exit 1 because no wheels are built.
+- Package mode: glob "{package}*.dist-info"; multiple matches are all built serially (parallel disabled for this run); at least one wheel must be produced for exit 0.
+- build_wheel contract: dist-info names with fewer than two hyphen-separated parts are rejected; packages are deduplicated by name-version so none is built twice per run; a missing or empty RECORD aborts that package with a warning; the wheel file name normalizes package-name hyphens to underscores; an existing wheel is skipped unless force_all (--all) is set, and the skip still returns the wheel path (counting as built); tags are py3-none-any for pure packages, else the running interpreter's tags.
+- Wheel assembly happens in a TemporaryDirectory: every RECORD-listed file that exists is copied with copy2 preserving relative layout, with dist-info payloads going into a fresh name-version.dist-info directory and other files into their relative paths; console scripts go into name-version.data/scripts; share data files go into name-version.data/data keeping their path relative to the share dir; a WHEEL metadata file is written containing Wheel-Version 1.0, Generator wheel-builder 1.0, Root-Is-Purelib true or false, and the Tag line; a fresh RECORD csv is written with hash and size per file plus a bare self-entry for RECORD itself; finally the whole tree is zipped with ZIP_DEFLATED using paths relative to the temp root. Any exception prints a failure line and returns None. Hashes are computed from the copied bytes; missing sources are silently dropped from the record.
+- build_all: sorts the dist-info list; prints a message when none exist; uses parallel mode only when parallel is enabled and more than one package exists, running a spawn-context Pool of max_workers mapping the worker method; otherwise serial; both modes print "Built X/N wheels" and return the built count. Skipped-existing wheels count as built.
+- Progress printing is verbose with status lines for building, scripts and data found, skipping, created and failed.
+
+## Constraints
+
+- ; no from __future__ import in the source.
+- Stdlib: argparse, base64, csv, fnmatch, hashlib, os, pathlib, platform, shutil, sys, tempfile, zipfile; multiprocessing (cpu_count, get_context, freeze_support) imported lazily.
+- Third-party exactly: packaging (packaging.tags.sys_tags -> iterator of tags exposing .interpreter, .abi, .platform; strictly optional, with the code falling back to a computed cpXY interpreter tag, matching abi tag, and a platform_system lowercased plus platform.machine lowercased platform tag when packaging is missing).
+- Keep the RECORD-driven copying (never rescan the package tree), the tempdir-plus-zip build, and the spawn pool for parallel builds; WheelBuilder must remain picklable for the spawn workers. The entry guard calls multiprocessing freeze_support before main.
+"""
+
 import argparse
 import base64
 import csv

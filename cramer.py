@@ -1,23 +1,38 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Compress or decompress files with snappy, lz4 or gzip through cramjam. Takes a file or a folder, compresses every match (or decompresses the .sz/.lz4/.gz files again) with the chosen algorithm, guessing the algorithm from the extension when decompressing. --keep preserves the originals and --skip-existing avoids overwriting earlier output.
+"""PROMPT: Implement a Termux CLI ("cramer") that compresses or decompresses a file or whole directory tree using cramjam codecs (snappy, lz4, gzip, deflate, bzip2, xz, zstd, brotli), verifying every conversion by a full round-trip before writing and never overwriting existing outputs.
 
-Usage:
-    cramer PATH [--compress|--decompress] [--algo snappy|lz4|gzip]
+## Goal
 
-Positional arguments:
-    path File or folder to process
+Given a path, compress every candidate file to `<name><ext>` (deleting the original unless told to keep it) or decompress every file whose name carries a known codec suffix back to `<name>` (again deleting the compressed original unless kept). All writes are atomic; corrupted or unverifiable output is never written.
 
-Options:
-    -c, --compress Compress files (default) -d, --decompress Decompress files -a, --algo -k, --keep Keep the original files --dry-run Show what would happen, don't write or delete --skip-existing Skip files whose output already exists
+## Interface
 
-Examples:
-    $ cramer data/ --algo lz4 $ cramer data/ --decompress
+Import-time contract: `import cramjam`; when unavailable print "cramjam is required: pip install cramjam" to stderr and exit 1. `CODECS: dict[str, tuple]` maps algorithm name to a 4-tuple (extension, compress callable, decompress callable, default level or None) with entries: snappy (.sz, no level), lz4 (.lz4, no level), gzip (.gz, level 9), deflate (.deflate, level 9), bzip2 (.bz2, level 9), xz (.xz, level 9), zstd (.zst, level 22), brotli (.br, level 11). Compress callables take (data, level) and wrap cramjam.<codec>.compress; decompress callables take data; all return bytes. `DEFAULT_ALGO = "snappy"`; `EXT_TO_ALGO` maps each extension to its algorithm. `_RGLIB_SKIP_DIRS` heavy-directory skip set and `rglob(root, pattern="*", skip_dirs=None)` scandir-based recursive walker (no symlink following, prune skip dirs, swallow OSErrors, slashed patterns delegate to Path.rglob).
 
-Command-line script:
-    run python cramer.py or the cramer command.
+Functions:
+- `compress_file(path: Path, algo: str, level: int, keep: bool, dry_run: bool) -> dict`: returns a result dict with keys input, output, algo, level, ok, removed, in_bytes, out_bytes, ratio, error.
+- `decompress_file(path: Path, algo: str, keep: bool, dry_run: bool) -> dict`: same shape.
+- `collect_files_for_compress(root: Path, skip_suffixes) -> list[Path]`: a file root is included unless its lowercased suffix is skipped; a directory root yields sorted rglob files filtered the same way; other roots yield [].
+- `collect_files_for_decompress(root: Path, algo_filter) -> list[Path]`: name must end with the forced algorithm's extension, or with any known codec extension when no algorithm is forced.
+- `detect_algo(path: Path, forced: str) -> str | None`: forced algorithm, else the algorithm whose extension (longest first) the filename ends with, else None.
+- `main() -> None`.
 
+## Behavior and Invariants
+
+CLI: prog with the module docstring as description (RawDescriptionHelpFormatter); required positional `path` (Path); mutually exclusive `-c/--compress` (mode const "compress") and `-d/--decompress` (const "decompress") with default mode "compress"; `-a/--algo` choices sorted(CODECS) default None; `-k/--keep`; `-D/--dry-run`; `-s/--skip-existing`. A nonexistent path prints "Path not found: <p>" to stderr and exits 1.
+
+compress_file pipeline, in order: stat the input (failure sets error "stat failed: ..."); if the output exists and not dry-run, error "output already exists: <out>"; dry-run marks ok without touching disk; read bytes; compress with the codec's level when it has one (else no level argument effect); immediately decompress the compressed bytes and compare to the original — any mismatch sets error "round-trip mismatch (refusing to write)" and writes nothing; write via `dh.atomic_write(out_path, compressed)` (atomic temp-then-replace, accepts bytes); fill out_bytes and ratio (in/out, None when compressed is empty); with keep unset, unlink the original and set removed (unlink failure records "compressed OK but unlink failed: ..." while ok stays True).
+
+decompress_file pipeline: the filename must end with the algorithm's extension (error "file does not end with <ext>" otherwise); output name strips that suffix; stat, output-exists and dry-run rules as above; decompress; then re-compress with the codec default level and decompress again to verify; write the restored bytes atomically; ratio is out/in; original removal identical.
+
+Main loop output: four banner lines "Mode", "Algorithm" (with "(level N, max)" or "(no level)" when compressing), "Target", and "Files" annotated with "[dry-run]" and "[keep originals]" or "[originals will be deleted]". Per file: "SKIP <path> (output exists)" when --skip-existing and the output is present; "FAIL <path> -> <error>" on errors; "PLAN <path> -> <output>" in dry-run (decompress PLAN adds "[algo]"); otherwise "OK <path> -> <output> [in -> out B, R.RRx]" with "(kept original)" appended when the original survived. Footer: dry-run prints "Dry run complete. N file(s) would be compressed/decompressed."; otherwise "Done. ok=N failed=N originals_removed=N" (decompress adds skipped=N) and, when any input bytes were seen, a "Total:" line with the aggregate ratio (in/out when compressing, out/in when decompressing).
+
+Exit codes: 1 only for a missing path or missing cramjam; 0 in every other case, including runs where some files failed. Compress mode skips files whose lowercased suffix is in {".gz", ".bz2", ".xz", ".zst", ".br", ".lz4", ".sz", ".deflate", ".tmp"} and reports "No input files to compress." (exit 0) when nothing qualifies; decompress reports "No files found for decompression (<algo or 'any known codec'>)." similarly.
+
+## Constraints
+
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`. Stdlib: argparse, fnmatch, os, pathlib, sys, typing. Third-party: cramjam exactly as called above (bytes in, bytes out via bytes(...)). Device helper: `dh.atomic_write(path, payload)` — atomic write accepting bytes or str. Keep the sorted-rglob collection, longest-extension detection, mandatory round-trip verification, and no-overwrite policy.
 """
 
 from __future__ import annotations

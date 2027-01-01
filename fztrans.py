@@ -1,4 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement an offline Persian-English dictionary CLI with exact lookup, prefix listing, fuzzy suggestions, an optional fzf selector, and an interactive readline mode.
+
+## Goal
+Load a flat JSON dictionary from ~/dic.json (Persian word to English meaning) and answer queries: single-word translation, prefix listing, typo-tolerant fuzzy search, an fzf picker, or a REPL with tab completion. Exit 0 on success paths; exit 1 on dictionary load failure, lookup miss, or prefix/fuzzy no-match.
+
+## Interface
+DICT_FILE declared Final: Path("~/dic.json").expanduser().
+- load_dictionary(path: Path) -> tuple[dict[str, str], dict[str, str]]: missing file logs error "Error: Dictionary file {} not found" and sys.exit(1); parse JSON into fa_en with str(key).strip() to str(value).strip(), and en_fa as the inverse mapping; any exception logs the error and sys.exit(1).
+- setup_readline(words: Iterable[str]) -> None: sorted word list; a completer returning prefix matches by state index; bind tab to complete; completer delimiters are space, tab, and newline.
+- translate(word: str, fa_en, en_fa) -> str | None: fa_en.get(word) or en_fa.get(word).
+- fuzzy_search(word: str, all_words: set[str], limit: int = 5, cutoff: float = 0.6) -> list[str]: difflib.get_close_matches.
+- fzf_select(all_words: set[str]) -> str | None: when fzf is not on PATH, log warning "fzf not found in PATH. Falling back to normal mode." and return None; otherwise run fzf with arguments --prompt=Select word: , --height=40%, --layout=reverse, --border, feeding all words sorted and newline-joined on stdin; return the stripped stdout, or None when empty or on error (errors logged).
+- interactive_mode(fa_en, en_fa) -> None: banner (globe emoji line "Offline Persian ↔ English Translator", a hint that TAB gives suggestions and Ctrl+C exits), prompt "> "; exact match prints a check-mark result; miss prints "Not found. Did you mean: ..." from fuzzy matches or "Not found"; Ctrl+C or EOF prints a goodbye and returns.
+- main() -> None. Entry: raise SystemExit(main()).
+
+## CLI contract
+Positional word (nargs "*", "Word to translate"), --prefix, --fuzzy, --no-fzf (store_true). loguru configured with logger.remove() then stderr at INFO with bare "{message}" format. Order of handling: when no word, prefix, or fuzzy was given and --no-fzf is absent, run fzf_select; a selection prints "{selected} → {translation}" and exits 0; cancelling while fzf is installed exits 0. --prefix: sorted newline-joined matches then exit 0, else a no-match message naming the prefix and exit 1. --fuzzy: same pattern. word: arguments joined with spaces; a hit prints via faprint and exits 0; a miss prints suggestions via faprint to stderr ("Not found. Did you mean: ...?") or "Not found" on stderr, exit 1. With nothing given, run interactive_mode.
+
+## Known Issues
+The prefix and fuzzy no-match messages use printf-style placeholders that are never substituted (the %s stays literal and the argument prints after it). Fixed behavior: messages that actually name the prefix or query. Also setup_readline annotates Iterable without importing it; this only works because annotations are lazy, so the implementation must import Iterable from collections.abc.
+
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, difflib (get_close_matches), json, pathlib, readline, shutil, subprocess, sys, typing (Final). Third-party exactly: faprint (faprint(text) prints the string, also accepts a file= keyword; used for translation output), loguru.
+"""
+
 from __future__ import annotations
 import argparse
 from difflib import get_close_matches

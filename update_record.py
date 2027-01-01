@@ -1,4 +1,33 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement update_record.py, which regenerates the sha256 RECORD files of every .dist-info directory under the current site-packages folder.
+
+## Goal
+Run from a site-packages directory: for each sibling *.dist-info, rewrite RECORD with correct base64 sha256 hashes and sizes of the installed files, skipping missing and excluded files, and refresh RECORD's own self-hash line. Distributions are processed in parallel.
+
+## Interface
+- calculate_file_hash(path: Path) -> str: sha256 streamed in 64KiB chunks, urlsafe-base64 without padding, prefixed "sha256="; any failure logs via loguru and returns "".
+- get_file_size(path: Path) -> int: st_size, or 0 on failure.
+- parse_record_line(line: str) -> tuple[str, str, str]: strip, split on commas; three parts pass through, two parts yield an empty third, otherwise (first, "", "").
+- should_include_file(path: Path) -> bool: False for .pyc files (by suffix or name ending) and for the names direct_url.json, INSTALLER, RECORD.
+- process_dist_info(dist_info_dir: Path) -> bool: pool worker, True on success.
+- main() -> None; entry calls multiprocessing.freeze_support() then raise SystemExit(main()).
+
+Logging: loguru with all default handlers removed and a stderr sink at INFO using the format "{time:YYYY-MM-DD HH:mm:ss,SSS} - {level} - {message}".
+
+## Behavior & Invariants
+- RECORD must exist, else log an error and return False; an unreadable RECORD or a failed write returns False.
+- Each non-blank line: skip the RECORD entry itself; skip excluded files; a nonexistent file logs a warning and is collected as missing; recompute the hash — when empty, keep the original line verbatim minus its trailing newline, otherwise emit "{relative_path},{new_hash},{new_size}". Original order is preserved. After all files, append "{record_relative},," (empty hash and size).
+- A per-distribution warning summarizes missing files with count and comma-joined names.
+- Second pass: recompute RECORD's own hash and size and rewrite its final line as "{first_field},{record_hash},{record_size}" plus a newline; a self-hash failure logs but still counts as success.
+- main: cwd is the site-packages root; sorted glob of *.dist-info; when none, log a warning that the script must be run from a site-packages folder and exit 0. A Pool of 8 with imap_unordered; final stdout line "Summary: {updated} updated, {failed} failed".
+
+## Known Issues
+- The source uses print("Processing %s", record_path) style calls, which print a literal percent-s placeholder; use plain interpolated progress messages instead.
+
+## Constraints
+ Stdlib: base64, hashlib, multiprocessing, pathlib, site, sys. Third-party: loguru only. The hash format matches wheel RECORD conventions (urlsafe base64, padding stripped).
+"""
+
 from __future__ import annotations
 import base64
 import hashlib

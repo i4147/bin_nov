@@ -1,4 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement normalize_text_lines.py, a stdlib-only tool that normalizes every line of a text file in place through a temp-file-and-replace write.
+
+## Interface
+- def normalize_line(line: str) -> str: NFKC-normalize; drop non-printable characters; drop every character whose Unicode general category starts with P (punctuation); casefold; split on whitespace and join with underscores.
+- def normalize_file_in_place(path: Path) -> None: rewrite the file through a sibling temp file.
+- def main() -> None; wrapped in raise SystemExit(main()).
+
+## Behavior and invariants
+normalize_file_in_place opens the source with newline preservation (newline given as an empty string) and writes a NamedTemporaryFile in the same directory with prefix "." plus the file name, suffix ".tmp", LF line endings, delete=False. Each input line has its CR and LF endings stripped, is normalized, and is written back with a single trailing newline. After closing, the temp file replaces the original via Path.replace, which is atomic on the same filesystem; the result carries the temp file's permissions.
+CLI: exactly one argument, else print "Usage: SCRIPTNAME INPUT_FILE" to stderr and exit 2. A non-file path: print "Error: not a file: PATH" to stderr, exit 1. A UnicodeDecodeError during processing: print "Error: PATH is not valid UTF-8." to stderr, exit 1.
+
+## Constraints
+Shebang "#!/data/data/com.termux/files/usr/bin/env python"; NO from __future__ import annotations; stdlib pathlib, sys, tempfile, unicodedata. The exact pipeline order (NFKC, printable filter, punctuation filter, casefold, underscore join) must be preserved.
+"""
+
 from pathlib import Path
 import sys
 import tempfile

@@ -1,11 +1,20 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Remove version pins/specifiers from a requirements.txt file, in place.
+"""PROMPT: Implement remove_version_pins.py, a tool that rewrites a requirements.txt in place with all version specifiers removed, keeping package names, extras and environment markers.
 
-Usage:
-    python strip_versions.py requirements.txt
+## Interface
+- Module constant REQ_RE: compiled regex anchored at line start matching optional leading whitespace, then the package name (first character alphanumeric, then alphanumerics, dots, underscores and hyphens, PEP 508 style), then an optional bracketed extras group.
+- def strip_version(line: str) -> str: return the requirement with version specifiers removed. No match: the line unchanged. Match: the name plus the extras group if present; when a semicolon appears in the remainder, append " ;" followed by the marker text stripped (preserving markers such as python_version conditions); otherwise nothing more.
+- def main() -> None; wrapped in raise SystemExit(main()).
 
+## Behavior and invariants
+CLI: exactly one argument, else exit via SystemExit carrying the message "usage: SCRIPTNAME <requirements.txt>". Read the file as UTF-8 and process it with splitlines: blank lines and lines whose stripped form starts with # are copied through untouched; every other line goes through strip_version. Join with newlines plus one final trailing newline and write atomically via dh.atomic_write (temp file then replace). Print "Rewrote PATH (N lines)".
+
+## Constraints
+Shebang "#!/data/data/com.termux/files/usr/bin/env python"; from __future__ import annotations; stdlib pathlib, re, sys; dh.atomic_write as the only dh helper.
+
+## Spec Gaps
+Continuation lines and URL/direct requirements get the same name-based treatment as normal lines; no special handling is specified. Whether a missing input file should fail loudly is unspecified (natural exception).
 """
 
 from __future__ import annotations

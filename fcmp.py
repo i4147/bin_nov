@@ -1,8 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-dircmp-tool: recursively compare the current directory with another
-directory.
+"""PROMPT: Implement dircmp-tool, a recursive directory comparison CLI that reports only-in-left, only-in-right, differing, mismatched and erroneous entries with text, JSON or quiet output and meaningful exit codes.
 
+## Goal
+Compare a left directory (default: the current working directory) against a right directory recursively using filecmp.dircmp, flattening the whole tree into one report.
+
+## Interface
+Constants: EXIT_IDENTICAL 0, EXIT_DIFFERENT 1, EXIT_ERROR 2; EPILOG with usage examples using %(prog)s (compare the cwd against ../backup, -l to pick the left side, -i to skip names, --no-default-ignores, --max-depth, --include-same, --json redirection, -q exit-status usage).
+
+- class Report (dataclass): fields left: str, right: str, then only_left, only_right, diff_files, type_mismatch, errors, same_files (list[str], default empty). has_differences property: any of the first five buckets non-empty. to_dict() -> dict: the dataclass asdict plus has_differences.
+- non_negative_int(value: str) -> int: argparse type; non-integers raise ArgumentTypeError "expected an integer, got ..."; negatives raise "must be zero or greater".
+- parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace: prog "dircmp-tool", RawDescriptionHelpFormatter. Positional other (Path). -l/--left (Path, default None meaning the cwd). -i/--ignore (append, metavar NAME, repeatable exact names to skip). --no-default-ignores (store_true). -d/--max-depth (non_negative_int, default None meaning unlimited). --include-same. Mutually exclusive --json and -q/--quiet. --version prints "%(prog)s 2.0".
+- iter_nodes(root: dircmp, max_depth: int | None) -> Iterator[tuple[str, dircmp]]: parents-first traversal with an explicit stack (no recursion-limit issues); subdirectory pairs deduplicate by realpath pairs so symlink cycles terminate; depth is capped when max_depth is set; relative paths use "/" separators without a leading slash.
+- _prefixed(rel: str, names: Sequence[str]) -> list[str]: rel/name or bare name.
+- build_report(left: Path, right: Path, ignore: Sequence[str], max_depth: int | None) -> Report: dircmp(left, right, ignore=list(ignore), hide=[os.curdir, os.pardir]); per node extend only_left, only_right, diff_files, type_mismatch (from common_funny), errors (from funny_files) and same_files; every bucket is finally sorted.
+- render_text(report: Report, include_same: bool) -> str: header "Comparing <left> <-> <right>"; sections in order Only in left, Only in right, Differing files, Type mismatches, Comparison errors (plus Identical files when include_same), each with a "(N)" count and two-space indented items; "No differences found." when clean; otherwise a trailing "Identical files: N (use --include-same to list them)".
+- main(argv: Sequence[str] | None = None) -> int. Guard: sys.exit(main()) inside a try that catches BrokenPipeError (output piped into a command that exited early), redirects stdout to devnull and exits EXIT_ERROR.
+
+## Behavior & Invariants
+Left defaults to Path.cwd(). Either side missing or not a directory prints "error: <left|right> directory not found or not a directory: <p>" on stderr and exits 2. The default ignores are filecmp.DEFAULT_IGNORES unless --no-default-ignores, always extended by the -i names. OSError during report building prints the error and exits 2; KeyboardInterrupt prints "interrupted" and exits 130. --quiet prints nothing; --json prints the report dict indented; the default prints the text render. Exit 1 when has_differences, else 0.
+
+## Constraints
+; from __future__ import annotations. Stdlib only: argparse, dataclasses, filecmp (DEFAULT_IGNORES, dircmp), json, os, pathlib, sys, typing.
 """
 
 from __future__ import annotations

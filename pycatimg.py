@@ -1,4 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a true-color terminal image viewer that renders PNG, JPEG, GIF, BMP, TIFF and SVG files as ANSI 24-bit color block art sized to the terminal.
+
+## Goal
+catimg loads an image (SVG via cairosvg rasterization), rescales it to the terminal or to explicit width/height caps preserving aspect ratio, and prints it either one text row per pixel row using full blocks, or two pixel rows per text row using the upper-half-block character with foreground and background colors. Meant for Termux terminals with truecolor support.
+
+## Interface
+- SVG_SUPPORT = True.
+- resize_image(img: ImageFile, terminal_width: int, terminal_height: int, max_width=None, max_height=None): target is the terminal size, or min(max, terminal) per axis when both maxima are given; fit by width first, then clamp by height recomputing the width; dimensions never below 1; LANCZOS resampling.
+- load_svg(svg_path, width=None, height=None) -> ImageFile: rasterize with cairosvg.svg2png(url=svg_path, output_width=width, output_height=height) and open the PNG bytes with PIL via io.BytesIO; missing dimensions default to the terminal size with height doubled; failures print to stderr and exit with status 1.
+- load_image(image_path, width=None, height=None) -> ImageFile: SVG paths delegate to load_svg; otherwise PIL Image.open; failures exit 1.
+- rgb_to_ansi(r, g, b) -> str: the 24-bit foreground escape: ESC (byte 0x1B) followed by [38;2;R;G;Bm.
+- image_to_ansi(img) -> str: RGB-converted; every pixel renders as the full block U+2588 twice, colored by its foreground escape; rows joined by newline, terminated by the reset escape ESC[0m.
+- image_to_ansi_blocks(img) -> str: odd height is padded with one black row at the bottom; each cell prints the upper-half block U+2580 with the top pixel as foreground and the bottom pixel as background (black when absent); rows joined by newline, reset escape at the end.
+- get_terminal_size() -> tuple[int, int]: os.get_terminal_size, fallback (80, 24) on any failure.
+- catimg(image_path, width=None, height=None, use_half_blocks=True, dpi=96, bg_color=None) -> None: a missing file exits 1; the terminal height is doubled in half-block mode; explicit width/height are clamped to the terminal, otherwise the full terminal is used; SVG is rasterized at the render size, rasters go through resize_image; KeyboardInterrupt exits 0; any other error prints to stderr and exits 1.
+- main() -> None: argparse, description "Display images in terminal with true color support (including SVG)", epilog listing supported formats; positional image; -w/--width int; -H/--height int; --no-half-blocks store_true; --dpi int default 96; --bg-color string (example values black or #000000). An SVG request without SVG_SUPPORT prints pip and system-package install hints to stderr and exits 1; otherwise calls catimg with use_half_blocks = not --no-half-blocks.
+
+## Known Issues
+The dpi and bg-color options are accepted but currently have no effect on rendering; keep them working as no-ops until raster support honors them.
+
+## Constraints
+Shebang line: #!/data/data/com.termux/files/usr/bin/env python. Must include from __future__ import annotations. Stdlib: argparse, io, os, sys. Third-party: PIL (type PIL.ImageFile.ImageFile; PIL.Image used lazily for open, new and Resampling.LANCZOS) and cairosvg (svg2png, imported lazily inside load_svg).
+"""
+
 from __future__ import annotations
 import argparse
 import io

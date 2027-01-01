@@ -1,26 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Comment or un-comment a line range with the right token per language. The comment subcommand picks the token from the extension (#, //, --, ; ...) or --token, can undo with --undo and offers --dry-run, --stdout and --backup.
+"""PROMPT: Implement a line-range comment and uncomment tool that picks the correct comment tokens per file extension and supports token override, undo, dry-run, stdout and backup modes.
 
-Usage:
-    cout2 comment FILE START [END] [--undo] [--token TOKEN]
+## Goal
+cout2 comment FILE START [END] with its options comments or uncomments the 1-based line range START..END (default end of file) using the language-appropriate token, preserving indentation and line endings, and writes the file back atomically.
 
-Positional arguments:
-    file start First line (1-based) end Last line (default: EOF)
+## Interface
+- DEFAULT_COMMENT = "#"; COMMENT_TOKENS maps lowercase suffixes to (open, close) pairs: .py .sh .bash .yaml .yml .toml .rb .pl to (#, empty); .js .ts .cpp .cc .c .h .cs .java .go .rs to (//, empty); .lua .sql to (--, empty); .vim to (double-quote, empty); .html to (<!--, -->); .css to (/*, */).
+- tokens_for(path: Path, override: str | None) -> tuple[str, str]: an override wins as (override, empty); otherwise the lowercased suffix is looked up; an unknown suffix prints "warning: unknown extension {suffix!r}, using '#'" to stderr and falls back to DEFAULT_COMMENT.
+- comment_line(line, open_token, close_token) -> str: blank lines and lines already starting (after indentation) with the open token pass through unchanged; otherwise indent + token + space + body with the original trailing newline preserved and, when a close token exists, a space plus the close token appended.
+- uncomment_line(line, open_token, close_token) -> str: only lines whose content starts with the open token change; the token, one following space and the trailing newline are removed; when a close token exists and the body ends with it, the close token and trailing spaces go too; indentation is preserved.
+- process_lines(lines: list[str], start: int, end: int | None, open_token, close_token, undo: bool) -> int: applies the transformer over indices start-1 through (len(lines) when end is None else min(end, len(lines))), returning the number of changed lines.
+- cmd_comment(args: argparse.Namespace) -> int; build_parser() -> argparse.ArgumentParser; main(argv: Sequence[str] | None = None) -> int; entry raises SystemExit(main()).
+- dh helper: atomic_write(path, text, encoding="utf-8") replaces the file content atomically (temporary file plus rename).
 
-Subcommands:
-    comment Comment (or --undo) lines START..END
+## Behavior & Invariants
+- Parser: description "Comment/uncomment a line range in a file."; a required subcommand comment (dest command) whose positionals are file (type Path), start (int, "First line (1-based)") and end (nargs ?, int, default None, "Last line (default: EOF)"); flags -t/--token (default None), -u/--undo, -n/--dry-run, -s/--stdout, -b/--backup, all store_true except the token; the subcommand is wired via set_defaults(handler=cmd_comment) and main returns int(args.handler(args)).
+- cmd_comment: a missing file prints "Error: file not found: {path}" to stderr and returns 1; start < 1 or end < start prints "Error: lines are 1-based and end must be >= start." and returns 2; the file is read UTF-8 with errors ignored and split into lines keeping their ends; a start beyond the file length prints an exceeds-file-length error and returns 1.
+- --stdout prints the joined lines without adding a trailing newline and returns 0; --dry-run prints "Would change {N} line(s) in {path} using {token!r}." and returns 0; --backup copies the original to the path with .bak appended after the existing suffix via shutil.copy2 before writing; otherwise the result is written with atomic_write and "Commented|Uncommented {N} line(s) in {path} using {token!r}." prints; return 0.
 
-Options:
-    --token Comment token override, e.g. --token // --undo Uncomment instead of commenting -n, --dry-run Only report how many lines change --stdout Print result instead of writing the file --backup Keep a .bak copy before writing
-
-Examples:
-    $ cout2 comment main.rs 5 20
-
-Command-line script:
-    run python cout2.py or the cout2 command.
-
+## Constraints
+Shebang line: #!/data/data/com.termux/files/usr/bin/env python. Must include from __future__ import annotations. Stdlib: argparse, collections.abc, pathlib, shutil, sys, typing. Third-party: dh, only atomic_write.
 """
 
 from __future__ import annotations

@@ -1,4 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Python 2 print-statement detector with an optional autofix mode that scans Python files and rewrites legacy print-statement syntax into print() calls.
+
+## Goal
+A two-stage checker: a cheap regex pass flags candidate files, a tokenizer pass confirms genuine print statements (excluding bare print, comments and triple-quoted strings), and an --autofix pass rewrites the offending lines in place.
+
+## Interface
+- get_files(path: str | Path, ext: list[str] | None = None) -> list[Path]: breadth-first walk, skipping symlinks and the directories .git, __pycache__, .mypy_cache, .ruff_cache, .pytest_cache and lazy; unreadable directories are silently skipped; ext None accepts every file, otherwise the suffix must be listed.
+- SIZE_THRESHOLD = 1048576.
+- OLD_PRINT_RE: a MULTILINE regex matching lines that begin with optional spaces or tabs, then the name print, then at least one space or tab, then a character that is neither an opening parenthesis nor a newline.
+- _open_source(path: str): binary handle, or a read-only mmap of the whole file when its size exceeds SIZE_THRESHOLD.
+- _read_text(path: str) -> str | None: UTF-8 with errors ignored; None on any failure.
+- _has_rich_print_import(text: str) -> bool: substring test for from rich import print.
+- _is_in_commented_code(text: str, line_start: int) -> bool: True when the zero-based line starts (after indentation) with a # or lies inside an unterminated triple-quoted region, tracked by a naive scan toggling on triple double-quote and triple single-quote sequences.
+- regex_flag(path: str) -> bool; tokenizer_confirm(path: str) -> tuple[str, int] | None; autofix_file(path: str) -> bool; process_file(path: str, autofix: bool = False) -> str | None; main() -> None.
+- dh helper mpf_joblib(func, items, **kwargs): runs func over items in worker processes with the keyword arguments forwarded to every call and returns the results as a list in input order.
+- CLI: argparse, description "Detect and fix Python 2 print statements"; positional path (nargs ?, default "."); -a/--autofix store_true. Entry raises SystemExit(main()).
+
+## Behavior & Invariants
+- Detection is two-stage per file: regex_flag rejects empty or unreadable text and files importing rich print, then OLD_PRINT_RE decides; only flagged files are tokenized. tokenizer_confirm finds NAME tokens spelled print whose physical line is not exactly print, skips lines inside comments or triple-quoted regions, skips a following run of NL/NEWLINE/INDENT/DEDENT tokens, and confirms only when the next token is not an opening parenthesis; it returns the rstripped line text and its 1-based number, or None on any tokenize or read failure.
+- autofix_file refuses files containing the from rich import print import line; it rewrites only lines whose stripped form starts with print, then a space, and not print(, preserving indentation and the trailing newline, skipping comments, lines containing triple-quote sequences and bare print; it writes back only when something changed and returns False without partial writes on failure.
+- process_file returns None for clean files, otherwise the path, a newline, and an indented "Line N: source" line; in autofix mode " (fixed)" or " (could not fix)" follows the path.
+- main scans one explicit .py file directly, else walks the directory; with no files prints "No Python files found."; every non-None result is printed; the closing line is "No Python 2 print statements found." when clean, otherwise a hint to rerun with the autofix flag or a confirmation that files were fixed.
+
+## Constraints
+Shebang line: #!/data/data/com.termux/files/usr/bin/env python. Must include from __future__ import annotations. Stdlib: argparse, collections (deque), mmap, pathlib, re, tokenize. Third-party: dh, only for mpf_joblib as specified.
+"""
+
 from __future__ import annotations
 import argparse
 from collections import deque

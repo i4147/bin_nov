@@ -1,14 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Flag .py file names that shadow a standard-library or installed third-party module. Compares the stem of every Python file below the current directory against :data:`sys.stdlib_module_names` and against the distribution names listed in /sdcard/data/pip.txt (pip freeze output), and exits with status 1 when a conflict is found.
+"""PROMPT: Implement check_fname_conflict.py, a Termux script that flags .py file names shadowing standard-library or installed third-party modules.
 
-Usage:
-    check_fname_conflict
+## Goal
+Compare the lowercased stem of every Python file under the current directory against sys.stdlib_module_names and against distribution names from a pip freeze listing at /sdcard/data/pip.txt; exit 1 when any conflict exists.
 
-Examples:
-    $ check_fname_conflict Runs as a script (python check_fname_conflict.py) in the directory it should act on; the module can also be imported.
+## Interface
+Constants: PIP_LIST = Path("/sdcard/data/pip.txt"); TARGET_DIR = Path.cwd().
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive fnmatch walk; never follows symlinks; skips the fixed set of VCS/cache/venv/node_modules/build dirs; slashed patterns delegate to Path.rglob.
+- load_third_party(path: Path) -> set[str]: missing file prints a warning to stderr and returns an empty set; each line is stripped, blank and hash-comment lines skipped, the name taken before any ==, >=, or <= version specifier and before whitespace, hyphens converted to underscores, lowercased.
+- main() -> int; entry under the main guard via raise SystemExit(main()).
 
+## Behavior & Invariants
+- The stdlib set is sys.stdlib_module_names lowercased; when unavailable (pre-3.10) a warning is printed to stderr and the stdlib check is empty.
+- Status lines print the scanned directory plus the stdlib and third-party entry counts, followed by a blank line.
+- For each sorted walked *.py file, a lowercased stem matching either set is reported as "❌ <relative path>  →  conflicts with: stdlib, 3rd-party" listing the hit categories.
+- Zero conflicts print "✅ No conflicts found."; otherwise a count line prints and main returns 1; success returns 0.
+
+## Constraints
+Termux shebang; from __future__ import annotations; stdlib only (fnmatch, os, pathlib, sys). Output lines use emoji status markers as shown (warning, folder, package, cross, checkmark); keep them in the corresponding messages.
 """
 
 from __future__ import annotations

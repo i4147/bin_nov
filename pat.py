@@ -1,4 +1,37 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a bat-style file viewer CLI named pybat that renders text files or stdin with Pygments syntax highlighting, line numbers, a rounded header box, grid rules and git-diff change markers, with optional paging.
+
+## Goal
+Display one or more files (default stdin) like the Rust bat crate: pick a lexer by explicit language, filename or content guess; render with a 256-color or truecolor formatter using the chosen theme; optionally restrict to a line range, highlight specific lines, strip decoration, choose decoration subsets, and page long output through the pager. Termux-friendly.
+
+## Interface
+- Constants: RESET is the SGR reset sequence (ESC[0m); GRID_COLOR, HEADER_COLOR, LINE_NUM_COLOR, ADDED_COLOR, MODIFIED_COLOR, REMOVED_COLOR are 256-color foreground sequences using codes 238, 81, 244, 150, 222, 203; HIGHLIGHT_BG is a 256-color background sequence using code 236; BOX_H and BOX_V are the horizontal and vertical rule glyphs; BOX_TL, BOX_TR, BOX_BL, BOX_BR are the rounded corner glyphs; ANSI_RE matches any SGR escape sequence.
+- dataclass BatConfig (slots): files list, language (None), theme "monokai", show_numbers, show_grid, show_header, show_changes all True, plain False, line_range (tuple of int and optional int, or None), highlight_lines set of ints, paging "auto", tab_width 4, color "auto"; method apply_plain() turns all four show flags off when plain is set.
+- GitDiffCalculator(path): builds added and modified line sets and a removed_before mapping (new line number to count of removed lines immediately preceding); methods _compute(), _parse_hunks(diff_text), status_for(line_no) returning added, modified or None, removed_marker(line_no) returning int.
+- Printer(config): print_file(path, content) -> str; helpers _get_lexer, _get_formatter, _highlight_lines, _resolve_range, _print_header, _print_line.
+- parse_line_range(value) -> tuple[int, int or None]: "30:40" to (30, 40); "30:" to (30, None); ":40" to (1, 40); "50" to (50, 50).
+- read_input(path) -> (Path or None, str): a dash reads stdin; a NUL byte within the first 8192 bytes means a binary file, refused with exit 1 and a hint to force plain display; decode utf-8 then retry with replacement on failure; OSError prints a pybat error and exits 1.
+- list_languages() and list_themes() print the pygments inventories (lexers sorted case-insensitively with aliases; styles sorted).
+- build_arg_parser() (prog "pybat"), config_from_args(args) -> BatConfig, should_page(config, line_count) -> bool, page_output(text), main(argv) -> int.
+- CLI: files nargs="*"; -l/--language; -t/--theme default monokai; -p/--plain; -s/--style choices full, plain, numbers, grid, header, changes, default full; -r/--line-range; -H/--highlight-line append, int, default []; -P/--paging choices auto, always, never, default auto; -c/--color choices auto, always, never, default auto; -T/--tabs int with dest tab_width default 4; -L/--list-languages; -i/--list-themes.
+
+## Behavior & Invariants
+- Style selection: plain sets plain; numbers, grid, header or changes first clear all four show flags then enable the chosen one; full leaves all on; apply_plain runs after style selection so -p wins.
+- Lexers come lazily from pygments with stripnl False and the configured tab size, tried in order: by -l name, by filename with content, by content guess, falling back to the plain text lexer; class-not-found errors are swallowed at each step.
+- Formatter: color never disables all coloring (no formatter, no highlighting, and a final pass strips every SGR sequence from the combined output); otherwise load the theme by name with fallback to the default style, choosing the truecolor formatter when COLORTERM contains truecolor or 24bit, else the 256-color formatter.
+- Per file: split content into lines; with the header on draw the rounded box header naming the path or STDIN; with only the grid on (header off) draw a full-width horizontal rule; grid mode also draws closing rules. Each rendered line carries: a change-marker column when show_changes (plus for added lines in color 150, tilde for modified in 222, an above-line marker for removed runs in 203, blank otherwise), a right-aligned width-4 line number in color 244 when show_numbers, a vertical bar in color 238 when show_grid, then the highlighted text with background 236 applied for -H lines. The range is clamped to at least 1 and at most the line count.
+- Git integration: only when show_changes and a real file; run git -C parent rev-parse --show-toplevel then git -C parent diff --no-color -U0 -- basename, both captured, text mode, 5 second timeout, any failure ignored silently; hunks with both sides map to modified lines, deletions accumulate a removed-run count keyed by the line after the run, pure additions map to added lines.
+- Highlighting joins the lines with a trailing newline, runs pygments highlight, and re-splits dropping the empty tail; plain mode or a missing formatter returns the lines unchanged.
+- Paging: always always pages, never never; auto pages only when stdout is a tty and the newline count exceeds the terminal height (fallback 100x24). page_output runs PAGER (default less) with -R feeding utf-8 bytes; a missing pager falls back to writing stdout directly.
+- No files means stdin; multiple files are rendered sequentially and concatenated. Exit code 0, including for the listing modes.
+
+## Constraints
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`.
+- Stdlib: argparse, dataclasses, io, os, pathlib, re, shutil, subprocess, sys, typing.
+- Third-party (pinned): pygments, using get_lexer_by_name, get_lexer_for_filename, guess_lexer, TextLexer, Terminal256Formatter, TerminalTrueColorFormatter, get_style_by_name, get_all_lexers, get_all_styles, ClassNotFound and highlight; all pygments imports are lazy inside methods.
+- Keep the render-into-StringIO design, the ANSI constants as a module-level contract, and the timeout-bounded git probing.
+"""
+
 from __future__ import annotations
 import argparse
 from dataclasses import dataclass, field

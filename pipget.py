@@ -1,48 +1,69 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Download Python packages from a PyPI mirror.
+"""PROMPT: Implement an async Termux CLI downloader that fetches Python packages from a PyPI mirror's simple index, preferring source distributions then pure-Python wheels, skipping arch-specific binaries and oversized files, and validating every downloaded archive.
 
-Backend ------- All network I/O goes through httpx.AsyncClient
-(async, connection-pooled, supports streaming).
-Packages are processed concurrently, bounded by an
-asyncio.Semaphore.
+## Goal
 
-Strategy -------- For each package we fetch the mirror's package page,
-parse out the list of published files, and pick the "best" candidate
-according to this priority:
+pipget.py downloads one or more packages (by name, optionally pinned with ==version) from a selectable PyPI mirror into a directory (default: current directory). For each package it fetches the mirror's package page, picks the best published file, downloads it concurrently with other packages, verifies archive integrity, and prints per-package progress plus a categorized final summary. Designed for Android/Termux where binary wheels are usually unusable, so only portable artifacts (sdists and pure wheels) are accepted; anything else is reported as skipped rather than downloaded.
 
-1.
-Source distribution (.tar.gz, .zip, .tar.bz2, .tar.xz,
-.tgz) — portable across platforms.
-2.
-Pure-Python wheel (py3-none-any) — portable across platforms.
-3.
-Anything else is treated as an arch-specific binary and *skipped*.
+## Interface
 
-Any file larger than MAX_FILE_SIZE (default 1 MiB) is skipped,
-both as a pre-flight check on Content-Length and as a mid-stream
-safety net.
+CLI (prog "pipget.py"; description summarizes mirror preference for sdists/pure wheels, skipping of arch-specific and oversized files, and post-download validation; epilog documents spec syntax, mirror selection, and that -p/-c/-m are mutually exclusive):
+- positional packages, nargs="*" — package specs, "name" or "name==version".
+- -f / --file, dest "file", metavar FILE — read specs from a file (one per line, "#" comments and blank lines ignored).
+- -d / --dir, dest "directory", metavar DIR — download directory (default: current directory).
+- -j / --jobs, dest "jobs", type=int, default 4, metavar N — concurrent downloads.
+- --max-size, dest "max_size", type=float, default None, metavar MiB — per-file size cap in MiB (default 1.0).
+- Mutually exclusive mirror group: -p / --pypi (store_true, official PyPI), -c / --china (store_true, Tsinghua), -m / --mirror (choices from MIRRORS keys: runflare, pypi, tsinghua).
+Exit codes: 0 success; 1 on failure (no specs given after help, failed downloads, missing directory or spec file); 2 is an internal "nothing to do" signal that main converts to help plus exit 1; 130 on Ctrl-C after printing "Interrupted by user.".
 
-Integrity --------- Every newly downloaded archive is validated before
-it's accepted:
+Module-level API:
+- MIRRORS = {"runflare": "https://mirror-pypi.runflare.com", "pypi": "https://pypi.org/simple", "tsinghua": "https://pypi.tuna.tsinghua.edu.cn/simple"}; DEFAULT_MIRROR = "pypi".
+- PAGE_TIMEOUT = 30.0; DOWNLOAD_TIMEOUT = 120.0; DOWNLOAD_DIR = Path.cwd(); MAX_RETRIES = 2; RETRY_DELAY = 2; DEFAULT_CONCURRENCY = 4; CHUNK_SIZE = 32768; MAX_FILE_SIZE = 1024 * 1024.
+- SDIST_EXTENSIONS = (".tar.gz", ".zip", ".tar.bz2", ".tar.xz", ".tgz"); TAR_EXTENSIONS = (".tar.gz", ".tgz", ".tar.bz2", ".tar.xz", ".tbz2", ".tbz"); ZIP_EXTENSIONS = (".zip", ".whl").
+- WHEEL_PLATFORM_RE — compiled, case-insensitive regex matching CPython/PyPy/Python interpreter tags followed by a platform tag (manylinux, musllinux, win, macosx, linux, darwin); ARCH_TAGS — list of platform, architecture, interpreter, and bitness substrings (win32, win_amd64, manylinux, linux_aarch64, macosx, darwin, x86_64, cp27 through cp313, pp27 through pp39, pypy, jython, 32, 64, and similar).
+- USER_AGENT — a desktop Chrome User-Agent string.
+- _PRINT_LOCK = asyncio.Lock().
+- class FileTooLarge(Exception): __init__(self, size: int) stores size and message "file is <size> bytes (limit: <MAX_FILE_SIZE>)".
+- _norm_sep(s: str) -> str; parse_package_spec(spec: str) -> tuple; is_windows_url(url: str) -> bool; has_arch_tag(url: str) -> bool; is_sdist(url: str) -> bool; is_pure_wheel(url: str) -> bool.
+- _validate_tar(path: Path) -> tuple; _validate_zip(path: Path) -> tuple; validate_archive(path: Path, filename: str) -> tuple — (ok: bool, message: str).
+- select_best_url(links: list, pkg_name: str, version=None) -> Optional[tuple] — (url, filename, "download" or "skip") or None.
+- find_existing_package(pkg_name: str, version=None) -> bool.
+- async fetch_package_page(client: httpx.AsyncClient, pkg_name: str, mirror_base: str, is_simple_index: bool) -> str.
+- async download_file(client, url, filename, pkg_name="", referer="") -> bool; async download_file_with_retry(client, url, filename, pkg_name="", max_retries=MAX_RETRIES) -> bool.
+- async process_package(client, spec, mirror_base, is_simple_index, semaphore: asyncio.Semaphore) -> tuple — (spec, status).
+- load_packages_from_file(file_path: str) -> list.
+- async run(args) -> int; main().
 
-* .tar.gz / .tgz / .tar.bz2 / .tar.xz → tarfile
-(auto-detects compression); every file member's payload is drained so
-gzip/bz2/xz checksums are verified. * .zip / .whl →
-zipfile (testzip checks CRCs of every member).
+## Behavior and Invariants
 
-Validation runs by default with no CLI flag.
-If it fails, the partial file is removed and the download is retried
-(up to MAX_RETRIES).
+Normalization and classification: _norm_sep applies PEP 503 normalization (runs of dashes, dots, underscores collapse to a single underscore, lowercased). parse_package_spec splits on "==" into (name, version or None), stripping whitespace; an empty version becomes None. is_sdist checks the lowercased URL against SDIST_EXTENSIONS; is_pure_wheel requires a .whl URL containing py3-none-any or py2.py3-none-any; is_windows_url matches win32, win_amd64, win_arm64, or "-win-"; has_arch_tag matches WHEEL_PLATFORM_RE or any ARCH_TAGS substring.
 
-Version pinning --------------- Each argument / line may be either
-name or name==version (e.g.
-aiohttp==3.5.16).
-When a version is pinned we filter the mirror's file list down to
-entries whose *normalised* filename starts with
-<normalised-name>_<normalised-version>_ (PEP 503 separators)
-before applying the usual sdist → pure-wheel → skip priority.
+Candidate selection (select_best_url): iterate anchor tags; use the href stripped of any "#" fragment as the URL and the anchor text (fallback: last URL path segment) as the filename. When a version is pinned, only filenames whose normalized form starts with the normalized name and version prefix (joined by underscores, followed by "_" or an exact end) survive. Windows URLs are dropped entirely; arch-tagged URLs are parked in a skipped list; the rest split into sdists and pure wheels. Preference: the LAST sdist candidate, else the LAST pure wheel, both returned with status "download"; if only arch-specific files exist, the LAST one is returned with status "skip"; otherwise None.
 
+Local-detection (find_existing_package): scans DOWNLOAD_DIR for nonempty files whose normalized filename matches a pattern — pinned: name_version followed by "_" or end; unpinned: name followed by "_", optional "v", and a digit.
+
+Page fetch (fetch_package_page): URL is mirror base joined with the package name plus a trailing slash for simple-index mirrors (pypi, tsinghua) and none otherwise. Network errors and non-200 statuses print "[name]  Network error: ..." or "[name]  HTTP <code>" (with friendly text for 402 Payment Required, 403 Forbidden, 404 Package not found, 429 Rate limited) and return an empty string.
+
+Download (download_file): ensure DOWNLOAD_DIR exists; a pre-existing nonempty file short-circuits to success. Stream with GET under the download timeout, sending Accept/Accept-Language headers and an optional Referer. Non-200 prints the status message and fails. A Content-Length over MAX_FILE_SIZE raises FileTooLarge before writing; bytes beyond the cap mid-stream raise FileTooLarge. Progress is printed through dh.cprint under _PRINT_LOCK at 25 percent milestones as "[name]  Progress: N% (x/y bytes)". After writing, validation runs in a thread (asyncio.to_thread): tar-family files are opened with tarfile r:* errorlevel=2 and every regular member's payload is drained (verifies gzip/bz2/xz checksums); zip/whl files go through zipfile testzip (CRC check); other extensions pass unvalidated. A failed validation prints "Integrity check failed: <msg>", deletes the partial file, and fails. FileTooLarge deletes the partial file and re-raises; network and unexpected errors delete the partial file, print, and fail. download_file_with_retry makes up to max_retries attempts (MAX_RETRIES default means two attempts), sleeping RETRY_DELAY multiplied by the attempt number before each retry.
+
+Per-package orchestration (process_package, wrapped in the concurrency semaphore): check find_existing_package first → status "exists" with "[label]  Already exists, skipping"; fetch the page (empty → "failed"); parse anchors with BeautifulSoup html.parser (parse errors → "failed"); no candidate prints "Version not found on mirror" (pinned) or "No suitable file found on mirror" → "failed"; status "skip" prints "[label]  Skipped (arch-specific only): <filename>" → "skipped"; otherwise print "[label]  URL: <url>", download with retry; a FileTooLarge prints "[label]  Skipped (size X.XX MiB > Y.YY MiB limit)" → "too_large"; success → "ok", exhaustion → "failed"; any other exception → "Error: ..." and "failed".
+
+Spec file loading (load_packages_from_file): a missing file exits 1 with a stderr message; lines are stripped of "#" comments; each line's first regex match of a name (letters, digits, underscore, dot, dash) optionally followed by "==" plus version characters is accepted with internal whitespace removed.
+
+run: picks the mirror by precedence -p, then -c, then -m, else the default; a --dir that does not exist returns 1 (it sets the global DOWNLOAD_DIR to the resolved expanded path); --max-size overrides the global MAX_FILE_SIZE. Package list = CLI specs plus file specs, deduplicated case-insensitively in order; an empty list returns 2. Prints a configuration block (Mirror, Download dir, Concurrency, Size limit in MiB, "Integrity: enabled (tar + zip/wheel)", "Processing N package(s)..."). Creates one httpx.AsyncClient with connect/pool timeout PAGE_TIMEOUT and read/write DOWNLOAD_TIMEOUT, redirects followed, the Chrome User-Agent, connection limits max_connections = concurrency + 2 and keepalive = concurrency, and an asyncio.Semaphore of max(1, jobs); gathers all process_package tasks. Results are bucketed into ok, exists, skipped, too_large, failed and reported in sections with check, bullet, warning, and cross markers, followed by "Done in <secs>s — X downloaded, Y already present, Z skipped (arch), W skipped (size), V failed". Return 1 only when failures exist, else 0.
+
+main: with neither packages nor -f, print the help and exit 1. Run the asyncio event loop; convert KeyboardInterrupt to exit 130; convert the "nothing to do" code 2 to help plus exit 1; otherwise exit with run's code.
+
+## Constraints
+
+- First line exactly: #!/data/data/com.termux/files/usr/bin/env python
+- No __future__ import. Stdlib: argparse, asyncio, pathlib, re, sys, time (tarfile and zipfile imported locally inside the validators).
+- Third parties as used: httpx (AsyncClient with Timeout, Limits, follow_redirects, streaming GET via client.stream and aiter_bytes); bs4 (BeautifulSoup with html.parser, find_all of href-bearing anchors); dh (cprint for colored progress lines).
+- Keep these design decisions: module constants for mirrors, timeouts, retries, chunk size, and size cap; globals DOWNLOAD_DIR and MAX_FILE_SIZE mutated by run; async concurrency bounded by a semaphore with one shared pooled client; file selection via simple substring/regex classification instead of full PEP 427 tag parsing; post-download validation on a worker thread; a module-level asyncio.Lock guarding interleaved progress output. Guard the entry point with if __name__ == "__main__" and raise SystemExit(main()).
+
+## Spec Gaps
+
+- Exact wording of minor log lines beyond those quoted above may vary; keep the "[label]  ..." prefix convention (label, two spaces, message) for every per-package message.
 """
 
 import argparse

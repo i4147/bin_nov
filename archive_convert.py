@@ -1,23 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Convert tar/zip archives to .tar.br and back. Repacks the tar, zip, tgz, txz, zst and 7z archives as Brotli-compressed tars (quality 11, or 3 above 10 MB, streamed in 1 MB chunks) with eight parallel jobs, and -d decompresses the .tar.br files again.
+"""PROMPT: Implement archive_convert, a Termux CLI that repacks tar-family and zip archives found under given paths as Brotli-compressed tars (.tar.br), deleting the originals on success, and that decompresses .tar.br files back to .tar with -d.
 
-Usage:
-    archive_convert [paths ...] [-d]
+## Goal
+Walk the given files/directories (default: current directory), find every archive with a known suffix, convert it to a single .tar.br file streamed in 1 MB chunks (Brotli quality 11, or quality 3 for sources over 10 MB), and log per-file and total size savings. With -d, decompress each given .tar.br back to a plain .tar. Runs on Android/Termux; heavy work is spread over parallel worker processes/threads via dh.MAX_WORKERS.
 
-Positional arguments:
-    paths ... Files or directories to process (default: current directory).
+## Interface
+CLI (argparse): positional `paths` (nargs "*", type Path, default empty meaning current directory); `-d` / `--decompress` (store_true) switches to decompress mode. Exit code 0 when no failures occurred, 1 otherwise; SystemExit with a message when a given root path does not exist or -d is given no paths.
 
-Options:
-    -d, --decompress Decompress the given .tar.br file(s) back to .tar.
+Module-level constants (part of the contract):
+- `ARCHIVE_SUFFIXES`: tuple of ".tar.gz", ".tar.xz", ".tar.zst", ".tar.7z", ".tar.lz4", ".tar.bz2", ".tgz", ".tbz2", ".txz", ".zip" (suffix match is case-insensitive).
+- `SUFFIXES_BY_LENGTH`: same tuple sorted by length, longest first.
+- `CHUNK` = 1 MiB; `BIG_TAR_THRESHOLD` = 10 MiB; `BROTLI_QUALITY_DEFAULT` = 11; `BROTLI_QUALITY_BIG` = 3; `DEFAULT_JOBS` = 8.
+- `ProcResult` = tuple[Path, Path or None, int, int, str or None] = (source, destination, source size, destination size, error string or None).
+- `_RGLIB_SKIP_DIRS`: set of common heavy directories (.git, __pycache__, node_modules, venvs, caches, build/dist/target, editor dirs) used by rglob's default.
 
-Examples:
-    $ archive_convert dist/ $ archive_convert bundle.tar.br -d
+Functions:
+- `rglob(root, pattern="*", skip_dirs=None) -> list[Path]`: recursive fnmatch matcher built on os.scandir; never follows symlinks; prunes skip_dirs (default _RGLIB_SKIP_DIRS); delegates to pathlib's rglob when the pattern contains a slash.
+- `relpath(p: Path, base: Path) -> Path`: p.relative_to(base), falling back to p unchanged when not under base.
+- `find_archives(root: Path) -> Iterator[Path]`: os.walk with followlinks=False, pruning SKIP_DIRS directory names (dh), yielding case-insensitive archive-suffix files that are not symlinks.
+- `target_path(src: Path) -> Path`: replace the longest matching suffix with ".tar.br"; raise ValueError "no known archive suffix: <name>" otherwise.
+- `process(src: Path) -> ProcResult`: full convert of one archive (see Behavior).
+- `decompress_one(src: Path) -> tuple[Path, int, int]`: one .tar.br back to .tar; returns (dest, source size, dest size).
+- `parse_args(argv: list[str] | None) -> argparse.Namespace`, `collect_targets(paths: list[Path]) -> list[Path]`, `run_decompress(paths: list[Path], cwd: Path) -> int`, `main(argv: list[str] | None = None) -> int`.
 
-Command-line script:
-    run python archive_convert.py or the archive_convert command.
+Imports: argparse, bz2, collections.abc.Iterator, contextlib, fnmatch.fnmatchcase, gzip, lzma, os, pathlib, shutil, subprocess, tempfile, dh (MAX_WORKERS, SKIP_DIRS, fsz). Lazy imports inside functions: brotli (Compressor/Decompressor with .process(bytes) and Compressor.finish()), tarfile/zipfile in the zip path, multiprocessing.Pool and loguru.logger in main, loguru.logger in run_decompress. Third-party: brotli, loguru.
 
+## Behavior and Invariants
+- Target collection: resolve each root strictly; a missing root raises SystemExit "path not found: <root>". A resolved file is included only if it is not a symlink and its lowercase name ends with a known suffix; a resolved directory is scanned with find_archives. Results are deduplicated preserving first-seen order.
+- Conversion pipeline per archive: refuse symlink/non-regular files and missing targets with error results (never raise). Skip with "target exists: <name>" when the .tar.br destination already exists. In a TemporaryDirectory (prefix "tobr-"), produce an uncompressed stream.tar: zip inputs are extracted to a subdirectory then re-tarred (tarfile PAX format, entries added non-recursively in sorted rglob order, symlinks skipped, arcnames relative to the extraction dir); .tar.gz/.tgz, .tar.xz/.txz, .tar.bz2/.tbz2 are decompressed with the matching stdlib module via copyfileobj in CHUNK-sized reads; .tar.zst, .tar.7z and .tar.lz4 are decompressed by streaming through the external `zstd -dc`, `7z x -so -y -bd` and `lz4 -dc` commands with check=True. Anything else is a ValueError "unsupported archive".
+- Brotli compression: pick quality 3 when the source tar exceeds BIG_TAR_THRESHOLD, else 11; stream through brotli.Compressor in CHUNK reads, writing only non-empty outputs plus the finish() tail. Write to a "<dest>.partial" temp file and os.replace onto the final name; on any exception remove the partial file and re-raise. On success the caller deletes the original archive and reports (src, dst, sizes, None).
+- Failure containment in process: any exception becomes an error result "ExceptionType: message" with the partial/failed destination cleaned up (missing_ok); the original file is deleted only after a fully successful conversion.
+- Decompress mode: refusing to overwrite an existing .tar raises FileExistsError; non-.tar.br names and symlinks raise ValueError; output is streamed through brotli.Decompressor into a ".partial" file then atomically renamed; partial files are removed on failure.
+- Logging (loguru, level-style info/error lines, relative to cwd): "targets: N"; per file "ok <src> -> <dst>: <in> -> <out> (<signed pct>%, saved <amount>)" or "fail <src>: <reason>"; decompress mode logs "(<fsz of negative saving>)" style size lines; a final totals line with ok/fail counts and aggregate in/out/saved figures (totals line always printed; "ok=0 fail=N" form when nothing succeeded).
+- Parallelism: conversion runs in a multiprocessing.Pool of MAX_WORKERS workers using imap_unordered with chunksize 1, so logs appear as results complete; decompress mode is sequential. Return 0 when there were no failures, else 1.
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`, stdlib + dh + brotli + loguru only, main-guard entry raising SystemExit(main()).
 """
 
 from __future__ import annotations

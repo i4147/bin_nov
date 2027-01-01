@@ -1,10 +1,71 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Find reusable Python entities with LibCST and write a reviewable report.
+"""PROMPT: Implement a Termux CLI that statically scans a Python source tree with LibCST to find reusable constants, classes, and functions (plus duplicate-name definitions), counts name references across files, and writes a reviewable text, JSON, or CSV report without ever modifying scanned sources.
 
-The script never edits scanned source files. An optional --output-module writes a draft module containing candidate definitions; review it before importing it.
+## Goal
+Given a directory (default current), recursively collect .py files, parse each with LibCST including scope metadata, record definitions (module-level constants, classes, functions) and name-access counts, then rank definitions whose names are referenced at least N times across at least M files. Output a report to a file (default utilz.txt) and optionally a draft shared module containing candidate source code. This is a review helper: scanned files are never edited; the draft module must be reviewed before use.
 
+## Interface
+Dataclasses:
+- Definition(kind: str, name: str, path: str, line: int, source: str, decorators: list[str], is_private: bool, nested: bool = False, references: int = 0, reference_files: list[str] | None = None, warnings: list[str] | None = None). kind is one of "constants", "classes", "functions".
+- FileResult(path: str, definitions: list[Definition], references: dict[str, int], reference_files: dict[str, list[str]], error: str | None = None).
+
+Module-level functions:
+- assigned_names(target: cst.CSTNode) -> Iterable[str]: yields simple names from assignment targets; recurses into Tuple/List elements and StarredElement values.
+- constant_names(statement: cst.CSTNode, all_assignments: bool) -> list[str]: for cst.Assign (all targets) or cst.AnnAssign (target), returns the sorted set of assigned names; with all_assignments False only fully uppercase names qualify; anything else yields an empty list.
+- analyze_file(task: tuple[str, str, bool, bool, bool]) -> FileResult: task is (file_path, relative_path, include_nested, include_private, all_assignments). Reads utf-8, parses with libcst.parse_module, visits through libcst.metadata.MetadataWrapper with a DefinitionCollector; on any exception logs with loguru logger.exception("Failed to analyze {}: {}", relative_path, exc) and returns an empty FileResult carrying the error string.
+- DefinitionCollector(cst.CSTVisitor) with METADATA_DEPENDENCIES = (ScopeProvider,), constructor (relative_path: str, source_module: cst.Module, include_nested: bool, include_private: bool, all_assignments: bool) -> None. Public attributes: definitions (list[Definition]), references (Counter[str]), reference_files (defaultdict of sets). Contract:
+  - Collects top-level and nested functions as kind "functions" (name "main" is never collected), classes as kind "classes", and module-level constant assignments as kind "constants" (Assign/AnnAssign targets only; constants are considered only at module scope). Decorators are recorded as their source text via code_for_node.
+  - Names starting with "_" are skipped unless include_private. nested is True when the definition sits inside another function or class (scope depth tracking via visit/leave).
+  - Position comes from the PositionProvider metadata (definition line = start line); source is code_for_node of the node.
+  - On leave_Module, walks the global ScopeProvider scope's accesses: keys are bare Name values and Attribute attribute values; each access increments references and adds the relative path to reference_files.
+- matches_exclusion(path: Path, root: Path, patterns: Sequence[str]) -> bool: True when the path's posix form relative to root, or any individual path part, fnmatches any pattern.
+- find_files(root: Path, exclusions: Sequence[str], follow_symlinks: bool) -> list[Path]: os.walk with followlinks; prunes directories matching exclusions in place; collects *.py files not matching exclusions; returns the sorted list.
+- get_candidates(results: Sequence[FileResult], min_uses: int, min_files: int, min_uses_per_file: int, cross_file_only: bool) -> tuple[list[Definition], list[Definition]]:
+  - Definitions whose name is defined in more than one file position all go to the duplicates list (with counts untouched) and never become candidates.
+  - For unique names: per-file reference counts come from summing FileResult.references; files_used counts files whose count is at least min_uses_per_file and, when cross_file_only, are not the definition's own file; use_count sums counts under the same cross-file filter. A definition qualifies when use_count >= min_uses and len(files_used) >= min_files; its references and sorted reference_files are filled in and warnings starts empty, then gains "has decorators; review dependencies" if it has decorators and "nested definition; moving may change behavior" if nested.
+- sort_candidates(items: list[Definition], sort_by: str) -> list[Definition]: "uses" orders by descending references then name.lower() then path; "files" by descending len(reference_files) then name.lower() then path; otherwise (default "name") by name.lower() then path.
+- text_report(candidates, duplicates, summaries: bool) -> str; json_report(candidates, duplicates, summaries: bool) -> str; csv_report(candidates) -> str; draft_module(candidates) -> str; parse_args() -> argparse.Namespace; main() -> int.
+
+CLI (argparse, description "Find reusable constants, classes, and functions with LibCST."):
+- positional directory (nargs "?", default "."): scan root.
+- -o/--output (default "utilz.txt"): report path.
+- -f/--format: choices text, json, csv; default text.
+- -O/--output-module (metavar PATH): also write a draft Python module; sources are never modified.
+- -m/--min-uses (int, default 2); -M/--min-files (int, default 1); -i/--min-uses-per-file (int, default 1).
+- -c/--cross-file-only (store_true): count references only from files other than the definition file.
+- -I/--include-private (store_true); -n/--include-nested (store_true); -a/--all-assignments (store_true).
+- -e/--exclude (append, default []): glob patterns, repeatable.
+- -F/--follow-symlinks (store_true); -s/--sort: choices name, uses, files; default name; -S/--summary (store_true).
+- -C/--check (store_true): exit status 1 if candidates are found.
+- -j/--jobs (int, default None): worker process count; 1 means sequential.
+- -l/--log-file: optional Loguru log file path; -q/--quiet (store_true): suppress console logs; -L/--log-level: choices DEBUG, INFO, WARNING, ERROR, CRITICAL, default WARNING; -N/--no-default-excludes (store_true): do not auto-exclude common virtualenv/cache directories.
+Entry: if __name__ == "__main__": raise SystemExit(main()).
+
+## Behavior & Invariants
+- Logging setup: logger.remove() first; unless --quiet, add a stderr sink at the chosen level; if --log-file, add a file sink with 10 MB rotation, same level. --quiet silences console logs but the report file is still written.
+- Validation (each failure logs an error and returns 2): any of min_uses, min_files, min_uses_per_file below 1 ("Usage thresholds must be at least 1"); --jobs below 1 when given ("--jobs must be at least 1"); resolved root not a directory ("Not a directory: {root}").
+- Default exclusions are .git, .venv, venv, __pycache__ unless --no-default-excludes; user -e patterns are appended. Files list is deterministic (sorted).
+- Concurrency: --jobs 1 runs analyze_file sequentially in-process; otherwise concurrent.futures.ProcessPoolExecutor with max_workers = jobs (None means executor default), mapping analyze_file over tasks; results keep task order via executor.map. Any exception escaping the pool logs "Parallel analysis failed" (with traceback) and returns 1.
+- Per-file analysis errors do not abort the run: each errored FileResult is logged as "Skipping {path} after analysis error: {error}" and contributes no definitions or references.
+- Reports:
+  - text: header comments "# Reusable entity candidates" and "# Review before moving; source files are not modified."; sections "1. CONSTANTS", "2. CLASSES", "3. FUNCTIONS" each with an equals-sign underline; every candidate shown as comment lines (name, reference count, path:line; "Referenced in:" comma-joined file list; one "# Review:" line per warning) followed by its source lines and a blank line; empty sections print "(none)". Duplicates section "DUPLICATE DEFINITIONS" lists "# name: path:line (kind)". With --summary a SUMMARY section prints candidate count, duplicate-name definition count, and per-kind counts. Result is newline-joined, rstripped, plus one trailing newline.
+  - json: object with "candidates" and "duplicate_definitions" (asdict lists) and, with --summary, a "summary" object with candidate_count, duplicate_definition_count, and by_kind counts for constants/classes/functions; json.dumps with indent 2 plus one trailing newline.
+  - csv: header row and one row per candidate (never duplicates) with fields kind, name, path, line, references, reference_files, nested, decorators, warnings, source; list fields joined with semicolons.
+- draft_module: module docstring reading "Draft shared module generated for review." and "Resolve dependencies and circular imports before using."; then comment banners "# Constants", "# Classes", "# Functions", each candidate preceded by "# Original: path:line" and its source. Imports and dependency fixes are intentionally omitted.
+- Output is written through dh.atomic_write(resolved_path, text, encoding="utf-8") for the report and, when -O is given, for the draft module; OSError logs "Could not write output file" (with traceback) and returns 1.
+- Success path logs "Scanned {n} file(s); found {c} candidate(s) and {d} duplicate definition(s)" at info level; unless --quiet also prints "Scanned {n} Python file(s); found {c} candidate(s)." and "Report written to {resolved output path}.".
+- Exit codes: 0 success (or no candidates); 1 when --check is set and candidates exist, on pool failure, or on write failure; 2 for usage/validation errors.
+
+## Constraints
+
+- Stdlib: argparse, collections (Counter, defaultdict), csv, dataclasses (dataclass, asdict), fnmatch, io, json, os, pathlib.Path, sys, typing (TYPE_CHECKING, Any, Iterable, Sequence), concurrent.futures (imported inside main).
+- Third-party as used: libcst (parse_module, Module, CSTVisitor, metadata.MetadataWrapper, metadata.PositionProvider, metadata.ScopeProvider); loguru (logger.remove/add/exception/error/info; sinks configured as described); dh.atomic_write(path, text, encoding="utf-8") performing an atomic temp-then-replace file write.
+- Keep LibCST-with-scope-metadata as the analysis engine (no regex parsing); keep the visitor-collector design with scope-depth tracking; keep deterministic sorted file ordering and stable report ordering by sort key.
+
+## Spec Gaps
+- The imports of concurrent.futures and loguru live inside functions rather than at module top; an implementation may hoist them as long as module import stays side-effect free.
+- The duplicate branch of get_candidates records duplicates before threshold filtering, so duplicate-name definitions appear in the report regardless of reference counts.
 """
 
 from __future__ import annotations

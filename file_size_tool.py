@@ -1,8 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Size-based file listings: largest files, thresholds, same-size groups. Analysis / deduplication ------------------------ - top11.py (N largest, default 11, via dh) and top12.py (heap-based top 10 despite the name) -> largest -n N (heapq, works on huge trees without sorting everything). - find_big_files.py (everything over MiB threshold; it referenced an undefined should_skip) -> above --mb 1. - similar_size_files.py (groups sharing a byte size) -> similar. - ssize.py (top-level entries by size, ANSI colors, grand total) and sortbysize.py (same thing written to <dirname>.json) -> entries with optional --json FILE. - outcast.py (copy the single largest file out of a hardcoded Telegram cache dir) -> copy-largest SRC` with the original paths as defaults. Examples -------- python3 file_size_tool.py largest ~ -n 20 python3 file_size_tool.py above . --mb 50 python3 file_size_tool.py similar . python3 file_size_tool.py entries . --json sizes.json
+"""PROMPT: Implement a multi-command CLI tool that lists and acts on files by size: the N largest files in a tree, files above a threshold, groups of same-sized files, top-level entries with recursive sizes (optionally as JSON), and copying the largest file out of a directory.
 
+## Goal
+Consolidate several size-oriented one-off scripts into one argparse tool with subcommands, built for Termux: quick "what is eating my storage" analysis over large trees without loading everything into memory (heap-based top-N), threshold searches, size-collision previews for deduplication, per-entry recursive sizes, and a rescue command that copies the single biggest file out of a cache directory. Every command exits 0 on success; copy-largest exits 1 when the source has no files.
+
+## Interface
+Constants: _RGLIB_SKIP_DIRS (skip set: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); DEFAULT_THRESHOLD = 1048576; TELEGRAM_CACHE = Path("/sdcard/Android/data/org.telegram.messenger/cache"); UNITS = ("B", "KB", "MB", "GB", "TB", "PB").
+
+- rglob(root, pattern="*", skip_dirs=None): recursive os.scandir walk collecting fnmatches below root, never following symlinks, pruning skip_dirs names (defaults to _RGLIB_SKIP_DIRS), silently skipping unreadable directories; slashed patterns delegate to Path.rglob; returns list[Path].
+- iter_files(root: Path) -> list[tuple[Path, int]]: (path, size) for every regular file under root, excluding anything with .git in its path parts, symlinks, and non-files; stat failures are skipped.
+- cmd_largest(args: argparse.Namespace) -> int; cmd_above, cmd_similar, cmd_entries likewise; random_name(length: int = 6) -> str: random lowercase stem drawn from the secrets-backed ascii_lowercase; cmd_copy_largest(args) -> int.
+- build_parser() -> argparse.ArgumentParser; main(argv: Sequence[str] | None = None) -> int, which parses argv (None means sys.argv) and returns the handler's return value.
+
+dh contracts used: fsz(size_bytes: int) -> str human-readable size for display; gsz(path: Path) -> int recursive on-disk size of a file or directory tree; atomic_write(path: Path, text: str, encoding="utf-8") -> writes text via temp file plus rename.
+
+CLI: subparsers with dest "command", required=True.
+- largest: root positional (nargs "?", type Path, default Path.cwd()); -n/--number (int, default 11) how many.
+- above: root positional (nargs "?", Path, default cwd); -m/--mb (float, default None) threshold in MiB; -b/--bytes (int, default DEFAULT_THRESHOLD) threshold in bytes.
+- similar: root positional (nargs "?", Path, default cwd); -M/--min-bytes (int, default 1) ignore files below this size.
+- entries: root positional (nargs "?", Path, default cwd); -a/--ascending (store_true) smallest first; -j/--json (nargs "?", const Path("-"), type Path, default None, metavar FILE) also write JSON.
+- copy-largest: source positional (nargs "?", Path, default TELEGRAM_CACHE); -o/--dest (Path, default None) destination file.
+Each subparser sets a handler default pointing at its cmd_ function.
+
+## Behavior and Invariants
+- largest: keep a min-heap of (size, path string) capped at max(1, number): push while under the cap, else heapreplace when the new file is larger; sort descending for display. Table with columns "No." (width 4), "File Path" (width = min of the longest path and 80), "Size" (right-aligned width 12, via fsz); paths longer than the column are shown as three dots followed by the last width-minus-three characters; a rule line of dashes spans the table. No files prints "No files found." and returns 0.
+- above: threshold is int(mb times 1048576) when --mb is given, else --bytes; strictly greater-than comparison. Print "<label> : <fsz>" sorted by descending size, where label is the path relative to root when root is among its parents, else the full path; finish with a stderr line "# N file(s) above <fsz threshold>".
+- similar: bucket file paths by exact byte size for sizes at or above min-bytes; iterate sizes ascending; groups with more than one file print "<fsz> (<size> bytes):" then "    - <path>" for each sorted path; stderr footer "# N same-size group(s)".
+- entries: iterate sorted top-level children of root, skipping symlinks; size each with gsz and track a total; sort by size descending unless --ascending; print "<name> : <fsz>" then a blank line and "total: <fsz(total)>". With --json: a bare flag means the JSON file is named after the root directory ("<root name>.json"); write a JSON array of {"name", "size"} objects (indent 2) plus a trailing newline via dh.atomic_write and print "Wrote <out>".
+- copy-largest: no files in the source prints "No files in <source>" to stderr and returns 1; otherwise pick the single largest file by size; destination defaults to "/sdcard/Download/<random_name>.mkv" with a 6-character random lowercase name; create the destination parent directories (parents, exist_ok), copy with metadata via shutil.copy2, and print "Largest (<fsz>): <source path> -> <dest>".
+
+## Constraints
+- ; from __future__ import annotations; typed signatures.
+- Stdlib: argparse, collections (defaultdict), collections.abc (Sequence), fnmatch (fnmatchcase), heapq, json, os, pathlib, secrets, shutil, string, sys, typing. Third-party: dh (atomic_write, fsz, gsz) exactly as contracted above.
+- Keep the design: heap-based top-N selection (bounded memory on huge trees), one full rglob pass per command, byte-exact grouping for similar, default paths preserved from the original scripts (Telegram cache source, /sdcard/Download destination).
+- Entrypoint: under if __name__ == "__main__", raise SystemExit(main()).
 """
 
 from __future__ import annotations

@@ -1,14 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Collect the emoji used by the files of the current directory into emojis.json. Scans the files (20 MB limit, UTF-8 only) with a regex that covers the pictographic blocks, the variation selectors, the skin tones, the ZWJ sequences and the regional indicators and writes the sorted U+XXXX keys with their glyph to emojis.json.
+"""PROMPT: Implement xemoji.py, a Termux CLI that collects the emoji used by files of the current directory into emojis.json.
 
-Usage:
-    xemoji
+## Goal
+Scan every file under the current directory (UTF-8 text only, 20 MB size limit), find emoji sequences with one regex, and write a sorted JSON mapping of codepoint keys to glyphs.
 
-Examples:
-    $ xemoji Runs as a script (python xemoji.py) in the directory it should act on; the module can also be imported.
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive fnmatch walk; never follows symlinks; skips the fixed set of VCS/cache/venv/node_modules/build dirs; slashed patterns delegate to Path.rglob.
+- scan_file(path: Path) -> dict[str, str]: keys are space-joined "U+XXXX" codepoint identifiers (uppercase hex, at least four digits) of each matched emoji sequence; values are the glyphs.
+- main() -> None; entry under the main guard via raise SystemExit(main()).
 
+## Behavior & Invariants
+- The emoji pattern matches either a base pictographic character (the blocks U+2600-26FF, U+2700-27BF, U+1F000-1F0FF, U+2190-21FF, U+2300-23FF, U+25A0-25FF, U+2500-257F, U+2B00-2BFF, U+1F300-1F5FF, U+1F600-1F64F, U+1F680-1F6FF, U+1F700-1F7FF, U+1F780-1F7FF, U+1F800-1F8FF, U+1F900-1F9FF, U+1FA00-1FAFF) optionally followed by a variation selector (U+FE0E or U+FE0F) and a skin tone modifier (U+1F3FB-U+1F3FF), then zero or more ZWJ-joined repetitions of that unit (ZWJ is U+200D); or exactly two adjacent regional indicators (U+1F1E6-U+1F1FF).
+- Files larger than 20 times 1024 times 1024 bytes are skipped; unreadable or non-UTF-8 files (OSError, UnicodeDecodeError) yield an empty result silently.
+- The output file emojis.json in the current directory is excluded from scanning.
+- Scanning runs in a multiprocessing Pool with imap_unordered; partial dicts merge into one.
+- Output: atomic_write(out_path, json.dumps(found, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8"), then print "Found <N> unique emojis. Wrote to <path>".
+
+## Constraints
+Termux shebang; from __future__ import annotations; stdlib (fnmatch, json, os, pathlib, re, typing, multiprocessing imported in main); third-party: dh.atomic_write(path, text, encoding=...) which writes the file atomically via a temp file and rename.
 """
 
 from __future__ import annotations

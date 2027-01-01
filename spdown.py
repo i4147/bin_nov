@@ -1,8 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Download a package from PyPI.
+"""PROMPT: Implement a CLI that downloads the best matching PyPI distribution for the running interpreter, with a rich progress bar and sha256 verification.
 
+## Goal
+Given a requirement such as "requests" or "requests==2.31.0", query the PyPI Simple JSON API, pick the highest compatible version (wheels preferred by tag fit, sdists as fallback), stream it to the destination directory (default ".") with checksum verification and a transient rich progress bar, and print the saved path on stdout.
+
+## Interface
+- Constants: PYPI = "https://pypi.org/simple/"; ACCEPT = "application/vnd.pypi.simple.v1+json"; CHUNK = 1024 * 1024; NO_TAG = 10**9 (sdist tag-priority sentinel).
+- @dataclass(frozen=True, slots=True) Link: url: str, filename: str, requires_python: str | None = None, yanked: bool = False, sha256: str | None = None.
+- current_tags() -> list[Tag]: cpython_tags(sys.version_info[:2]) first (only when interpreter_name() is "cp"), then compatible_tags(py, f"{interpreter_name()}{interpreter_version()}"); earlier entries have higher priority.
+- fetch_links(client: httpx.Client, name: str) -> list[Link]: GET urljoin(PYPI, canonicalize_name(name) + "/") with the ACCEPT header, raise_for_status; each entry of the JSON "files" array becomes a Link with the absolute file URL, URL-decoded basename, requires-python, yanked flag, and sha256 taken from the "hashes" mapping.
+- py_ok(spec: str | None) -> bool: empty or None is True; otherwise SpecifierSet(spec).contains(current major.minor, prereleases=True); InvalidSpecifier counts as True.
+- select(links: list[Link], req: Requirement) -> tuple[Link, Version] | None: skip yanked links and links failing py_ok; wheels are parsed with parse_wheel_filename (invalid names skipped), must canonicalize to req.name, must satisfy req.specifier with prereleases allowed, and must contain at least one tag known to current_tags, their priority being the lowest such tag index; sdists (.tar.gz and .zip via parse_sdist_filename) get priority NO_TAG; the winner maximizes version first, then tag priority.
+- download(client: httpx.Client, link: Link, dest_dir: Path) -> Path: creates dest_dir with parents; an existing destination logs "cached: {dest}" and returns it; otherwise streams to "{name}.part" through a transient rich Progress (filename field, bar, percentage, download size, speed, ETA) using content-length when present, hashing sha256 while streaming; a mismatch with link.sha256 raises ValueError("sha256 mismatch for {filename}"); the .part file is atomically renamed onto the destination; any failure removes the .part and re-raises; success logs "saved {dest}".
+- main(argv: list[str] | None = None) -> int: argparse description "Download a package from PyPI."; positional requirement ("e.g. requests or 'requests==2.31.0'"); -d / --dest, type=Path, default Path() ("destination directory (default: .)"); -v / --verbose, action store_true. loguru writes to stderr at DEBUG when verbose else INFO, format "<level>{level: <8}</level> {message}". Uses one httpx.Client(follow_redirects=True, timeout=30.0). No match logs "no matching distribution for {requirement}" and returns 1; otherwise logs "selected {name} {version}", downloads to dest.expanduser().resolve(), prints the path, returns 0.
+
+## Behavior & Invariants
+- The printed path is the only stdout output; all diagnostics go through loguru on stderr.
+- Downloads are resumable-free but crash-safe: a partial .part file never survives a failure.
+
+## Constraints
+ Third parties as used: httpx (Client with follow_redirects, stream, raise_for_status), packaging (requirements.Requirement; tags cpython_tags/compatible_tags/interpreter_name/interpreter_version; version Version/InvalidVersion; specifiers SpecifierSet/InvalidSpecifier; utils canonicalize_name/parse_wheel_filename/parse_sdist_filename/InvalidWheelFilename/InvalidSdistFilename — the utils and specifiers imports are local to the functions using them), loguru and rich.progress (imported locally in download/main). Entry: main() under the __main__ guard through SystemExit.
 """
 
 from __future__ import annotations

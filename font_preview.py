@@ -1,9 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
 # File: font_preview.py
 
-"""
-Build an HTML page that previews every font file under a folder.
+"""PROMPT: Implement a CLI that generates a filterable HTML page previewing every font file found under a folder.
 
+## Goal
+Walk a directory (default cwd) for .ttf, .otf, .woff and .woff2 files and write an HTML page (default font_preview.html) with one @font-face rule plus a sample card per font; a search box filters cards client-side by filename. With -e the fonts are embedded as base64 data URIs so the HTML is a single portable file.
+
+## Interface
+- Constants: DEFAULT_OUTPUT = Path("font_preview.html"); FONT_FORMATS maps each extension to (mime type, CSS format): .ttf to (font/ttf, truetype), .otf to (font/otf, opentype), .woff to (font/woff, woff), .woff2 to (font/woff2, woff2); SKIP_DIRS frozenset of .git, .hg, .svn, __pycache__, .venv, venv, env, node_modules, .mypy_cache, .pytest_cache, .tox, build, dist; FONT_FACE_TEMPLATE, CARD_TEMPLATE and PAGE_TEMPLATE holding the page skeleton (placeholders __FONT_FACES__ and __CARDS__; PAGE includes a sticky search input and JavaScript that hides non-matching .font-card elements); _PLACEHOLDER matches both placeholders in a single pass so inserted content is never re-substituted; EPILOG listing example invocations, rendered with RawDescriptionHelpFormatter.
+- find_fonts(root: Path, output: Path) -> list[Path]: os.walk with dirnames pruned to SKIP_DIRS and sorted; collects files whose lowercase suffix is in FONT_FORMATS, excluding the output file itself (resolved-path comparison); result sorted by lowercase path string.
+- font_source(path: Path, output_dir: Path, embed: bool) -> str: embed returns a "data:{mime};base64,{payload}" URI; otherwise the POSIX-style path of the font relative to output_dir, URL-quoted with "/" safe.
+- build_page(fonts: list[Path], root: Path, output_dir: Path, embed: bool) -> str: family names are PreviewFont0, PreviewFont1, ...; card labels are the HTML-escaped paths relative to root; both templates are filled by the single-pass placeholder substitution.
+- atomic_write_text(path: Path, text: str) -> None: creates a temp file in the target directory (dot-prefixed name, ".tmp" suffix), writes UTF-8 bytes with flush and fsync, chmods to 0644, then os.replace; on any failure the temp file is removed and the error re-raised.
+- build_parser() -> argparse.ArgumentParser: description "Build an HTML page that previews every font file under a folder."; positional directory, nargs="?", type=Path, default Path(".") ("Root folder to search recursively (default: current directory)."); -o / --output, type=Path, default DEFAULT_OUTPUT ("Path of the HTML file to create (default: font_preview.html)."); -e / --embed, action store_true ("Embed fonts as base64 so the HTML is a single portable file (uses more memory and produces a larger file).").
+- main() -> int: root resolved; not a directory triggers parser.error (exit 2); the output parent is created with parents; no fonts prints "No supported fonts found under {root}" and returns 0; otherwise build the page, write it atomically, print "Found {n} font(s). Created {output}", return 0.
+
+## Behavior & Invariants
+- The output file is never mistaken for a font and never overwritten unless discovery succeeded; a failed write leaves the previous page intact.
+
+## Constraints
+- ; from __future__ import annotations; stdlib only (argparse, base64, html, os, pathlib, re, tempfile, urllib.parse). Entry: main() under the __main__ guard through SystemExit.
 """
 
 from __future__ import annotations

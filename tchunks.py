@@ -1,23 +1,45 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Split a text file into fixed-size, word-boundary-respecting chunks,
-translate each chunk through a pluggable backend, and write results to
-a resumable JSON file.
+"""PROMPT: Implement a Termux batch translation tool that splits a text file into word-boundary-respecting chunks, translates each chunk through a pluggable backend with retries, and writes resumable JSON results that survive interruption.
 
-Designed for Termux on Android 7 / armv8l (32-bit ARM), Python 3.12.
-Avoids any backend or dependency that requires torch, ctranslate2,
-sentencepiece, grpcio, pydantic-core, or an LLM SDK without
-pydantic<2, since none of those reliably build/run on 32-bit ARM
-Termux.
+## Goal
+Read a UTF-8 text file, split it into chunks of at most --chunk-size characters (cutting at word boundaries), translate every chunk into the target language, and store a JSON object mapping chunk index (as string) to translated text. Interrupted runs resume: existing output keys are skipped unless --no-continue is given. Designed for 32-bit ARM Termux, so it deliberately supports only lightweight translator packages (no torch, ctranslate2, sentencepiece, grpcio or LLM SDKs). Exit codes: 0 all chunks translated, 1 input or backend setup failure, 2 when some chunks failed after retries (indices recorded in the failed log).
 
-Usage:
-    python tchunks.py -i input.txt -o chunks.json -s en -t fr python
-    tchunks.py -i input.txt -b deep_translator -w 2 python tchunks.py
-    --no-continue -i book.txt Resume behavior: On startup, if the
-    output JSON already exists (and --no-continue is not passed), it
-    is loaded and any chunk index already present is skipped.
-    This makes interrupted runs safe to simply re-run.
+## Interface
+Exceptions (all subclasses of Exception): TranslationFailedError (any backend failure normalized to this), UnknownBackendError (requested backend name invalid), NoBackendAvailableError (no backend constructible, or DeepL without an API key).
 
+Constants: _DEEPL_TARGET_OVERRIDES = {"en": "EN-US", "pt": "PT-PT", "zh": "ZH"} (target language only); BACKEND_FACTORIES: dict mapping names to factories (str, str) -> (str) -> str with keys deepl, deep_translator, translate, translators_bing, googletrans, pygoogletranslation; FALLBACK_ORDER: tuple with the same six names in that order; module-level thread locks _googletrans_lock and _pygoogletranslation_lock and shutdown event _shutdown_requested.
+
+Functions:
+- _lang_for_deepl(code: str, *, is_target: bool) -> str: stripped; for targets, case-insensitive override table wins; otherwise uppercased. The other five _lang_for_* helpers each return the stripped lowercase code (their is_target flag is accepted but unused).
+- _make_deepl / _make_deep_translator / _make_translate / _make_translators_bing / _make_googletrans / _make_pygoogletranslation, each (source: str, target: str) -> Callable[[str], str] building a translation closure (see Behavior).
+- select_backend(requested: str | None, source: str, target: str) -> tuple[str, Callable[[str], str]].
+- chunk_text(text: str, chunk_size: int) -> list[str].
+- _normalize_for_comparison(s: str) -> str; looks_untranslated(source_text: str, translated_text: str, source_lang: str, target_lang: str) -> bool.
+- translate_with_retry(translate_fn: Callable[[str], str], text: str, source_lang: str, target_lang: str, delay: float) -> str.
+- load_existing_results(output_path: Path) -> dict[str, str]; save_results_atomic(output_path: Path, results: dict[str, str]) -> None; append_failed_index(failed_path: Path, index: int) -> None.
+- _handle_sigint(signum: int, frame: FrameType | None) -> None.
+- run_translation(chunks: list[str], existing: dict[str, str], translate_fn: Callable[[str], str], source_lang: str, target_lang: str, output_path: Path, failed_path: Path, workers: int, delay: float, save_every: int) -> dict[str, str].
+- configure_logging(log_file: Path) -> None; parse_args(argv: list[str] | None = None) -> argparse.Namespace; main(argv: list[str] | None = None) -> int.
+
+CLI contract (description "Split a text file into chunks, translate each chunk, and save results to JSON."): -i/--input type Path default input.txt; -o/--output type Path default chunks.json; --failed type Path default failed.txt; -s/--source default "en"; -t/--target default "fr" (both ISO 639-1 codes); -b/--backend default None with choices being the sorted backend names (omitted means automatic fallback); -w/--workers type int default 2 (help says keep at most 4); -d/--delay type float default 0.5 seconds between requests; --chunk-size type int default 2500 characters; --save-every type int default 10 chunks; --no-continue store_true (start fresh, ignore an existing output file).
+
+## Behavior & Invariants
+Backend factories: deepl requires the DEEPL_API_KEY environment variable (NoBackendAvailableError without it) and calls Translator.translate_text with source and target language codes; deep_translator builds a GoogleTranslator per call and treats a None result as failure; translate builds Translator(from_lang, to_lang) per call and treats empty results as failure; translators_bing calls ts.translate_text with translator="bing" and treats empty results as failure; googletrans and pygoogletranslation create one client per factory call and serialize all calls through their module-level lock (their clients are not thread-safe), treating empty results as failures. Every factory logs nothing at construction; all failures surface as TranslationFailedError from the closures.
+
+Backend selection: an explicitly requested name must be in BACKEND_FACTORIES (UnknownBackendError naming the valid options, sorted) and is constructed immediately, propagating construction errors. Without a request, the fallback order is tried in sequence; deepl is skipped (with a debug log) when DEEPL_API_KEY is unset; each construction failure is logged at debug level and remembered; when everything fails, NoBackendAvailableError carries the order and the last error.
+
+Chunking: chunk_size must be positive (ValueError otherwise). The splitter walks the text taking slices of up to chunk_size characters; when the slice would not reach the end of the text it pulls the cut point back to the last space, newline or tab within the slice (whichever is furthest, but never before the slice start), so lines and words stay intact. Each piece is stripped and empty pieces dropped; after advancing, leading whitespace (space, tab, newline, carriage return) is skipped. An all-whitespace input yields an empty list.
+
+Retry semantics: each translation attempt sleeps the configured delay first; backend exceptions are normalized to TranslationFailedError; empty or whitespace-only results and results whose normalized form (lowercased, whitespace collapsed) equals the normalized source while source and target languages differ are rejected as untranslated; when source and target language codes match, the identity check is bypassed. Tenacity retries up to 3 attempts with exponential backoff between 1 and 10 seconds, then re-raises.
+
+Persistence: load_existing_results returns an empty dict for a missing file, a warning plus empty dict for non-object JSON or unreadable files, and coerces all keys and values to strings otherwise. save_results_atomic writes a temp file (output suffix plus .tmp) containing keys sorted numerically as ints, JSON with ensure_ascii=False and indent=2, flushes and fsyncs, then atomically replaces the output; the temp file is removed in all outcomes. append_failed_index appends one index per line to the failed log.
+
+Runtime: SIGINT installs a graceful-shutdown handler that logs "Ctrl+C received, finishing in-flight chunks and saving..." and sets the shutdown event; it does not raise. run_translation seeds results from existing, computes pending indices, and short-circuits with an info log when nothing is pending. A ThreadPoolExecutor with the (clamped) worker count submits one future per pending chunk; a polling loop batches completed futures every 0.1 seconds, records successes into results, logs and records failures in the failed log, and checkpoints to disk every save_every completions. When shutdown is requested the remaining futures are cancelled and the loop exits; a final save always runs and the info line "Saved X/Y chunk(s)" is logged. All results (existing plus new) are returned.
+
+main: clamps workers to the range 1 to 4; configures logging before anything else (stderr sink at ERROR level without backtrace, DEBUG file sink next to the output with .log suffix, 5 MB rotation, retention 3, backtrace enabled, diagnose disabled); installs the SIGINT handler; missing input, unreadable input or zero chunks each log an error and return 1; loads existing results unless --no-continue (logging the resume count); backend selection failures log and return 1; after translation, a nonzero count of missing chunk keys logs a warning pointing at the failed log and returns 2, otherwise logs success and returns 0.
+
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, collections.abc, json, os, pathlib, signal, sys, threading, time, types, typing, concurrent.futures. Third-party: loguru and tenacity (retry, retry_if_exception_type, stop_after_attempt, wait_exponential) always; the six translator packages are imported lazily inside their factories and are optional. The heavy work is thread-based (ThreadPoolExecutor), suited to network-bound translation calls.
 """
 
 from __future__ import annotations

@@ -1,4 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Compile every .c and .cpp file under the current directory in parallel with clang/clang++.
+
+## Goal
+Recursively find *.c and *.cpp files below the cwd, compile each with clang or clang++ to an extensionless output beside the source using a 4-process pool, print per-file results plus a summary, and exit 1 when any compile failed (0 otherwise).
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: the common scandir-based matcher (symlinks skipped, _RGLIB_SKIP_DIRS pruned, unreadable dirs silent, slashed patterns delegate to Path.rglob).
+- compile_file(args) -> tuple[str, bool, str]: args = (path, compiler, output_path); runs [compiler, path, "-o", output] with captured text output and timeout 60. Success → "✓ Compiled: {name} -> {output name}"; non-zero rc → "✗ Failed: {name}" plus the compiler stderr; subprocess.TimeoutExpired → "✗ Timeout: {name}"; other exceptions → "✗ Error: {name} - {e}". Returns (path string, success flag, message).
+- main() -> None; the process exit status comes from sys.exit(0 if failed == 0 else 1) inside main.
+
+## Behavior
+Prints "Scanning directory: {cwd}", then the counts ("Found {c} .c file(s) and {cpp} .cpp file(s)") and "Starting compilation with 4 workers...". No candidates → "No .c or .cpp files found." and exit 0. multiprocessing.Pool is imported lazily; processes=4 with pool.map. A results section framed by "=" * 40 lines carries the header "Compilation Results:", one message per file, then "Summary: {ok} successful, {bad} failed".
+
+## Constraints
+ with the annotations future import; stdlib only: fnmatch, os, pathlib, subprocess, sys, multiprocessing.
+"""
+
 from __future__ import annotations
 from fnmatch import fnmatchcase
 import os

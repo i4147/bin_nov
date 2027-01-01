@@ -1,14 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Diagnose a zsh setup: duplicate aliases, functions and shadowed binaries. Collects the aliases and functions defined in ~/.zshrc, ~/.config/zsh.d and ~/.oh-my-zsh, lists the definitions that appear more than once with their source files and shows which commands are shadowed by other binaries on PATH.
+"""PROMPT: Implement a self-contained zsh diagnostic that reports duplicate aliases and functions and commands shadowed by PATH executables.
 
-Usage:
-    zshdiag
+## Goal
+Statically scan the user's zsh configuration (~/.zshrc, ~/.config/zsh.d/*.zsh, everything *.zsh under ~/.oh-my-zsh) and print four diagnostic sections: scanned files, executables present in more than one PATH directory, aliases that collide with PATH executables or custom scripts, and duplicate alias/function definitions. No CLI arguments; plain print() output; always exit 0. Runs as a script and importable as a module; no TTY or network needed.
 
-Examples:
-    $ zshdiag Runs as a script (python zshdiag.py) in the directory it should act on; the module can also be imported.
+## Interface
+- Constants: HOME = Path.home(); ZSHRC = HOME / ".zshrc"; CUSTOM_DIR = HOME / ".config" / "zsh.d"; OH_MY_ZSH = HOME / ".oh-my-zsh". ALIAS_RE matches alias-definition lines: optional quoting of the name (opening quote re-matched as closing), name characters limited to letters, digits, underscore, dot, plus and hyphen, followed by "=". FUNCTION_RE matches both "function name" declarations (optional empty parentheses) and "name()" style definitions immediately followed by an opening brace.
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursive fnmatch over entry names below root, returning Paths for files and directories; skips symlinks; prunes the default _RGLIB_SKIP_DIRS set (VCS, cache, venv, node_modules, build/dist/target, IDE dirs); unreadable directories yield nothing; slashed patterns delegate to pathlib.Path.rglob.
+- config_files() -> list[Path]: ZSHRC when it is a file, then sorted *.zsh of CUSTOM_DIR, then sorted rglob of OH_MY_ZSH for *.zsh, deduplicated preserving first occurrence.
+- collect_definitions(files: list[Path]) -> (aliases, functions): files read with errors="replace", line by line; a line matching ALIAS_RE records (path, line number) under the alias name and is not re-checked as a function; otherwise FUNCTION_RE records the function name (first or second capture group). Both results are defaultdict(list).
+- path_binaries() -> tuple[dict[str, list[Path]], list[Path]]: walks PATH entries (empty entries mean "."), expanduser plus resolve; maps each executable regular file's name to the list of directories (in PATH order) providing it; returns that map and the resolved directory list.
+- show_locations(locations: Iterable[Any]) -> str: "path:line" pairs joined with commas.
+- main() -> None: produces the fixed four-section report (see Behavior).
 
+## Behavior & Invariants
+- Section 1: "Zsh configuration diagnostic" over a 30-character equals rule, then the file count and each file path.
+- Section 2: "Duplicate executable names in PATH" over 34 dashes: names with more than one directory, sorted, as "name: dir, dir"; else "None found."
+- Section 3: "Alias conflicts with PATH executables or custom scripts" over 55 dashes: for each alias name sorted, reasons in order — "executable in PATH: {dirs}" when the name is a PATH executable; "custom script file: {CUSTOM_DIR}/{name}.zsh" when a *.zsh stem in CUSTOM_DIR matches; plus "command resolves to: {shutil.which(name)}" only when no PATH-executable reason was already added. Each conflict prints "name (alias at {locations})" with reasons as "- " bullets; else "None found."
+- Section 4: "Duplicate alias definitions" (27 dashes) and "Duplicate function definitions" (30 dashes): names with more than one definition site, sorted, as "name: path:line, ..."; else "None found."
+- A closing two-line note states this is a static scan that does not evaluate zsh conditionals, sourced files, generated aliases, or runtime plugin behavior.
+- Unreadable config files are skipped silently.
+
+## Constraints
+- ; from __future__ import annotations; stdlib only (collections, contextlib, fnmatch, os, pathlib, re, shutil, typing). Entry: main() under the __main__ guard through SystemExit.
 """
 
 from __future__ import annotations

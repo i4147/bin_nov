@@ -1,42 +1,42 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Query GitHub users, repositories and trending pages.
+"""PROMPT: Implement a GitHub query CLI with subcommands to list a user's repositories, search repositories, scrape github.com/trending, harvest newly created Python users with their repos, and report a repository's size, writing results to stdout or txt/json/csv files.
 
-Subcommands:
+## Goal
+A Termux helper for GitHub data pulls: REST API at api.github.com with optional token auth, plus a trending-page scrape via requests and BeautifulSoup. Results print to stdout in compact form or save to a file as txt, json or csv with per-subcommand defaults. Built for shell pipelines.
 
-    user-repos:
-        lists the repositories of a user (--python-only)
+## Interface
+- Constant API = "https://api.github.com".
+- dataclass Repo (slots): name, full_name, url, description="", stars=0, forks=0, language="", created_at="", updated_at="".
+- load_token() -> str or None: the GITHUB_TOKEN environment variable, else the GITHUB_TOKEN= line of the user's .env file (value stripped of surrounding quotes).
+- get_json(url, params=None) -> parsed JSON: appends urlencode(params); Accept header vnd.github+json; Authorization Bearer token when available; requests GET with timeout 30 and raise_for_status; falls back to urllib.request with a github-query-tool User-Agent when requests cannot be imported.
+- get_textpage(url) -> str: requests GET timeout 30 with the tool User-Agent; same urllib fallback; returns the decoded text.
+- to_repo(raw: dict) -> Repo extracting name, full_name, html_url, description, stargazers_count, forks_count, language, created_at, updated_at with type-guarded defaults.
+- save_repos(repos, output: Path or None, fmt: str): stdout mode prints full name, a star glyph with the star count and the url, plus an indented description when present; file mode creates parent directories and writes json via atomic_write (indent 2, non-ascii preserved, trailing newline), csv via DictWriter using the Repo field names (header ["name"] when the list is empty), or txt blocks containing full name, URL, Updated and Stars; always prints a saved-count line naming the output.
+- Handlers: cmd_user_repos, cmd_search, cmd_trending, cmd_trending_users, parse_repo_spec(spec) -> (user, repo), cmd_repo_size, add_output(child), build_parser(), main(argv) -> int.
+- Parser: required subparsers with dest command; each subcommand sets defaults handler to its cmd function; main calls args.handler(args) and returns its int; OSError prints an Error line to stderr and returns 1.
+- Shared output flags via add_output: -o/--output type Path default None; -f/--format choices txt, json, csv, default txt.
+- Subcommands: user-repos takes username and -p/--python-only plus output flags; search takes -q/--query (default None), -P/--preset choices active, new (default active), -d/--days int default 10, -s/--sort choices stars, updated, forks (default updated), -e/--per-page int default 50, plus output flags; trending takes -l/--language default python and -t/--timeframe choices daily, weekly, monthly (default daily), plus output flags; trending-users takes -D/--days int default 7, -L/--limit int default 10 and -o/--output type Path default trending_github_python_users.json; repo-size takes the positional repo (user/repo or a full github.com URL).
 
-    search:
-        runs the search API with the presets
+## Behavior & Invariants
+- user-repos: paginate /users/NAME/repos with per_page 100 and sort updated until a page is short or a non-list/empty response arrives; with -p keep only language Python.
+- search: -q wins and uses the -s sort; preset new builds a query of language Python plus created after UTC now minus days and sorts by stars; preset active uses language Python sorted by updated. Query goes to /search/repositories with order desc and the per-page size; items map through to_repo. Default output filename when there is no -q and no -o: ghpy.txt for active, ghpy10.txt for new; with -q the default is stdout.
+- trending: fetch the trending page for the language and timeframe; parse article rows selecting the h2 link href as full_name (edge slashes stripped) and the paragraph text as description; default output path trending_repos/TIMEFRAME.FORMAT. When beautifulsoup4 is missing, print an install hint to stderr and return 1.
+- trending-users: search users created after UTC now minus days, sorted by followers, per_page equal to the limit; per user fetch the profile and their updated-sorted repos filtered to Python; print a per-user summary line with login, name, follower count and python repo count; write a JSON payload with a UTC timestamp key and the users list via atomic_write.
+- parse_repo_spec: accept user/repo or github.com URLs (http and https prefixes, trailing slashes and a .git suffix stripped); anything without exactly two non-empty segments exits with a descriptive message.
+- repo-size: fetch the repo endpoint; a non-dict response prints an error and returns 1; print the size as KiB with thousands separators plus MiB and GiB, then a line with stars, forks, language and default branch.
+- Handlers return 0 on success and 1 on handled failures.
 
-    trending/:
+## Constraints
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`.
+- Stdlib: argparse, collections.abc, csv, dataclasses, datetime, json, os, pathlib, sys, typing, urllib.parse, urllib.request.
+- External: dh.atomic_write (text mode with encoding, parent-directory creation) used for json and txt outputs; requests and bs4 (BeautifulSoup with html.parser, select and select_one) imported lazily inside functions.
+- Keep pagination by full-page detection and the type-guarded JSON field extraction.
 
-    trending-users:
-        scrape github.com/trending and
-
-    repo-size:
-        prints the size of one repository; the output goes to the screen or a file.
-
-Usage:
-    github_query_tool {user-repos,search,trending,trending-users,repo-size} [options]
-
-Positional arguments:
-    username repo User/repo or https://github.com/user/repo
-
-Subcommands:
-    user-repos List a user's repos search Search repositories trending Github.com/trending scrape trending-users New users by followers + their Python repos repo-size Size of one repository
-
-Options:
-    -o, --output Output file (default: print) --format --python-only -q, --query Raw GitHub search query --preset Active: latest updated Python (ghpy); new: created recently (ghpy10) --days Window for --preset new (default: 10) --sort --per-page --language --timeframe ... plus 1 more; run github_query_tool --help for the full list.
-
-Examples:
-    $ github_query_tool trending --language python --days 7
-
-Command-line script:
-    run python github_query_tool.py or the github_query_tool command.
-
+## Known Issues
+- The urllib fallbacks are gated on ImportError, so they trigger only when requests is not installed, never on transport errors; requests-level failures propagate. Intended behavior: use requests when available and fall back to urllib only when the module is missing, letting request errors surface as handler failures.
+- main catches only OSError, so a requests-level network error escapes as a traceback. Intended behavior: handlers convert request failures to a nonzero exit status.
+- In cmd_trending the bs4 import sits outside a try block whose body is empty, so a missing bs4 raises instead of returning 1 with the install hint. Intended behavior: guard the import and return 1 with the hint.
 """
 
 from __future__ import annotations

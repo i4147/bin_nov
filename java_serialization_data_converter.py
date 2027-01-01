@@ -1,14 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Convert a Java serialized binary into JSON. Parses the stream with javaobj, turns the Java objects and strings into dictionaries (dropping the internal fields) and writes the list to the requested JSON file.
+"""PROMPT: Implement a Java-serialization to JSON converter: read a Java serialized binary stream, parse it with javaobj, and dump the resulting objects as a JSON list.
 
-Usage:
-    java_serialization_data_converter INPUT.bin OUTPUT.json
+## Interface
+- read_java_serialization(file_path: str) -> list: a missing file raises FileNotFoundError("The file <path> does not exist."); otherwise read all bytes and return javaobj.loads(binary_data). javaobj is imported locally.
+- default_json_encoder(obj: Any) -> Any: json default hook. For javaobj.JavaObject return a dict with "__class__" set to obj.classdesc.name, or "Unknown" when there is no classdesc, "fields" set to obj.__dict__.get("annotations", {}), merged with every attribute not starting with an underscore except classdesc. For javaobj.JavaString return str(obj). For bytes or bytearray return a utf-8 decode with errors="replace". Anything else raises TypeError("Object of type <TypeName> is not JSON serializable").
+- save_as_json(parsed_data: list, output_path: str) -> None: items exposing to_dict() are converted first; then json.dump with default=default_json_encoder, indent=4, ensure_ascii=False, utf-8.
+- main() -> None.
 
-Examples:
-    $ java_serialization_data_converter session.bin session.json Runs as a script (python java_serialization_data_converter.py) in the directory it should act on; the module can also be imported.
+## Behavior & Invariants
+CLI via sys.argv, no argparse: fewer than two arguments prints "Usage: python java_serializer.py <input_java_serialized_bin> <output_data_json>" and exits 1. Flow prints "Reading and parsing Java serialization file: <in>...", then "Saving structured data to: <out>...", then "Done! Transformation complete.". Any exception prints "Error processing serialization data: <e>" to stderr and exits 1.
 
+## Constraints
+; from __future__ import annotations; stdlib json/pathlib/sys/typing; third-party javaobj used for javaobj.loads, javaobj.JavaObject and javaobj.JavaString, imported lazily inside functions.
 """
 
 from __future__ import annotations

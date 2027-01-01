@@ -1,11 +1,34 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Generate a Python CLI script that compresses or decompresses files in
-a directory using Snappy via cramjam, with optional tarring of
-subdirectories, multiprocessing.Pool.apply_async concurrency using a
-fixed pool of 8 workers, loguru logging, pathlib path handling, full
-type hints, and docstrings.
+"""PROMPT: Implement a Snappy compression and decompression CLI that walks a directory tree, processes files with a fixed pool of 8 worker processes, and can tar subdirectories before compressing them.
 
+## Goal
+Compress (-c) or decompress (-d) every eligible file under a given directory using Snappy via cramjam, removing originals by default, with optional tarring of each immediate subdirectory before compression. Progress and failures are logged via loguru; exit status reflects any failure.
+
+## Interface
+- COMPRESSED_EXT = ".snappy"; POOL_SIZE = 8.
+- compress_file(path: Path, remove_original: bool = True) -> tuple[bool, str]
+- decompress_file(path: Path, remove_original: bool = True) -> tuple[bool, str]
+- process_file_worker(args: tuple[Path, str, bool]) -> tuple[bool, str]
+- find_files(directory: Path, operation: str, recursive: bool = True) -> list[Path]
+- create_tar_archive(directory: Path, remove_original: bool = True) -> Path | None
+- tar_subdirectories(base_dir: Path, remove_original: bool = True) -> list[Path]
+- process_files(paths: list[Path], operation: str, remove_original: bool = True) -> tuple[int, int]
+- parse_args() -> argparse.Namespace; main() -> int.
+- CLI (description "Compress or decompress files recursively using Snappy (cramjam)", RawDescriptionHelpFormatter with an epilog of four example invocations): positional directory (str, "Directory to process"); required mutually exclusive group -c/--compress and -d/--decompress (both store_true); -t/--tar ("Tar subdirectories first before compression"); --keep-original ("Keep original files (default: remove them)"); --no-recursive; -v/--verbose.
+
+## Behavior & Invariants
+- compress_file: the output name is the original name with ".snappy" appended after the existing suffix (a.png -> a.png.snappy). The whole file is read into memory, compressed with cramjam.snappy.compress (result wrapped in bytes()), and written; when remove_original the source is unlinked. Prints "Compressed: {src} -> {dst} ({a} -> {b} bytes, {ratio:.1f}%)" where ratio is compressed_size / original_size * 100, defined as 0.0 for empty input. Any exception -> loguru error "Error compressing {path}: {e}" and (False, str(e)).
+- decompress_file: rejects names whose suffix is not ".snappy" with (False, "File {path} doesn't have .snappy extension"); the output name strips that final suffix; decompress with cramjam.snappy.decompress, write, optional unlink, print the analogous "Decompressed: {src} -> {dst} ({a} -> {b} bytes)" line; same error contract ("Error decompressing {path}: {e}").
+- process_file_worker dispatches on the operation string ("compress" or "decompress"), otherwise (False, "Unknown operation: {op}").
+- find_files: compress mode globs "**/*" (recursive) or "*" and keeps regular files whose suffix is not ".snappy"; decompress mode keeps only ".snappy" files.
+- create_tar_archive: target is the directory path with its suffix replaced by ".tar"; tarfile.open in "w" mode adds the whole directory with arcname set to the directory's own name; when removing originals the directory tree is deleted with shutil.rmtree and "Removed original directory: {d}" prints; prints "Creating tar archive: {t}" and "Created tar archive: {t}"; failures -> loguru error "Error creating tar archive for {d}: {e}" and None. tar_subdirectories archives every immediate subdirectory of the base directory and returns the created tar paths.
+- process_files: empty list -> loguru warning "No files found to {operation}" and (0, 0); otherwise prints "Processing {n} files with 8 workers", builds (path, operation, remove_original) tuples, and runs a multiprocessing.Pool of 8 with one apply_async(process_file_worker, ...) per file, collecting results in submission order; unsuccessful results and worker exceptions increment the failure count with loguru error lines; the pool is closed and joined in a finally block. Returns (successes, failures).
+- main: loguru handlers are replaced with a stderr sink at DEBUG when verbose else INFO. Missing or non-directory target -> error log "Directory not found: {d}" and exit 1. Prints "Starting {op} operation on {dir}" and "Remove original: {bool}, Recursive: {bool}". With -t and -c, tars subdirectories first ("Tarring subdirectories...", then "Created {n} tar archives"). Collects files; none -> warning and exit 0. After processing prints "Found {n} files to {op}" beforehand and "Completed {op} operation", "Success: {n}, Failed: {m}" afterward; exit 1 when any failure occurred, else 0.
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python. No __future__ import.
+- Stdlib: argparse, pathlib, shutil, sys, typing; tarfile, cramjam, loguru, and multiprocessing imported lazily inside the functions that use them.
+- Third-party: cramjam (snappy.compress and snappy.decompress accept bytes and return buffer objects that must be wrapped with bytes()) and loguru (logger.error with f-strings).
 """
 
 import argparse

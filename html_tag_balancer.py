@@ -1,4 +1,38 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a CLI tool that recursively scans the current directory for HTML files, checks whether their tags are balanced, prints a per-file report with exact positions of unbalanced tags, and can auto-fix files in place by removing unexpected closing tags and appending missing ones.
+
+## Goal
+Given no arguments, check every .html and .htm file under the current directory (recursively, skipping heavy and symlinked directories) and report balance problems: tags opened but never closed and closing tags with no matching open tag. With -a/--autofix, rewrite unbalanced files in place: unexpected closing tags are deleted from the source and missing closing tags are inserted before the document tail (before the final body or html close tag when present, otherwise at end of file).
+
+## Interface
+Constants: _RGLIB_SKIP_DIRS (skip set: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); VOID_ELEMENTS, a frozenset of the HTML void elements: area, base, br, col, embed, hr, img, input, link, meta, param, source, track, wbr.
+
+- rglob(root, pattern="*", skip_dirs=None): recursive os.scandir walk collecting fnmatch matches, never following symlinks, pruning skip_dirs names (defaults to _RGLIB_SKIP_DIRS), silently skipping unreadable directories; slash-containing patterns delegate to Path.rglob; returns list[Path].
+- class TagBalanceChecker(html.parser.HTMLParser): maintains a stack of (lowercased tag, getpos() position) for open non-void elements, an errors list of ("unexpected_closing", tag, position) tuples, a raw_source attribute set via set_source(source: str) -> None, and a fix_needed flag. handle_starttag ignores void elements and pushes otherwise; handle_startendtag ignores self-closing tags; handle_endtag pops the stack when the top matches, and on a mismatch searches down the stack: when a matching open tag exists deeper it pops that entry (the inner tags remain, and will later be reported as missing), otherwise records an unexpected_closing error and sets fix_needed.
+- check_html_file(path: Path) -> tuple[bool, list[str]]: returns (is_balanced, issue strings). Unreadable files return (False, ["Could not read file: <e>" prefixed with a warning emoji]); feed errors return (False, ["Parsing error: <e>" prefixed with a warning emoji]). Otherwise issues are: for each leftover stack entry "Missing </<tag>> (opened at line L, col C)"; for each error "Unexpected </<tag>> at line L, col C"; balanced when the list is empty.
+- fix_html_file(path: Path) -> bool: read the file (UTF-8, errors replaced) and feed it to a checker (read and parse failures print an error-prefixed message to stderr and return False). Then: locate each unexpected closing tag in the raw text by searching for the literal "</tag>" starting a few characters before the reported position (column minus five, clamped to zero), first case-sensitively then case-insensitively; merge overlapping removal ranges and delete them. Compute the missing closing tags from the remaining open stack in reverse open order, find the insertion point as just after the last occurrence of "</body>" or "</html>" (whichever is found first, searching for body before html), or the end of the file, and insert the concatenated closing tags there. Write the result back with UTF-8 write_text and return True; write failures print an error message to stderr and return False.
+- main() -> None: the driver.
+
+CLI: -a/--autofix, store_true, help "Fix files in-place (append missing closing tags, remove unexpected ones)".
+
+## Behavior and Invariants
+- File discovery: rglob "*.html" plus rglob "*.htm" on the current directory, deduplicated and sorted. No files found prints an info emoji line "No HTML files found in current directory (recursively)." and returns.
+- After discovery print a magnifier emoji line "Found N HTML file(s). Checking...".
+- Per file: balanced files print an OK emoji line "<path> - OK"; unbalanced files increment the problem count, print "<path> - <N> issue(s):" followed by one bullet line per issue ("   <bullet> <issue>"), and, when autofixing, either print "   Fixed in-place." (wrench emoji) and increment the fixed count, or print "   Fix failed.".
+- Summary: a blank line then "Summary: <ok count> OK, <problem count> with issues"; with autofix also "   <arrow> Fixed <N> file(s) in-place.".
+- The checker never raises: read, parse, and write failures are converted into reported messages; a failed autofix leaves the file unmodified.
+- Positions come from html.parser getpos() (1-based line, column); the fixer tolerates minor position drift by searching near the reported spot rather than trusting exact offsets.
+
+## Constraints
+- ; from __future__ import annotations; typed signatures.
+- Stdlib only: argparse, contextlib, fnmatch (fnmatchcase), html.parser (HTMLParser), os, pathlib, re, sys. No third-party dependencies.
+- Keep the design: stack-and-errors HTMLParser subclass shared by check and fix; void-element awareness; text-search-based removal ranges merged before deletion; document-tail insertion honoring the last body/html close tag; emoji-decorated report lines.
+- Entrypoint: under if __name__ == "__main__", raise SystemExit(main()).
+
+## Known Issues
+- The original contained a no-op loop over the error list and an unused token-scanning helper class that was fed but whose results were never read; neither is required by this contract (the fixer works from the checker's error positions and raw string search).
+"""
+
 from __future__ import annotations
 import argparse
 import contextlib

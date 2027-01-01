@@ -1,12 +1,45 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Extract subtitle tracks from Matroska (MKV) files.
+"""PROMPT: Implement a Termux CLI tool that extracts subtitle tracks from Matroska (MKV) files by parsing the EBML structure directly in Python (no external media tools), listing subtitle tracks and writing each one out as SRT text with a live progress bar and atomic file writes.
 
-Parses the EBML structure manually (segment, tracks, clusters), lists
-subtitle tracks and writes the selected track(s) out as SRT-like text
-with a progress display.
+## Goal
+For a given MKV file: scan the Segment for the Tracks element, identify subtitle tracks (track type value 0x11), print their number, codec id, and language, then extract every subtitle packet of each track in playback order and save it as a .srt file next to the input. The whole pipeline (EBML ids, variable-length integers, clusters, blocks) is hand-parsed from bytes.
 
+## Interface
+EBML element id constants (ints): SEGMENT = 0x18538067; TRACKS = 0x1654AE6B; TRACKENTRY = 0xAE; TRACKTYPE = 0x83; TRACKNUMBER = 0xD7; CODECID = 0x86; TRACKNAME = 0x536E; LANG_BCP47 = 0x22B59D; LANG = 0x22B59C; CLUSTER = 0x1F43B675; TIMECODE = 0xE7; SIMPLEBLK = 0xA3; BLKGROUP = 0xA0; BLOCK = 0xA1; BLOCKDUR = 0x9B.
+
+- read_id(f: BinaryIO) -> tuple[int, int]: read one EBML element id (1 to 4 bytes; the leading zero bits determine the length) and return (id, byte length); EOFError at end of stream.
+- read_size(f: BinaryIO) -> tuple[int, int]: read one EBML variable-length size (1 to 8 bytes; the first byte's leading zero bits give the length, and the mask-minus-one value strips the length marker bit) and return (value, byte length); EOFError at end of stream.
+- read_vint(f: BinaryIO) -> tuple[int, int]: same algorithm as read_size (used for block track numbers).
+- progress_bar(p: float) -> None: draw a 40-character bar (filled with block characters, remainder dashes) on one carriage-return-rewritten stdout line reading "Extracting: |<bar>| <percentage, 5 wide, 1 decimal>%" and flush.
+- _read_header(f: Any) -> tuple[int, int]: convenience for (read_id element id, read_size size).
+- extract_subtitle_tracks(path: str) -> list[dict]: open the file, skip the first top-level element, require the SEGMENT element (otherwise return []), scan its top-level children skipping unknown ones until TRACKS; parse all track entries and return only those whose "type" is 0x11 (subtitle).
+- _parse_tracks(data: bytes) -> list[dict]: iterate TRACKENTRY children of a Tracks payload via _parse_track_entry.
+- _parse_track_entry(data: bytes) -> dict: decode one track entry into {"type": first byte of TRACKTYPE, "track_number": big-endian int of TRACKNUMBER, "codec_id": UTF-8 of CODECID, "language": UTF-8 of LANG_BCP47 with LANG as fallback only when empty, "name": UTF-8 of TRACKNAME}; decoding ignores undecodable bytes; defaults are 0, 0, "", "", "".
+- extract_subtitles(path: str, track_number: int, on_progress: Optional[Callable[[float], None]] = None) -> list[tuple[int, str] | tuple[int, str, int]]: memory-map the file read-only when possible (falling back to a plain file object on ValueError or OSError) and run _extract_subtitles_from.
+- _extract_subtitles_from(f: BinaryIO | mmap.mmap, track_number: int, on_progress=None) -> list of the same tuples: skip the header, require SEGMENT (else empty list), then iterate segment children: CLUSTER payloads are parsed for the requested track, everything else is skipped by size. After each child, when on_progress is given, report the integer percent of the segment traversed (0.0 to 1.0 scale) whenever it changes.
+- _parse_cluster(f: Any, size: int, track_number: int) -> list: read the cluster TIMECODE as the base timestamp (0 when absent), then handle SIMPLEBLK via _handle_block and BLKGROUP via _handle_group, skipping other children.
+- _handle_block(f, sz: int, base: int, track_number: int) -> list[tuple[int, str]]: a SimpleBlock is a variable-length track number, a 2-byte signed big-endian relative time, one flag byte, then the payload (size minus the track number length minus 3 bytes); when the track matches, return [(base + relative time, payload decoded as UTF-8 ignoring errors and stripped)], otherwise seek past it and return [].
+- _handle_group(f, sz: int, base: int, track_number: int) -> list: within a BlockGroup, capture the BLOCK payload for the requested track (same layout as a SimpleBlock) plus any BLOCKDUR (big-endian duration in milliseconds); return [(start, text, start + duration)] when a duration exists, else [(start, text)]; no matching block yields [].
+- format_timestamp(ms: int) -> str: SRT timestamp "HH:MM:SS,mmm".
+- extract_subtitles_as_srt(path: str, track_number: int, on_progress=None) -> str: extract, then render SRT blocks "N<newline><start> --> <end><newline><text><newline><newline>" numbered from 1 with stripped text. Two-tuple entries get their end from the next entry's start when that is greater, else start plus 3000 ms; three-tuples use their explicit end.
+- get_output_srt_path(input_path: Path, index: int, total: int, lang: str) -> Path: with a single track, the input path with the suffix replaced by .srt; otherwise .<index>.<lang>.srt (the language part omitted when lang is empty).
+- main() -> None: the driver.
+
+CLI: no argparse; the single argument is sys.argv[1]. With no argument write "Usage: subtitle_extract <input_file>" to stderr and exit with code 1.
+
+## Behavior and Invariants
+- No tracks found prints "No subtitle tracks found." and returns (exit 0).
+- For each found track print "Found track#<number> (<codec_id> [<lang>])" where lang defaults to "und" when missing or empty; extract the track with progress_bar as the callback, print a blank line after the bar, write the SRT text via dh.atomic_write (UTF-8), and print "Saved: <out path>".
+- Extraction must work on both mmapped and regular file objects; a file smaller than mappable size or an unmappable file must not fail the run.
+- Timestamps are cumulative milliseconds from the cluster timecode plus the block relative time; blocks of other tracks and unknown elements are skipped by seeking, so the parser never misaligns.
+- Progress is reported per integer percent change only.
+
+## Constraints
+- ; from __future__ import annotations; typed signatures.
+- Stdlib: io (BytesIO), mmap, pathlib, sys, typing (Any, BinaryIO, Callable, Optional). Third-party: dh (only atomic_write, the temp-file plus rename text writer).
+- Keep the design: manual EBML parsing with module-level element id constants, streaming seeks rather than loading the file into memory, mmap with graceful fallback, per-track independent extraction pass, SRT rendering with next-entry-derived end times, atomic output writes.
+- Entrypoint: under if __name__ == "__main__", raise SystemExit(main()).
 """
 
 from __future__ import annotations

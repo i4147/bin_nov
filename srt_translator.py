@@ -1,12 +1,37 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-srt_translator.py Translate .srt subtitle files between English (en)
-and Persian (fa).
-The source language is auto-detected per file.
+"""PROMPT: Implement an asyncio Termux CLI that batch-translates .srt subtitle files between English and Persian with googletrans, auto-detecting each file's language and writing translated siblings atomically under a rich progress bar.
 
-English file -> <stem>_fa.srt (Persian) Persian file -> <stem>_en.srt
-(English)
+## Goal
+Scan a directory for .srt subtitle files, detect per file whether the subtitle text is English or Persian, and produce the opposite-language sibling: an English file becomes "{stem}_fa.srt" (Persian), a Persian file becomes "{stem}_en.srt" (English). Subtitle indexes and timing lines are never touched; only text bodies are sent to the translator in batches with retries, rate limiting, and a byte-based progress bar. Outputs are our own files afterwards and are skipped as inputs unless --overwrite.
 
+## Interface
+Module-level names (part of the contract):
+- console: a rich Console instance used for all terminal output.
+- PERSIAN_RE: compiled regex matching any character in the Arabic and Persian script Unicode blocks U+0600 through U+06FF, U+0750 through U+077F, U+FB50 through U+FDFF, U+FE70 through U+FEFF.
+- LATIN_RE: compiled regex matching a single ASCII letter A-Z or a-z.
+- OUTPUT_SUFFIXES: tuple ("_fa", "_en") naming the suffixes of files this tool produced.
+
+Functions: parse_srt(text) -> list of (header_lines, body_lines) blocks; detect_language(blocks) -> "fa", "en", or None; atomic_write(path: Path, content: str) -> None; _maybe_await(value) (async); translate_texts(translator, texts, src, dest, args, on_batch) (async) -> list[str]; process_file(path, translator, args, progress, task, size) (async) -> "done" or "skipped"; collect_files(root, recursive) -> list[Path]; run(args) (async); parse_args() -> argparse.Namespace; main() -> None.
+
+- parse_srt: split the stripped document on blank-line runs; within each block the header is every line up to and including the first line containing "-->" (the timing line) and the body is the remainder; a block with no timing line is malformed and is kept verbatim as header with an empty body.
+- detect_language: count PERSIAN_RE vs LATIN_RE matches across all body text (headers excluded); no letters at all -> None; otherwise "fa" when Persian count strictly exceeds Latin count, else "en" (ties go to English).
+- atomic_write: write content to a sibling temp file named "{filename}.tmp" with UTF-8 and LF newlines, then os.replace it over the target, so partial outputs never survive a crash.
+- CLI: argparse, prog default, description "Translate .srt files between English and Persian." Flags: --dir default "." (directory to scan); -r/--recursive store_true (also scan subdirectories); --overwrite store_true (overwrite existing outputs); --dry-run store_true (show what would be translated without writing); --batch-size int default 25 (subtitle blocks per API request); --retries int default 3 (attempts per batch before giving up); --delay float default 0.5 (seconds between batches). parse_args rejects batch-size < 1, retries < 1, or delay < 0 with the argparse error "--batch-size and --retries must be >= 1, --delay must be >= 0".
+- External contracts: googletrans.Translator() constructed once; translator.translate(batch, src=src, dest=dest) may be sync or async depending on the library version (hence _maybe_await, which awaits awaitables and passes through anything else) and returns objects with a .text attribute, one per input string or a single object; rich Console and rich.progress columns (TextColumn, BarColumn, DownloadColumn, TransferSpeedColumn, TimeRemainingColumn) drive the UI. googletrans and rich.progress are imported lazily inside run; rich.console at module top; inspect lazily inside _maybe_await.
+
+## Behavior and Invariants
+- collect_files: with --recursive use the scandir-based rglob (skipping symlinks and heavy dirs like .git, caches, venvs, node_modules), otherwise the directory's immediate children; keep only sorted regular files whose lowercased suffix is .srt; drop files whose lowercased stem ends with _fa or _en so produced outputs are never re-translated.
+- run: with no files print a yellow "No .srt files found in {resolved dir}" and finish. Otherwise print bold "Found {n} subtitle file(s), {kb} KB total" followed by a blank line, create the Translator, and run a rich Progress (bold-blue task description, bar, downloaded-bytes column, transfer speed, ETA) with one overall task whose total is the sum of input file sizes. Each file's turn updates the task description to the file name.
+- process_file: read the file as UTF-8 with BOM tolerance and undecodable bytes replaced; normalize CRLF and bare CR line endings to LF. Language detection None -> yellow "Skipping {name}: no English or Persian text found" and return "skipped". Existing output without --overwrite -> yellow "Skipping {name}: {output} exists (use --overwrite)". Dry run -> cyan "Would translate {name} ({lang} -> {target}) into {output}" and "skipped" without any API call. Only blocks with non-empty bodies are translated; the block headers are preserved byte-for-byte. Progress advances proportionally to characters translated (size times batch characters over total characters). Bodies are re-joined with the translated text split on newlines so multi-line subtitle blocks survive; the file is re-serialized as blocks separated by one blank line with a final trailing newline and written atomically. Success prints a green check line "{name} ({lang} -> {target}) saved as {output}" and returns "done". A finally clause tops up the progress bar to the file's full size so skips and failures never leave it short.
+- translate_texts: iterate fixed-size batches in order; each batch is retried up to --retries times; results are coerced to a list and a result-count mismatch raises ValueError; between attempts sleep exponentially (2 raised to the attempt number); a batch that exhausts its retries prints a yellow "Batch failed after {n} tries, keeping original text: {exc}" and keeps the original strings for that batch (translation is never partially destructive); after every batch invoke the on_batch callback with the batch's character total and sleep --delay seconds when positive.
+- Concurrency: asyncio-driven but effectively sequential per file (files are processed one at a time); the only parallelism is the batched API call itself.
+- Failure isolation: an exception during one file is caught by run, counted as failed, printed as a red "{name}: {exc}", and the loop continues. Final summary is bold "Finished: {done} translated, {skipped} skipped, {failed} failed".
+- main runs the coroutine with asyncio.run; Ctrl+C prints a red "Interrupted by user." and exits with code 130. Entry calls main() directly (no extra SystemExit wrapper).
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python. This module does NOT include from __future__ import annotations.
+- Stdlib: argparse, asyncio, fnmatch, os, pathlib, re, sys, inspect (lazy). Third-party: rich (Console at top level; progress columns lazy), googletrans (lazy). Keep the lazy imports so parsing/scan-only invocations stay cheap.
+- Keep: batching by block count, per-batch retry with exponential backoff, original-text fallback on failure, atomic output writes, the _fa/_en output-suffix convention, and the byte-proportional progress accounting.
 """
 
 import argparse

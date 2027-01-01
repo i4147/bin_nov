@@ -1,11 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Generate a Python script that finds files modified within the last 24
-hours under the current working directory, using
-multiprocessing.Pool.apply_async with a fixed pool of 8 workers,
-pathlib for path handling, loguru for logging, a tqdm progress bar,
-and complete strict type annotations plus docstrings.
+"""PROMPT: List files under the current directory whose metadata changed within the last 24 hours.
 
+## Goal
+Walk the current working directory recursively, skipping .git, and print the relative paths of files whose st_ctime falls within a 24-hour window ending at a timestamp captured at import. Work fans out to a multiprocessing Pool of 8 workers using apply_async, with a tqdm progress bar (desc "Scanning", unit "file") over the async results.
+
+## Interface
+Module constants (part of the contract): SECONDS_24H = 86400 (24 hours in seconds); NOW = time.time() taken at import; EXCLUDE_DIRS = frozenset({".git"}); POOL_WORKERS = 8; PathCTime = tuple[float, Path] alias.
+- iter_files(root: Path) -> list[Path]: recursive walk via Path.walk(follow_symlinks=False); removes excluded names from dirnames in place so they are not descended; returns all file paths.
+- ctime_if_recent(path: Path) -> PathCTime | None: returns (ctime, path) when NOW minus st_ctime is at most SECONDS_24H, else None; returns None on FileNotFoundError, PermissionError, or OSError (never raises).
+- main() -> None; entry raise SystemExit(main()) giving exit code 0.
+
+## Behavior & Invariants
+- Empty file list: return immediately, no pool or bar created.
+- Results sorted ascending by ctime; each printed line is the path relative to the root, one per line.
+- Unreadable or vanished files are silently skipped.
+
+## Constraints
+Stdlib plus tqdm only (multiprocessing and tqdm imported inside main). Shebang and from __future__ import annotations required.
+
+## Known Issues
+Source computed SECONDS_24H as 24*40*40 (16 hours) and printed a literal "{}" placeholder before each path; correct behavior is the 24-hour window and bare relative paths. Entry line double-wrapped main in SystemExit so exit code was always 1; fixed entry exits 0.
 """
 
 from __future__ import annotations

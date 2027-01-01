@@ -1,8 +1,36 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Environment-variable inventory, secret-leak scan, and token harvesting. Analysis / deduplication ------------------------ - collect_env_vars.py and xenv_vars.py are near-identical top-level scripts collecting ^NAME= lines into env_vars.txt: one collect-vars command (now also matching os.environ[...] and ${VAR} uses with --also-code). - secretleak.py -> scan-secrets (stdlib only; the loguru reporting became plain output, the magic "skip signature" hack is an explicit --allow substring list instead). - to.env.py (harvest sk-… tokens from a markdown file, map models to variable names, append to ~/.env files) -> extract-tokens. Matches are *never printed in full* by default in scan-secrets (first 12 chars shown). Examples -------- python3 env_secret_tool.py collect-vars ~/project python3 env_secret_tool.py scan-secrets ~/project python3 env_secret_tool.py extract-tokens README.md
+"""PROMPT: Implement a three-command secret-hygiene CLI that inventories environment-variable names in a tree, scans files for leaked credential patterns with redacted output, and harvests model API tokens from markdown into a table and an env file.
 
+## Goal
+For Termux shells: collect-vars gathers variable names from NAME=value lines (optionally also code references such as os.environ and dollar-brace uses); scan-secrets audits a tree against a fixed credential pattern table with process parallelism, never printing a full match (first 12 characters only), exiting 1 when leaks are found; extract-tokens pulls sk- tokens out of markdown sections keyed by model headings and writes a token table plus KEY=VALUE lines appended to an env file.
+
+## Interface
+- Module data (contract): _RGLIB_SKIP_DIRS (the standard heavy-directory set); ENV_ASSIGN matching a line-initial identifier followed by an equals sign; ENV_CODE matching os.environ indexing, os.environ.get calls, os.getenv calls with a quoted uppercase name, and dollar or dollar-brace uppercase variable uses (two alternates, take the non-empty capture); SKIP_DIRS frozenset {.git, .venv, venv, __pycache__, node_modules}; SKIP_SUFFIXES frozenset of binary and media suffixes (.pyc .so .o .a .exe .dll .dylib .jpg .png .gif .pdf .zip .tar .gz .svg .lock .bin .class); SECRET_PATTERNS, an ordered dict of 11 name-to-regex entries listed in Behavior; MODEL_TO_VAR mapping 12 model names to TOKEN variable names (cobuddy to COBUDDY_TOKEN, claude to CLAUDE_TOKEN, deepseek-chat to DEEPSEEK_CHAT_TOKEN, deepseek-v4-flash to DEEPSEEK_V4F_TOKEN, deepseek-v4-pro to DEEPSEEK_V4P_TOKEN, gemini flash to GEMINI_F_TOKEN, kimi to KIMI_TOKEN, openrouter to OPENROUTER_TOKEN, gpt-5.5 to OPENAI_GPT55_TOKEN, gpt-5.5-pro to OPENAI_GPT55P_TOKEN, text-embedding-3-small to TEXT_EMBEDDING_TOKEN, grok to GROK_TOKEN).
+- rglob(root, pattern="*", skip_dirs=None): the scandir-based recursive matcher (no symlink following, skip-dir pruning, slash patterns delegated to pathlib).
+- iter_text_files(root, max_bytes) -> sorted list[Path]: files only, no symlinks, no SKIP_DIRS parts or SKIP_SUFFIXES, never the script itself, size cap enforced, a NUL byte in the first 8192 bytes marks binary, OSError-safe.
+- read_text(path) -> str or None reading utf-8 with errors ignored.
+- Handlers: cmd_collect_vars(args) -> int; scan_one(job of (Path, allow tuple)) -> (Path, list of (kind, line, redacted)); cmd_scan_secrets(args) -> int; var_name_for_model(model) -> str; extract_model_tokens(text) -> list of (model, token); cmd_extract_tokens(args) -> int; build_parser(); main(argv=None) -> int returning the handler status.
+- CLI: global -m/--max-kb int default 2048 (per-file cap in KiB); a required subcommand.
+  - collect-vars: root positional type Path default cwd; -a/--also-code store_true; -o/--output Path default None.
+  - scan-secrets: root positional; -A/--allow nargs="*" default [] (per-line substring allowlist); -J/--json-out Path default None; -j/--workers int default 8.
+  - extract-tokens: source positional default README.md; -e/--env-out Path default ~/.env_dynamic; -t/--table-out Path default tokens.txt; -p/--append store_true default True.
+
+## Behavior & Invariants
+- Secret patterns (matched case-insensitively): AWS access key, the AKIA prefix plus 16 alphanumerics; PEM private key header for RSA, DSA, EC or OPENSSH; GitHub token, ghp_ plus 36 to 255 word characters; OpenAI-style key, sk- plus 20 or more letters, digits, underscores and hyphens; generic api-key assignment with a 20-plus character value; mysql, postgresql and mongodb URLs; Slack token, xox plus one of b a p r s, two 10-to-13 digit groups and an optional tail; generic password assignment with an 8-plus character value; aws_secret_access_key assignment with a 40-character base64-style value; Google API key, AIza plus 35 characters; JWT, three dot-separated segments beginning eyJ.
+- collect-vars: every line matching ENV_ASSIGN contributes the name; with -a every ENV_CODE match contributes the captured uppercase name; output is the sorted unique names, written to -o via atomic_write with a count line to stdout, or printed to stdout with a count comment line on stderr.
+- scan-secrets: files scanned with ProcessPoolExecutor (max of 1 and the worker count) mapping scan_one; findings grouped per file with a per-file header line and line-numbered kind plus snippet rows, snippets truncated to 12 characters with an ellipsis when longer; lines containing any allow substring are excluded; a summary line reports files scanned, leaks and dirty files; -J writes a JSON object mapping path to lists of kind, line and match entries via atomic_write; any leak prints a warning to stderr and exits 1, otherwise prints a no-secrets line and exits 0.
+- extract-tokens: split the text on heading markers; the first line of each section is the model name (strip backticked timestamps, take the part before a pipe); sk- tokens (letters and digits only) pair with the heading and are deduplicated by token preserving order; no tokens prints a message and exits 1. The table has a Model column left-justified in 40 characters plus the token, under a 60-dash header, written via atomic_write to the table path. Env lines: tokens grouped per model; the variable name comes from MODEL_TO_VAR (exact match, then case-insensitive containment), otherwise the uppercase sanitized model name plus a _TOKEN suffix; multiple tokens per model get numeric suffixes from 2 upward; written in append mode to the env path.
+- Unknown model names sanitize to uppercase letters, digits and underscores only.
+
+## Constraints
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`.
+- Stdlib: argparse, collections (defaultdict), collections.abc, fnmatch, json, os, pathlib, re, sys, typing; concurrent.futures imported inside the scan handler.
+- External dh: atomic_write(path, text, encoding="utf-8").
+- Keep the 12-character redaction rule, the fixed pattern table, and the sorted deterministic file list.
+
+## Known Issues
+- -p/--append is store_true with default True, so the flag can never turn appending off; appending is always the behavior. Keep the flag accepted for compatibility; intended behavior is the append-mode write as specified.
 """
 
 from __future__ import annotations

@@ -1,14 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Detect the language of the text files below the current directory with gcld3. Identifies each file with gcld3 (falling back to py3langid for short samples) and prints the detected language with its confidence for every file whose language is not English.
+"""PROMPT: Implement noneng_gcld3.py, a Termux CLI tool that detects the language of every text file below a directory with gcld3 (py3langid fallback) and reports files that are not English.
 
-Usage:
-    noneng_gcld3
+## Goal
+Walk a directory tree, read each non-hidden file as utf-8 (errors ignored), classify its content, and print a table row for every file whose detected language is not "en", showing the path, language, confidence percentage, detector used, and a snippet.
 
-Examples:
-    $ noneng_gcld3 Runs as a script (python noneng_gcld3.py) in the directory it should act on; the module can also be imported.
+## Interface
+Constants: MIN_PROBABILITY: float = 0.5; _detector: a module-level gcld3.NNetLanguageIdentifier configured with min_num_bytes 0 and max_num_bytes 1000.
+- @dataclass(frozen=True, slots=True) Detection with fields language: str, probability: float, source: str.
+- detect_with_gcld3(text: str) -> Optional[Detection]: FindLanguage; unreliable results or probability below MIN_PROBABILITY give None; any exception gives None; success yields Detection(language, probability, "gcld3").
+- detect_with_langid(text: str) -> Optional[Detection]: lazily imported py3langid.classify returns (language, score); wraps in Detection(language, float(score), "py3langid") with exceptions mapped to None.
+- detect_language(text: str) -> Detection: gcld3 first, then py3langid, then Detection("unknown", 0.0, "none").
+- scan_and_detect(root_dir: str = ".") -> None. Entry under the main guard calls scan_and_detect(".") (no SystemExit).
 
+## Behavior and Invariants
+scan_and_detect prints "Scanning directory: {absolute path}", a blank line, a fixed-width header (File Path 40, Language 12, Prob right-aligned 6, Source 10, then Snippet), and a 110-dash rule. os.walk skips directories and files whose names start with a dot. Empty content (after strip) is skipped. Per-file exceptions are swallowed. For non-English detections the row is: path padded to 40, language padded to 12, probability formatted as a whole percent of probability times 100 in a 5-wide field followed by a percent sign, source padded to 10, then the first 40 characters of the content with newlines replaced by spaces and an ellipsis appended when content is longer. The py3langid score is treated as a probability for display purposes.
+
+## Constraints
+; from __future__ import annotations. Stdlib: dataclasses, os, pathlib, typing (TYPE_CHECKING, Optional). Third-party: gcld3 (NNetLanguageIdentifier with FindLanguage returning an object with is_reliable, probability, language), py3langid imported lazily (classify).
 """
 
 from __future__ import annotations

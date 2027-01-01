@@ -1,21 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-check_conflicts.py
+"""PROMPT: Implement a CLI that finds .py files and packages in a directory whose names would shadow stdlib modules or PyPI distributions, reports them as JSON, and can rename them.
 
-Detect (and optionally fix) files in the current directory that would
-shadow a Python standard-library module or an installed PyPI package.
+## Goal
+Scan one directory for importable names (top-level .py files are modules, directories containing __init__.py are packages), compare each normalized name against the stdlib name set (dh.STDLIB) and the PyPI popularity list at /sdcard/data/pip.json, and write a JSON report. Exit codes: 0 = no conflicts, 1 = conflicts found (fixed or not), 2 = usage error.
 
-- stdlib names come from `dh.STDLIB` (a frozenset) - PyPI names come
-from /sdcard/data/pip.json, a list of [package_name, download_count]
-records
+## Interface
+- PIP_JSON = Path("/sdcard/data/pip.json"); DEFAULT_REPORT = Path("conflict_report.json").
+- normalize(name: str) -> str: collapse runs of hyphens, dots and underscores to a hyphen, strip, lowercase.
+- load_pypi_names(path: Path) -> set[str]: missing file -> stderr "warning: {path} not found -- PyPI check skipped" and empty set; JSON array records: list/tuple -> normalize(str(rec[0])), bare string -> normalize(rec).
+- installed_distributions() -> set[str]: normalized Name metadata of every installed distribution; per-distribution metadata failures skip that distribution.
+- collect_targets(root: Path) -> iterator of (path, import_name, kind): sorted root.iterdir(); .py file -> (path, stem, "module"); directory with __init__.py -> (path, name, "package").
+- unique_target(path: Path) -> Path: first non-existing {stem}_{n}{suffix}, n starting at 1.
+- parse_args() -> argparse.Namespace; main() -> int.
+Flags: -a/--autofix store_true (rename conflicting files by inserting _N before the extension); -o/--output type=Path default DEFAULT_REPORT; -d/--dir type=Path default current directory; -i/--installed-only store_true (PyPI conflicts restricted to packages installed in this interpreter; stdlib check unaffected).
 
-Usage:
-    python check_conflicts.py # report only python check_conflicts.py
-    -a # rename to fix python check_conflicts.py -a -o report.json #
-    custom report path python check_conflicts.py -i # only installed
-    PyPI pkgs Exit codes: 0 = no conflicts 1 = conflicts found (fixed
-    or not) 2 = error
+## Behavior & Invariants
+- -d resolved first; not a directory -> stderr "error: {root} is not a directory", exit 2.
+- Stdlib wins: build a normalized-to-original lookup from STDLIB (first name kept); a stdlib hit is reported with type "stdlib" and shadows = original stdlib name; otherwise a PyPI hit reports type "pypi" with shadows = the import name. Records carry type, path, filename, import_name, shadows, kind.
+- Report JSON (indent 2, ensure_ascii False, parent directories created): scanned_dir, timestamp (strftime "%Y-%m-%dT%H:%M:%S"), autofix, installed_only, checked, total_conflicts, renamed, conflicts; non-autofix records get fixed: False.
+- Autofix: vanished source -> fixed False, fix_error "source disappeared"; rename via unique_target; OSError -> fixed False, fix_error = message; success sets fixed True, new_path, new_filename and counts renamed.
+- stdout: "Scanned {checked} importable item(s) in {root}"; "PyPI filter: installed-only" under -i; "Report written to {output}"; no conflicts -> "OK: no filename conflicts detected." exit 0; otherwise "Found {n} conflict(s):" with lines "  [{type}] {filename:<35} shadows {kind} '{shadows}'" plus "  ->  {new_filename}" or "  (fix failed: {err})" when autofixing; then "Renamed {r}/{n} item(s)." or "Run with -a / --autofix to rename them."; exit 1.
 
+## Constraints
+Stdlib: argparse, json, pathlib, re, sys, time. Third-party as used: dh.STDLIB (frozenset of stdlib module names); importlib_metadata (the backport package) providing distributions(). Shebang only; no __future__ import in source.
 """
 
 import argparse

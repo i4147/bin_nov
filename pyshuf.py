@@ -1,23 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Shuffle the lines of a text file with several strategies. --methods selects the shuffles (regular, the three-pass fisher-yates style variant, and a weighted shuffle), --repeats runs several passes and --test measures how random the output is. Large files are handled through an mmap of the line offsets.
+"""PROMPT: Implement a line shuffler offering several shuffle strategies, repeat passes, a randomness self-test, and memory-mapped handling of large files.
 
-Usage:
-    pyshuf INPUT [-o OUTPUT] [--methods LIST] [--repeats N] [--test]
+## Goal
+pyshuf INPUT [-o OUTPUT] [-r N] [-t] [-m LIST] reads a text file, shuffles its lines with the requested methods (default crypto, shuffle3, weighted) and repeats, and writes the result to OUTPUT or in place. Files above the threshold are shuffled at the byte-offset level through mmap.
 
-Positional arguments:
-    input_file
+## Interface
+- MMAP_THRESHOLD_BYTES = 5242880 (5 MiB).
+- get_line_offsets(path: Path) -> list[int]: read-only mmap; the offset of every line start (0 and the position after each newline byte 0x0A).
+- crypto_shuffle(lst): descending Fisher-Yates using secrets.randbelow.
+- shuffle3(lst): descending Fisher-Yates using random.SystemRandom().randint.
+- weighted_shuffle(lst): a descending Fisher-Yates pass with random.randint followed by an ascending pass swapping each position i with a random position in i+1..n-1.
+- shuffle_lines(lines: list[str], method: str) -> None: dispatch basic to random.shuffle, otherwise to the three functions above; unknown methods are a no-op.
+- process_small_file(input_path, output_path, methods, repeats) -> bool; process_large_file(input_path, output_path) -> bool; test_randomness(input_file: Path) -> None; main() -> int.
+- CLI: argparse without a custom prog: positional input_file; -o/--output; -r/--repeats int default 3; -t/--test store_true; -m/--methods nargs + default [crypto, shuffle3, weighted]. Entry raises SystemExit(main()).
 
-Options:
-    -o, --output -r, --repeats -t, --test -m, --methods
+## Behavior & Invariants
+- A missing input prints an error to stderr and returns 1; -t runs the randomness test (five crypto shuffles of the first 100 stripped lines, reporting how many positions changed each time) and returns 0 without writing anything.
+- The default output is the input file (in place). Small files: lines are read UTF-8 keeping their endings; an empty input just creates an empty output; each method shuffles a fresh copy repeats times and writes its result; when writing in place with more than one method each method gets its own file with _method inserted before the suffix, otherwise (including an explicit -o) every method writes the same target, so the last method's result stands. Read/write failures print to stderr and return False (main returns 1).
+- Large files: the line offsets are collected from an mmap, shuffled by crypto_shuffle, shuffle3, weighted_shuffle and random.shuffle in that order, then each line's exact bytes including its newline are copied to the output via a read mmap; on write failure the partial output is removed unless it is the input itself, and False is returned. This path ignores -m and -r by design.
+- Exit status 0 on success, 1 on failure.
 
-Examples:
-    $ pyshuf words.txt -o shuffled.txt
+## Known Issues
+process_small_file currently prints the entire shuffled line list after every pass; that is debug noise. The fixed implementation must keep stdout clean during shuffling.
 
-Command-line script:
-    run python pyshuf.py or the pyshuf command.
-
+## Constraints
+Shebang line: #!/data/data/com.termux/files/usr/bin/env python. Must include from __future__ import annotations. Stdlib only: argparse, mmap, pathlib, random, secrets, sys, typing.
 """
 
 from __future__ import annotations

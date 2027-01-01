@@ -1,8 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Move .py files with syntax errors to an 'error' directory in their
-parent folder.
+"""PROMPT: Implement astevaal.py, a Termux script that moves .py files with syntax errors into an "error" directory beside them.
 
+## Goal
+Parse every Python file under a root with ast; files that fail to parse are moved to <parent>/error/ with collision-safe names; a summary lists every move.
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive fnmatch walk; never follows symlinks; skips the fixed set of VCS/cache/venv/node_modules/build dirs; slashed patterns delegate to Path.rglob.
+- has_syntax_error(file_path: Path) -> bool: parses the UTF-8 text with ast.parse; SyntaxError means True; UnicodeDecodeError and OSError print "[SKIP] Cannot read <path>: <reason>" and mean False.
+- process_file(file_path: Path) -> tuple[Path, Path] | None: (source, destination) when moved, None otherwise.
+- main(root: str = ".") (no annotations on return); entry under the main guard calls main(".").
+
+## Behavior & Invariants
+- process_file creates the error directory (exist_ok) only when a syntax error was found; a destination name collision appends "_1", "_2", ... to the stem until free; the move uses shutil.move.
+- main() resolves the root, prints "Scanning: <path>", and collects "*.py" files, excluding any path containing an "error" part so previously quarantined files are never reprocessed.
+- With no candidate files the function returns after printing the found count.
+- Checks run in a multiprocessing Pool sized to cpu_count() via pool.map.
+- Afterwards print "Moved <n> file(s) with syntax errors:" followed by "  <src>  ->  <dst>" lines; when nothing moved print "No syntax errors found." with a celebration emoji.
+
+## Constraints
+Termux shebang; no __future__ import; stdlib only (ast, fnmatch, os, pathlib, shutil; multiprocessing.Pool and cpu_count imported inside main).
 """
 
 import ast

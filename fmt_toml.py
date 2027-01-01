@@ -1,23 +1,36 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Format the TOML files of a tree with tree-sitter. Parses and re-emits each .toml file with the configured indentation (--indent) and line width (--column-width), validates the result before writing and processes the files in parallel.
+"""PROMPT: Implement a CLI that reformats every .toml file under the given paths with a tree-sitter TOML parser, using configured indentation and column width, validating each result before atomically writing it back in place.
 
-Usage:
-    fmt_toml [--indent N] [--column-width N] [paths ...]
+## Goal
 
-Positional arguments:
-    paths ... Files or directories to format (default: current directory)
+Termux CLI. Inputs: zero or more paths; a path that is a file must have the .toml suffix, a directory contributes every .toml file below it; with no paths the current directory is used. Output: rewritten files (atomic replace), one status line per file, and a summary; exit 0 when everything formatted, 1 when any file failed.
 
-Options:
-    --indent Indentation size (default: 2) --column-width Column width for line wrapping (default: 80)
+## Interface
 
-Examples:
-    $ fmt_toml pyproject.toml
+FormatConfig dataclass (slots): indent_size int = 2, column_width int = 80, align_values bool = True (accepted but currently has no effect). TomlVisitor(source: bytes, tree, config) exposes visit(node) -> str returning the finalized document text; TomlFormatter(config: FormatConfig | None = None) exposes format(content: str) -> str, building its own Parser configured with the TOML language.
 
-Command-line script:
-    run python fmt_toml.py or the fmt_toml command.
+Module functions: rglob(root, pattern="*", skip_dirs=None) — scandir-based recursive name matcher: never follows symlinks, skips the built-in heavy-directory table (.git, __pycache__, node_modules, virtualenvs, caches, build/dist/target and similar), matches names with fnmatchcase, and delegates slashed patterns to pathlib rglob. init_tree_sitter() -> None sets the module global TOML_LANGUAGE: first try tspack.get_language("toml"), then Language("build/my-languages.so", "toml"), then tree_sitter_toml.language(); if all fail raise ImportError with a message naming the install command for tree-sitter-toml or tspack. validate_toml(content) -> tuple(bool, Optional[str]): re-parse; if any direct child of the root node has type ERROR return (False, "Parse error in TOML content"); an exception returns (False, str(e)); otherwise (True, None). format_file(file_path: Path, config) -> tuple(Path, bool, str): read utf-8, format, validate, and on success atomic_write(file_path, formatted, encoding="utf-8") returning "Formatted successfully"; a failed validation returns "Validation failed: <error>"; any exception returns "Error: <e>". find_toml_files(start_path) = rglob "*.toml". main() -> int.
 
+CLI: positional paths nargs="*" ("Files or directories to format (default: current directory)"); -i/--indent int default 2; -c/--column-width int default 80; description "Format TOML files recursively using tree-sitter", RawDescriptionHelpFormatter with an examples epilog.
+
+## Behavior & Invariants
+
+- init_tree_sitter() runs before any parsing.
+- File discovery: no .toml files found prints "No .toml files found" and exits 0.
+- Formatting: the source is parsed as bytes and re-emitted line by line. Table and array-of-table headers are reproduced verbatim (indent plus original text plus newline). Key/value pairs emit indent, the key text, " = ", the formatted value, then any trailing comment on the same line separated by two spaces, then a newline. Blank-line separation between top-level items is preserved as exactly one blank line when the source had one.
+- Arrays: elements are collected in order (brackets, commas and comments dropped, text stripped). If the total width (sum of element lengths plus two per element) exceeds column_width the array is split one element per line, each indented one level deeper and followed by a comma, with the closing bracket at the parent indent; otherwise it is emitted on one line as "[ elem, elem ]". An empty array is "[]".
+- Inline tables are emitted on one line as "{ pair, pair }" (original pair text); empty is "{}".
+- Finalization: trailing whitespace is stripped from every line and the result always ends with exactly one newline.
+- Execution: a multiprocessing Pool of MAX_WORKERS (from dh) or cpu_count() workers runs format_file via imap_unordered; each success prints a check mark and the path, each failure a cross, the path and the message; then "Formatted: N/M files"; failed files are listed individually; exit 1 if any failed.
+
+## Constraints
+
+Stdlib: argparse, dataclasses, fnmatch, io, os, pathlib, typing, multiprocessing. Third-party exactly: dh (MAX_WORKERS int, atomic_write(path, text, encoding=...) performing temp-file-plus-rename), tree_sitter (Language, Parser with set_language), tspack (tree-sitter bridge: get_language/get_parser), tree_sitter_toml (language()). Keep the scandir walk strategy and the byte-slice based re-emission model.
+
+## Known Issues
+
+TOML_LANGUAGE is a module global assigned once by init_tree_sitter(); under a spawn-style multiprocessing start method pool workers inherit None and TomlFormatter construction would fail. Intended behavior: formatting works in every worker, so initialize the language lazily per process (call init_tree_sitter when the global is unset) rather than relying on fork inheritance.
 """
 
 from __future__ import annotations

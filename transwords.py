@@ -1,13 +1,32 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Translate Persian text in words.txt into English, chunk by chunk,
-and write the results to fa_en.json.
-Text is split into CHUNK_SIZE-character line-ranges, each chunk is
-translated via deep-translator's GoogleTranslator in a fixed
-multiprocessing.Pool of 8 workers, and the successful translations are
-sorted by starting line before serialization.
-Logging via loguru.
+"""PROMPT: Implement a batch translator that splits a Persian text file into size-bounded chunks, translates them to English concurrently via deep-translator's GoogleTranslator, and serializes successful results sorted by starting line.
 
+## Goal
+
+Read words.txt (Persian text), split it into chunks of at most CHUNK_SIZE characters along line boundaries, translate each chunk Persian to English in a fixed multiprocessing pool, and write all successful translations to fa_en.json as JSON sorted by the chunk's starting line. Logging via loguru. Termux/Android offline-ish batch tool; runs as a script.
+
+## Interface
+
+Constants: CHUNK_SIZE = 4500; MAX_WORKERS = 8; INPUT_FILE = Path("words.txt"); OUTPUT_FILE = Path("fa_en.json").
+
+Type aliases: TranslationResult, a TypedDict with keys chunk_id (str), start_line (int), end_line (int), original (str), translated (str). Chunk = tuple[int, int, str] (start line, end line, text).
+
+- chunk_file(file_path: Path, chunk_size: int = CHUNK_SIZE) -> list[Chunk]: stream the file as UTF-8 lines (keeping newline terminators) and accumulate lines until adding the next line would push the running size past chunk_size while the current chunk is non-empty; then flush a Chunk whose end line is the previous line's index and start accumulating anew. The final flush covers through the last line index. On any read error, log an error "Error reading file {file_path}: {exc}" and return whatever chunks were completed so far. An empty file yields no chunks. Chunk text is the exact concatenation of its source lines.
+- translate_chunk(chunk_data: Chunk, chunk_index: int, total_chunks: int) -> TranslationResult | None: imports GoogleTranslator and loguru inside the function (multiprocessing-safe). All chunks except the first sleep 2 seconds before translating (client-side rate limiting). Translate with GoogleTranslator(source="fa", target="en").translate(text); a falsy translation returns None. Success returns the TranslationResult with chunk_id "{start_line}_{end_line}", the original chunk text, and the translated text. Any exception logs "Error translating chunk {start_line}_{end_line}: {exc}" and returns None; never raises.
+- main() -> None: if INPUT_FILE is missing, log error "Input file {INPUT_FILE} not found." and return. Print "Extracting chunks...", chunk the file, print "Total chunks: {n}"; zero chunks logs warning "No text found to translate." and returns. Print "Translating chunks...", then run a multiprocessing Pool of MAX_WORKERS processes; submit every chunk with apply_async(translate_chunk, (chunk, index, total)); collect results in submission order via get(), keeping non-None results, and print "Progress: {i}/{total}" after each. If nothing succeeded, log warning "No translations were successful." and return. Print "Writing results to {OUTPUT_FILE}..." and write OUTPUT_FILE as UTF-8 JSON: {"translations": [results sorted by start_line]}, serialized with ensure_ascii=False and indent=2. Write errors log "Error writing output file: {exc}"; success prints "Done!". Entry point: raise SystemExit(main()) under the main guard.
+
+## Behavior & Invariants
+
+- Chunk boundaries never split a line; a chunk is the smallest run of whole lines whose accumulated size would otherwise exceed chunk_size (a single line longer than chunk_size forms its own oversized chunk).
+- Workers are independent processes; the translator client is constructed per chunk inside the worker.
+- Output JSON preserves the original text alongside its translation and is ordered by document position regardless of completion order.
+- All failure paths log via loguru (logger.error / logger.warning) and return normally; the process never crashes on IO or translation errors.
+
+## Constraints
+
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python. This module does NOT use `from __future__ import annotations`.
+- Stdlib: json, pathlib, time, typing (Final, TypedDict), multiprocessing (Pool; AsyncResult from multiprocessing.pool), all imported lazily where multiprocessing safety requires.
+- Third-party, imported inside functions: loguru (logger.error, logger.warning), deep_translator (GoogleTranslator with source/target constructor strings and .translate(text) returning str or None).
 """
 
 import json

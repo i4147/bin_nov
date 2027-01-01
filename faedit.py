@@ -1,23 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Edit Persian text with a live faprint preview. Opens the file in urwid, curses, prompt_toolkit or textual (-b), shows the reshaped Persian rendering of the lines around the cursor and saves and quits with Ctrl+Q.
+"""PROMPT: Implement a Persian text editor with a live reshaped preview pane and four interchangeable terminal backends (urwid default, curses, prompt_toolkit, textual), saving on Ctrl+Q.
 
-Usage:
-    faedit FILE [-b urwid|curses|prompt_toolkit|textual]
+## Goal
+Termux editing tool for Persian text: open a file, edit it in the chosen backend while a preview pane shows the visually reshaped rendering of the lines around the cursor (via faprint.format_persian), and write the result back on quit.
 
-Positional arguments:
-    file
+## Interface
+Constants: CTX = 2 (context lines); BACKENDS dict mapping "urwid", "curses", "prompt_toolkit" and "textual" to the runner functions. format_persian comes from the faprint package; when that import fails, the script directory is prepended to sys.path and format_persian is taken from a local core module instead.
 
-Options:
-    -b, --backend
+- around(s: str, pos: int, n: int = CTX): returns format_persian of the substring covering n lines before through n plus one lines after the character offset pos (line boundaries found by searching for newline characters; string start and end clamp).
+- run_urwid(text: str): an urwid Edit (multiline, tabs allowed, cursor at position 0) above a horizontal divider and a preview Text; every keypress refreshes the preview from around(edit_text, edit_pos); the ctrl q key raises urwid.ExitMainLoop; the raw screen keeps tty signal keys untouched; returns the edited text.
+- run_curses(text: str) -> str | None: sets ESCDELAY to 25 when unset; a two-thirds-height raw editing area over a horizontal rule and a preview pane rendering the reshaped current line wrapped to the width; state tracks cursor line, column and scroll top; supports Enter (split line), Backspace (join backward), Delete (join forward at end of line), arrow keys, PageUp/PageDown by page height, Home and End, Tab inserting four spaces, and printable character insertion; Ctrl+Q (the 0x11 control character) exits; returns the joined text.
+- run_prompt_toolkit(text: str): a multiline Buffer with a line-wrapped editor window (weight 2) over a one-row rule and a preview window (weight 1) driven by around(buf.text, buf.cursor_position); a c-q key binding exits the full-screen Application; returns buf.text.
+- run_textual(text: str) -> str: a Textual App with a TextArea (height 2fr) over a bordered Static preview (height 1fr); on mount the editor is focused; every selection or cursor change refreshes the preview with the CTX lines around the cursor row run through format_persian; a priority ctrl+q binding exits with the editor text (a None result falls back to the original text); returns the final text.
+- main() -> None. Guard: raise SystemExit(main()).
 
-Examples:
-    $ faedit notes.txt -b textual
+CLI: positional file; -b/--backend with choices from BACKENDS, default "urwid".
 
-Command-line script:
-    run python faedit.py or the faedit command.
+## Behavior & Invariants
+The file is read utf-8 when it exists, else the session starts empty and the file is created on save. After the backend returns, the result is written with dh.atomic_write(path, text, encoding utf-8) only when the text changed or the file did not previously exist. Every backend must honor Ctrl+Q as save-and-quit and keep the preview synchronized with the cursor.
 
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, curses, os, pathlib, sys, typing. Third-party: dh (atomic_write(path, text, encoding=...)); faprint (format_persian(str) -> str) with the local core fallback; textual (Binding, App, Static, TextArea imported at module load, therefore required regardless of the chosen backend); urwid, prompt_toolkit and rich.text imported lazily inside their backends.
 """
 
 from __future__ import annotations

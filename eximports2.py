@@ -1,4 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement eximports2.py, a Termux script that extracts top-level import statements from Python files into per-folder imports.py files under output/.
+
+## Goal
+Parse every .py file in the current tree with tree-sitter, collect its top-level import and import-from statements verbatim, and write one imports.py per source folder gathering those statements under per-file comment headers.
+
+## Interface
+Language setup: try tspack.get_language("python"); on ImportError or LookupError fall back to tree_sitter_python via Language(tsp.language()). A Parser is created with its language attribute set; OUT_DIR = Path("output") is created at import time; VALID = {"import_statement", "import_from_statement"}.
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive fnmatch walk; never follows symlinks; skips the fixed set of VCS/cache/venv/node_modules/build dirs; slashed patterns delegate to Path.rglob.
+- extract_file(src: bytes, tree: Tree) -> list[str]: the decoded source slices of the root node's direct children whose type is in VALID.
+- get_relative_path(path: Path, base_path: Path) -> Path: path.relative_to(base_path), falling back to the path itself on ValueError.
+
+## Behavior & Invariants
+- The scan executes at import time (no main guard); module-level state: folder_imports (defaultdict of folder to entry list), processed_files_count, folders_found (set of folder strings).
+- Skipped files: any path containing a dot-prefixed part, any path with a site-packages part, and anything inside OUT_DIR.
+- Each parsed file contributing imports gets the header "# === <file name> ===" plus a newline and its newline-joined imports, appended under its parent folder key (relative to the base path); read or parse failures print a warning line with the path and error and continue.
+- Output: for each folder, write OUT_DIR/<folder>/imports.py (creating parents) containing "# Auto-generated imports file for folder: <folder>" followed by the entries joined with blank lines; print "✅ saved: <path> (<n> files)" per folder.
+- Finish by printing the processed file and folder counts and the sorted folder names.
+
+## Constraints
+Termux shebang; from __future__ import annotations; stdlib (collections, fnmatch, os, pathlib) plus tree_sitter (Language, Parser, Tree) with tspack preferred and tree_sitter_python as fallback.
+"""
+
 from __future__ import annotations
 from collections import defaultdict
 from fnmatch import fnmatchcase

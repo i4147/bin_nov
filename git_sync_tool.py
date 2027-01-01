@@ -1,8 +1,39 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Bulk git sync: pull/restore every repo, rebase-sync, publish to GitHub. Analysis / deduplication ------------------------ - autopull.py (subprocess git pull --ff-only), gitpuller.py (same via GitPython) and gitrestorer.py (same walker but it runs git restore . despite its name) are one pull-all command; the restore variant is pull-all --restore (discards local changes, hence --yes is required). GitPython was dropped: plain git -C subprocess calls do the same with no dependency. - gitfix.py rebase-onto-upstream + force-with-lease is sync-branch (the buggy plumbing alternative was removed; the rebase itself is unchanged, guarded by --yes and a clean tree). - git_pull_newrepo.py (create a GitHub repo for local repos without a remote and push) is publish; it uses the GitHub REST API via stdlib urllib and reads the token from $GITHUB_TOKEN (the original also loaded .env via python-dotenv - a tiny built-in .env reader covers that file). Nothing network- or history-changing runs without an explicit subcommand; destructive subcommands additionally need --yes or will only report with --dry-run. Examples -------- python3 git_sync_tool.py pull-all ~/projects python3 git_sync_tool.py pull-all . --restore --dry-run python3 git_sync_tool.py sync-branch . --dry-run python3 git_sync_tool.py publish ~/projects --dry-run
+"""PROMPT: Implement a Termux/Android CLI tool that bulk-pulls, rebase-syncs, and publishes every Git repository under a directory tree, driving the git binary purely through subprocess calls.
 
+## Goal
+A single-file Python 3 CLI (Termux; typical roots are /sdcard or home project dirs) with three subcommands over a tree of git repositories:
+- pull-all: run git pull --ff-only (or git restore . with --restore) in every repository found below ROOT.
+- sync-branch: rebase the current branch of one repo onto the remote's main/master and push with --force-with-lease.
+- publish: for every remote-less repo below ROOT, create a GitHub repository via the REST API and push it.
+Non-destructive work needs no confirmation; anything that discards changes or rewrites history requires an explicit --yes (or --dry-run, which only reports). Exit 0 on success, 1 when repos failed/skipped or a step failed, 2 when a confirmation or token guard rejects the invocation.
+
+## Interface
+Module-level API (fully typed; from __future__ import annotations):
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursive fnmatch walk built on os.scandir; skips symlinked entries, never follows symlinks, prunes skip_dirs (default _RGLIB_SKIP_DIRS); patterns containing a slash delegate to Path.rglob; unreadable directories are silently skipped.
+- _RGLIB_SKIP_DIRS: the standard heavy-dir skip set (.git, .hg, .svn, __pycache__, tool caches, venvs, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle).
+- GITHUB_API: str = "https://api.github.com".
+- run_git(repo: Path, *git_args: str, check: bool = True) -> subprocess.CompletedProcess[str]: run [git, -C, repo, ...args] capturing stdout/stderr as text; when check and returncode != 0 raise RuntimeError(stderr.strip() or "git <args> failed").
+- git_out(repo: Path, *git_args: str) -> str | None: stripped stdout, or None on nonzero exit.
+- find_repos(root: Path) -> list[Path]: [root] when root/.git exists, else the sorted unique parent directories of every .git found by rglob.
+- is_clean(repo: Path) -> bool: git status --porcelain output is empty.
+- cmd_pull_all / cmd_sync_branch / cmd_publish(args: argparse.Namespace) -> int: subcommand handlers registered as parser defaults under the attribute name "handler".
+- read_dotenv_token() -> str | None: read ./.env; return the value of the GITHUB_TOKEN line (strip whitespace and surrounding double or single quotes), else None.
+- github_request(token: str, method: str, url: str, payload: dict[str, object] | None = None) -> dict[str, object]: urllib.request call with headers Authorization: token, Accept: application/vnd.github+json, Content-Type: application/json; body json.dumps(payload) when payload given; 30 second timeout; parse the JSON response body (empty body yields an empty dict).
+- build_parser() -> argparse.ArgumentParser; main(argv: Sequence[str] | None = None) -> int; entry raise SystemExit(main()).
+CLI (default prog, description "Bulk git pull / sync / publish.", required subparsers with dest "command"):
+- pull-all [root] (root type=Path, default current directory) with -r/--restore, -y/--yes, -n/--dry-run, all store_true.
+- sync-branch [repo] (type=Path, default current directory) with -R/--remote (default "origin"), -Y/--yes, -n/--dry-run.
+- publish [root] (type=Path, default current directory) with -p/--private, -n/--dry-run.
+
+## Behavior & Invariants
+pull-all: find repos under root; none prints "No git repositories found." and exits 0. Print "Found {n} repo(s); action: git pull" (or "git restore ."). --restore without --yes and without --dry-run prints an error to stderr and exits 2. Per repo: the label is the path relative to root when root is a parent, else the path itself; branch from rev-parse --abbrev-ref HEAD or "?". --dry-run prints "  would run in {label} [{branch}]: git {action}" and counts the repo as ok. Without --restore, a repo with no remote is skipped and counted as failed ("no remote configured"). Runs git pull --ff-only, or git restore . for --restore, with check=False; success prints the last stdout line (or "done"); failure records and prints the first 200 characters of stderr as FAILED. Ends with "Summary: {x} ok, {y} failed/skipped"; exits 1 if any failed/skipped else 0.
+sync-branch: branch from rev-parse; failure means "Error: not a git repository." exit 1; dirty tree without --dry-run means "Error: working tree is dirty; commit or stash first." exit 1. Planned steps: fetch REMOTE; rebase --onto UPSTREAM HEAD HEAD --allow-unrelated-histories; push --force-with-lease REMOTE BRANCH:BRANCH. --dry-run prints "Would sync branch {branch!r} in {repo}:" plus each planned step (upstream shown as REMOTE/main|master) and exits 0 without needing --yes. Without --yes: "Error: sync-branch rewrites history; add --yes." exit 2. Real run: fetch; upstream is the first of REMOTE/master, REMOTE/main accepted by rev-parse --verify (neither exists -> error, exit 1); then rebase and push. On RuntimeError print "Sync failed: ..." plus a hint to run git rebase --abort, attempt rebase --abort best-effort, exit 1. Success prints "Synced {branch} onto {upstream} and pushed."
+publish: token = env GITHUB_TOKEN, else read_dotenv_token(). Candidates are find_repos(root) filtered to repos with no remote; none prints "Every repo already has a remote; nothing to publish." exit 0. Missing token outside --dry-run: "Error: set GITHUB_TOKEN (env or .env)." exit 2. Username comes from GET /user (login field) when a token exists and not dry-run; otherwise the placeholder "?" appears in the printed URLs. Per repo (name = resolved directory name): --dry-run prints "  would create github repo {name!r} for {repo} and push to {url}" and continues; else POST /user/repos with {"name": name, "private": args.private}, git remote add origin https://github.com/{user}/{name}.git, push -u origin with the current branch (default "main"), print "  published {repo} -> {url} ({branch})". Per-repo RuntimeError/OSError prints "  failed {repo}: {exc}" to stderr; publish always exits 0.
+
+## Constraints
+Stdlib only: argparse, collections.abc, fnmatch, json, os, pathlib, subprocess, sys, typing, urllib.request (may be imported inside github_request). Keep the scandir-based rglob walker and the sorted-unique repo discovery. All git access flows through run_git/git_out; no third-party git library; github_request stays a thin stdlib REST helper. Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations required; main guarded by if __name__ == "__main__".
 """
 
 from __future__ import annotations

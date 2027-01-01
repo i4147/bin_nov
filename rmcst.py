@@ -1,32 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-strip_inline_comments.py
+"""PROMPT: Implement strip_inline_comments, a libcst-based CLI that removes trailing inline comments from Python files in place across 8 worker processes, validating the result still parses before writing.
 
-Remove inline (trailing) comments from Python source files using
-libcst.
+## Goal
+Remove comments that share a physical line with code (libcst TrailingWhitespace comments) while keeping standalone comment lines, shebangs and block comments. Files are rewritten in place only when at least one inline comment was removed and the transformed source still parses as valid Python. Paths stream through a pool so memory stays flat; per-file results and a summary are printed; the exit code reflects errors.
 
-An "inline" comment is one that appears on the same physical line as
-code:
+## Interface
+CLI: prog "strip_inline_comments"; positional paths (nargs "*", type Path, metavar PATH); default root is the current directory.
+Constants: NUM_WORKERS = 8; CHUNKSIZE = 4; SKIP_DIRS = frozenset of .git, .hg, .svn, .tox, .nox, .venv, venv, env, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, node_modules, build, dist, .eggs.
+Functions:
+- _atomic_write(path: Path, data: bytes) -> None
+- process_file(path: Path) -> tuple[Path, int, str | None]
+- iter_python_files(roots: Iterable[Path]) -> Iterator[Path]
+- build_parser() -> argparse.ArgumentParser
+- main(argv: list[str] | None = None) -> int
+Class InlineCommentRemover(cst.CSTTransformer): attribute comments_removed (int); leave_TrailingWhitespace(original_node, updated_node) -> cst.TrailingWhitespace.
 
-DOWNLOAD_DIR = Path.cwd() # Overwritten by -d / --dir
-^^^^^^^^^^^^^^^^^^^^^^^^^^ ^^^^^^^^^^^^^^^^^^^^^^^^^^ removed
+## Behavior & Invariants
+- Transformer: when a TrailingWhitespace node carries a comment, increment comments_removed and return the node with empty whitespace and no comment; otherwise return it unchanged.
+- process_file returns (path, 0, error) with these message prefixes: "read error: ", "encoding error: " (detect via tokenize.detect_encoding, then decode), "libcst parse error: " (cst.ParserSyntaxError), "parse error: {Type}: {exc}" (any other parse failure), "transform error: {Type}: {exc}", "post-transform validation failed: {exc}" (ast.parse of the result fails), "write error: " (OSError or UnicodeEncodeError while writing). When comments_removed is 0 return (path, 0, None) without writing; on success write the transformed source re-encoded with the detected encoding via _atomic_write and return (path, count, None).
+- _atomic_write: stat the original for its permission mode (stat failure means None); create a temp file via tempfile.mkstemp in the target's parent named with prefix ".{name}." and suffix ".tmp", write the bytes, chmod to the saved mode when known, then os.replace over the target; on any failure unlink the temp file and re-raise.
+- iter_python_files: de-duplicate by resolved path; file roots yield only when the suffix is .py; directory roots are walked recursively pruning SKIP_DIRS names from the pending directory list, warning on traversal errors to stderr ("warning: {exc}"); nonexistent roots print "warning: skipping non-existent path: {root}" to stderr; per-root OSError prints "warning: cannot access {root}: {exc}".
+- main: mp.Pool(NUM_WORKERS) with pool.imap_unordered(process_file, iter_python_files(roots), chunksize=CHUNKSIZE). Per result: errors print "ERROR  {path}: {error}" to stderr and are counted; removals print "{path}: removed {n} inline comment(s)". No files at all prints "No Python files found." to stderr and returns 1. Summary line "Processed {n} file(s): {changed} changed, {total} inline comment(s) removed, {errors} error(s)." goes to stdout, or to stderr when errors occurred. Return 2 if any error else 0.
 
-# A standalone comment on its own line is preserved. x = 1
-
-Files are rewritten in place, but only when at least one inline
-comment was removed *and* the transformed source still parses as valid
-Python.
-Work is parallelised across 8 worker processes; file paths are
-streamed to the pool via `imap_unordered`, so memory stays flat even
-for very large trees.
-
-Usage:
-    strip_inline_comments.py [PATH ...] If no PATH is given, the
-    current directory is walked recursively.
-    PATH may be a file or a directory (which is walked recursively).
-    Duplicate paths are processed once.
-    Requires: Python 3.12+, libcst.
-
+## Constraints
+Shebang; from __future__ import annotations; stdlib argparse, ast, io, os, pathlib, sys, tempfile, tokenize, typing; third-party libcst (parse_module, CSTTransformer, SimpleWhitespace); multiprocessing imported inside main.
 """
 
 from __future__ import annotations

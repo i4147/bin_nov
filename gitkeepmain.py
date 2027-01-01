@@ -1,4 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement an interactive, destructive git repository cleaner that backs up the worktree, deletes every branch except main, and squashes history to a single commit.
+
+## Goal
+Run inside a git repository: warn, require explicit confirmation, create a backup copy of the worktree, switch to the main branch, force-delete all other branches, then squash history so only the last commit remains. Termux/Android CLI; every git call runs through the shell.
+
+## Interface
+- run_git_command(cmd: str, check=True, capture_output=True) -> CompletedProcess[str] | None: subprocess.run(cmd, shell=True, text=True); a CalledProcessError prints "Error running command: {cmd}", "Error: {e}" and, when present, "Stderr: {stderr}", then returns None.
+- is_git_repository() -> bool: "git rev-parse --git-dir" with check=False succeeds.
+- get_current_branch() -> str | None: stripped stdout of "git branch --show-current", or None.
+- get_main_branch_name() -> str: prefer the "HEAD branch:" value from "git remote show origin" (check=False); else the first of main/master appearing in "git branch -l" (marker stripped); else "main".
+- get_all_branches() -> list[str]: "git branch -l" lines stripped with the current-branch marker removed, empty lines dropped.
+- delete_branches_except_main() -> list[str]: prints "Main branch: {main}" and "Found branches: {joined}"; force-deletes each branch not equal to main via "git branch -D {branch}" (check=False), printing "Deleting branch: {b}" then "✓ Deleted branch: {b}" or "✗ Failed to delete branch: {b}"; returns the deleted names.
+- reset_to_last_commit() -> bool: prints "Resetting to last commit..." and the current commit from "git rev-parse HEAD" (failure returns False); then runs in order: git checkout --orphan temp_branch, git add -A, git commit -m "Squashed history - only keeping last commit", git branch -D {main}, git branch -m {main}; each step prints "Running: {cmd}" and any failure prints "Failed to run: {cmd}" and returns False; success prints "✓ Successfully reset to last commit" and returns True.
+- alternative_reset_method(): prints "Using alternative reset method...", then runs git branch backup-before-cleanup, git reset --hard HEAD, git reflog expire --expire=now --all, git gc --prune=now --aggressive; failed steps print "Warning: Command failed: {cmd}"; ends "✓ Alternative reset completed". Returns True on completion (see Known Issues).
+- create_backup() -> bool: copies "." into "git_backup_{timestamp}" where the timestamp comes from the shell date command (format YYYYmmdd_HHMMSS) using shutil.copytree with .git ignored; success prints "✓ Backup created: {dir}" and returns True; failure prints "✗ Failed to create backup: {e}" and returns False.
+- main() -> None: prints a 40-dash banner with "GIT REPOSITORY CLEANER" and a destructive-operation warning; not a repository prints "Error: Not a git repository!" and exits 1; the prompt "Are you sure you want to continue? (yes/NO): " accepts only yes/y case-insensitively, else prints "Operation cancelled." and exits 0; backup failure asks "Backup failed. Continue anyway? (yes/NO): " with the same rule; prints current, main and all branches; checks out main when needed (failure prints "Failed to switch to {main}" and exits 1); deletes the other branches; runs the alternative reset and, only when it reports failure, reset_to_last_commit(); prints final status — the "git log --oneline" history indented four spaces and remaining branches — then "✓ Cleanup completed!" and the reminder "git push --force origin {main_branch}".
+- Entry: try SystemExit(main()); KeyboardInterrupt prints "Operation cancelled by user." and exits 1; any other exception prints "An error : {e}" and exits 1.
+
+## Known Issues
+- The source's alternative_reset_method returns None, so the step-5 fallback check is always taken and reset_to_last_commit also runs every time. Fixed contract: alternative_reset_method returns True on success, and reset_to_last_commit runs only when it fails.
+
+## Constraints
+- ; from __future__ import annotations; stdlib only (shutil, subprocess, sys). No argparse; input() drives the flow; relies on coreutils date.
+"""
+
 from __future__ import annotations
 import shutil
 import subprocess

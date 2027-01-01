@@ -1,12 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Rename README files to match their parent directory.
+"""PROMPT: Implement readme_renamer.py, a Termux CLI that renames README files to match their parent directory name.
 
-Strips any trailing version suffix from the parent folder name and
-renames each README to <folder>.<suffix>; reports
-renamed/unchanged/exists.
+## Goal
+For every README.md and README.rst under the current directory, derive the parent folder's name, strip any trailing version marker from it, and rename the file to "<folder name><original suffix>". Skips, renames, and failures are logged via loguru; work runs in an interpreter pool.
 
+## Interface
+Constant: VERSION_SUFFIX is a compiled regex removing a trailing version marker: a hyphen or underscore, an optional v, one or more dot-separated digit groups, and an optional trailing prerelease or build segment starting with a hyphen or plus sign followed by alphanumerics, dots, or hyphens.
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive fnmatch walk; never follows symlinks; skips the fixed set of VCS/cache/venv/node_modules/build dirs; slashed patterns delegate to Path.rglob.
+- rename_readme(source: Path) -> tuple[Path, Path, str]: returns (source, destination, status).
+- main() -> None; entry under the main guard via raise SystemExit(main()).
+
+## Behavior & Invariants
+- Statuses: "unchanged" when source and destination are equal; "exists" when the destination exists or is a symlink; "renamed" after a successful Path.rename; or "error: <reason>" when the rename raises OSError.
+- When stripping the version marker empties the folder name, fall back to the unstripped name.
+- main() requires Python 3.14 or newer: with sys.version_info below (3, 14) it exits with "Error: This script requires Python 3.14 or newer (InterpreterPoolExecutor)." because it uses concurrent.futures.InterpreterPoolExecutor.
+- Candidate files come from rglob(Path(), "*") filtered to files named README.md or README.rst, sorted by posix path string; none found logs an info message and stops.
+- Renames run with InterpreterPoolExecutor(max_workers=4) via executor.map; results log as info for renamed, warning for exists (destination shown), info for unchanged, and error with the status detail otherwise.
+
+## Constraints
+Termux shebang; from __future__ import annotations; stdlib (fnmatch, os, pathlib, re, sys, typing, concurrent.futures imported inside main) plus loguru (logger.info/warning/error with brace formatting).
 """
 
 from __future__ import annotations

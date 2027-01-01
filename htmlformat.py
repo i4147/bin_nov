@@ -1,8 +1,45 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-HTML Formatter using Tree-sitter Formats HTML files so every tag
-starts on a new line.
+"""PROMPT: Implement a Termux CLI formatter that rewrites HTML files so every non-inline tag starts and ends on its own line, discovering files recursively and converting them in parallel with atomic writes.
 
+## Goal
+A command-line tool for Termux/Android that recursively finds .html/.htm/.xhtml files under given paths, uses a Tree-sitter HTML parser to locate element boundaries, and inserts newlines so that each element starts at the beginning of a line and the next content starts on the following line. It is safe against corruption (atomic temp-file writes), tolerant of encoding and size problems, and reports per-file and summary statistics. Typical invocation: run in a project directory to normalize all HTML there.
+
+## Interface
+Module-level contract constants:
+- HTML_EXTENSIONS = {".html", ".htm", ".xhtml"}
+- MAX_FILE_SIZE = 50 MiB (50 * 1024 * 1024); WORKERS = 8; CHUNK_SIZE = 1 MiB.
+- _RGLIB_SKIP_DIRS: set of directory names to prune (.git, __pycache__, node_modules, venvs, caches, build dirs, IDE dirs, etc.).
+
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]. Recursive filename matcher built on os.scandir: never follows symlinks (files or dirs), prunes skip_dirs, matches entry names with fnmatchcase; a pattern containing "/" falls back to Path.rglob; unreadable directories are silently skipped.
+- read_file_safe(path: Path, max_size: int = MAX_FILE_SIZE) -> str | None. Returns decoded text or None. Rejects files larger than max_size (warning logged). Tries UTF-8, falls back to latin-1 on UnicodeDecodeError. Returns None on any OSError/unexpected error with an error logged.
+- write_file_atomic(path: Path, content: str) -> bool. Writes content to a sibling temp file named path plus a .tmp suffix, then os.replace()s it over path. On failure, logs, removes the temp file if present, returns False.
+- find_html_files(paths: list[Path]) -> Iterator[Path]. Generator; empty list means Path.cwd(). Yields each file whose suffix.lower() is in HTML_EXTENSIONS exactly once (dedupe via a seen-set); directories are scanned with rglob; nonexistent paths log a warning; access errors are caught and skipped.
+- process_file(path: Path) -> ProcessingResult. Reads, formats, and writes back only if changed; never raises (all exceptions become a failed result with the error string).
+- main() -> int. CLI entry; see below.
+
+Classes:
+- ProcessingResult dataclass: path: Path, success: bool, error: str | None = None, bytes_processed: int = 0, tags_formatted: int = 0, was_modified: bool = False.
+- HTMLFormatter: __init__(self) builds a Tree-sitter Parser for HTML, obtaining the language via tspack.get_language("html"), falling back to the tree_sitter_html binding; any failure raises RuntimeError with a descriptive message. format_html(self, source_code: str) -> tuple[str, int] returns (formatted text, number of edits); empty or whitespace-only input returns it unchanged with 0; internal errors log and return the original text with 0. Helper contract: _get_tag_name returns the lowercase tag name from the start_tag child, or None; _should_format_tag is True for any tag not in INLINE_TAGS = {b, i, u, em, strong, code, small, sub, sup}; _cleanup_blank_lines collapses runs of blank lines down to at most one blank line, preserving other lines verbatim.
+
+CLI (argparse): positionals: paths (nargs="*", type=Path). Flags: -j/--jobs (int, default WORKERS=8, worker process count); -v/--verbose (store_true, switches logger to DEBUG); --dry-run (store_true, lists "Would process: <path>" for each found file and exits 0). Exit codes: 0 on success or no files found (warning logged); 1 if any file failed; 130 on KeyboardInterrupt.
+
+## Behavior & Invariants
+- Discovery prints "Searching for HTML files..." then "Found N HTML file(s)".
+- Formatting rule: for each parsed element whose tag is not inline, if the text between the start of the element's line and the element start is non-blank, insert a newline before the element; if text after the element end up to its line end is non-blank, insert a newline after the element. Edits are applied right-to-left so earlier byte offsets stay valid.
+- Only inline tags are excluded (BLOCK_TAGS exists but is not consulted); if no edits are produced the content is returned unchanged.
+- Logging: loguru to stderr at INFO by default (timestamp - level - message format), DEBUG when -v.
+- Parallelism: multiprocessing.Pool with processes=args.jobs, imap_unordered over the file list with chunksize=1; results are tallied as they stream in (modified files print a check-mark line, unchanged ones only log at debug, failures log at error level).
+- Final summary block prints files processed, successful, failed, modified, unchanged, total tags formatted, total bytes processed (with thousands separators).
+- A file counts as modified only when the formatted text differs from the original; bytes_processed counts the original file length.
+- Edge cases: files over MAX_FILE_SIZE and undecodable/unreadable files become failed results without touching disk; symlinks are never traversed; empty paths list means cwd.
+
+## Constraints
+Stdlib: argparse, os, pathlib, sys, fnmatch, collections.abc, dataclasses, typing, multiprocessing. Third-party (required): loguru; tree_sitter (Language, Node, Parser) with tspack, or tree_sitter_html as fallback; the import failure path prints install instructions to stderr and exits 1. Shebang: #!/data/data/com.termux/files/usr/bin/env python. Entry point: main() under a __main__ guard, return value passed to SystemExit. Keep the scandir-based walk (not Path.rglob) for slash-free patterns, the stack-based tree traversal, and the temp-plus-replace write strategy. multiprocessing is imported inside main().
+
+## Known Issues
+- BLOCK_TAGS and CHUNK_SIZE are defined but never used; keep them as documented constants or omit, but do not make behavior depend on them.
+- An unused local (last_end) appears in the edit-collection routine; the implementation must not rely on it.
 """
 
 import argparse

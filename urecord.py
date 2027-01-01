@@ -1,4 +1,33 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a maintenance CLI that strips .pyc, direct_url.json, INSTALLER and LICENSE rows from every RECORD file found inside the interpreter's site-packages directories.
+
+## Goal
+On Termux, walk site-packages trees (auto-detected or user-supplied), find dist-info RECORD files, rewrite each one without junk rows, and print per-file and summary counts.
+
+## Interface
+- _RGLIB_SKIP_DIRS: constant set of pruned directory names: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle.
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive walker matching the fnmatch pattern; never follows symlinks (symlinked entries are neither descended into nor returned); prunes skip_dirs; unreadable directories contribute nothing; patterns containing a slash delegate to Path.rglob.
+- find_site_packages() -> list[str]: site.getsitepackages() minus None entries; when that is empty, the user site dir if it exists.
+- update_record_file(record_path: Path) -> bool: True when the file was rewritten.
+- scan_and_update(site_packages_dirs) -> tuple[int, int]: (RECORD files found, RECORD files updated).
+- main() -> None.
+CLI: description "Remove .pyc and direct_url.json references from RECORD files in site-packages"; --site-dir/-s (append): scan these dirs instead of auto-detection; --verbose/-v (store_true): more detailed output. No dirs resolvable: "Error: Could not find site-packages directory" on stderr and exit 1.
+
+## Behavior & Invariants
+- RECORD rows come from csv.reader; a row is dropped when blank, when its first field ends with .pyc, equals direct_url.json or INSTALLER, or starts with LICENSE.
+- Rewrite with csv.writer (file opened with newline="") only when rows were removed, printing "  Updated: {path} (removed {n} entries)" and returning True; unchanged files return False silently. Any exception prints "  Error processing {path}: {e}" to stderr and returns False.
+- scan_and_update prints "Directory does not exist: {dir}" for missing dirs and a "Scanning: {dir}" header per dir; every file named RECORD found by rglob is processed.
+- main prints the Python version and the site dirs, then a summary block separated by 40 dashes: "Summary:", "  Total RECORD files found: {n}", "  Files that would be/are updated: {n}".
+
+## Known Issues
+- --verbose was accepted but had no effect; fixed behavior prints the removed entries of each updated RECORD when set.
+- The found-RECORD counter was never incremented, so the summary always reported 0; fixed behavior counts every RECORD file seen.
+
+## Constraints
+ stdlib only: argparse, csv, fnmatch.fnmatchcase, os, pathlib, site, sys.
+- Entry: raise SystemExit(main()).
+"""
+
 from __future__ import annotations
 import argparse
 import csv

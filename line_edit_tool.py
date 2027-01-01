@@ -1,57 +1,41 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Line-oriented file editing operations.
+"""PROMPT: Implement a twelve-subcommand line-oriented text editing CLI for Termux that prefixes, appends, escapes, wraps, slices, joins, moves, sorts, strips, tab-expands and spaces-out file content, either in place, to another file, or to stdout.
 
-Subcommands:
+## Goal
+A Swiss-army knife for quick text surgery on single files or whole trees: `line_edit_tool {prefix,append,unescape-nl,escape-nl,wrap,get-range,join,move-range,sort-length,strip-ws,tabs,space-out} [options]`. All writes are atomic (temp file plus rename) so edits never leave partial files. `main(argv: Sequence[str] | None = None) -> int` returns 0 on success, 1 when a handler raises OSError (printed to stderr as "Error: ..."); entry `raise SystemExit(main())`.
 
-    prefix:
+## Interface
+Constants: DEFAULT_APPEND_TEXT is a three-line string: an empty line, the comment "#migrate from logging with print and standard logging module to loguru", and an empty line (i.e. the comment text surrounded by newlines). DEFAULT_TAB_WIDTH = 4; DEFAULT_BLANKS = 4. `_RGLIB_SKIP_DIRS` is the standard heavy-dir skip set (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle).
 
-    append:
+Functions:
+- `rglob(root, pattern="*", skip_dirs=None)` — os.scandir-based recursive fnmatch walker; skips symlinks (never followed) and skip_dirs (default the constant); unscannable dirs ignored; slashed patterns delegate to pathlib rglob.
+- `read_lines(path: Path) -> list[str]` — full text read as UTF-8 with errors="replace", split keeping line endings.
+- `emit(text: str, source: Path, output: Path | None, to_stdout: bool) -> None` — stdout mode prints text (appending one newline only when text is non-empty and does not already end with a newline); output mode atomic_writes to output and prints "Wrote <output>"; default mode atomic_writes over the source and prints "<source> updated".
+- `collect_text_files(inputs: Sequence[Path], glob: str = "*") -> list[Path]` — roots default to the current working directory when inputs is empty; a directory root is walked with rglob(root, glob), a file root is taken as-is; drop non-files, any path with a component in dh.SKIP_DIRS, and binary files (a NUL byte within the first 8192 bytes); unreadable files are skipped silently; returns a sorted, deduplicated list.
+- `transform_files(inputs, fn: Callable[[str, ], str], label: str, glob: str = "*") -> int` — for each collected file, read text, apply fn, and atomic_write only when the result differs, printing "<name> (<label>)"; ends with "<n> file(s) changed."; always returns 0.
+- `add_io(child: argparse.ArgumentParser) -> None` — adds `-o/--output` (Path, default None, "Write here instead of in place") and `-s/--stdout` (store_true, "Print the result") to a subparser.
+- `build_parser() -> argparse.ArgumentParser` — description "Line-oriented file editing operations."; required subparsers with dest "command"; each subparser sets a handler attribute (cmd_* functions below) and defines exactly the flags listed under Behavior. `main` dispatches to args.handler.
 
-    unescape-nl/:
+## Behavior and Invariants
+Subcommand contracts (positionals in order, then flags):
+- prefix: file (Path), text (str), `-n/--no-space` (no space after the prefix), plus io flags. Non-empty lines become text + joiner + line (joiner is a single space unless -n); blank lines pass through unchanged. Always returns 0.
+- append: paths (nargs "*", Path), `-t/--text` default DEFAULT_APPEND_TEXT, `-T/--text-file` (Path, append that file's contents instead), `-g/--glob` default "*.py". Content added is the text-file text when -T is given else --text. Files: collect_text_files(paths, glob) when any path is given, else sorted *.py files in the current directory. Each file is appended atomically with "Updated: <name>"; per-file OSError prints "Error: <name> - <reason>" to stderr and continues. Returns 0.
+- unescape-nl: paths (nargs "*", Path), tree-wide transform replacing every two-character sequence backslash followed by the letter n with a real newline character, label "unescaped".
+- escape-nl: file, io flags. Replaces every real newline with the literal two-character backslash-plus-n sequence and emits.
+- wrap: file, `-w/--width` int default None (terminal width when None), `-i/--inplace` store_true, `-S/--stdout` store_true. Effective width is max(requested or shutil.get_terminal_size().columns, 20). Content is split on blank-line boundaries into paragraphs; within a paragraph every non-blank line is filled with textwrap.fill using width, break_long_words=False, break_on_hyphens=False, replace_whitespace=False, blank lines stay empty; paragraphs are rejoined separated by two newlines with one trailing newline. Output: stdout with -S; in place with -i; otherwise a sibling <stem>_wrapped<suffix> file. All three modes print a message including the column width. Returns 0.
+- get-range: file, start (int), end (int, nargs "?" default None), `-o/--output` (Path), `-a/--auto-name` store_true. Selects 1-based inclusive lines start..end (end defaults to end of file). With -a writes START.suffix, or START_END.suffix when end was given, into the current directory; with -o writes that path; otherwise prints the selection. Prints where it saved.
+- join: file, `-e/--sep` default "" (no separator), io flags. Non-blank lines with newlines stripped, joined by the separator, plus one trailing newline; emitted.
+- move-range: src (Path), start (int), end (int), dest (Path), `-c/--copy` (keep lines in the source), `-A/--append` (append to dest instead of overwriting). Lines start..end are extracted; without -c the source is atomically rewritten without them; dest is opened in append or write mode and receives the extracted lines; prints "Copied"/"Moved N line(s) from src to dest". Returns 0.
+- sort-length: file, `-r/--reverse` (longest first), io flags. Lines sorted by length of the line without its newline, stable, then emitted.
+- strip-ws: file, io flags. Every line replaced by its stripped content plus one newline; emitted.
+- tabs: paths (nargs "*", Path), `-W/--width` int default DEFAULT_TAB_WIDTH. Tree-wide transform replacing every tab character with width spaces, label "tabs expanded".
+- space-out: file, `-b/--blanks` int default DEFAULT_BLANKS, io flags. Lines (without endings) are joined by blanks+1 newline characters each (so exactly blanks blank lines between consecutive lines) with one final newline; emitted.
 
-    escape-nl:
-
-    wrap:
-
-    get-range:
-
-    join:
-
-    move-range:
-
-    sort-length:
-
-    strip-ws:
-
-    tabs:
-        and
-
-    space-out:
-        transform the lines of one file or of a whole tree, in place, to
-
-    -o:
-        or to stdout.
-
-Usage:
-    line_edit_tool {prefix,append,unescape-nl,escape-nl,wrap,get-range,join,move-range,sort-length,strip-ws,tabs,space-out} [options]
-
-Positional arguments:
-    file text paths ... start end src dest
-
-Subcommands:
-    prefix Prefix non-empty lines append Append text to files (default: *.py in .) unescape-nl Literal -> newlines (tree) escape-nl Newlines -> literal wrap Wrap text to a width get-range Extract lines START..END join Join non-empty lines into one line move-range Move lines START..END to another file sort-length Sort lines by length strip-ws Strip whitespace from each line tabs Tabs -> spaces (tree) space-out Blank lines between every line
-
-Options:
-    -o, --output Write here instead of in place --stdout Print the result --no-space No space after the prefix --text Text to append --text-file Append this file's contents --glob Glob when paths are dirs (default: *.py) -w, --width Default: terminal width -i, --inplace --auto-name Write to START[_END].ext (original) --sep Separator (original default: none) ... plus 5 more; run line_edit_tool --help for the full list.
-
-Examples:
-    $ line_edit_tool strip-ws -o clean.txt notes.txt $ line_edit_tool wrap -w 80 notes.txt
-
-Command-line script:
-    run python line_edit_tool.py or the line_edit_tool command.
-
+## Constraints
+- Stdlib: argparse, collections.abc (Callable, Sequence), fnmatch (fnmatchcase), os, pathlib, shutil, sys, textwrap, typing (TYPE_CHECKING).
+- External `dh` (device-side helper lib): `SKIP_DIRS` (collection of directory names to prune during tree collection) and `atomic_write(path, text, encoding=...)` (temp file plus rename). No other third parties.
+- Style: shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`; module docstring listing subcommands, usage and examples; reads always use UTF-8 (errors="replace" for line-based reads).
 """
 
 from __future__ import annotations

@@ -1,4 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement pdf2img.py, which converts every PDF under the current directory to per-page JPEGs, then deletes the converted PDFs.
+
+## Goal
+Walk the current directory recursively for .pdf files, rasterize each at 300 dpi into output_jpgs/{pdf-stem}/ as page JPEGs via pdf2image and poppler, and remove the original PDF once its images exist.
+
+## Interface
+- _RGLIB_SKIP_DIRS and rglob(root, pattern="*", skip_dirs=None): the shared helper contract.
+- POPPLER_PATH = None (passed through to pdf2image; poppler must be on PATH).
+- convert_pdf_to_jpg(pdf_path: Path, output_folder: Path) -> bool
+- process_directory(start_dir: Path, output_base_dir: Path) -> None
+Entry: the __main__ block creates cwd/output_jpgs (exist_ok), runs process_directory(cwd, output_jpgs), then prints "Script finished." and the output location. No main() function, no argparse.
+
+## Behavior & Invariants
+- convert_pdf_to_jpg: print "Converting '{name}'..."; create output_folder/stem with parents; call convert_from_path with pdf_path, dpi 300, that output folder, fmt jpeg, thread_count 4, poppler_path None; pdf2image writes the pages there; then rename each produced "{stem}_page_{i}.jpeg" (1-based i) to "{stem}_page_{i}.jpg", printing "Warning: Expected file {path} not found after conversion." for any missing page; print "Successfully converted '{name}' to {n} JPG files in '{dir}'." and return True. Any exception prints "Error converting '{name}': {e}", removes the per-PDF output folder when it exists (best-effort, cleanup errors printed), and returns False.
+- process_directory: print the start and output banners; iterate rglob(start_dir) keeping regular files with a lowercased .pdf suffix; skip PDFs located under output_base_dir with "Skipping PDF '{name}' as it's within the output directory."; on successful conversion unlink the original and print "Removed original PDF: '{name}'" (an unlink OSError counts as a failure); conversion failures count as failed.
+- Summary block: "--- Conversion Summary ---", "Successfully converted and removed: {n} PDF files.", "Failed to convert: {n} PDF files.", and a closing dashes line.
+
+## Constraints
+ Stdlib: fnmatch.fnmatchcase, os, pathlib, shutil. Third-party: pdf2image.convert_from_path only (keyword contract as listed); poppler-utils binaries are required on Termux (pkg install poppler). No dh.
+"""
+
 from __future__ import annotations
 from fnmatch import fnmatchcase
 import os

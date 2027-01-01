@@ -1,4 +1,52 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement furls, a Termux CLI that recursively harvests URLs from every file under the current directory (looking inside zip, wheel, tar-family and .tar.zst archives with nested recursion), writes the sorted unique URLs to an output file, and separately records GitHub repository links.
+
+## Goal
+Scan the current directory tree, extract http/https URLs from file contents and archive members, deduplicate them, append or create an output file (default urls.txt) with one URL per line, and save any GitHub URLs as owner/repo pairs in repos.txt plus the raw links in gitlinks.txt. Android/Termux context: used to collect links from project dumps, code archives and text files.
+
+## Interface
+CLI (argparse):
+- `-o` / `--output` (str, default "urls.txt"): output file, one URL per line.
+- `-m` / `--max-mb` (float, default DEFAULT_MAX_MB = 15): maximum file/member size to scan, in MB; converted to bytes via int(value * 1024 * 1024).
+- `-e` / `--extensions` (str, default ""): comma-separated extensions to scan (e.g. .py,.md); empty means scan everything; parsed into a set of lowercased, stripped tokens and applied to archive members too.
+- `--max-recursion` (int, default 999): maximum nested-archive recursion depth.
+- No positional arguments: the scan root is always the current directory.
+- Exit codes: 0 normally, including "no url found" (printed when nothing was found, then exit); output-write failures print to stderr but do not change the exit code.
+
+Constants: `DEFAULT_MAX_MB` = 15; `EXCLUDE_DIRS` = {".git", "__pycache__"}; `URL_RE` = compiled case-insensitive regex matching http:// or https:// followed by one or more characters excluding whitespace, single and double quotes, angle brackets and parentheses; `GIT_FILE` = Path("gitlinks.txt"); `REPO_FILE` = Path("repos.txt"); `ARCHIVE_SUFFIXES` = tuple exactly (".tar.gz", ".tgz", ".tar.xz", ".txz", ".tar.bz2", ".tbz2", ".tar.zst", ".tar", ".zip", ".whl", ".zst", ".br", ".xz", ".gz", ".7z", ".tar.7z", ".tar.7z", ".t7z", ".tbz", "tzz") used to decide whether an archive member is itself an archive worth recursing into.
+
+Functions:
+- `should_skip_dir(dirname: str) -> bool`: True when any path component is in EXCLUDE_DIRS.
+- `find_urls_in_text(text) -> set[str]`: all URL_RE matches with trailing punctuation and quote characters (. , ; : ) ] } > and both quote marks) stripped, non-empty ones kept.
+- `decode_bytes_to_text(b) -> str`: try utf-8, then latin-1, then utf-16; fall back to utf-8 with errors ignored.
+- `scan_bytes_for_urls(b: bytes, max_bytes, exts, name_hint=None) -> set[str]`: empty set when an extension filter is set and the name_hint extension is not in it; empty set when b exceeds max_bytes; otherwise decode and extract URLs.
+- `is_archive_name(name) -> bool`: lowercase name ends with any ARCHIVE_SUFFIXES entry.
+- `open_tar_from_zst_path(path) -> tuple[TarFile | None, object | None]`: stream-decompress a .tar.zst through zstandard's ZstdDecompressor().stream_reader into a TemporaryFile in 16384-byte chunks, then tarfile.open(fileobj, mode "r:*"); returns (tarfile, temp file) which the caller must close, or (None, None) after cleanup when the tar cannot be opened.
+- `process_zipfile_zipped(zipf: ZipFile, max_bytes, exts, found, recursion_depth, max_recursion) -> None` and `process_tarfile_obj(tarf: TarFile, ...) -> None`: iterate members (skipping zip directories and non-regular tar members and members larger than max_bytes), read each member fully, and either recurse into archive-named members (when recursion_depth < max_recursion) or scan them for URLs with the member name as name_hint.
+- `process_bytes_as_archive(b, name, max_bytes, exts, found, recursion_depth: int = 0, max_recursion: int = 3) -> None`: in-memory dispatch — .zip/.whl via ZipFile (BadZipFile falls back to a plain scan); .tar/.tar.gz/.tgz/.tar.xz/.txz/.tar.bz2/.tbz2 via tarfile mode "r:*" (ReadError falls back to a plain scan); .tar.zst decompressed through zstandard to a temp file then processed as a tar (any failure falls back to a plain scan); anything else is scanned plainly. The whole body is guarded so no exception escapes.
+- `process_path(path: str, max_bytes: int, exts, found, recursion_limit=999) -> None`: stat the file (missing or unreadable: return); skip files larger than max_bytes unless their name looks like an archive; dispatch by suffix to the zip, tar or .tar.zst handlers with recursion_limit as the cap; otherwise read at most max_bytes + 1 bytes and scan with the path as name_hint. Zip/tar open failures fall through to the plain-read path. Never raises.
+- `is_github_url(url) -> bool`: urlparse netloc contains "github.com" (any exception returns False).
+- `extract_git_repos(urls) -> list[str]`: regex https?://github.com/<owner>/<repo> with optional .git suffix, returning deduplicated "owner/repo" strings in first-seen order.
+- `extract_and_save_gitlinks(urllist) -> None`: filter GitHub URLs; when any owner/repo pairs result, append the joined pairs to REPO_FILE and the joined raw GitHub URLs to GIT_FILE using dh.append_text; otherwise print "no git link".
+- `iter_files(root: Path) -> iterator of Path`: os.walk with followlinks=False from the resolved root, pruning EXCLUDE_DIRS entries from dirnames and skipping directories whose path contains an excluded component.
+- `main() -> None`.
+
+Imports: argparse, contextlib, io, os, pathlib, re, sys, tarfile.TarFile, tempfile, urllib.parse.urlparse, zipfile.ZipFile, dh (append_text, is_valid_url). Lazy imports inside functions: tarfile, zipfile, and third-party `zstandard` (ZstdDecompressor with .stream_reader(fileobj) whose .read(n) yields decompressed bytes). dh contracts as used: append_text(path: Path, text: str) appends the text to the file (creating it as needed); is_valid_url(url: str) -> bool validates a URL.
+
+## Behavior and Invariants
+- The walk always starts at the current directory and prints "processing <file name>" for every file visited before processing it.
+- All discovered URLs accumulate in a set (globally deduplicated); on success they are sorted lexicographically before saving, and only URLs passing dh.is_valid_url are written to the output file.
+- Output writing: when the output file already exists, print "urls.txt exists. appending new urls" and append a blank separator line plus the URLs; otherwise create it and write the URLs. Each URL line ends with a newline. Afterwards print "Wrote <N> unique URLs to <output path>". OSError while writing prints "Error writing output file: <error>" to stderr.
+- Git side files: gitlinks.txt receives the raw GitHub URLs, repos.txt receives "owner/repo" pairs, each joined with newlines and appended via dh.append_text; both are only touched when at least one owner/repo pair was extracted.
+- Recursion safety: nested archives are only descended when the current depth is below the recursion cap; depth increments per nesting level. Oversized files and members are skipped, not errors.
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`, stdlib + dh + zstandard only, main-guard entry raising SystemExit(main()).
+
+## Known Issues
+- The plain-file branch of process_path calls scan_bytes_for_urls with an invalid keyword argument (found=), which always raises TypeError and relies on the except TypeError fallback to retry the scan correctly. The required behavior is a single direct scan_bytes_for_urls call for plain files; keep the guarantee that plain files are scanned exactly once.
+- The end of main contains a result-free any(...) expression over the URL list; drop it.
+- The append-mode message hardcodes "urls.txt" even when -o selects another path; the message should name the actual output file.
+"""
+
 from __future__ import annotations
 import argparse
 import contextlib

@@ -1,4 +1,32 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a converter that turns GNU gettext .mo catalog files into .po text files in place, using the msgunfmt utility when available and a pure-Python MO parser as a fallback.
+
+## Goal
+Accept a single .mo file or a directory (optionally recursive), convert each catalog to a sibling .po, and by default delete the .mo after success. The primary path shells out to msgunfmt; the --fallback path parses the MO binary format directly so no gettext tooling is needed.
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None): os.scandir-based recursive matcher; never follows or matches symlinks; prunes skip_dirs names (default _RGLIB_SKIP_DIRS: .git .hg .svn __pycache__ .mypy_cache .pytest_cache .ruff_cache .tox .nox .venv venv env .env node_modules site-packages dist build target .idea .vscode .cache __pypackages__ .gradle); patterns containing a slash delegate to Path.rglob; OSError silently ends a branch.
+- check_msgunfmt() -> bool: runs msgunfmt --version with all output discarded; False on CalledProcessError or FileNotFoundError.
+- mo_to_po(mo_path, remove_orig: bool = True, verbose: bool = False) -> bool
+- mo_to_po_python_only(mo_path, remove_orig: bool = True, verbose: bool = False) -> bool
+- process_directory(directory: Path, recursive: bool = False, remove_orig: bool = True, verbose: bool = False, fallback: bool = False) -> None
+- main()
+- CLI (description "Convert .mo files to .po files in-place", RawDescriptionHelpFormatter with an epilog of six example invocations: single file, -k file, directory, -r locale tree, -v -r, --fallback): positional path ("Path to .mo file or directory containing .mo files"); -k/--keep, -r/--recursive, -v/--verbose, --fallback all store_true.
+
+## Behavior & Invariants
+- msgunfmt path: missing file -> "Error: File not found: {p}" and False; wrong suffix -> "Warning: {p} does not have .mo extension, skipping..." and False; msgunfmt stdout is written to the sibling .po (utf-8); an empty generated file raises and is reported; verbose prints "Converted: {mo} -> {po}" and, after unlinking, "Removed original: {mo}"; CalledProcessError prints "Error converting {mo}: {stderr}" and any other exception "Error converting {mo}: {e}"; in both cases the partial .po is deleted and False is returned.
+- Fallback path: read the 4-byte magic; bytes DE 12 04 95 mean big-endian, the reversed sequence means little-endian, anything else raises ValueError("Invalid .mo file magic number"). Then read version, string count, original-table offset, translation-table offset as unsigned 4-byte words in that endianness. Each table holds count pairs of (length, offset) words; strings are read at their offsets and decoded as utf-8. Output .po: a "# Converted from .mo file" comment line, an empty msgid/msgstr header pair, three header strings (MIME-Version 1.0, Content-Type text/plain with charset UTF-8, Content-Transfer-Encoding 8bit), a blank line, then one msgid/msgstr pair per table index in order (the two lists zipped without requiring equal lengths), each pair followed by a blank line. Errors print "Error in Python-only conversion {mo}: {e}" and delete the partial .po; original removal and verbose messages behave as in the msgunfmt path.
+- process_directory: missing directory -> "Error: Directory not found: {d}" and return; recursive mode uses rglob("*.mo") else a non-recursive glob; none found -> "No .mo files found in {d}"; the converter is chosen by the fallback flag; per-file results are counted and end with "Summary: {s} converted, {f} failed".
+- main: -k maps to remove_orig=False. When not --fallback and msgunfmt is absent, print "Warning: 'msgunfmt' not found. Install gettext utilities or use --fallback" plus an install hint line mentioning apt for Debian/Ubuntu and dnf for Fedora/RHEL, then exit 1. A file path converts once (exit 0 on success, 1 on failure); a directory runs process_directory then exits 0; anything else prints "Error: Path does not exist: {p}" and exits 1.
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations required.
+- Stdlib only: argparse, fnmatch, os, pathlib, struct, subprocess, sys.
+
+## Known Issues
+The fallback writer emits msgid/msgstr payloads verbatim; per PO syntax the payload must escape embedded quote characters, backslashes, and literal newlines, so the fixed behavior escapes those before writing.
+"""
+
 from __future__ import annotations
 import argparse
 from fnmatch import fnmatchcase

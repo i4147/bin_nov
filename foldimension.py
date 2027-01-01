@@ -1,4 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement foldimension.py, a Termux CLI that organizes images into folders named after their pixel dimensions.
+
+## Goal
+Scan the current directory tree for image files, group them by width-times-height, and move each image into a folder named "<width>x<height>"; images with a unique size go into "other". Destination name collisions are resolved with numbered copies.
+
+## Interface
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tiff", ".tif", ".webp", ".ico"}.
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive fnmatch walk; never follows symlinks; skips the fixed set of VCS/cache/venv/node_modules/build dirs; slashed patterns delegate to Path.rglob.
+- collect_images(root: Path) -> dict mapping (width, height) tuples to file lists: only walked files with a lowercased matching suffix; each is opened with PIL to read img.size; unreadable files print "Warning: Skipping <path> - <reason>" and are skipped.
+- unique_destination(dest: Path) -> Path: the path itself when free, else "<stem>_<counter><suffix>" from counter 1 upward.
+- organize_images(root: Path, size_to_files: dict) -> None; main() -> None; entry under the main guard via raise SystemExit(main()).
+
+## Behavior & Invariants
+- The Pillow import is guarded: on ImportError print "Error: This script requires Pillow. Install it with: pip install Pillow" and exit 1.
+- Groups of exactly one file target the folder "other"; larger groups target "<width>x<height>". Folders are created with parents and exist_ok under the scan root.
+- Each file is moved with shutil.move to folder/<name>, passing through unique_destination first; every move prints "Moved: <src> -> <dest>".
+- main() uses Path.cwd() as root, announces the scan, and with zero images prints "No image files found." and returns; otherwise it prints the total image count and group count, runs organize_images, and prints "Done.".
+
+## Constraints
+Termux shebang; from __future__ import annotations; stdlib (collections.defaultdict, fnmatch, os, pathlib, shutil, sys) plus Pillow's PIL.Image used only for opening images and reading sizes.
+"""
+
 from __future__ import annotations
 from collections import defaultdict
 from fnmatch import fnmatchcase

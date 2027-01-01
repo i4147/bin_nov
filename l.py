@@ -1,8 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-List files in a directory tree with sizes and modification times,
-sorted by time or size.
+"""PROMPT: Implement a compact directory lister that prints each file with right-aligned size and modification-time columns, sorted by time or size, with optional ANSI coloring.
 
+## Goal
+Walk a directory tree (pruning excluded names), collect regular files and symlinks, sort ascending by modification time or size (reversible), and print one line per entry: a 25-wide name column (truncated to 24 characters), a 9-wide size column, and an HH:MM time. Colors appear only when stdout is a TTY unless --no-color.
+
+## Interface
+Constants: DEFAULT_EXCLUDES = frozenset of .mypy_cache, .ruff_cache, .git, __pycache__; UNITS = (B, K, M, G, T, P); SIZE_WIDTH = 9; NAME_WIDTH = 25; RESET and the four color codes are ANSI SGR sequences using blink (parameter 05) with colors 94 for names, 95 for symlinks, 96 for sizes, 93 for times, and reset 0; EPILOG is a multi-line examples block using %(prog)s.
+- Entry(NamedTuple) with fields in order: mtime: float, name: str, size: int, is_link: bool.
+- human_size(num: int) -> str: values below 1024 render as the bare integer with no suffix; larger values divide by 1024 progressively and render with one decimal plus unit K, M, G, or T, with P as the terminal unit for anything larger.
+- collect(root: Path, excludes: frozenset[str]) -> list[Entry]: os.walk with in-place dirnames pruning so excluded trees are never entered; skip excluded file names; os.lstat so links are never followed; vanished or unreadable entries are skipped; symlinks are recorded with size -1 and is_link True, regular files with their size.
+- paint(text: str, code: str, enabled: bool) -> str: wrap with code and RESET when enabled.
+- render(entry: Entry, color: bool) -> str: name truncated to 24 characters then ljust(NAME_WIDTH); symlinks show a right-justified "symlink" and use the link color for both columns; other files show human_size right-justified with the name and size colors; the time uses strftime("%H:%M") in the time color; columns separated by single spaces.
+- build_parser() -> argparse.ArgumentParser; main(argv: list[str] | None = None) -> int.
+
+## CLI contract
+Positional directory (nargs "?", default ".", type Path). -x/--exclude (action append, default [], metavar NAME): extra file or directory name to skip, repeatable. -s/--sort (choices time, size; default time). -r/--reverse (store_true). --no-color (store_true). A non-directory input is a usage error via parser.error("not a directory: {root}"). Excludes merge DEFAULT_EXCLUDES with the -x names; size sort treats symlinks as 0.
+
+## Behavior & Invariants
+- Color is enabled only when sys.stdout.isatty() and --no-color is absent.
+- The whole listing is emitted as a single stdout write, lines joined by newlines with a trailing newline; an empty result writes nothing. BrokenPipeError (output piped into a reader such as head that exited early) closes stderr and still returns 0.
+- Return 0.
+
+## Constraints
+; from __future__ import annotations; stdlib only: argparse, datetime, os, pathlib, stat, sys, typing (NamedTuple).
 """
 
 from __future__ import annotations

@@ -1,4 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Termux CLI batch image optimizer that losslessly shrinks JPEG, PNG and SVG files in place using jpegoptim, pngquant and svgo, running files in parallel and never leaving partial or corrupted replacements.
+
+## Goal
+
+Walk a directory tree on Android/Termux, collect image files (.jpg, .jpeg, .png, .svg), run each through its native optimizer with all output written to sibling temp files, validate the result, and atomically replace the original only when the new file is strictly smaller. Prints a per-file progress line and a final summary of bytes freed.
+
+## Interface
+
+Constants: `ALL_EXTS = [".jpg", ".jpeg", ".png", ".svg"]`; `KIND_BY_EXT` mapping each extension (lowercased) to kind jpg/png/svg; JPEG signature bytes `0xFF 0xD8 0xFF`; PNG signature bytes `0x89 "PNG" 0x0D 0x0A 0x1A 0x0A`; `DEFAULT_TIMEOUT = 300.0` seconds; `PNGQUANT_NOOP = {98, 99}` (pngquant exit codes meaning "could not improve quality, input kept"); `MAX_WORKERS = os.cpu_count() or 1`; ANSI escape constants GREEN (green), DIM (dim), RESET (reset).
+
+Dataclass `Result` (slots): `path: Path`, `before: int`, `after: int`, `status: str` ("optimized" | "unchanged" | "error"), `kind: str`, `detail: str = ""`, `stdout: str = ""`, `stderr: str = ""`; property `saved -> int` = max(before - after, 0).
+
+Functions:
+- `kind_of(p: Path) -> str`: kind from lowercased suffix, empty string if unknown.
+- `walk_files(root: Path, exts: Iterable[str], recursive: bool = True) -> Iterator[Path]`: scandir-based generator matching lowercased suffix against exts; non-recursive scans only root's direct files; recursive uses an explicit stack, recursing into real directories only (follow_symlinks=False), yields matching files; OSError anywhere is swallowed.
+- `get_files(root, exts, recursive=True) -> list[Path]`: materializes walk_files.
+- `optimize_jpg(path: Path, before: int, opts: dict, dry_run: bool) -> Result`, `optimize_png(...) -> Result`, `optimize_svg(...) -> Result`, `optimize_one(args: tuple[Path, dict, bool]) -> Result` (top-level and picklable; dispatches on kind, stats the file first, returns an error Result on any exception with detail `TypeName: message`).
+- `main() -> int`.
+
+## Behavior and Invariants
+
+CLI flags: `-n/--dry-run`, `-v/--verbose` (forward tool output; suppresses the tools' quiet flag), `-r/--root` default ".", `-N/--no-recursive`, `-o/--only` one or more of jpg/png/svg, `-t/--timeout` float default 300, `-j/--jpg-quality` int default 70, `-p/--progressive`, `-O/--normal`, `-J/--jpegoptim` path default "jpegoptim", `-P/--jpegoptim-arg` append, `-g/--png-quality` default "65-80", `-s/--speed` int 1-11 default None, `-S/--posterize` int 0-4 default None, `-G/--pngquant` default "pngquant", `-q/--pngquant-arg` append, `-V/--svg-precision` int default None, `-c/--svg-config` default None, `-m/--no-svg-multipass`, `-R/--pretty`, `--svgo` default "svgo", `-a/--svgo-arg` append.
+
+Exit codes: 0 success or when no images found ("no image."); 2 when --progressive and --normal are both given (mutually exclusive error to stderr) or when any file ended with status error; 1 when files were found but every required tool is absent ("No processable files").
+
+Tool invocation: JPEG runs `jpegoptim -m<quality> --strip-all [--all-progressive | --all-normal] <extra> -d <tmpdir> <file>` inside a temp dir created in the file's parent; if no output file appears, status is unchanged. PNG runs `pngquant --force --strip --quality=<range> [--speed N] [--posterize N] <extra> --output <tmp> -- <file>`; exit codes 98/99 mean unchanged, other nonzero mean error. SVG runs `svgo [-q] [--multipass] [--pretty] [--precision N] [--config F] <extra> -i <in> -o <tmp>`. All subprocess runs have a timeout and captured output; TimeoutExpired, missing executable and other OSError become error Results with messages like "<label> timed out after Xs" / "<label> not found: '<cmd>'". Validation before commit: JPEG/PNG outputs must start with their magic bytes, SVG must parse as XML (ElementTree); failures yield status error with a descriptive detail.
+
+Commit rule: after-size greater-or-equal to before means unchanged (original untouched); otherwise, unless dry-run, read the optimized bytes, preserve the original file's permission bits, and `dh.atomic_write(path, data, mode)` (atomic temp-then-replace, data as bytes, third positional argument is the permission mode). Status "optimized" is reported even in dry-run when the output is smaller. All temp artifacts (mkdtemp dir, NamedTemporaryFile outputs) are removed in finally blocks.
+
+Concurrency: multiprocessing.Pool with MAX_WORKERS processes over `(path, opts, dry_run)` tuples via imap_unordered; results are printed as they arrive (name + saved bytes in green, unchanged in dim, errors to stderr in dim), with verbose forwarding raw tool stdout/stderr first. Final summary: counts line, "Would free"/"Space freed: N bytes (X.XX MiB)" and per-kind byte totals, plus a dry-run note. Startup prints root, file count, job count, dry-run flag and the three quality settings.
+
+## Constraints
+
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`. Stdlib only (argparse, contextlib, dataclasses, os, pathlib, shutil, stat, subprocess, sys, tempfile, xml.etree.ElementTree, multiprocessing) plus `dh.atomic_write` as specified above. External binaries jpegoptim, pngquant, svgo are invoked via subprocess; their availability is probed with shutil.which per kind present, warning and skipping that kind entirely when missing. Keep the scandir walker, the sibling-temp-file + validate + atomic-replace pipeline, and picklable module-level worker functions for the pool.
+"""
+
 from __future__ import annotations
 import argparse
 import contextlib

@@ -1,8 +1,16 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Restore indentation to unindented Python files.
+"""PROMPT: Implement an indentation restorer for Python files that lost their leading whitespace: re-indent every line using block-structure heuristics.
 
+## Interface
+- restore_indentation(source_code: str, indent_size: int = 4) -> str: processes stripped lines against a block stack seeded with a module block at indent 0. Blank lines stay empty. Branch lines (starting with elif followed by a space, else:, except, finally:) align to the enclosing block one level up the stack; any other line inside a block flagged expect_indent is placed one indent_size deeper and clears that flag. A line ending with a colon opens a block: branch lines overwrite the stack top keeping expect_indent True, other lines push a new block typed by their first word. A def, class, import or from line, or a line starting with "BACKENDS =" or "DEFAULT_", encountered while deeper than the module level pops the stack back to module level and re-emits that line at top-level indent. Returns the lines joined with newlines plus a final newline.
+- main() -> None: argparse description "Restore indentation to unindented Python files."; positional input (type=Path, "Input Python file with lost indentation"); -o/--output (type=Path, default None, "Output file (default: print to stdout)").
+
+## Behavior & Invariants
+Missing input: "Error: File '<input>' not found." to stderr and exit 1. Read utf-8, restore, then with -o write via dh.atomic_write(path, text, encoding="utf-8") and print "Successfully wrote re-indented code to <path>"; without -o write the result to stdout verbatim.
+
+## Constraints
+; from __future__ import annotations; stdlib argparse/pathlib/sys; external dh.atomic_write(path, content, encoding=...) writing the file atomically.
 """
 
 from __future__ import annotations

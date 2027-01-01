@@ -1,29 +1,50 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-htmlstrip.py - unified HTML tag / meta tag remover.
+"""PROMPT: Implement a three-subcommand HTML tag remover (tag via BeautifulSoup, meta via regex, all via a line regex) with dry-run default for single-file mode and loguru-based reporting.
 
-Combines three standalone scripts into one CLI with three subcommands.
+## Goal
 
-Original -> merged mapping -------------------------- remove_tag.py ->
-python htmlstrip.py tag <tagname> [directory] rmeta.py -> python
-htmlstrip.py meta [directory] strip_tags.py -> python htmlstrip.py all
-<file> [-w]
+One CLI replacing three standalone scripts: remove a named tag from a directory tree with BeautifulSoup, remove meta tags matching a regex, and strip every tag from one file with per-line reporting. Dependencies: beautifulsoup4 only for the tag subcommand; meta and all are stdlib-only.
 
-Examples -------- # Remove every <script> tag from .html/.txt under
-cwd (BeautifulSoup) python htmlstrip.py tag script python htmlstrip.py
-tag script ./public --extensions .html .htm .txt
+## Interface
 
-# Remove all <meta ...> tags from every .html file under ./site python
-htmlstrip.py meta ./site python htmlstrip.py meta ./site --pattern
-'<meta[^>]*name="author"[^>]*>'
+Constants: DEFAULT_TAG_EXTS = (".html", ".txt"); DEFAULT_META_EXTS = (".html",); DEFAULT_META_PATTERN = the regex <meta[^>]*>; DEFAULT_PRESERVE_MARKERS = ("<:", ">:"); ALL_TAGS_REGEX matching any <...> angle-bracket span; HAS_BS4 flag with BeautifulSoup imported inside try/except ImportError (None when absent); _META_RX_CACHE dict of compiled patterns.
 
-# Preview which lines would be stripped from one file (dry-run) python
-htmlstrip.py all index.html # Do it python htmlstrip.py all index.html
--w
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]
+- _read_text(path: Path) -> str
+- _iter_files(root: Path, extensions: Sequence[str]) -> Iterable[Path]
+- _normalize_exts(raw: Sequence[str], default: Sequence[str]) -> list[str]
+- _remove_tag_from_file(path: Path, tag: str) -> bool
+- cmd_tag(args: argparse.Namespace) -> int
+- _meta_rx(pattern: str) -> re.Pattern[str]
+- _remove_meta_from_file(path: Path, pattern: str) -> Optional[bool]
+- cmd_meta(args: argparse.Namespace) -> int
+- _strip_all_tags(source: str, preserve_markers: Sequence[str]) -> tuple[str, list[str]]
+- cmd_all(args: argparse.Namespace) -> int
+- build_parser() -> argparse.ArgumentParser
+- main(argv: Optional[Sequence[str]] = None) -> int
 
-Dependencies: beautifulsoup4 (required for the 'tag' subcommand)
-Standard library (regex) is used for 'meta' and 'all'.
+CLI: prog "htmlstrip.py", RawDescriptionHelpFormatter, epilog showing the module documentation; subcommand required (dest command), handlers set via func defaults.
+- tag: tagname (tag to remove, e.g. script, style, iframe); directory nargs="?" default "." (root directory); --extensions nargs="*" default list(DEFAULT_TAG_EXTS).
+- meta: directory nargs="?" default "."; --pattern default DEFAULT_META_PATTERN (regex matching tags to remove); --extensions nargs="*" default list(DEFAULT_META_EXTS).
+- all: file (file to process); -w/--write store_true (write changes in place, default dry-run); --preserve-marker action append default None (substring; any line containing it is kept verbatim; repeatable; default markers apply when absent).
+Exit codes: tag 0 normally, 1 on a bad directory, 2 when beautifulsoup4 is missing; all 1 on missing file or IO errors; main converts handler exceptions.
 
+## Behavior & Invariants
+
+Extension handling: extension arguments without a leading dot get one; all comparisons are lowercase. File iteration uses the shared rglob helper (never follows symlinks, skips heavy directories) and yields files whose suffix matches.
+
+tag: requires BeautifulSoup — without it log an error mentioning pip install beautifulsoup4 and return 2; a non-directory root logs and returns 1. Per file: read as UTF-8 falling back to latin-1 on UnicodeDecodeError; parse with the html.parser tree builder; find_all(tag); decompose every match; rewrite str(soup) as UTF-8; print "Removed <{tag}> from {path}" and count the file. Read, parse, and write failures log "Cannot read {path}: {exc}", "Parse failed for {path}: {exc}", "Cannot write {path}: {exc}" respectively and return False; files lacking the tag log info "No <{tag}> found in {path}". Final print "Done. Modified {total} file(s)."
+
+meta: resolves the root, prints a start banner and finally a blank line plus "Finished processing. Modified {total} file(s)." Per file: read UTF-8 errors="ignore"; substitute the cached case-insensitive compiled pattern; unchanged text prints "No meta tags found or removed in: {path}" and returns False; changed text is rewritten as UTF-8, prints "Removed meta tags from: {path}", returns True; read or write OSError logs "Cannot read {path}: {exc}" / "Cannot write {path}: {exc}" and returns None. Only True counts toward the modified total.
+
+all: single file; read strict UTF-8 (failure logs and returns 1). Markers are the accumulated --preserve-marker values, else the defaults. Line processing: a line containing any marker substring is kept verbatim; otherwise every <...> span is removed; lines that changed are reported prefixed with "-{original line}". With -w rewrite the file (failure logs and returns 1) then print a blank line plus "File updated: {path}"; otherwise print a blank line plus "File not updated. Re-run with -w to write changes in place."
+
+main: reconfigure loguru — remove the default sink, add a stderr sink at INFO level with format "{level}: {message}"; dispatch to the subcommand handler; KeyboardInterrupt logs the warning "Operation cancelled by user" and returns 130; any other exception logs "Unexpected error: {e}" with traceback and returns 1.
+
+## Constraints
+
+; from __future__ import annotations. Third parties: beautifulsoup4 (graceful absence handled), loguru for logging (imported lazily inside functions). Stdlib: argparse, fnmatch, os, pathlib, re, sys, typing. Keep the meta and all modes regex/line-based and stdlib-only.
 """
 
 from __future__ import annotations

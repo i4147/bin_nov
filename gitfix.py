@@ -1,4 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Sync the checked-out git branch with its upstream via fetch, rebase, and force-with-lease push.
+
+## Goal
+The script entry runs sync_branch_with_upstream(".") and exits 0 on success, 1 otherwise; sync_with_plumbing is an alternative plumbing-based routine exposed for import but never invoked by the entry point. Both target origin/master first, then origin/main.
+
+## Interface (GitPython, imported lazily from git)
+- sync_branch_with_upstream(repo_path: str = ".") -> bool: opens Repo; when the active branch is not master, prints "Warning: Not on master branch. Current branch: {name}" and requires an input prompt "Continue anyway? (y/n)" answered exactly "y" to proceed. Fetches origin; the upstream branch is origin/master else origin/main, else prints "Error: Neither origin/master nor origin/main exists" and returns False. Rebases the current branch onto the upstream commit with rebase --onto (from the original head onto the current branch) allowing unrelated histories via repo.git.rebase; failure prints "Rebase failed: {e}", runs rebase --abort, returns False. Success pushes origin with refspec "{branch}:{branch}" and force-with-lease, then returns True. Any outer exception prints "Error: {e}" and returns False.
+- sync_with_plumbing(repo_path: str = ".") -> bool: fetches origin; finds the origin/master or origin/main ref (missing → "No origin/master or origin/main found", False); when head differs from upstream, creates and checks out a temp branch "temp_rebase" at the current commit, resets head to the upstream commit including index and working tree, cherry-picks the commit range, repoints head, and deletes the temp branch in a finally block; pushes refspec "master:master" with force-with-lease; same message and error conventions.
+
+## Behavior notes
+All progress and error messages go to stdout. repo.git subcommand calls forward keyword flags as command-line options.
+
+## Constraints
+Shebang and annotations future import; stdlib sys; third-party GitPython (the git package: Repo, remotes, refs, push, create_head, delete_head, head.reset).
+
+## Known Issues
+sync_with_plumbing hardcodes the "master:master" push refspec; the porcelain routine is the primary path.
+"""
+
 from __future__ import annotations
 import sys
 

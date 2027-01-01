@@ -1,26 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Compile Python sources to bytecode and measure the space it saves. The compile subcommand byte-compiles the targets with -o/-l/--delete-source options and measure reports the size change of the current directory before and after, working through a process pool.
+"""PROMPT: Implement a bytecode-compiler CLI with two subcommands: compile byte-compiles Python targets with optimization options, and measure compiles the tree and reports the directory size change.
 
-Usage:
-    mkpik {compile,measure} [targets ...] [-o 0|1|2] [-l]
+## Goal
+compile: set the pycache prefix, gather .py files from the targets (default "."), skip symlinks and .git content, and byte-compile each (a single file inline, otherwise a process pool). measure: snapshot the CWD size via dh.gsz, compile every discovered file with default settings through a pool of -P workers, snapshot again, and print the signed size difference.
 
-Positional arguments:
-    targets ... Files or directories to compile
+## Interface
+Subparsers (required, dest "command"):
+- compile: positional targets (nargs "*", default ["."]); -o/--optimize int with choices 0, 1, 2, default 0; -l/--legacy store_true (write NAME.pyc beside the source); -d/--delete-source store_true (remove the .py after compiling); -p/--pycache-prefix default "__pycache__" (help: directory prefix for pycache files).
+- measure: positional targets (nargs "*", default [], help: specific files or directories to process); -P/--pool-size int default 8 (number of worker processes).
+rglob plus _RGLIB_SKIP_DIRS: standard scandir-based recursive fnmatch walk (symlinks skipped, standard prune set, OSError silent, patterns containing a slash delegate to Path.rglob).
+Functions:
+- get_py_files(target: Path) -> list[Path]
+- compile_single_file(file_path: Path, optimize: int = 0, legacy: bool = False, delete_source: bool = False) -> bool
+- cmd_compile(args: argparse.Namespace) -> None
+- cmd_measure(args: argparse.Namespace) -> None
+- main() -> None
 
-Subcommands:
-    compile Compile Python files with custom optimization and output options measure Compile Python files and report space change in current directory
+## Behavior & Invariants
+- get_py_files: nonexistent or symlinked targets give []; anything with .git in its parts gives []; a .py file returns itself; a directory returns its rglob "*.py" hits filtered to real non-symlink files outside .git.
+- compile_single_file: refuses missing, symlinked or .git paths (returns False); with legacy compile to the source path with a .pyc suffix, otherwise let py_compile choose its default cached location; py_compile.compile with doraise=True and the given optimize level; unlink the source afterwards when delete_source is set; returns True on success.
+- cmd_compile: sets both os.environ["PYTHONPYCACHEPREFIX"] and sys.pycache_prefix to the -p value; an empty file list prints "No Python files found to process"; a single file compiles inline; multiple files run in a default ProcessPoolExecutor with one future per file whose results are consumed.
+- cmd_measure: initial = gsz of the CWD; the file list comes from the targets or, when empty, from the CWD itself; ProcessPoolExecutor(max_workers=args.pool_size) compiles every file with optimize 0, no legacy output and no source deletion; final = gsz of the CWD; diff = initial minus final; the sign is "+" when the tree grew, "-" when it shrank, "" when equal; print exactly "space changed :{sign} {fsz(diff)}".
+- main dispatches to the chosen subcommand handler via parser.set_defaults(func=...).
 
-Options:
-    -o, --optimize Optimization level (0, 1, or 2) -l, --legacy Create legacy .pyc file beside original file --delete-source Delete source .py files after compilation --pycache-prefix Directory prefix for pycache files --pool-size Number of worker processes
-
-Examples:
-    $ mkpik measure src/
-
-Command-line script:
-    run python mkpik.py or the mkpik command.
-
+## Constraints
+Shebang; from __future__ import annotations; stdlib argparse, fnmatch, os, pathlib, py_compile, sys, typing; concurrent.futures imported lazily. dh: fsz(n) -> human-readable size string; gsz(path) -> recursive byte size of a file or directory.
 """
 
 from __future__ import annotations

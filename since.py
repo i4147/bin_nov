@@ -1,4 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Persian (Jalali) to Gregorian date converter CLI that prints the converted date, its weekday, and a human-readable days-since report.
+
+## Interface (class PersianDateConverter, all methods static)
+- PERSIAN_MONTHS = Farvardin, Ordibehesht, Khordad, Tir, Mordad, Shahrivar, Mehr, Aban, Azar, Dey, Bahman, Esfand; PERSIAN_MONTH_LENGTHS = 31, 31, 31, 31, 31, 31, 30, 30, 30, 30, 30, 29.
+- is_persian_leap_year(year) -> bool: (year * 33 + 33) % 132 < 6.
+- persian_to_gregorian(persian_year, persian_month, persian_day) -> (y, m, d): month outside 1-12 -> ValueError("Month must be between 1 and 12, got {m}"); month 12 has length 30 in leap years; day outside the month length -> ValueError("Day must be between 1 and {max} for month {m}, got {d}"); day count = sum of year lengths for years 1 through y-1 (366 in leap years) plus month lengths for months 1 through m-1 plus (day - 1); the count is added to the reference date 622-03-19 and the resulting date returned as (year, month, day).
+- days_since(gregorian_year, gregorian_month, gregorian_day) -> (delta_days, input_date, today).
+- format_days_since(days) -> str: negative "{n} days in the future"; zero "Today!"; one "1 day ago (yesterday)"; under 7 "{n} days ago"; under 30 weeks of 7 days ("{w} weeks ago" or "{w} weeks and {r} days ago"); under 365 months of 30 days (same pattern with months); otherwise years of 365 days with optional months of 30 days and leftover days ("{y} years ago", "{y} years and {d} days ago", "{y} years and {m} months ago", or "{y} years, {m} months, and {d} days ago").
+- format_persian_date(year, month, day) -> "{year}/{month:02d}/{day:02d} ({month name})".
+- main().
+
+## CLI contract (no argparse)
+Exactly three arguments: day month year. Otherwise print four usage lines ("Usage: python convert_date.py <day> <month> <year>", the example "python convert_date.py 10 12 1404" with its note that it converts 10/12/1404 Persian to Gregorian, and the note "Date format is day month year (Persian calendar)") and exit 1. Day outside 1-31 -> "Error: Day must be between 1 and 31" exit 1; month outside 1-12 -> "Error: Month must be between 1 and 12" exit 1; non-integer arguments surface through the generic ValueError handler.
+
+## Output shape
+All diagnostics print to stdout. Banner of 40 dashes, "PERSIAN TO GREGORIAN DATE CONVERTER" (flag emoji prefix), another 40 dashes; "Persian date:  {persian date}" (flag emoji prefix); "Gregorian date: {y}/{m:02d}/{d:02d}" (globe emoji prefix); "Weekday:       {Monday through Sunday}" (calendar emoji prefix); 40 dashes; "DAYS SINCE CALCULATION" (chart emoji prefix) with 40 dashes; "Input date:    {gregorian}"; "Today:         {today as %Y/%m/%d}"; "Days since:    {n with thousands separators} days"; "Human format:  {human string}". When positive, a STATISTICS block (chart emoji prefix): weeks (n // 7), months (n // 30, marked approx), years (n / 365, two decimals, marked approx). When zero: "Today's date! No time has passed." When negative: "This date is {n} days in the future." Closing line of 40 "=" characters. ValueError -> "Error: {e}" exit 1; any other exception -> "Unexpected error: {e}" exit 1 (each with a cross-mark emoji prefix).
+
+## Constraints
+Stdlib only: datetime, sys. Shebang + from __future__ import annotations.
+"""
+
 from __future__ import annotations
 import datetime
 import sys

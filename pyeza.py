@@ -1,4 +1,43 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Termux-style directory lister in the spirit of eza/ls, showing files and directories with icons, ANSI colors, a long format with permissions and human-readable sizes, git status marks, JSON output, column mode, recursion, and a tree view.
+
+## Goal
+A drop-in `ls` replacement for the Termux CLI: given one or more paths, list their entries with rich formatting. Default output is a two-column layout; -l switches to a long listing; -R recurses into subdirectories; --tree draws a tree; --json emits machine-readable records; --icons prefixes emoji icons; --git decorates entries with git status; --no-color disables ANSI colors; -a shows hidden entries.
+
+## Interface
+- colorize(text: str, mode: int, link_target: str | None = None) -> str: wrap text in ANSI codes by file mode: directories bold blue, symlinks cyan, user-executable files green, otherwise unstyled. (link_target is accepted but unused.)
+- detect_icon(name: str, mode: int) -> str: directories get a folder emoji, symlinks a link emoji; otherwise by lowercased extension: images (png, jpg, jpeg, gif, webp) a picture emoji, code (py, sh) a snake emoji, archives (zip, tar, gz, bz2, xz) a package emoji, default a document emoji.
+- get_git_status_for_dir(path: str) -> dict[str, dict[str, str]]: run "git -C <path> status --porcelain=v2 -z" capturing bytes with stderr suppressed and check=False; if the git executable is missing return an empty dict. Parse NUL-separated records starting with the digit-record marker, extract the two status characters and the final path component, and map filename to {"index": X, "work": Y, "raw": XY}.
+- class Entry: __init__(self, path: str, name: str, stat_obj, link_target=None, git=None) -> None storing those five attributes (self.stat holds the lstat result).
+- mode_to_string(mode: int) -> str: ten-character permission string (d, l, or dash, then three rwx triads).
+- output_long(entries: list[Entry], icons=False, colors=True, human=True) -> None: one line per entry: mode string, link count (width 2), owner name (width 8, via pwd.getpwuid), group name (width 8, via grp.getgrgid), size right-aligned in width 6 formatted with dh.fsz when human else raw bytes, modification time as "%Y-%m-%d %H:%M", then the name (icon prefix, then colorization), then a space and the raw XY git mark when the entry has git info.
+- output_columns(entries: list[Entry], icons=False, colors=True, width=None) -> None: two columns. Column width is half of width, which defaults to the COLUMNS environment variable when numeric, else shutil.get_terminal_size().columns, else 48; minimum 20. Entries longer than the column width are truncated: ANSI codes stripped and the text cut to width-minus-one characters with an ellipsis appended. Rows are padded to the column width using visible length (ANSI-stripped length) and printed.
+- print_tree(base: str | Path, prefix: str = "", icons=False, colors=True) -> None: sorted children of base; on PermissionError print the prefix plus " [permission denied]"; per entry print the tree connector (branch glyph or last-item glyph) plus the colored/iconified name (lstat, skipping entries that vanished); recurse into directories with a continuation prefix.
+- list_recursive(base: str | Path, args: Namespace, depth=0) -> None: print a "base:" header (preceded by a blank line) for every level except the first; list entries as in main (hidden filtered unless -a, git map when --git, symlink targets resolved); print them; then recurse into each directory entry.
+- print_entries(entries: list[Entry], args: Namespace) -> None: --json prints a JSON array (indent 2) of records with keys name, size (st_size), mode (mode_to_string), mtime (st_mtime), git (mapping or None), and type ("dir", "link", or "file"); -l uses output_long(icons=args.icons, colors=not no_color); otherwise output_columns.
+- main() -> None: the driver.
+
+CLI (argparse, prog default): positional paths, nargs "*", default ["."], "Files or directories"; -l/--long, -a/--all, -R/--recursive, --tree, --icons, --json, --git, --no-color, all store_true.
+
+## Behavior and Invariants
+- For each requested path: with multiple paths, print "path:" as a header first. --tree takes precedence and prints a tree; -R recurses; a single file or symlink argument is listed via print_entries as a one-entry list (lstat, optional git lookup in the parent directory); a directory is listed from sorted iterdir: PermissionError prints "Permission denied: <path>" and continues; dotfiles are hidden unless -a; vanished entries are skipped; symlinks get their readlink target stored (None on OSError); git status is fetched once per directory when --git.
+- All stat calls use lstat semantics; entries are always sorted by name; recursion in -R and --tree is unbounded depth.
+- Hidden entries are also excluded from recursion when not shown.
+- Colors are applied unless --no-color; icons only with --icons; --json ignores icons and colors and prints one record per listed entry.
+- Missing git binary, unreadable directories, and races (entry disappearing between listing and stat) are handled without aborting the run.
+- Exit status is 0 (main returns None, wrapped by SystemExit).
+
+## Constraints
+- ; from __future__ import annotations; typed signatures.
+- Stdlib: argparse, datetime, grp, json, os (getenv), pathlib, pwd, re, shutil, stat, subprocess. Third-party: dh (only fsz, a human-readable byte-size formatter used for the size column). pwd and grp are Unix-only stdlib and expected to work on Termux.
+- Keep the design: single Entry record flowing through three renderers (long, columns, json), lstat everywhere, per-directory single git invocation, plain iterative printing (no buffering).
+- Entrypoint: under if __name__ == "__main__", raise SystemExit(main()).
+
+## Spec Gaps
+- --tree on a plain file path has no defined behavior in the original; treat directories as the only meaningful tree input and keep any failure non-critical.
+- The symlink target value is captured but never rendered in the long format; preserving the parameter is enough.
+"""
+
 from __future__ import annotations
 import argparse
 from argparse import Namespace

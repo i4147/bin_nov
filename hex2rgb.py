@@ -1,4 +1,20 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement hex2rgb.py, a Termux module with three hex-color to RGB converters and a script form that prints the RGB tuple.
+
+## Goal
+Convert #RRGGBB and shorthand #RGB strings into RGB components, exposed as importable functions; the script parses one argument and prints the resulting tuple.
+
+## Interface
+- hex_to_rgb(value: str) -> tuple[int, int, int]: strip leading hash characters; parse the pairs at offsets 0, 2 and 4 as base-16 integers; return (r, g, b). Requires six hex digits after the hash.
+- hex_to_rgb_shorthand(value: str) -> tuple[int, int, int]: same result, but when the stripped value is exactly three characters each digit is doubled first (#abc parses as aa, bb, cc); otherwise parse as six-digit.
+- hex_to_rgb_dict(value: str) -> dict: for six-digit input return {"r": r, "g": g, "b": b} with the same pairwise parsing.
+- "__main__": hexcolor = sys.argv[1].strip(); print the converted tuple.
+- ; from __future__ import annotations; stdlib sys only.
+
+## Known Issues
+The entry currently calls gex_to_rgb, an undefined name, so running the script raises NameError. Correct behavior: call hex_to_rgb(hexcolor). A missing argument still raises IndexError, and invalid hex digits raise ValueError uncaught; both are acceptable.
+"""
+
 from __future__ import annotations
 import sys
 

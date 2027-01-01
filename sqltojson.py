@@ -1,14 +1,48 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Run SQL queries defined in YAML/JSON config files and export the results to JSON or CSV. Reads the connection and query definitions (a config file or the queries folder), binds the parameters and the date placeholders (CURRENT_DATE and the month/year boundaries), executes the statements in a read-only transaction with SQLAlchemy and writes the rows as JSON, NDJSON or CSV. The CLI is driven by fire.
+"""PROMPT: Implement a fire-driven SQL export tool that loads a JSON config naming database connections and named queries, substitutes date placeholders and bind parameters, executes statements through SQLAlchemy (optionally in a read-only transaction), and writes results as JSON or CSV to templated output filenames.
 
-Usage:
-    sqltojson run_query CONFIG --params '{"key": "value"}'
+## Goal
+Runs on Termux or any Python 3.10+ host, normally invoked in the directory holding the config. Inputs: a JSON config file (connections plus queries) or a .sql file given as the name argument; outputs: a JSON document or CSV file, or stdout. The module is equally usable as an import library: every stage is a public function.
 
-Examples:
-    $ sqltojson run_query reports.yml --params '{"year": 2024}' Runs as a script (python sqltojson.py) in the directory it should act on; the module can also be imported.
+## Interface
+CLI via python-fire: main() calls fire.Fire(handle_run_query2json), so that function's keyword names become the CLI options. If "--version" or "-v" appears in argv, print "sql2json {__version__}" (version "0.0.0") and exit 0.
 
+Primary entry (exact signature):
+handle_run_query2json(name: Path | str = "default", query: str = "default", wrapper: bool = False, first: bool = False, key: str = "", value: str = "", jsonkeys: str = "", format: str = "json", output: Path | str | None = None, list_connections: bool = False, list_queries: bool | str = False, timezone: str | None = None, read_only: bool = False, **kwargs) -> None
+
+Other public API:
+- run_query(engine: Any, raw_query: str, timezone: Optional[str] = None, read_only: bool = False, **kwargs) -> list | dict
+- run_query_by_name(conection_name: str | Path = "default", query_name: str = "default", **kwargs) -> list | dict (the misspelled parameter name is part of the API)
+- run_query2json(name: str | Path = "default", query: str = "default", wrapper: bool | str = False, first: bool = False, key: str = "", value: str = "", jsonkeys: str = "", timezone: Optional[str] = None, read_only: bool = False, **kwargs) -> str | dict | list
+- parse_parameter(param_value: str, current_date: Any, format_separator: str = "|")
+- load_config_file(config_path: str | Path) -> dict; load_query_from_file(sql_file_path: str) -> str (strips a leading "@")
+- list_connections(config_path: Optional[str] = None) -> list; list_queries(config_path: Optional[str] = None, scoped: bool = False, connection: Optional[str] = None) -> list | dict
+- parse_json_columns(result: dict, jsonkeys: str = "") -> dict; apply_wrapper(result, wrapper: bool | str = False); apply_output_transforms(unparsed_results: list, wrapper=False, first=False, key="", value="", jsonkeys="")
+- parse_filename(file_name: str | Path, current_date) -> str; save_json(rows, file_name, timezone=None) -> None; save_csv(rows, file_name, dialect: str, key: str, timezone=None) -> None; emit_result(result, format, output, key, value, first, timezone) -> None
+- json_default(value) -> float; json_dumps(value) -> str; map_result_proxy2list_dict(result_proxy) -> list; get_for_key_or_first_map_value(my_dict: dict, key: Optional[str] = None)
+- Private helpers implementing the rules below: _is_number, _first_day_month, _first_day_year, _last_day_year, _last_day_month, _parse_field, _parse_formula, _current_date(timezone=None), _coerce_bool, _begin_read_only, _is_read_only_violation, _find_config, _get_connections_dict, _get_connection_queries_dict, _resolve_query_string, _warn_read_only_write, _parse_filename_after_brackets. Aliases _list_connections = list_connections and _list_queries = list_queries must exist.
+- Constants: __version__ = "0.0.0"; DATE_FIELDS = ["CURRENT_DATE", "START_CURRENT_MONTH", "END_CURRENT_MONTH", "START_CURRENT_YEAR", "END_CURRENT_YEAR"]; _TRUTHY_STRINGS = {"true", "t", "yes", "y", "1", "on"}.
+
+## Behavior & Invariants
+Parameter language: a parameter that is empty or numeric passes through unchanged. A non-numeric string containing "|" splits into FIELD|FORMAT where FORMAT is the strftime format; otherwise format "%Y-%m-%d" applies. A field is a DATE_FIELDS name optionally followed by "+N" or "-N" (integer offset). CURRENT_DATE is today shifted N days; START_CURRENT_MONTH / END_CURRENT_MONTH are the first/last day of the current month shifted N months; START_CURRENT_YEAR / END_CURRENT_YEAR are January 1 / December 31 shifted N years. Unknown fields are returned as-is. current_date comes from _current_date: today in the given IANA timezone via zoneinfo when set, else the local date.
+
+Config: load_config_file json.loads the path; any failure returns the built-in default {"conections": {"default": "sqlite:///:memory:"}, "queries": {"default": "SELECT 1 AS a, 2 AS b"}} — the misspelled "conections" key must be accepted alongside "connections" (connections wins when both exist). _find_config checks ./sql2json.json, ./.sql2json/config.json, ~/.sql2json/config.json in order, returning the first existing path (the home path is the fallback). Scoped queries live under "connection_queries" as {connection: {query: sql}}; validation raises ValueError with the messages "connection_queries must be an object", "connection_queries references unknown connection '{name}'", "connection_queries.{conn} must be an object", "connection_queries.{conn}.{query} must be a string". Query resolution: the connection's scoped query wins for a known connection; otherwise config["queries"][query_name]; otherwise query_name itself is literal SQL. Unknown connection names are treated as literal SQLAlchemy URLs, so name may be a connection string. A query starting with "@" loads the SQL from the file named after it. sqlalchemy imports are lazy: sql.text inside run_query, create_engine inside run_query_by_name.
+
+Execution: every remaining keyword argument (beyond config/timezone/read_only) is bound as a named SQL parameter after parse_parameter date substitution. With read_only (after _coerce_bool) the connection first issues PRAGMA query_only = ON on sqlite or SET TRANSACTION READ ONLY on postgresql/mysql/mariadb (dialect-name driven, errors swallowed). Result: returns_rows yields a list of column-to-value dicts; otherwise {"rowcount": max(rowcount, 0)}. If read-only and the lowercased exception text (of .orig or the exception) contains "readonly", "read only", or "read-only": roll back and return {"rowcount": 0}. A finally block disables sqlite query_only (suppressed). The transaction ends with rollback under read-only, commit otherwise.
+
+Transforms: jsonkeys (comma-separated string or tuple) names columns whose values are JSON strings to json.loads. first=True reduces to the first row: with key+value a single-pair dict {row[key]: row[value]}; with key only the value at key if present, else the row's first value; without key the row; with no rows "" when key is set and value is empty, else {}. Without first: key+value maps each row containing both to a single-pair dict; key only extracts item[key] when present. apply_wrapper wraps as {wrapper: result} for a non-empty string wrapper or {"data": result} for truthy. Dict results (write/rowcount results) skip transforms: run_query2json prints the stderr warning "read-only mode: write not persisted (re-run without --read-only to commit the change)." when read-only, then applies only the wrapper.
+
+Writers: save_json templates the filename through parse_filename (text outside braces and brace contents both pass through parse_parameter, enabling names like report_{CURRENT_DATE}.json), appends ".json" when absent, writes json_dumps output (Decimal becomes float via json_default; anything else raises TypeError "Object of type X is not JSON serializable"). save_csv picks extension ".xls" for dialect "excel" else ".csv" (appended when absent), normalizes rows (a bare string becomes {key or "key": value}; a dict is one row; an iterable is used as-is, first row supplying the fieldnames; normalization failures are swallowed), and writes via csv.DictWriter using the excel dialect only for "excel". emit_result: with an output path dispatches csv/excel/json writers; without one it prints json_dumps(result), except key-with-first prints the raw value via print(result).
+
+CLI orchestration: when name is a string ending ".sql" pointing at an existing file and query is "default", query becomes "@" + name and output defaults to the .sql path with its extension replaced by ".json"; name resets to "default". list_connections=True prints a JSON array of connection names. list_queries prints the scoped dict {"global": [...], "connections": {conn: [queries]}} unless its value is one of "legacy"/"flat"/"names", which prints the flat global name list. connection=<name> merges global query names with that connection's scoped names, order preserved and deduplicated. Any exception prints {"error": str(e), "type": type(e).__name__} to stderr and exits 1.
+
+## Known Issues
+- The source asserted output is not None before emitting, making stdout emission unreachable through the CLI (AssertionError becomes the error-JSON exit). Intended behavior: when output is omitted the result prints to stdout exactly as emit_result specifies.
+- The docstring mentions YAML configs, but loading is json.load only; JSON is the supported config format.
+
+## Constraints
+Required stdlib: calendar, contextlib, csv, datetime, decimal, json, os, pathlib, sys, typing, zoneinfo. Third-party exactly: fire (exposes handle_run_query2json with the keyword names above), SQLAlchemy (create_engine and sql.text; dict-bound parameters; result proxy exposing keys, returns_rows, rowcount), python-dateutil (relativedelta for month/year shifts). Keep lazy imports of fire/sqlalchemy/dateutil, pathlib for all paths, and the public function decomposition. Shebang "#!/data/data/com.termux/files/usr/bin/env python"; "from __future__ import absolute_import, annotations".
 """
 
 from __future__ import absolute_import, annotations

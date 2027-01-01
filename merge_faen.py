@@ -1,4 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Persian-English dictionary builder that merges FA/EN line-aligned text-file pairs into dic_fa_en.json and tracks untranslated words in failed-fa.txt.
+
+## Goal
+Given a directory of paired word lists (NAME.txt holding Persian words and NAME_en.txt holding the English translations, one entry per line, blank lines ignored), the module merges all pairs into a single JSON dictionary (Persian word to English) and a one-word-per-line failure list collecting entries where both sides are identical (untranslated). It is incremental: existing outputs are loaded and extended, never lost.
+
+## Interface
+- load_existing_translations(json_path: str) -> dict[str, str]: returns the parsed dict when the file exists and holds a JSON object (announcing the count); {} with a loguru warning for non-dict content or read/parse errors.
+- load_failed_words(failed_path: str) -> set[str]: non-empty stripped lines as a set (announcing the count); {} when missing or unreadable.
+- process_file_pair(fa_path: Path, en_path: Path) -> tuple[dict[str, str], set[str], list[str]]: reads both files UTF-8, keeps non-empty stripped lines, zips them up to the shorter list; equal pairs go to the failed set, all others into the translations dict; a line-count mismatch adds a warning string to the returned warnings and logs it; OSError returns ({}, set(), ["Error: ..."]) and any other exception returns ({}, set(), ["Unexpected error: ..."]), both logged via logger.error.
+- merge_translations(src_dir: str = "."): the orchestrator.
+- Logging: loguru is configured at import time: default sink removed, stderr sink at level INFO with format "{time:YYYY-MM-DD HH:mm:SS} - {level} - {message}".
+
+## Behavior & Invariants
+- Output files live in the current working directory: dic_fa_en.json and failed-fa.txt, regardless of src_dir.
+- Candidates are the sorted *.txt names of src_dir that do not end with _en.txt; the partner file is the base name plus _en.txt; a missing partner is skipped with a warning. A missing or unreadable src_dir aborts with an error log.
+- Only Persian words not already in the dictionary are added and counted as new; failed words are unioned in, but a failed word that gained a translation is discarded from the failure set.
+- dic_fa_en.json is written sorted by key with ensure_ascii=False and indent 2; failed-fa.txt is the sorted words joined with newline separators and no trailing newline. Save failures are logged, not fatal.
+- A summary block reports pairs processed (both file names counted, divided by two), new translations added, dictionary total and failure total.
+- The main guard times the run, catches KeyboardInterrupt (prints "Process interrupted by user") and unexpected exceptions (logger.error with traceback), and always prints the elapsed seconds with two decimals.
+
+## Constraints
+Shebang line: #!/data/data/com.termux/files/usr/bin/env python. Must include from __future__ import annotations. Stdlib: json, os, pathlib, sys, time (time imported only inside the main guard). Third-party: loguru only, used exactly as specified above.
+"""
+
 from __future__ import annotations
 import json
 import os

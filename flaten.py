@@ -1,4 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement flaten.py, a Termux CLI that flattens a directory tree by moving every file to the root and removing the emptied subdirectories.
+
+## Goal
+Move all files found anywhere under the target directory up into the directory itself, resolving name collisions with numbered copies, then delete the now-empty directories deepest-first. Progress and summary lines are printed throughout.
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive fnmatch walk; never follows symlinks; skips the fixed set of VCS/cache/venv/node_modules/build dirs; slashed patterns delegate to Path.rglob.
+- unique_target(target: Path) -> Path: the target itself when it does not exist; otherwise "<stem>_<counter><suffix>" with counter starting at 1 and incrementing until free.
+- flatten_directory(directory=".") -> None; main() (no annotations); entry under the main guard via raise SystemExit(main()).
+
+## Behavior & Invariants
+- main() takes the directory from argv[1], defaulting to ".".
+- A non-directory target prints "Error: <path> is not a valid directory" and returns.
+- Announce the directory being flattened, count the files found ("Found <n> file(s) to move"), and print "No files found in subdirectories." when there are none.
+- Each file moves to root/<name> via shutil.move; a file already at the root is skipped; a collision renames the destination with unique_target and prints a "Renaming: ... (name already taken)" line; move failures print the error and continue. Count moved and renamed totals and print them.
+- Afterwards, all walked directories sorted by decreasing depth are removed with rmdir when empty, printing "Removed empty directory: <path>"; removal errors are printed and do not stop the loop. Print the removed count, then "Flattening complete!".
+
+## Constraints
+Termux shebang; from __future__ import annotations; stdlib only (fnmatch, os, pathlib, shutil, sys).
+"""
+
 from __future__ import annotations
 from fnmatch import fnmatchcase
 import os

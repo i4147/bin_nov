@@ -1,14 +1,42 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Compare every available compression codec on one file or folder. Runs gzip, bz2, xz, zip, brotli, zstandard, lz4, 7z, lzma, snappy, zopfli, PPMd and deflate64 at several levels (each codec only when its package is installed), prints size/ratio/time for every combination, then copies the smallest result next to the input.
+"""PROMPT: Implement compression_benchmark, a Termux CLI that compares every installed compression codec at several levels on one file (or a folder converted to a tar), prints a size/ratio/time table, then copies the smallest successful result next to the input.
 
-Usage:
-    compression_benchmark FILE_OR_FOLDER
+## Goal
+Given a file or folder, run each available compressor (optional third-party codecs are used only when importable) over a fixed grid of levels, measure compressed size and wall-clock time per combination, print a ranked report with the best three methods, and place the winning archive in the current working directory. All work happens inside a temporary directory that is always cleaned up.
 
-Examples:
-    $ compression_benchmark dump.sql Runs as a script (python compression_benchmark.py) in the directory it should act on; the module can also be imported.
+## Interface
+CLI: no argparse; sys.argv is read directly. Exactly one argument is required: with any other argument count print "Usage: <script name> <file_or_folder>" and return 1. The path is expanduser+resolve'd; a missing path prints "Error: path does not exist: <path>" and returns 1. Exit codes: 0 success, 1 usage/path error, 2 when no compressor succeeded.
 
+Type alias: `Compressor` = Callable[[Path, Path, Optional[int]], None] — every compressor takes the source path, destination path and an optional level (None meaning the codec's default) and writes the archive.
+
+Compressor functions, all with signature `(src: Path, dst: Path, level: Optional[int]) -> None`, each raising RuntimeError "<package> not installed" when its library is missing:
+- compress_gzip / compress_bz2: stdlib gzip/bz2 open with compresslevel (default 9), streamed via copyfileobj in 1 MiB reads.
+- compress_lzma: lzma.open with preset (default 6), streamed the same way.
+- compress_zip: zipfile.ZipFile ZIP_DEFLATED with compresslevel (default 9), arcname = file name.
+- compress_brotli: brotli.Compressor(quality=q) streamed in 1 MiB chunks using process() then finish() (default quality 11).
+- compress_zstd: zstandard ZstdCompressor(level=lv) with copy_stream (default 9).
+- compress_lz4: lz4.frame.open with compression_level (default 9), streamed.
+- compress_7z: py7zr.SevenZipFile with filters [{"id": py7zr.FILTER_LZMA2, "preset": preset}] (default preset 7), arcname = file name.
+- compress_pylzma: read all bytes, pylzma.compress with filters [{"id": pylzma.FILTER_LZMA1, "preset": lv}] (default 9), write bytes.
+- compress_snappy: cramjam.snappy.compress on the full bytes (level ignored), write bytes(out).
+- compress_zopfli_gzip: zopfli gzip compress with numiterations (default 15; grid tests 5, 15, 30) on the full bytes.
+- compress_ppmd: pyppmd.compress with max_order (default 6) and mem_size 64 MiB.
+- compress_pyzstd: pyzstd.compress with level_or_option (default 9).
+- compress_zip_deflate64: zipfile_deflate64.ZipFile write (level ignored).
+- compress_zip_lzma / compress_zip_bzip2: pyzipper.AESZipFile with compression pyzipper.ZIP_LZMA or pyzipper.ZIP_BZIP2 (level ignored).
+Helpers: make_tar(src_dir, tar_path) builds an uncompressed tar (arcname = folder name); _read_all/_write_all are plain whole-file byte readers/writers.
+
+Imports: bz2, gzip, lzma, pathlib, shutil, sys, tempfile, time, typing (Any, Callable, Optional), dh (fsz(size) human-readable formatter), tarfile and zipfile imported lazily. Optional third-party imports, each wrapped so a missing package becomes a module-level None instead of an error: brotli, zstandard (as zstd), lz4.frame (as lz4frame), py7zr, pylzma, cramjam, zopfli.gzip (as zopfli_gzip), pyppmd, pyzstd, zipfile_deflate64, pyzipper. Gzip/bz2/xz/zip and their helpers must work with stdlib alone.
+
+## Behavior and Invariants
+- Input handling: a folder input is first tarred into the temp directory as "<folder name>.tar" and that tar becomes the benchmark source, with progress lines printed; a file input is used directly. The original size and source path print before the runs.
+- Job grid: stdlib codecs always run — gzip .gz levels 1, 6, 9; bz2 .bz2 levels 1, 5, 9; xz .xz levels 0, 3, 6, 9; zip .zip levels 1, 6, 9. Each optional codec is appended only when its package imported: brotli .br levels 1, 4, 7, 9, 11; zstandard .zst levels 1, 3, 9, 15, 19, 22; lz4 .lz4 levels 0, 3, 9, 16; 7z .7z levels 1, 5, 9; pylzma .lzma levels 1, 5, 9; snappy .snappy default; zopfli.gz .gz levels 5, 15, 30; ppmd .ppmd levels 4, 6, 8, 16; pyzstd .zst levels 1, 3, 9, 15, 19, 22; zip-deflate64, zip-lzma, zip-bzip2 .zip default.
+- Temp directory: tempfile.mkdtemp with prefix "compress_bench_"; its path prints as "Working dir: <dir>". Output files are named "<codec>_<level or 'default'><ext>" inside it. The temp directory is removed with rmtree(ignore_errors=True) in a finally block on every exit path.
+- Per-run reporting: time with perf_counter around the compressor call; on success print a line "  <name padded to 14><level tag padded to 12> -> <fsz(size) right-aligned 12>  ratio=<size/original to 4 decimals>  time=<seconds to 2 decimals>"; ratio is 0.0 when the original is empty. Any exception prints "  <name padded><tag padded> -> FAILED (<ExceptionClass>: <message>)" and continues.
+- Results: sorted by compressed size ascending. With zero successes print an empty line plus "No compressor succeeded." and return 2. Otherwise print a "BEST 3 METHODS (smallest first)" block bounded by 72-character equals rules, and for the top three print rank ("#1:" etc. with " (level=N)" tag when set), size in both fsz and raw bytes, ratio with the saved percentage (100 * (1 - ratio), two decimals), and time.
+- Best-file delivery: copy the smallest result (shutil.copy2) into the current working directory keeping its filename, de-duplicating with "<stem>_1<suffix>", "<stem>_2<suffix>", ... if the name is taken; print "Best compressed file copied to: <dest>" and "Temp directory will now be removed.".
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`, main-guard entry raising SystemExit(main()); third-party codecs are strictly optional with graceful None fallback.
 """
 
 from __future__ import annotations

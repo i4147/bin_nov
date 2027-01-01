@@ -1,4 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement rmlic.py, a bulk license/copyright-block remover that deletes configured text patterns from all non-binary files under the current directory.
+
+## Interface
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`; stdlib pathlib/re plus device-side helper lib dh: `cprint(text, color, end)` (colored print, color name such as green, honoring a custom line-end), `fsz(n)` (human-readable size formatter), `get_nobinary(root)` (list of non-binary file paths under root), `gsz(path)` (byte size of a path).
+
+Constants: `LIC_FILE` = Path("/sdcard/lic"); `MIN_BLANK_LINES` = 3; `NUM_WORKERS` = 8.
+
+Functions:
+- `load_patterns(lic_path: Path) -> list[str]` — read the file UTF-8 ignoring decode errors; split into blocks at boundaries consisting of a newline followed by MIN_BLANK_LINES or more blank-line groups; strip each block and drop empties; return the list. On any error print `Error loading patterns from <path>: <e>` and return an empty list.
+- `escape_for_regex(text: str) -> str` — regex-escape the text, then relax every escaped newline token so that a newline in the pattern matches with optional surrounding whitespace on both sides, letting multi-line patterns match across varying indentation.
+- `remove_patterns_from_content(content: str, patterns: list[str]) -> str` — apply each escaped pattern with re.sub removing all matches, case-insensitive and multiline, sequentially over the content.
+- `process_file(path: Path, patterns: list[str]) -> tuple` — read UTF-8, clean, and when the cleaned text length differs rewrite the file UTF-8, then print in green `<name> updated` separated by a pipe-ending spacer followed by the freed byte count formatted with fsz (size before via gsz minus size after). Unchanged files stay silent. Never raises.
+- `main() -> None`.
+
+## Behavior
+main: missing LIC_FILE prints `Error: License file not found: /sdcard/lic` and returns; empty pattern set prints `No patterns found. Exiting.` and returns; empty file list prints `No files to process.` Otherwise process every get_nobinary file of the cwd sequentially. Entry: main guard `raise SystemExit(main())`.
+
+## Known Issues
+The source declares NUM_WORKERS but never uses it (processing is sequential) and contains a no-op pattern-truncation loop in load_patterns. Specify: process sequentially and drop the dead loop.
+"""
+
 from __future__ import annotations
 from pathlib import Path
 import re

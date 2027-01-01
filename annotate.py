@@ -1,23 +1,77 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-batch_annotate.py — Add OR remove type annotations on Python files.
+"""PROMPT: Implement batch_annotate, a Termux CLI tool that batch-adds type annotations to Python files from sibling .pyi stubs using LibCST, or strips all annotations and `# type:` comments using tree-sitter, with dry-run, diff, backup, atomic writes, and multiprocess execution.
 
-Two modes:
+## Goal
 
-annotate (default) Add annotations using a sibling .pyi stub via
-LibCST.
-A .pyi stub is REQUIRED beside each .py file. remove / --strip Remove
-all type annotations (and `# type:` comments) using tree-sitter.
-No stub is needed.
+A command-line utility for Android/Termux that operates on .py files in two modes:
+- annotate (default): add type annotations to each target file using a .pyi stub (sibling file with .pyi suffix, or one custom stub via --stub-file for a single input). Implemented on top of LibCST's ApplyTypeAnnotationsVisitor so formatting is preserved.
+- remove (--remove/--strip): delete every type annotation (parameters, return types including the preceding arrow or colon, variable annotations) and every trailing `# type:` comment, byte-exactly, without needing stubs. Implemented with a tree-sitter Python parse.
 
-Merges useful behaviour of: * add_typing.py -> LibCST
-ApplyTypeAnnotationsVisitor + typeshed sanitizer, atomic in-place
-write, dry-run, diff, future-annotations. * annotate.py -> ast/compile
-syntax validation, .bak backup, mypy check. * unnotate.py ->
-tree-sitter annotation removal, multi-file/dir/glob gathering,
-multiprocessing pool, summary. * create_stub.py / type_hinter.py ->
-superseded (stub generation is skipped).
+Typical invocation: `batch_annotate -r -b path/to/pkg` or `batch_annotate file.py`. Exit code conveys overall success; per-file failures never abort the run.
 
+## Interface
+
+Module-level API (signatures are the contract):
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursive fnmatch glob built on os.scandir; never follows symlinks; skips common heavy directories; a pattern containing "/" delegates to Path.rglob.
+- sanitize_stub_cst(stub_cst: cst.Module) -> cst.Module: apply TypeshedSanitizer to a parsed stub.
+- apply_type_annotations(source_code: str, stub_code: str, overwrite_existing: bool = True, use_future_annotations: bool = False) -> str: parse both with cst.parse_module, sanitize the stub, run ApplyTypeAnnotationsVisitor with the stub stored in a fresh CodemodContext; raise ValueError with a "Failed to parse source file with LibCST: ..." / "Failed to parse stub file with LibCST: ..." message on parse failure.
+- strip_annotations_from_bytes(src_bytes: bytes, path: Path) -> tuple[bytes, list[str], Optional[str]]: return (new bytes, warnings, error); error is set only on tree-sitter parse failure.
+- validate_python_code(code: str, filename: str) -> None: ast.parse or raise SyntaxError with "Invalid Python syntax at line L, col C: msg".
+- compute_diff(original: str, modified: str, filename: str) -> str: difflib.unified_diff joined; headers are "<filename> (original)" and "<filename> (modified)".
+- process_file(path_str: str, options: Options) -> Result: full per-file pipeline (validate, transform, backup, atomic write, mypy); must be picklable-safe (top-level, Options/Result picklable).
+- gather_py_files(paths: list[str]) -> list[Path]: resolve targets to a sorted, deduplicated list of absolute .py paths.
+- build_parser() -> argparse.ArgumentParser and main(argv: Optional[list[str]] = None) -> int.
+- TypeshedSanitizer(cst.CSTTransformer): leave_ImportFrom rewrites `from _typeshed import ...` to `from typing import Any`; leave_Import rewrites an `import _typeshed` alias to `import typing`; leave_Attribute rewrites `_typeshed.Incomplete` to `typing.Any`; leave_Name rewrites a bare `Incomplete` name to `Any`.
+- Options (dataclass): dry_run=False, backup=False, show_diff=False, quiet=False, validate_compile=False, validate_mypy=False, overwrite_existing=True, use_future_annotations=False, stub_file: Optional[str] = None, remove=False.
+- Result (dataclass): path: Path, changed=False, error=None, warnings: list (fresh list per instance), diff="", backup_path=None, mode="annotate".
+
+Internal helpers to keep (names and shape): _ensure_tree_sitter, _prev_nonspace, _next_nonspace, _collect_annotation_nodes, _remove_ranges_from_bytes, _annotate_file, _strip_file, _run_cmd. Module constants: _RGLIB_SKIP_DIRS (see Constraints), TYPE_COMMENT_RE (case-insensitive regex matching an optional leading whitespace, `#`, optional spaces, `type`, `:`, and the rest of the line, anchored at line end).
+
+CLI (prog="batch_annotate", RawDescriptionHelpFormatter):
+- paths, nargs="*" — files, directories, or globs; default current directory.
+- -r/--remove/--strip (store_true, dest remove; sits in a mutually exclusive group) — strip mode.
+- -s/--stub-file, default None — custom stub; annotate mode, single input file only.
+- --no-overwrite (store_true) — keep existing annotations.
+- --future-annotations (store_true) — emit `from __future__ import annotations`.
+- -b/--backup, -d/--diff, -n/--dry-run, -q/--quiet — all store_true.
+- --validate-compile, --validate-mypy — store_true.
+- -j/--jobs, type int, default None — worker process count.
+
+Exit codes: 0 success (even if some files were unchanged); 1 no .py files found; 2 invalid flag combination (see below) or at least one per-file error; 3 tree-sitter could not be loaded in remove mode (RuntimeError message printed to stderr).
+
+## Behavior & Invariants
+
+Flag validation (each violation prints an "Error: ..." line to stderr and exits 2): --stub-file with more than one gathered file; --stub-file together with --remove; --future-annotations with --remove; --no-overwrite with --remove. In remove mode, tree-sitter must load before any work; failure exits 3.
+
+File gathering: empty paths means ["."]. For each entry: an existing file is taken only if its suffix is .py; an existing directory is walked recursively for *.py via rglob; anything else is treated as a glob pattern relative to the current directory and matching files with .py suffix are taken. All results are Path.resolve()d, deduplicated via a set, and sorted.
+
+Annotate mode per file: stub path is --stub-file if given else the sibling with .pyi suffix; missing stub file yields error "missing stub file: <path>". Read source and stub as UTF-8 (failure -> "read error:"/"stub read error:"). The source must pass ast.parse before transformation (error "source has invalid syntax: ...") and the annotated result must pass ast.parse after (error "result has invalid syntax: ..."). With --validate-compile the result must also pass compile(..., "exec"). changed is true only when the text differs.
+
+Remove mode per file: read raw bytes; parse with tree-sitter Python; parse failure returns an error and leaves the file untouched. Collect every `annotation` node. For each, compute the removal start: scan backwards over spaces/tabs/CR from the node start; if the preceding two bytes are "->" start there, else if the preceding byte is ":" start there, else start at the node itself. The removal is safe when the prefix was "->" (always safe) or when the next non-space byte after the node is one of "=", ",", ")", ":". Unsafe annotations are NOT removed; instead append a warning `skipped standalone annotation at <path>:<line>: "<snippet>"` (1-based line from the node start point, snippet is the stripped source line). Independently, remove every trailing `# type:` comment line-suffix matched by TYPE_COMMENT_RE (byte ranges computed per line, undecodable lines skipped). Merge all ranges (sorted, overlapping coalesced) and delete them from the bytes in reverse order. If the result decodes as UTF-8 and (when --validate-compile or --validate-mypy is set) passes ast.parse plus compile(), changed is true. Diff is computed only when --diff is set (undecodable originals decoded with errors="replace").
+
+Writing (both modes, skipped on error, no change, or dry-run): if --backup, shutil.copy2 to "<name>.py.bak" first; backup failure is recorded as a warning and is not fatal. Write the new content to "<name>.py.tmp", copy the original file's permission bits onto the temp file (best effort), then atomically os.replace the temp onto the target. Any failure removes the temp file and records a "write error: ..." on the result. The transformed content is computed once and reused for the write.
+
+Concurrency: when more than one file was gathered and --jobs is not 1, run multiprocessing.Pool with processes = --jobs or min(8, len(files)) and pool.starmap process_file over (path-string, Options) pairs; otherwise process sequentially in-process.
+
+Post-write mypy: with --validate-mypy, run [sys.executable, "-m", "mypy", "--no-incremental", <path>]; a nonzero return code appends a "mypy reported issues:" warning (stdout plus stderr), never an error.
+
+Output: unless --quiet, print one status line per changed file ("[dry-run] would strip|annotate: <path>" under dry-run, else "stripped:" or "updated:" plus an indented "  backup: <path>" line when a backup was made) and "no-change: <path>" per unchanged file. Failed files always print "error: <path> -> <msg>" to stderr regardless of quiet. With --diff, print each changed file's diff inside "=" x 60 banner blocks headed "DIFF: <path>". Print a "Warnings:" block when warnings exist and not quiet. Always end (unless quiet) with a summary line: mode=strip|annotate processed=N changed=N no-change=N errors=N warnings=N.
+
+Edge cases: no matching files exits 1 with "No .py files found." on stderr; explicit non-.py files error per-file ("not a .py file"); missing paths error ("file not found"); unreadable/binary input surfaces as read or parse errors without crashing.
+
+## Constraints
+
+Required stdlib: argparse, ast, dataclasses, difflib, fnmatch (fnmatchcase), multiprocessing (imported inside main), os, pathlib, re, shutil, stat, subprocess, sys, tempfile, typing. Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations` at top.
+
+Third-party (pinned deps, use exactly these touchpoints):
+- libcst: cst.parse_module, cst.Module, cst.CSTTransformer, cst.Name, cst.Attribute, cst.ImportFrom, cst.ImportAlias, cst.helpers.get_full_name_for_node, libcst.codemod.CodemodContext, libcst.codemod.visitors.ApplyTypeAnnotationsVisitor (store_stub_in_context(context=..., stub=..., overwrite_existing_annotations=..., use_future_annotations=...) then transform_module). Codemod imports are done lazily inside apply_type_annotations.
+- tspack.get_language("python") for the tree-sitter Python grammar, falling back to tree_sitter_languages.get_language("python"); tree_sitter.Parser with set_language(...) and parse(bytes) returning a tree whose root_node exposes children, type, start_byte, end_byte, start_point. Loaded lazily and cached in module globals by _ensure_tree_sitter; if neither grammar source works, raise RuntimeError telling the user to install tspack (or tree_sitter_languages).
+
+Design decisions to keep: os.scandir-based rglob (skip symlink entries and skip-dir names; skip set: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); byte-level range-merge removal for stripping; temp-file-plus-replace atomic writes; multiprocessing only for multi-file runs; all per-file failures isolated into Result.error so one bad file never stops the batch. The module runs as a script via an `if __name__ == "__main__":` guard that exits with main()'s return code.
+
+## Known Issues
+
+The tree-sitter bootstrap contains a dead try/pass block with no effect; the correct behavior is simply to load the grammar via tspack with the tree_sitter_languages fallback as specified above (no behavior change, omit the dead code). The --validate-mypy help text says it applies to annotate mode, but the actual (correct) behavior runs mypy after writing in both modes; keep the implemented behavior.
 """
 
 from __future__ import annotations

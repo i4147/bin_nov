@@ -1,31 +1,38 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-dl.py - Unified downloader toolbox.
+"""PROMPT: Implement dl.py, a Termux unified downloader toolbox exposing six subcommands (wget, check, size, batch, threaded, chunked) built on urllib/requests/pycurl with resume support, batch pools, multi-chunk downloads, and SHA-256 verification.
 
-Merged from 10 related scripts; every original behavior is preserved
-behind a subcommand.
-See mapping below.
+## Goal
 
-Mapping of originals to new CLI -------------------------------
-cget.py -> python dl.py batch --urls urls.txt --dir downloads --engine
-pycurl --workers 1 download_checker.py -> python dl.py check <URL>
-[--download] [--output F] dsize.py -> python dl.py size <URL|FILE>
-dsized.py -> python dl.py size <URL|FILE> --download-small [--download
-DIR] [--max-size N] gget.py -> python dl.py chunked <URL> [out]
-[sha256] ghost_downloader.py -> python dl.py threaded <URL> [--output
-F] [--chunks N] pycurl_downloader.py -> python dl.py batch --engine
-pycurl --workers 8 --update-file pywget.py -> python dl.py wget <URL>
-[-o OUT] [--resume] rget.py -> python dl.py batch --engine requests
---workers 8 --resume --filter-ext url_downloader.py -> python dl.py
-batch --engine auto --workers 8 --update-file
+Download single URLs or URL lists on Android/Termux, preserving every legacy script behavior behind one CLI. Engines: stdlib urllib (with tqdm progress), requests (streamed), and pycurl (optional, auto-detected). Outputs go to files derived from the URL, Content-Disposition headers, or explicit flags; batch mode writes into a downloads directory; chunked mode supports resumable ranged downloads with a state file and checksum verification.
 
-Third-party requirements (declared, as originals used them): requests,
-pycurl, loguru, rich, tqdm
+## Interface
 
-Standard-library fallbacks: pycurl is optional (auto-detected);
-loguru/rich are required by the "chunked" subcommand.
-Everything else runs on stdlib alone.
+argparse with prog "dl.py", RawDescriptionHelpFormatter, description "Unified downloader (merged from 10 scripts)...", required subparsers (dest "command"). `main(argv: Optional[list[str]] = None) -> int` parses and returns `args.func(args) or 0`; each subcommand sets func via set_defaults. Also expose `_build_parser() -> argparse.ArgumentParser`, `human_size(num: float) -> str` (1024-base, two decimals, units B/KB/MB/GB/TB then PB; non-numeric input returned as str), `read_url_list(path: Path) -> list[str]` (stripped non-empty lines minus #-comments; missing file gives empty list), `safe_filename(name: str) -> str` (URL-unquote, replace the characters < > : " | ? * with underscores, truncate to 255, strip, default "downloaded_file"), `filename_from_url(url) -> str`, `filename_from_headers(url, headers) -> str` (Content-Disposition filename, fallback to URL name), `unique_path(p: Path) -> Path` (stem_1, stem_2, ...), `remote_size_urllib(url, timeout=10.0, ua=_DEFAULT_UA) -> Optional[int]` (HEAD Content-Length, fallback Range GET bytes=0-0 reading Content-Range total or Content-Length), `remote_size_requests(url, timeout=15.0) -> Optional[int]`, `remote_size_pycurl(url, timeout=15.0) -> Optional[int]`, `_download_urllib(url, dest, timeout=30.0, ua=_DEFAULT_UA, resume=False, quiet=False) -> Path`, `_download_requests(url, dest, timeout=60.0, ua=_DEFAULT_UA, resume=False) -> Path`, `_download_pycurl(url, dest, timeout=30.0, ua=_DEFAULT_UA, resume=False) -> Path`.
 
+Subcommands:
+- `wget url [-o OUT] [--timeout 30.0] [--resume] [-q]`: OUT may be a directory (then the URL-derived filename is appended); missing OUT uses the URL filename; path is uniquified; urllib download with tqdm; HTTP/URL/other errors print a failure line to stderr and return 1.
+- `check url [-d] [-o OUT] [--timeout 15.0]`: prints remote size (pycurl HEAD preferred, urllib fallback, else "Unknown"); without -d prints a hint and returns 0; with -d downloads: pycurl with a live one-line percent/speed/ETA progress (zero progress when size unknown), otherwise urllib to a uniquified output; HTTP >= 400 or pycurl error returns 1.
+- `size input [--download-small] [--download DIR] [--max-size "1M"] [--timeout 10.0]`: input is a URL or a URL file. For a file, each URL line becomes "url TAB size" (or TAB Unknown) and the file is rewritten in place, preserving blank and comment lines; with --download-small, files at most max-size prompt "Download this file (size)? [y/N]:" (EOF means no) and download via urllib.request.urlretrieve into DIR (default home Downloads); too-large files report skipping. --max-size syntax: number with optional K/M/G/T (1024-base) suffix.
+- `batch [--urls urls.txt] [--dir downloads] [--engine auto|pycurl|requests|urllib] [--workers 1] [--resume] [--update-file] [--filter-ext] [--timeout 60.0] [--user-agent UA]`: reads the URL list, optionally filters by a safe-extension whitelist (font, css/js/min variants, pdf, htm/html, whl, zip, tar, gz, 7z, and .tar.(gz|xz|zst|bz2|lzma|7z) suffixes, case-insensitive) logging how many were dropped; creates the dest dir; workers 1 runs serially, otherwise a multiprocessing Pool whose initializer ignores SIGINT, one apply_async per URL, each result awaited with a timeout of timeout+30 seconds (timeout becomes "worker timeout", pool exceptions "pool error: ..."); per-URL line "[i/n] OK/ERR url -> message". Worker: uniquified filename from URL; with --resume a local file at least as large as the remote size is reported complete; engine dispatch (auto: pycurl, falling back to requests on any exception; requests when pycurl is absent); failed downloads delete a 0-byte leftover file. --update-file rewrites the URL file keeping only failed URLs; final counts and dest path printed; exit 1 if any URL failed.
+- `threaded url [-o OUT] [-c 8] [--user-agent UA] [--timeout 30.0]`: requests HEAD probe (failure -> 1); falls back to a single streamed tqdm download when Content-Length is 0 or the server lacks byte-range support (chunks forced to 1); otherwise splits the file into -c contiguous ranges, downloads range i to "filename.parti" with a pool of min(8, chunks) processes, advances a tqdm bar by finished part sizes, deletes all parts and fails on any worker error, then concatenates parts in order and unlinks them.
+- `chunked url [output] [sha256] [--workers 8] [--chunk-size 32768] [--timeout 15.0] [--resume default on | --no-resume] [--user-agent UA]`: requires Content-Length > 0 (else error, exit 1); filename from positional output (safened) or Content-Disposition; preallocates the destination by truncating to the size; chunk ranges of chunk-size bytes; resume state in a sibling file named with ".progress" appended after the existing suffix holding JSON {"completed": [chunk indices]} (corrupt state warned and ignored); downloads missing chunks with a multiprocessing pool, each worker seeking into the existing file; rich Progress (filename column, bar, percent, DownloadColumn, TransferSpeedColumn, TimeRemainingColumn) advances by completed chunk lengths; failed chunks warn and stay pending; the state file is rewritten with sorted completed indices after the pool phase; incomplete runs warn "Not all chunks completed. Re-run to resume." and return 1; when complete, computes SHA-256 in 1 MiB blocks, verifies against the positional hash case-insensitively (mismatch logs expected/got and returns 1; no expected hash logs the digest as a warning), deletes the state file, and reports success.
+
+## Behavior and Invariants
+
+- Resume semantics everywhere: existing partial file size becomes a Range request start and the destination opens in append mode; a completed remote+local pair short-circuits.
+- All HTTP failures are converted to messages and nonzero exit codes; no traceback escapes main. pycurl absence degrades gracefully (auto engine skips it; remote_size_pycurl returns None).
+- The default User-Agent is a Chrome 120 Windows string shared by all engines; batch/threaded/chunked allow overriding it.
+- Downloads stream in 65536-byte chunks (threaded/chunked workers included); directories are created with parents.
+
+## Constraints
+
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`.
+- Stdlib: argparse, contextlib, hashlib, io, json, os, pathlib, re, signal, sys, threading, time, typing, urllib.error, urllib.parse, urllib.request; lazily multiprocessing, requests, tqdm, rich (inside subcommands).
+- Third parties as used: requests (get/head with stream=True, iter_content, raise_for_status, RequestException), pycurl (optional: Curl URL/NOBODY/FOLLOWLOCATION/MAXREDIRS/TIMEOUT/CONNECTTIMEOUT/USERAGENT/NOSIGNAL/WRITEDATA/WRITEFUNCTION/RESUME_FROM, getinfo CONTENT_LENGTH_DOWNLOAD/RESPONSE_CODE/HTTP_CODE; missing import sets a flag, never crashes), tqdm (progress bars: total, unit "B", unit_scale, desc, leave, disable, initial), rich (Console + Progress columns for chunked), loguru (logger; when loguru is missing a shim whose every method prints the message must be provided). No other third-party deps.
+
+## Known Issues
+
+In the source, cmd_chunked imports rich at the top of the function and then wraps a no-op try/except ImportError guard, so a missing rich raises an uncaught ImportError. Intended behavior: guard the rich imports themselves so that a missing rich logs "The 'chunked' subcommand needs 'rich'. Install: pip install rich" and returns 1. Reimplement with that guard working.
 """
 
 from __future__ import annotations

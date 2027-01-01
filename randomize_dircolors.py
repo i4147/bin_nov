@@ -1,4 +1,33 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Termux script that regenerates the user's LS_COLORS file, assigning a random truecolor RGB color to each of several hundred known file extensions.
+
+## Goal
+Running the module writes ~/.ls_colors at the absolute Termux path /data/data/com.termux/files/home/.ls_colors containing an exportable LS_COLORS assignment: the fixed prefix entries rs=0, di=01;34 and ln=01;36 followed by one truecolor entry per known extension, each of the form *EXTENSION=38;2;R;G;B with R,G,B drawn randomly from a fixed palette. The file has exactly two lines: the double-quoted LS_COLORS assignment (entries joined by colons) and a line exporting it. Intended use: run it, then source the file to recolor ls output.
+
+## Interface
+- Module-level data tables are part of the contract and their exact contents matter:
+  - extensions: a list of suffix strings, every element starting with a dot, about 500 entries covering archives, media, code, documents and config types; entries may contain fnmatch-style wildcards (for example .anim[1-9j]) and multi-dot suffixes (for example .eps.gz, .zst.3ds, .pcf.z), plus oddities such as .mp+ and .json-tmlanguage.
+  - colorz: a list of about 128 (R, G, B) integer triples (0-255) of web/X11 named colors; duplicate triples are allowed.
+- color() -> tuple[int, int, int]: return a uniformly random element of colorz (random.choice).
+- No CLI arguments and no argparse; all behavior runs under the __main__ guard.
+- Nothing is printed on success; a failure (for example a missing home directory) raises.
+
+## Behavior & Invariants
+- For every element of extensions, in list order, pick one independent random color and append the entry formed from a star, the extension (which already includes its leading dot), an equals sign, and the three color components separated by semicolons after the 38;2 truecolor prefix. Example shape: *.py=38;2;220;20;60.
+- Entries are joined with ":" and prefixed with the fixed segments rs=0:di=01;34:ln=01;36 inside a double-quoted LS_COLORS assignment. The full text is: the LS_COLORS assignment line, a newline, the line export LS_COLORS, and a final newline.
+- The file is written with encoding utf-8 via Path.write_text as a plain overwrite (not atomic). The parent directory is assumed to exist.
+- Each run produces a different random assignment; extensions are neither deduplicated nor sorted and colors are not unique per extension.
+
+## Constraints
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`.
+- Stdlib only: pathlib (Path) and random (choice imported as random_choice). No argparse, no third-party dependencies.
+- Keep the two flat literal lists at module top and the one-function color() helper; keep the write target hardcoded to the Termux home path.
+- The module must not print anything on success.
+
+## Spec Gaps
+The extensions and colorz tables are long literal datasets (roughly 500 and 128 entries) that cannot be reconstructed from this prompt alone. A faithful re-implementation must carry them over verbatim from the original source: extensions is the complete suffix inventory of the original including the wildcard and multi-dot oddities listed above, and colorz is the original palette of X11/CSS named colors including its repeated triples (cyan, magenta and gray tones appear more than once). If the verbatim tables are unobtainable, substitute an equivalent inventory and palette, accepting that ls colorization coverage will differ.
+"""
+
 from __future__ import annotations
 from pathlib import Path
 from random import choice as random_choice

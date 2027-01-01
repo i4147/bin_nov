@@ -1,35 +1,32 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-pdfkit.py — Unified document-to-PDF converter.
+"""PROMPT: Implement pdfkit.py, a unified Termux document-to-PDF converter CLI with six subcommands (svg, chm, html, md, dict, compile-css) that renders inputs through cairosvg, WeasyPrint, or ReportLab and can emit a print stylesheet with embedded fonts.
 
-Merges 10 original scripts into one argparse CLI:
+## Goal
+Convert assorted documents to PDF on Android/Termux: SVG vector graphics, CHM help archives (two backends), HTML pages with extra CSS, Markdown notes (two converter libraries, optional code highlighting and TOC), tab-separated dictionary files rendered one entry per page with an embedded custom font, and a print-style CSS with base64-inlined TTF faces. Inputs are files under Termux paths; outputs are PDFs (default alongside the input, same stem) or a CSS file. Rendering libraries import lazily per subcommand, so each feature needs only its own dependency.
 
-cairosvg2pdf.py -> pdfkit.py svg <input.svg> chm2pdf.py -> pdfkit.py
-chm <input.chm> -b weasyprint chm2pdf_reportlab.py -> pdfkit.py chm
-<input.chm> -b reportlab compile_precise.py -> pdfkit.py compile-css
-print-style.css dic2pdf.py -> pdfkit.py dict dictionary.txt --font
-custom.ttf html2pdf.py -> pdfkit.py html <input.html> --css <css>
-md2pdf.py -> pdfkit.py md <input.md> md2pdf2.py -> pdfkit.py md
-<input.md> --pygments --toc --css /sdcard/_static/css/book.css
-md_to_pdf.py -> pdfkit.py md <input.md> --converter markdown
---inline-css default md_to_pdf2.py -> pdfkit.py md <input.md>
---converter markdown --inline-css local-fonts
+## Interface
+die(msg, code: int = 1) prints "Error: ..." to stderr and exits with that code; warn prints "Warning: ..." to stderr; info prints to stdout. require_input(path, *, check_suffix: Optional[str] = None) -> Path (dies on missing file or lowercase suffix mismatch). default_pdf_path(input_path) -> Path (same stem, .pdf suffix). resolve_output(input_path, output) -> Path.
+render_pdf_from_html(html_text: str, output: Path, *, css_files: Sequence = (), css_strings: Sequence = (), base_url: Optional[str] = None) -> None: WeasyPrint HTML(string, base_url).write_pdf with CSS(filename=...) and CSS(string=...) stylesheets.
+inline_css(mode: str) -> str: a pre-baked A4 print stylesheet (page numbers in the bottom margin, justified 11pt body, styled headings, code blocks, blockquotes, tables, images, external-link annotations); "local-fonts" additionally prepends font-face rules for local Inter/JetBrainsMono files under fonts/ and swaps the font stacks; other modes use the Helvetica/Courier stacks.
+Constants: _INLINE_CSS_TEMPLATE, _LOCAL_FONT_FACES, _CHM_STYLE_HEADER (styled HTML opening for CHM extraction), _MARKDOWN2_SIMPLE_EXTRAS = ["cuddled-lists", "tables"], _MARKDOWN2_FULL_EXTRAS = ["header-ids", "fenced-code-blocks", "tables", "cuddled-lists"], _PYGMENTS_RE (fenced code rendered as pre/code with a language class), _TOC_NAV (nav.toc block, Contents heading, empty list), _DICT_TAG_RX / _DICT_X_RX / _DICT_M_RX (dictionary tag strippers), _PRECISE_FONTS (five tuples of family, style, weight, filename covering Inter regular/bold/italic/bold-italic and JetBrains Mono regular), _PRECISE_CSS_BODY (precision print stylesheet with running headers/footers and page rules).
+class _CHMHtmlExtractor(HTMLParser): collects only in-body content, drops script/style/meta/link/iframe subtrees, strips href/src attributes, keeps other attributes, handles self-closing tags; get_content() -> str.
+Functions: cmd_svg/cmd_chm/cmd_html/cmd_markdown/cmd_dict/cmd_compile_css(args: argparse.Namespace) -> int; _clean_topic_html(raw) -> str; _chm_weasyprint_extract(chm_path) -> str; _render_one_topic(cf, topic) -> str; _render_multiple_topics(cf, topics) -> str; _escape(s) -> str (html.escape); _strip_html_to_text(raw_html) -> str (strips script/style, converts br/p/h/li/div boundaries to newlines and bullet markers, decodes five common entities, collapses blank runs); _chm_reportlab_convert(chm_path, output) -> None; _flatten_toc(toc) -> list[str] (strings and dicts with path/children); _convert_markdown2(text, *, full_extras, pygments, toc) -> str; _convert_markdown(text) -> str; _wrap_md_html(body_html, title) -> str; _format_dictionary_entry(line) -> Optional[str]; _font_face(font_dir, family, style, weight, filename) -> str; build_parser() -> argparse.ArgumentParser; main(argv: Optional[Sequence[str]] = None) -> int.
+CLI: prog "pdfkit.py", RawDescriptionHelpFormatter, epilog is the module docstring; required subcommand (dest "command", metavar COMMAND). svg: input, -o/--output. chm: input, -b/--backend (weasyprint|reportlab, default weasyprint), -o. html: input, --css (append, repeatable), -o. md: input, --converter (markdown2|markdown, default markdown2), --css append, --pygments, --toc, --inline-css (none|default|local-fonts, default none), -o. dict: input optional (default "dictionary.txt"), --font (default "custom.ttf"), -o. compile-css: output optional (default "print-style.css"), --font-dir (default "."). main dispatches, coerces the result to int, turns Ctrl-C into exit 130. Exit codes: 0 success; 1 for every die() validation/rendering failure.
 
-Third-party packages (install only the ones you need):
+## Behavior & Invariants
+svg: input must exist and be .svg; cairosvg.svg2pdf(url, write_to); cairosvg failure dies with its message; success prints "PDF created: <out>". Missing cairosvg dies with a pip-install hint.
+chm: reportlab backend reads topics via the chm package: prefer get_toc flattened, else the file list filtered to .html/.htm, else die; builds a story (centered dark-blue title from the stem, Heading2 per topic with underscores/dashes spaced, page break between topics, Paragraph per blank-line-separated chunk, first-1000-chars fallback when a chunk cannot be styled), letter page, 72pt margins; no extractable content dies. weasyprint backend (default) loads via pychm (load failure dies), preferring the topics tree: walk depth-first, emit an h1..h6 heading per titled topic, cleaned topic HTML, a horizontal rule; without a tree fall back to the default topic, then every .html/.htm entry; the CHM is always closed. Assembled HTML is wrapped in a fixed A4 style (page counter, fonts, code/table/blockquote styling), rendered via WeasyPrint; failures die.
+html: reads the file as utf-8, renders with the repeatable --css files and base_url = input's parent.
+md: markdown2 converter (default) uses the simple extras, upgrading to the full extras when --pygments or --toc is given; --pygments re-highlights fenced blocks (entities unescaped first, lexer by language name with a plain-text fallback, HtmlFormatter cssclass "highlight"), warning and skipping when pygments is absent; --toc prepends the nav block. markdown converter renders with the "extra" and "codehilite" extensions; its inline stylesheet defaults to "default" when --inline-css is unset, while the markdown2 path inlines CSS only when the flag is explicitly non-none. Converted HTML must be non-empty (die otherwise); wrapped with the input stem as title, rendered with css files/strings and base_url.
+dict: each line splits on the first tab into word and definition; tab-less lines skipped; definitions have tags stripped, x-tags converted to spans, M-attribute tags removed; each entry is a standalone HTML block with the escaped word as an h1; missing font file warns but continues; the stylesheet embeds the font via font-face and gives each .entry a forced page break; no valid entries dies.
+compile-css: per configured font, missing files warn and are skipped, existing ones are base64-inlined as truetype data URIs; output CSS is a header comment, the font-face block, then the precision stylesheet; success prints the output path.
+Output paths default to the input stem with .pdf; failures go through die (stderr, nonzero exit), never tracebacks; Ctrl-C exits 130.
 
-cairosvg # svg subcommand weasyprint, markdown2, markdown #
-chm/html/md/dict subcommands pygments # md --pygments pychm (import
-chm.chm) # chm --backend weasyprint chm # chm --backend reportlab
-reportlab # chm --backend reportlab
+## Constraints
+Stdlib: argparse, base64, html (escape), html.parser (HTMLParser), os, pathlib, re, sys, tempfile, typing. Third-party, imported inside each feature: cairosvg (svg2pdf), weasyprint (CSS, HTML), markdown2 (markdown function with extras list), markdown (markdown.markdown with extensions), pygments (highlight, HtmlFormatter, TextLexer, get_lexer_by_name), pychm as chm.chm (CHMFile with LoadCHM/GetTopicsTree/GetDefaultTopic/GetAllFiles/RetrieveObject/ResolveObject/CloseCHM), chm (CHMFile with get_toc/list/get_obj), reportlab (platypus Paragraph/SimpleDocTemplate/Spacer/PageBreak, styles, enums, pagesizes, units). ; from __future__ import annotations; __main__ guard raising SystemExit(main()); parser epilog wired to the module docstring.
 
-Examples -------- pdfkit.py svg logo.svg pdfkit.py chm manual.chm -b
-weasyprint -o manual.pdf pdfkit.py chm manual.chm -b reportlab
-pdfkit.py html page.html --css /sdcard/_static/css/markdown.css
-pdfkit.py md notes.md pdfkit.py md notes.md --pygments --toc --css
-book.css pdfkit.py md notes.md --converter markdown --inline-css
-local-fonts pdfkit.py dict dictionary.txt --font custom.ttf pdfkit.py
-compile-css print-style.css --font-dir ./fonts
-
+## Known Issues
+Every dependency guard wraps a pass statement placed AFTER the import, so ImportErrors escape instead of printing the intended install hints; the imports must sit inside the guarded blocks with the messages given (cairosvg, pychm, chm, reportlab, markdown) and a warning-plus-skip for pygments. The top-level pair "import markdown" followed by "from markdown2 import markdown" shadows the markdown module, breaking --converter markdown; import the two libraries under distinct names so markdown2 serves the default converter and the markdown package serves --converter markdown with the extra/codehilite extensions.
 """
 
 from __future__ import annotations

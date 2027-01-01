@@ -1,8 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Build Python wheels from package sources.
+"""PROMPT: Implement a batch wheel builder that drives pip wheel over extracted package directories or .tar.gz sources in the CWD, skipping Rust projects and already-built packages, with a parallel worker pool and a summary report.
 
+## Goal
+Termux packaging helper (python wheelbuilder.py [-g]). By default it builds wheels from every valid package subdirectory of the CWD; with -g it builds from every .tar.gz file in the CWD. Wheels land in ./wheels; the local wheel cache /sdcard/whl is offered to pip through --find-links. Everything is logged via loguru; the tool never crashes on individual package failures.
+
+## Interface
+argparse with default prog, description "Build Python wheels from package sources", RawDescriptionHelpFormatter and an epilog showing the two usage forms (default builds from extracted subdirectories, -g from .tar.gz files). Single flag -g/--gzip store_true, help "Build from .tar.gz files instead of extracted subdirectories". main logs a banner, then the mode line, then dispatches to build_from_tar_gz or build_from_directories.
+Constant: LOCAL_WHEELS = Path("/sdcard/whl").
+Functions: normalize(name: str) -> str (lowercase, hyphens and dots to underscores); source_pkg_name(source_name: str) -> str (drop a trailing .tar.gz suffix, then keep the part before the final hyphen, i.e. strip the version); is_already_built(wheels_dir: Path, source_name: str) -> bool; has_rust_backend(pkg_dir: Path) -> bool; cleanup_build_artifacts(pkg_dir: Path) -> None; pip_wheel_cmd(target: Path, wheels_dir: Path) -> list; build_wheel_from_dir(pkg_dir: Path) -> tuple[Path, Optional[str]]; build_wheel_from_tar_gz(tar_gz_file: Path) -> tuple[Path, Optional[str]]; is_valid_package_dir(path: Path) -> bool; build_from_directories() -> None; build_from_tar_gz() -> None; main() -> None.
+
+## Behavior and Invariants
+- Already-built test: false when the wheels directory does not exist; otherwise target = normalize(source_pkg_name(source_name)) and any *.whl in the directory whose normalized first hyphen-separated name field equals target counts as built.
+- Rust detection: a Cargo.toml in the package directory (logged at info).
+- cleanup_build_artifacts removes the directories build, dist, __pycache__ and .eggs plus every *.dist-info glob match; only directories are removed; removal failures are logged as warnings and never raised.
+- pip command: the list sys.executable, -m, pip, wheel, --no-cache-dir, --no-deps, --prefer-binary, --find-links, LOCAL_WHEELS, --wheel-dir, wheels_dir, target.
+- Directory flow per package: wheels dir is CWD/wheels; already built gives reason "Skipped (already built)"; the package needs setup.py, setup.cfg or pyproject.toml, else reason "No setup.py/setup.cfg/pyproject.toml found"; Rust projects give "Skipped (Rust backend detected)"; otherwise stale artifacts are cleaned, pip runs with a 300 second timeout and cwd set to the package directory; return code 0 cleans artifacts again and returns None; failure reason "Build failed: {stderr or stdout, first 150 characters}"; TimeoutExpired gives "Build timeout (>300s)"; any other exception gives "Error: {exc}". The function never raises.
+- tar.gz flow: skip check uses the file name; the archive is extracted with tarfile r:gz into a fresh TemporaryDirectory; an empty archive gives "No files extracted from {name}"; the package directory is the first extracted entry, or the temp root itself when that entry is a file; Rust check as above; pip runs without a cwd override; TarError gives "Extraction failed: {exc}"; timeout and generic failures map like the directory flow.
+- Orchestration (both modes): candidates are the sorted subdirectories of the CWD passing is_valid_package_dir (a directory containing setup.py, setup.cfg, pyproject.toml or PKG-INFO), or the sorted *.tar.gz files of the CWD; none found logs a warning (directories mode adds a hint about the metadata files) and returns. ./wheels is created with mkdir exist_ok. Worker count = min(cpu_count() - 1, len(candidates)) or 1. A multiprocessing Pool maps the builder over the candidates. Summary banner: per result "OK {name}: SUCCESS" / "-- {name}: {reason}" when the reason contains "Skipped" / "XX {name}: {reason}" at error level, then a counts line "{s} successful, {k} skipped, {f} failed" between rules. A pool failure logs an error and returns. Finally the sorted *.whl files in the wheels dir are listed with sizes in MB to two decimals, or "No wheels were built" is warned.
+
+## Constraints
+Stdlib: argparse, pathlib, shutil, subprocess, sys, tempfile, typing, tarfile, multiprocessing. Third-party: loguru logger only. Shebang and the annotations future import required; builder functions must stay module-level and picklable for the pool.
 """
 
 from __future__ import annotations

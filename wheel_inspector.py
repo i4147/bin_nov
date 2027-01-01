@@ -1,4 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a wheel inspection CLI that reports the contents and metadata of .whl files and validates their dist-info structure.
+
+## Goal
+Inspect Python wheel archives on-device (default search root /sdcard/whl): list entries, parse the embedded METADATA and WHEEL payloads, count file types, validate the dist-info layout, and print a formatted report per wheel.
+
+## Interface
+CLI: positional wheel (nargs "?"; when omitted defaults to /sdcard/whl); -v/--verbose (store_true). If the path is a file with a .whl suffix, print_inspection for it; if a directory, print_inspection for every path from rglob(dir, "*.whl"); anything else does nothing.
+Helper: rglob(root, pattern="*", skip_dirs=None) -> list[Path] and module constant _RGLIB_SKIP_DIRS (standard prune set: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle).
+Class WheelInspector:
+- __init__(self, verbose: bool = False) -> None
+- log(self, message: str) -> None — prints "[INSPECT] {message}" only when verbose.
+- inspect_wheel(self, wheel_path: Path) -> dict
+- validate_wheel(self, wheel_path: Path) -> tuple[bool, list[str]]
+- inspect_directory(self, directory: Path) -> list[dict]
+- print_inspection(self, wheel_path: Path) -> None
+
+## Behavior & Invariants
+- rglob: scandir-based recursive walk; never follows symlinks (symlinked entries skipped), prunes directory names in skip_dirs (default _RGLIB_SKIP_DIRS), matches entry names with fnmatchcase, silently ignores OSError, and returns both matching files and directories; a pattern containing a slash delegates to Path.rglob.
+- inspect_wheel: nonexistent file gives {"error": "File not found: {path}"}. Otherwise a dict with keys filename, size_mb (st_size divided by 1024.0, i.e. KiB despite the key name), file_count, files (full namelist), metadata (dict parsed from the first entry whose name ends with /METADATA: each "Key: value" line split on the first colon, both sides stripped), wheel_metadata (raw text of the first *WHEEL entry), file_types (counts of .py, .so, .pyd and .c entries). Any exception gives {"error": str(e)}.
+- validate_wheel: (True, []) when the archive contains a *METADATA entry, a *WHEEL entry, a *RECORD entry and at least one path containing ".dist-info/"; otherwise (False, issues) built from "Missing METADATA file", "Missing WHEEL file", "Missing RECORD file", "No dist-info directory found"; unreadable archives yield the single issue "Error reading wheel: {e}".
+- inspect_directory: for each *.whl directly in the directory (Path.glob), print the raw info dict, then add "is_valid" and "issues" keys and collect the dicts in a list.
+- print_inspection: prints a 40-character equals banner, "Wheel: {name}", "Basic Info:" with "  Size: {size_mb:.2f} KB" and "  Files: {n}"; a "File Types:" block listing "{ext}: {count}" for nonzero counts. Special case: when the .py count is 0 or 1, first emit a loguru debug record with the package path and count, then MOVE the wheel file into /sdcard/test keeping its name, and skip printing the .py line. Then "Metadata:" listing only Name, Version, Summary and Author keys; "Validation: ✓ VALID" or "✗ INVALID" plus "Issues:" bullets; closing banner.
+
+## Constraints
+; from __future__ import annotations; stdlib argparse, fnmatch, os, pathlib; zipfile imported lazily inside the methods using it; third-party loguru imported lazily inside print_inspection (logger.debug).
+"""
+
 from __future__ import annotations
 import argparse
 from fnmatch import fnmatchcase

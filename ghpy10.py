@@ -1,4 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Query GitHub for Python repositories created in the last 10 days, sorted by stars, and save the top results to ghpy10.txt.
+
+## Interface
+def search_github_repos() -> None. Entry: called directly under the main guard. Third-party: dotenv.load_dotenv (loads an env-style file into the environment) and requests (HTTP with params, raise_for_status, json()), both imported inside the function.
+
+## Behavior
+- Load the env file at ~/.env and read GITHUB_TOKEN from the environment; a missing token raises ValueError("GITHUB_TOKEN not found in {env path}").
+- Query the GitHub search/repositories API for "language:Python created:>{date 10 days before now as YYYY-MM-DD}", sorted by stars descending, 50 per page, with the v3 Accept header and a token Authorization header; raise_for_status propagates HTTP errors. Only the first page is fetched (no pagination).
+- Write ghpy10.txt in the current directory, one line per result item: "{full_name} - {stargazers_count} stars".
+- Print a check-mark line "Saved {n} repos to ghpy10.txt".
+
+## Constraints
+; from __future__ import annotations; stdlib datetime, os, pathlib; third-party python-dotenv and requests only, imported inside the function so the module imports cleanly without them.
+"""
+
 from __future__ import annotations
 from datetime import datetime, timedelta
 import os

@@ -1,23 +1,92 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-filefixer.py — merged extension-fixing / validation / Python-line
-extraction tool.
+"""PROMPT: Implement filefixer.py as a Termux argparse CLI with three subcommands (fix, validate, extract-python) that detect and optionally repair file-extension mismatches, validate binary/text extension sets against actual content, and extract Python-like lines from a text file.
 
-Original scripts merged here: fix_ext.py
-fix_extension_mismatch_Version1.py fix_extension_mismatch_Version2.py
-fixext.py fixext2.py fixext3.py fixfileext.py fpy.py
-validate_binary_extensions.py validate_text_extensions.py
+## Goal
+Files copied around Android/Termux (from /sdcard, downloads, shares) often carry wrong or missing extensions. This tool scans files under given roots (typical: the current directory, /data/data/com.termux, /sdcard), determines each file's true type through a configurable chain of detection engines, and reports or performs renames to correct extensions. fix reports planned and applied renames with a summary; validate audits an extension set (binary or text) against real file content and prints a mismatch report; extract-python copies lines that look like Python code from an input file to an output file. Human output on stdout; warnings and errors on stderr.
 
-Usage examples: python filefixer.py fix . --apply --engines auto
---workers 4 python filefixer.py fix . --scan-cwd --engines puremagic
---apply python filefixer.py fix . --engines signature --dry-run python
-filefixer.py validate binary /data/data/com.termux --workers 4 python
-filefixer.py validate text . --workers 4 python filefixer.py
-extract-python some_file.py -o out.py
+## Interface
+Dataclasses:
+- Detection(ext: str, desc: str, engine: str, mime: str | None = None)
+- FixResult(path: Path, action: str, current_ext: str | None = None, detected_ext: str | None = None, detected_desc: str | None = None, target: Path | None = None, reason: str | None = None, engine: str | None = None). Actions: ok, skipped, would-rename, renamed, error.
 
-Optional third-party packages: pip install puremagic python-magic
-filetype
+Constants (part of the contract):
+- ALIASES: .jpeg to .jpg, .tiff to .tif, .htm to .html, .tgz to .tar.gz.
+- COMPOUND_EXTS: .tar.gz, .tar.bz2, .tar.xz, .min.js, .min.css (matched on the lowercased file name before the plain suffix).
+- MIME2EXT: MIME type to extension dict (values may be str or list, first entry wins); covers common image, audio, video, archive, office, and text types; application/octet-stream maps to the empty string.
+- SHEBANG_MAP: python/python3 to .py, sh/bash to .sh, zsh to .zsh, perl to .pl, ruby to .rb, node to .js, php to .php, lua to .lua.
+- BIN_EXT / TXT_EXT: binary (29 entries: images, archives, media, elf, exe, so, dll, class, pyc, whl, xz) and text/source (25 entries: txt, md, py, js, html, htm, css, json, xml, yaml, yml, csv, ini, cfg, sh, c, h, cpp, java, rs, go, rb, php, sql, log) extension sets.
+- DEFAULT_PROTECT_EXT: code extensions never renamed by default (.py, .pyc, .pyo, .so, .dll, .c, .h, .cc, .cpp, .java, .rs, .go, .rb, .js, .ts, .css, .min.js, .min.css, .md, .json, .yaml, .yml, .xml).
+- DEFAULT_IGNORE_EXT: empty set.
+- SIGNATURES: ordered (matcher, extension, description) list checked top to bottom: PNG, JPEG, GIF, BMP, TIFF, WEBP, PDF, ZIP (PK prefixes), GZIP, BZIP2, 7Z, RAR, TAR (ustar at byte offset 257), MP3 (ID3 or an 0xFF sync byte), MP4 (ftyp at offset 4), MKV/WebM (EBML), WAV (RIFF then WAVE), OGG, FLAC, HTML (doctype or html tag after leading whitespace, case-insensitive), JSON-ish (leading brace or bracket), ELF, MZ.
+- FILE_DESC2EXT: file(1)-style description fragments to extensions.
+- DETECTORS: engine name to detector function mapping.
+- PY_KEYWORDS: def, class, import, from, lambda, yield, async, await.
 
+Functions (exact signatures):
+- eprint(*args: Any, **kwargs: Any) -> None
+- norm_ext(ext: str | None) -> str
+- parse_ext_set(value: str | None) -> set[str]
+- parse_engine_list(value: str | None) -> list[str]
+- current_ext(path: Path) -> str
+- mime_to_ext(mime: str | None) -> str | None
+- desc_to_ext(desc: str | None) -> str | None
+- is_binary_file(path: Path, sample_size: int = 8192) -> bool | None
+- iter_files(root: Path, *, recursive: bool = True, skip_hidden: bool = True, follow_symlinks: bool = False, skip_mount_points: bool = False) -> Iterator[Path]
+- collect_files(paths: Sequence[str], *, recursive: bool = True, skip_hidden: bool = True, follow_symlinks: bool = False, skip_mount_points: bool = False) -> list[Path]
+- detect_signature(path: Path, sample_size: int = 8192) -> Detection | None
+- detect_puremagic(path) / detect_magic(path) / detect_filetype(path) / detect_file_mime(path) / detect_file_b(path) / detect_shebang(path) / detect_mimetypes(path) / detect_text(path) -> Detection | None
+- guess_text_extension(text: str) -> str | None
+- detect_extension(path: Path, engines: Sequence[str], *, debug: bool = False) -> Detection | None
+- rename_with_policy(src: Path, dst: Path, collision: str) -> tuple[Path, bool, str | None]
+- process_fix_file(path: Path, *, engines: Sequence[str], apply: bool, collision: str, protect_ext: set[str], ignore_ext: set[str], force_protected: bool, skip_text_mismatches: bool, debug: bool) -> FixResult
+- run_fix_pass(files: Sequence[Path], args: argparse.Namespace, *, apply: bool) -> list[FixResult]
+- print_fix_summary(results: Sequence[FixResult], *, verbose: bool) -> None
+- cmd_fix(args: argparse.Namespace) -> int
+- validate_one(path: Path, kind: str) -> tuple[Path, bool | None, str]
+- cmd_validate(args: argparse.Namespace) -> int
+- looks_like_python_line(line: str) -> bool
+- is_valid_python_token_stream(text: str) -> bool
+- is_python_construct(line: str) -> bool
+- cmd_extract_python(args: argparse.Namespace) -> int
+- build_parser() -> argparse.ArgumentParser
+- main(argv: Sequence[str] | None = None) -> int
+
+CLI (prog filefixer.py). Global: --debug. fix: paths (nargs *); --scan-cwd; --write/--commit/-w (store_true, dest apply); --confirm; --engines (default auto); --workers/-j (int, default max(1, cpu_count or 2 minus 1)); --no-recursive; --include-hidden; --follow-symlinks; --skip-mount-points; --collision (choices suffix, parenthesized, skip, overwrite; default suffix); --protect-ext (default comma-joined sorted DEFAULT_PROTECT_EXT); --no-protect; --force-protected; --ignore-ext (default empty); --skip-text-mismatches; --verbose/-v. validate: kind (choices binary, text); path (nargs ?, default /data/data/com.termux); --workers/-j; --skip-mount-points; --verbose/-v. extract-python: file; -o/--output (default out.py). Exit codes: fix 0, or 1 when any result action is error; validate 0 clean, 1 mismatches, 2 when the root does not exist; extract-python 0, or 1 on read/write failure; no subcommand prints help and exits 0; argparse usage errors exit 2.
+
+## Behavior & Invariants
+Normalization: norm_ext strips, lowercases, ensures the leading dot, and applies ALIASES; empty input yields the empty string. parse_ext_set splits on commas and drops blanks. parse_engine_list treats None, empty, and auto (case-insensitive) as the default order shebang, puremagic, magic, filetype, file-mime, signature, mimetypes, text; otherwise comma-splits, lowercases, strips; unknown names raise argparse.ArgumentTypeError with message Unknown engine(s): plus the comma-joined bad names; allowed names also include file-b, which is not in the auto order. mime_to_ext lowercases, cuts parameters at the first semicolon, tries the exact MIME2EXT key then major-slash-star; list values take the first entry; result normalized. desc_to_ext lowercases, strips trailing dots and commas, tries an exact FILE_DESC2EXT hit then substring containment in table order; any description containing the word text maps to .txt. current_ext checks compound extensions on the lowercased name first, else uses suffix.lower().
+
+is_binary_file: unreadable (OSError or PermissionError) returns None; empty sample returns False; a NUL byte returns True; then UTF-8 decode success returns False, then latin-1, iso-8859-1, cp1252 attempts return False on success, True otherwise. Effective guarantee: for readable non-empty files the result is True exactly when the sample contains a NUL byte, since latin-1 decodes any byte sequence.
+
+Walking: iter_files uses os.walk; a file root yields itself; a nonexistent or non-directory root yields nothing; hidden names (leading dot) are pruned in place when skip_hidden; skip_mount_points records the root device and, on any device change or stat error in a subdirectory, clears that directory's remaining subdirectories and skips its files entirely; non-recursive stops after the first directory; only path.is_file() entries are yielded. collect_files expanduser-runs each path: files are appended directly, directories walked, anything else prints Warning: not found or unsupported: path to stderr; results are order-preserving deduplicated.
+
+Detection engines: shebang reads the first line, requires a hash-bang, takes the interpreter basename (using the token after env when present), and matches bidirectionally as substring against SHEBANG_MAP keys in table order, so the first hit wins (consequence: zsh resolves to .sh because sh precedes zsh). puremagic uses magic_string over the full bytes and prefers the match extension, else maps its MIME; module absent gives no result. magic uses python-magic Magic(mime=True).from_file mapped via mime_to_ext. filetype uses filetype.guess and normalizes the extension. file-mime runs the external file --brief --mime-type with a 5 second timeout. file-b runs file -b and maps the description via desc_to_ext. mimetypes is filename-based guess_type mapped via mime_to_ext. signature reads up to 8192 bytes, returns the first SIGNATURES match (matcher exceptions skip to the next), then refines zips: a zip with a .dist-info/ member is a Python wheel (.whl), with an .egg-info/ member an egg archive (.zip), else .zip; then tarfile.is_tarfile yields .tar.gz for .tar.gz/.tgz names else .tar; finally over 90 percent printable ASCII (plus tab, newline, carriage-return) in the first 1024 bytes yields .txt as a heuristic. text reads 4096 characters as UTF-8 ignoring errors and applies guess_text_extension in this order: python (hash-bang containing python, or any PY_KEYWORDS token followed by a space, or __main__), shell (hash-bang with sh or bash), markdown (leading hash-space marker or containing triple-dash), yaml (leading triple-dash, or a colon-space pair plus a newline), toml (equals sign plus brackets), ini (leading open bracket with a close bracket), sql (case-insensitive leading select, insert, update, delete, create), css (braces plus colon), csv (comma plus newline), xml (leading xml declaration); otherwise the same 90 percent printable heuristic yields .txt. detect_extension walks the requested engine order, skips unknown names, swallows per-engine exceptions (loguru debug record when debug), and returns the first detection with a non-empty ext.
+
+fix ladder per file, in order: current extension in ignore_ext gives skipped naming it; no detection gives skipped with reason unknown type; empty detected extension gives skipped; current equals detected gives action ok; current in protect_ext without force_protected gives skipped naming the protection; skip_text_mismatches with detected .txt and current in TXT_EXT gives skipped with reason text-to-text mismatch skipped; otherwise the target name strips the current extension off the lowercased name when it ends with it (compound-aware) else uses the stem, then appends the detected extension; target equal to source gives skipped; when not applying, action would-rename records the target; else rename_with_policy decides renamed (final path) or error (reason).
+
+rename_with_policy: identical source and target returns not-renamed with reason target equals source; overwrite deletes an existing destination then renames; an absent destination is renamed directly with shutil.move as the OSError fallback; skip on an existing target returns reason target exists; suffix policy tries stem_N.extension and parenthesized tries stem-space-parenthesized-N-extension for N from 1 to 999; exhaustion returns reason failed to find non-conflicting name.
+
+run_fix_pass re-parses engines and extension sets from the namespace (--no-protect empties protection), runs one ThreadPoolExecutor with max(1, workers) workers, collects FixResults in completion order (unordered), prints Error processing file: plus the exception to stderr for a worker failure and continues.
+
+Summary: counts of files scanned, would-rename, renamed, skipped/ok, and errors; verbose (or debug) prints one line per result (renames show path, target, and detected description; ok prints already matched; others print the reason); up to 10 errors are then listed. cmd_fix: --scan-cwd replaces the path list with the current directory, empty paths default to it; no files prints No files found to scan. and exits 0; prints a header with the engine string and the commit mode derived from the apply flag; --write plus --confirm runs a dry pass first and, when nothing would rename, prints No safe rename operations planned. and exits 0, otherwise prompts Proceed with renaming? (yes/no): where only the exact answer yes proceeds (anything else prints Rename operation cancelled. and exits 0), then runs the live pass.
+
+validate: walks always recursive, hidden-skipping, without following symlinks; files are filtered by current_ext or suffix membership in BIN_EXT (kind binary) or TXT_EXT (kind text); none prints No files found with target extensions. and exits 0; each file is classified by is_binary_file in a thread pool; None classifications count as access errors; the report prints totals, mismatch count, and up to 20 mismatch paths with descriptions (plus an and-N-more line); exit 1 exactly when mismatches exist.
+
+extract-python: reads the input as UTF-8 (missing file prints an error to stderr, exit 1); keeps a line when is_python_construct (optional leading whitespace, then a statement keyword def, class, if, elif, else, for, while, try, except, or with with a word boundary and a colon later in the line; or a decorator; or import/from) or looks_like_python_line (contains a PY_KEYWORDS token, or ends with a colon after optional trailing whitespace, or starts with four whitespace characters) or the line alone tokenizes cleanly; writes the kept lines joined to the output as UTF-8; prints Wrote N lines to output; a write failure prints to stderr and exits 1.
+
+main: no subcommand prints help and returns 0; loguru is reconfigured (remove all sinks, add a stderr sink at DEBUG when debug else WARNING, format level pipe message); dispatch by subcommand. Entry: raise SystemExit(main()) under the main guard. No locks are needed: renames target unique paths.
+
+## Constraints
+
+- Stdlib: argparse, collections.abc, dataclasses, io (StringIO), mimetypes, os, pathlib, re, shutil, subprocess, sys, tokenize, typing; tarfile and zipfile where used (signature detection); concurrent.futures where used (pools).
+- Third-party: puremagic, python-magic (imported as magic), and filetype are optional; each import is guarded and an absent module silently disables that engine. dh is optional and only supplies table overrides: when importable, MIME2EXT and SHEBANG_MAP are updated from the dh tables and BIN_EXT/TXT_EXT are replaced by the dh sets. loguru is required at runtime (main and detect_extension import it unguarded). The original imports functools.lru_cache, collections.abc.Iterable, and dh get_files/is_binary without using them; these need not be reproduced.
+- Detection is read-only; only renames mutate the filesystem, via plain Path.rename with a shutil.move fallback (no temp-plus-rename staging). Keep the engine-chain and ladder design; the hot path is at most one small read (8 KiB) per engine.
+
+## Known Issues
+- The fix command's commit-mode banner must be derived from the apply flag (the dest of --write); the original read a nonexistent attribute and raised AttributeError on every fix invocation after collecting files. Specified behavior: print the commit mode from apply (True when --write/--commit/-w was given).
+- validate's --skip-mount-points uses store_true with default True and can never turn the behavior off; specified behavior: mount-point skipping is always enabled for validate and the flag is accepted as a no-op.
+- is_valid_python_token_stream catches only tokenize.TokenError; other tokenization failures (for example IndentationError on a stray indented line) would propagate and crash extract-python. Specified behavior: any tokenization failure means the line is not a valid Python token stream and the line is dropped.
+- The module docstring's usage examples reference --apply and --dry-run flags that do not exist; the authoritative flags are --write and --confirm as specified above.
 """
 
 from __future__ import annotations

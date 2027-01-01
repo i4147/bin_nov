@@ -1,14 +1,20 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Build a photo mosaic from a folder of tile images. Loads and resizes the tiles, matches each grid cell of the target image to the tile with the closest average colour and blends the tile layer with the target (OVERLAY_STRENGTH) before saving the mosaic. The paths, grid size, tile size and blend strength are module constants.
+"""PROMPT: Implement mosaic.py, a Termux script that builds a photo mosaic from a folder of tile images with an alpha-blend overlay of the target.
 
-Usage:
-    python mosaic.py
+## Goal
+Load tile images, resize them, and for each cell of a grid over the target image pick the tile whose average color is closest, composing a tile layer that is blended with the target image before saving. Input/output paths, grid size, tile size, and blend strength are module constants edited before running.
 
-Examples:
-    $ python mosaic.py Configure FOLDER_OF_IMAGES, IMAGE_TO_MAKE and the grid constants before running.
+## Interface
+- load_tiles(tiles_folder: Path, tile_size: tuple[int, int] = (50, 50)) -> tuple of (tiles array, tile average colors array): scans os.listdir for files ending (lowercased) with .jpg, .jpeg, .png, .bmp, or .webp; reads each with cv2.imread in color mode (None results skipped), resizes to tile_size, and records the per-image channel means over axes (0, 1); no valid images raises ValueError naming the folder; prints progress and the loaded count; numpy is imported inside the function.
+- create_mosaic_blended(target_image_path: Path, tiles: Any, tile_avg_colors: Any, grid_size: tuple[int, int] = (100, 100), alpha: float = 0.3): reads the target (None raises FileNotFoundError naming the path); grid_size is (columns, rows); resizes the target to columns times tile width by rows times tile height; for each cell computes its average color, picks the nearest tile by Euclidean distance over tile average colors, and pastes it into a uint8 tile layer; returns cv2.addWeighted(tile_layer, 1.0 - alpha, target_resized, alpha, 0).
 
+## Behavior & Invariants
+- The main guard defines the constants to configure: FOLDER_OF_IMAGES, IMAGE_TO_MAKE, OUTPUT_IMAGE ("mosaic_blended_result.png"), GRID_ROWS_COLS (120, 120), INDIVIDUAL_TILE_SIZE (40, 40), OVERLAY_STRENGTH (0.35); it runs load_tiles then create_mosaic_blended with those values, writes the result with cv2.imwrite, prints a success line with the output name, and prints "Error: <reason>" on any exception.
+- cv2 is imported at module level; numpy only inside the functions.
+
+## Constraints
+Termux shebang; from __future__ import annotations; third-party exactly: cv2 and numpy (as used above); stdlib os, pathlib, typing.
 """
 
 from __future__ import annotations

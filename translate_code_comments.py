@@ -1,32 +1,44 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Translate comments, docstrings, print strings, and optionally
-arbitrary files.
+"""PROMPT: Implement a Termux CLI that rewrites comments, docstrings, and print-string literals in Python files (and optionally any text file) by translating non-English text to a target language via deep-translator, with five subcommands, language detectors, dry-run and backup support.
 
-This script merges the behavior of five related scripts:
+## Goal
+Merge five legacy scripts into one tool: scan (pycld2 detection), detect (langdetect), ast (docstring/comment only), japanese (Japanese-only), batch (all-file line-based). Input is a file or directory tree of Python sources (or arbitrary files in batch mode); output is the same files rewritten in place with translated text, preserving all code structure, plus loguru console logging and a summary line. Excluded directories are never entered; symlinks are never followed.
 
-pytrans.py -> python merged_translator.py scan [OPTIONS]
-pytranslator.py -> python merged_translator.py detect [OPTIONS]
-trans_py.py -> python merged_translator.py ast [OPTIONS] transjap.py
--> python merged_translator.py japanese [OPTIONS] ultralinetrans.py ->
-python merged_translator.py batch [OPTIONS]
+## Interface
+Module API:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: scandir-based walk, skips symlinks and skip_dirs (default _RGLIB_SKIP_DIRS), empty on OSError, slashed patterns delegate to Path.rglob.
+- contains_non_ascii(text) -> bool; contains_japanese(text) -> bool (hiragana, katakana, or CJK ideograph present); contains_non_latin(text) -> bool (any alphabetic non-ASCII character).
+- is_ignored_text(text, config, *, conservative: bool) -> bool.
+- should_translate_pycld2 / should_translate_langdetect / should_translate_japanese / should_translate_non_ascii, each (text: str, config: TranslationConfig) -> bool.
+- iter_python_files(root, excluded_dirs) and iter_all_files(root, excluded_dirs) -> Iterator[Path]: yield the path itself when it is a file (python variant requires a .py suffix), else walk with rglob and drop paths containing any excluded dir component.
+- line_offsets(source) -> list[int] (cumulative line-start offsets, first 0); absolute_offset(offsets, line, column) -> int (1-based line).
+- literal_parts(token_text) -> tuple of prefix, quote, closing quote; raises ValueError on tokens that do not start with a recognized string prefix (letters r R u U b B f F, any case, any combination) plus quote (triple single, triple double, single, double).
+- encode_literal(value, original_token) -> str: rebuild a string literal token from a new value keeping the original prefix and quote style; f-string prefixes raise ValueError (never rewritten); raw prefixes escape only backslashes; other prefixes additionally escape newline, carriage return, and tab as two-character escape sequences; escape occurrences of the closing quote with a leading backslash.
+- ast_string_locations(tree) -> (print_locations, docstring_locations) as sets of (lineno, col_offset): arguments of calls to the bare name print that are string constants; and first-statement bare string constants of module, function, async function, and class bodies.
+- replace_token_text(source, replacements) -> str: apply (start, end, replacement) spans after sorting by start descending.
+- translate_python_tokens(source, translator, predicate, *, include_print_strings, include_docstrings, include_comments, batch=False) -> (str, int); translate_ast_mode(source, translator, predicate) -> (str, int) (docstrings plus comments, no print strings, never batched).
+- translate_file(path, translator, transform, *, config) -> (Path, changed: bool, count: int).
+- process_in_parallel(files, processor, *, workers: int) -> TranslationStats.
+- run_python_mode(args, *, detector, include_print_strings, include_docstrings, include_comments, ast_mode=False, batch=False) -> int; translate_plain_text(source, translator, predicate, *, batch) -> (str, int); run_batch_mode(args) -> int.
+- add_common_arguments(parser) -> None; build_parser() -> argparse.ArgumentParser; main(argv=None) -> int.
+Data: TranslationConfig frozen dataclass (target_language "en", source_language "auto", delay 0.5, excluded_dirs frozenset DEFAULT_EXCLUDED_DIRS, markers frozenset DEFAULT_MARKERS, dry_run False, backup False, max_chars None). TranslationStats dataclass (changed_files 0, translated_items 0, failed_items 0). Translator(config) with translate(text) -> str and translate_many(texts) -> list[str]. Constants: DEFAULT_EXCLUDED_DIRS = lazy, .git, __pycache__, .mypy_cache, .ruff_cache, .pytest_cache, .venv; DEFAULT_MARKERS = TODO, FIXME, HACK, XXX, NOTE, BUG, PYLINT, NOQA, TYPE:IGNORE, PRAGMA, CODING:, ENCODING:, CHARSET:, DRYRUN, DRY-RUN, RESCURSIVE MODE ENABLED, .GITIGNORE; PYCLD2_CODES_TO_SKIP = en, un; JAPANESE_RE and NON_ASCII_RE compiled patterns; _RGLIB_SKIP_DIRS.
+CLI: prog defaults to the module name; module docstring is the parser description with RawDescriptionHelpFormatter; required subcommand (dest command). Subcommands scan, detect, ast, japanese share these arguments via add_common_arguments: positional path nargs ? default "."; --target default en; --source default auto; --delay float 0.5; --workers int 8; --exclude append default from DEFAULT_EXCLUDED_DIRS; --marker append default from DEFAULT_MARKERS; --backup flag; --dry-run flag; --max-chars int default None. Mode wiring: scan uses the pycld2 detector and translates print strings, docstrings, and comments; detect uses langdetect with the same includes; ast uses the non-ASCII detector with docstrings and comments only, ast_mode on; japanese uses the Japanese detector with docstrings and comments only. Subcommand batch instead takes positional paths nargs * default ["."] plus --target en, --source auto, --delay 0.5, --workers 8, --exclude, --marker, --backup, --dry-run, and --max-chars int default 5000; it handles Python and non-Python files with batch translation. Exit code is the handler's int (0 on success); argparse errors exit 2.
 
-Third-party dependencies:
+## Behavior and Invariants
+Ignored text: blank strings, anything starting with a hash character after stripping (covers shebangs), any text whose uppercase contains one of the configured markers, and text with no alphabetic characters are never translated. In conservative mode (pycld2 detector) additionally ignore pure-ASCII snippets of at most 2 words and fewer than 30 characters. Markers supplied on the command line are uppercased before storage.
+Detectors: pycld2 detector imports pycld2 lazily, detects on the stripped text, and skips codes en and un; detection failure logs a warning and returns False. langdetect detector treats any non-Latin text as translatable and otherwise translates when langdetect detect of the stripped text differs from the target; detection errors fall back to the non-Latin test. The Japanese and non-ASCII detectors are pure regex/character checks.
+Translator: translate builds a GoogleTranslator (deep_translator) per call with the configured source and target; whitespace-only input and inputs longer than max_chars (when set) return unchanged; success sleeps delay seconds (only when positive); a falsy result returns the original; any exception logs a warning and returns the original. translate_many joins texts with a separator line of three equals signs, three pipes, three equals signs between newlines, sends one request, splits the reply on the same separator, and strips each part; a falsy reply or an exception, or a part-count mismatch (logged warning), falls back to individual translate calls.
+Token rewriting: tokenize and ast.parse the source; parse failures (TokenError, IndentationError, SyntaxError) log a warning and return the source untouched. Candidate comments are token strings with all leading hash characters stripped, kept when the predicate accepts them. Candidate strings are print-call arguments or docstrings by location set membership, evaluated with ast.literal_eval (evaluation failures skipped), kept when the value is a str the predicate accepts. All candidates go through translate_many when batch else per-item translate. Comments become a hash, one space, translated text; strings are re-encoded with encode_literal (ValueError skips that item with a warning). Items whose translation equals the original are not counted. After splicing replacements, re-parse the result; a SyntaxError discards every change (log error, return original source and zero count).
+Plain text rewriting (batch non-Python): split into lines keeping endings, test each line without its trailing carriage return or newline, replace the content part and preserve the original line ending; batch translation.
+File handling: read as UTF-8 ignoring errors (OSError logs and counts as unchanged); transform exceptions log and leave the file untouched; zero changes means no write. Dry run logs "[dry-run] Would update PATH" and still reports the file and count as changed. With --backup copy the file to its own name plus a .bak suffix before writing (copy failure aborts that file with an error log). Successful writes log "[updated] PATH". Parallelism: ThreadPoolExecutor with max(1, workers) threads, results consumed as completed; worker exceptions increment failed_items and log "Worker failed: ...". Python-mode runs print "Found N Python files. Processing with W workers..." then "Done. Modified X files; translated Y items." and return 0 (also when no files: "No Python files found."). Batch mode prints "Processing N files with W workers..." (or "No files to process." with return 0), expands directories through iter_all_files, warns on missing paths, and routes .py files to token mode with the non-ASCII predicate, print strings, docstrings, and comments all included, batch on; every other file goes through plain-text mode, batch on. When invoked as a script, first reconfigure logging: remove sinks, add a stderr sink at INFO with message-only format, then run main and exit with its status.
 
-pip install deep-translator pycld2 langdetect
+## Constraints
+Pinned third parties: deep_translator (GoogleTranslator used as above), langdetect (detect), loguru (logger), pycld2 (detect returning a details table whose first entry carries the language code); all imported lazily where noted. Stdlib: argparse, ast, dataclasses, fnmatch, io, os, pathlib, re, shutil, sys, time, tokenize, typing, concurrent.futures (local import). . Must include from __future__ import annotations as the first import. Keep the token-splice design (offsets, reverse-ordered replacement, final re-parse validation) and thread-based parallelism; never rewrite f-string literals; never follow symlinks; excluded directories are matched against every path component.
 
-Examples:
-    # Translate comments, print strings, and docstrings using pycld2.
-    python merged_translator.py scan . # Use langdetect and process
-    files with all available CPU workers. python merged_translator.py
-    detect . --workers 4 # Translate comments and docstrings, creating
-    .bak files. python merged_translator.py ast . --backup # Translate
-    Japanese comments and docstrings. python merged_translator.py
-    japanese . # Translate Python and non-Python files using batch
-    translation. python merged_translator.py batch . # Process
-    explicit files in batch mode. python merged_translator.py batch
-    README.md src/example.py
-
+## Known Issues
+- The DEFAULT_MARKERS set contains the historical misspelling RESCURSIVE MODE ENABLED; keep it verbatim for compatibility.
+- Comments are stripped of all leading hash characters before predicate evaluation, so a comment whose translation is produced loses its original indentation style of extra hashes; the specified behavior (hash, one space, text) is intended.
+- The zip over candidates and translations tolerates length mismatch silently (strict=False semantics); a short translation list simply yields fewer rewrites rather than an error.
 """
 
 from __future__ import annotations

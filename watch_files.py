@@ -1,8 +1,47 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Watch files/directories for changes (stdlib polling, no deps needed). Analysis / deduplication ------------------------ Six watchers did two jobs: - **Report changes**: watcher.py (watchfiles one-liner), dw.py and watch_file.py (mtime polling + tail), fwatcher.py (tail a Tor log until "100% (done)") -> watch plus tail. The original "boostraped 100%" typo is preserved as the default --until pattern set alongside the correct spellings. - **Copy changed files somewhere**: dw -c, where.py (watchdog, extension filters, debouncing) and wtmp.py (watchdog, archive suffixes, startup scan) -> watch --copy-to DIR with --extensions/--exclude-extensions. Polling was kept over watchfiles/watchdog so the tool needs zero third-party packages. Examples -------- python3 file_watch_tool.py watch src/ python3 file_watch_tool.py watch . --copy-to ~/tmp/tmp -e py,txt python3 file_watch_tool.py tail ~/.tor/tor.log --until "100% (done)" python3 file_watch_tool.py watch ~/Downloads --once # single scan
+"""PROMPT: Implement a stdlib-only Termux CLI tool that polls files/directories for changes, reporting created/modified/deleted events with optional copying, tailing, stop-patterns, and command hooks, plus a log-follow "tail" mode.
 
+## Goal
+A zero-dependency (pure stdlib) polling watcher for Termux/Android. It replaces several older scripts: a watchfiles one-liner, mtime-polling tailers, a watchdog-based copy tool, and a Tor-log follower that exits when the bootstrap completes. Two subcommands: "watch" (file or directory) and "tail" (log file until a pattern appears). Deliberately uses polling (mtime snapshots) instead of inotify/watchdog so no third-party packages are needed.
+
+## Interface
+Module-level constants (part of the contract):
+- ARCHIVE_SUFFIXES: tuple of archive suffix strings (".tar.gz", ".whl", ".tar.xz", ".zip", ".tar.bz2", ".tgz", ".txz", ".tbz2").
+- DEFAULT_UNTIL: tuple of default stop patterns: "bootstrapped 100%", "boostraped 100%" (the original typo is intentionally preserved alongside the correct spelling), "100% (done)".
+
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursive fnmatch match under root via os.scandir; skips symlinks (never follows them) and skip_dirs (defaults to a module-private set of heavy dirs: .git, .hg, .svn, __pycache__, various caches, venvs, node_modules, site-packages, dist, build, target, IDE dirs, .gradle); patterns containing a slash delegate to Path.rglob; unreadable dirs yield nothing (OSError swallowed).
+- parse_extensions(spec: str | None) -> frozenset[str] | None: parse "py,.txt" into frozenset({'.py', '.txt'}); None/empty returns None (meaning "all"); entries normalized with a leading dot and lowercased; blank entries dropped.
+- suffixes_of(path: Path) -> tuple[str, ...]: every dotted suffix of the lowercased filename, longest first, e.g. ("data.tar.gz", ...) gives ".tar.gz", ".gz"; a name like ".tar.gz" yields ".tar.gz", ".gz" too (leading dot counts as a split point).
+- matches(path: Path, allow: frozenset[str] | None, deny: frozenset[str] | None) -> bool: deny wins: if any suffix is in deny return False; otherwise True when allow is None or any suffix is in allow.
+- snapshot(root: Path, recursive: bool) -> dict[Path, float]: map of file path to st_mtime; recursive uses rglob(root, "*"), non-recursive uses root.iterdir(); OSError per-entry is skipped.
+- safe_copy(src: Path, dest_root: Path, root: Path, preserve: bool) -> Path | None: destination is dest_root/src.relative_to(root) when preserve and root is a parent of src, else dest_root/src.name; creates parent dirs, copies with shutil.copy2; on OSError prints "copy failed for {src}: {exc}" to stderr and returns None.
+- tail_lines(path: Path, count: int) -> list[str]: last count lines of the file read as UTF-8 with errors replaced; unreadable file returns empty list.
+- until_hit(lines: Sequence[str], patterns: Sequence[str]) -> bool: True if any pattern (case-insensitive substring) appears in the newline-joined lines.
+- cmd_watch(args: argparse.Namespace) -> int, watch_single_file(args: argparse.Namespace) -> int, cmd_tail(args: argparse.Namespace) -> int, run_command(template: str, changed: Path) -> None, build_parser() -> argparse.ArgumentParser, main(argv: Sequence[str] | None = None) -> int.
+
+CLI (prog default, argparse; subparsers dest "command", required):
+- watch: positional target (nargs="?", type=Path, default Path.cwd()). Flags: -i/--interval float 1.0 (poll seconds); -n/--no-recursive store_false into dest "recursive" (default True); -c/--copy-to Path default None; -p/--preserve store_true; -s/--scan-first store_true; -e/--extensions default None (allowlist, comma separated, e.g. py,txt); -x/--exclude-extensions default None (denylist, e.g. pyc,log); -t/--tail int 0 metavar N; -u/--until append, default [], metavar TEXT; -r/--run default None, metavar CMD, where "{}" in CMD is replaced by the changed path; -o/--once store_true. Handler cmd_watch.
+- tail: positional file (nargs="?", type=Path, default Path("~/.tor/tor.log").expanduser()); -i/--interval float 0.5; -U/--until append, default [], metavar TEXT. Handler cmd_tail.
+- main parses argv (or sys.argv) and returns int(handler(args)). Exit behavior: entry raises SystemExit(main()).
+
+## Behavior and Invariants
+- watch on a regular file delegates to single-file mode; on a path that is neither file nor directory prints "Error: not a file or directory: {root}" to stderr and returns exit code 1.
+- Directory mode: prints "Watching {root} ({n} file(s)); Ctrl+C to stop." after the initial snapshot. If copy-to is set with scan-first, copies every existing matching file (sorted order) before looping. With --once, returns 0 right after that startup scan (or immediately if not scanning first).
+- Poll loop: sleep interval seconds, take a new snapshot, then in sorted order report deletions ("[DELETED] {rel-or-abs path}") for files present before but gone now; for files new ("CREATED") or with a strictly greater mtime ("MODIFIED"): print the event, and if copy-to is set and the file matches the extension filters, copy it and print "copied -> {dest}"; if tail N > 0 print those last N lines prefixed with spaces; if until patterns are set, check them against the last (tail N or 10) lines and on a hit print "Stop pattern seen; exiting." and return 0; if run template is set, execute it. Deleted and changed paths are printed relative to root when root is a parent, otherwise absolute. Loop state is replaced by the new snapshot each iteration (a file changed twice within one interval reports once).
+- Ctrl+C in any watch loop prints a blank line then "Watcher stopped." and returns 0 (never a traceback).
+- Single-file mode: prints "Watching {path}; Ctrl+C to stop.", then the current last (tail N or 10) lines, records the total line count, and after each interval prints only newly appended lines; when a stop pattern appears in the newly appended lines it prints "Stop pattern seen; exiting." and returns 0. Stop patterns default to DEFAULT_UNTIL when --until was never given.
+- tail subcommand: reuses single-file mode with target set to the file argument, until defaulting to DEFAULT_UNTIL, tail fixed at 5 lines, once disabled; interval default 0.5 s.
+- run_command: runs the template through the shell with "{}" replaced by the changed path (string replace, not format), check=False; return code and output are ignored.
+- Extension matching uses suffixes_of, so compound suffixes like .tar.gz can be allowed/denied specifically.
+- Edge cases: empty directory -> snapshot empty, loop reports nothing; unreadable files/dirs are silently skipped by snapshot; tail of an unreadable file yields no lines; interval accepts floats.
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python. Include from __future__ import annotations.
+- Stdlib only: argparse, collections.abc, fnmatch, os, pathlib, shutil, subprocess, sys, time, typing. No third-party imports (polling exists precisely to avoid watchfiles/watchdog).
+- Keep the scandir-based rglob with its skip table and symlink exclusion rather than walking everything; keep per-path stat snapshot dict as the change-detection state; event scan per poll is O(files) sorted diff.
+- Keep the historical "boostraped 100%" typo in DEFAULT_UNTIL.
 """
 
 from __future__ import annotations

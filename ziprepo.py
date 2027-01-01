@@ -1,4 +1,17 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement ziprepo.py, a CLI tool that downloads a GitHub repository branch as a ZIP archive using a token from the environment.
+
+## Interface
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`; stdlib argparse/os/pathlib/sys plus third-party dotenv (load_dotenv), loguru (logger), and github (PyGithub: Github, GithubException — imported locally inside the download function). Module setup at import: logger configured to write to stdout at INFO level with message-only format (no timestamps or levels), and environment loaded from <home>/.env when that file exists.
+
+Function:
+- `download_repo_zip(username: str, repo: str, branch: str = "main", output_name: str | None = None) -> Path | None` — require the GITHUB_TOKEN environment variable, logging an error about it being unset and returning None when missing. Connect with Github(token); print `Connecting to repository: <username/repo>...` then `Fetching zipball for branch: <branch>...`; fetch the branch zipball bytes, print a package-emoji line `Download size: <MB, 2 decimals> MB (<comma-grouped bytes> bytes)`; default output name is `<repo>-<branch>.zip`; write the bytes to that path and print a check-emoji line `Successfully downloaded: <absolute path>`, returning the path. GithubException logs the API message from the error data as a GitHub error; any other exception logs it as a generic error; both return None.
+- `main() -> None`.
+
+## Behavior
+argparse: description "Download a GitHub repository as ZIP archive"; positional `repo` with help text requiring the username/repo form; `--branch/-b` default "main"; `--output/-o` optional output filename. A repo argument without a slash logs an error that the repository must be in username/repo format and exits 1. Split on the first slash into username and repo, download, and exit 1 when the result is None. Entry: main guard `raise SystemExit(main())`.
+"""
+
 from __future__ import annotations
 import argparse
 import os

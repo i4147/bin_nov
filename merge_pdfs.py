@@ -1,4 +1,22 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Merge PDF files of the current directory (or given paths) into merged.pdf, ordered by a trailing _N index.
+
+## Interface
+- def extract_index(filename: str) -> tuple: returns (int N,) when the filename ends with _N.pdf where N is digits; otherwise (infinity,), so unnumbered files sort last.
+- def merge_pdfs(input_paths=None, output_file: str = "merged.pdf") -> None.
+Third-party pypdf: PdfReader to read pages, PdfWriter to collect and write them; both imported inside merge_pdfs.
+
+## Behavior
+- input_paths None or empty: all *.pdf directly in the current directory.
+- Otherwise each given path that is a file with suffix .pdf (case-insensitive) is taken, each directory contributes its direct *.pdf glob, and other paths are ignored.
+- Sort candidates by extract_index. No candidates: print "No PDF files found." and write nothing.
+- Append every page of every file, in order, to one PdfWriter; write it in bytes mode to output_file inside the current directory; print "Merged {n} files into: {path}".
+- CLI: no argparse; sys.argv[1:] are the input paths (None when no arguments). Unreadable or corrupt PDFs propagate their exception (no catching).
+
+## Constraints
+; from __future__ import annotations; stdlib pathlib, re, sys; third-party pypdf only. Exit 0 on both the merged and the no-files paths.
+"""
+
 from __future__ import annotations
 from pathlib import Path
 import re

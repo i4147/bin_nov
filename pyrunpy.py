@@ -1,19 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Recursively find and execute all .py files in a directory in
-parallel.
+"""PROMPT: Implement a parallel Python-script runner that discovers every .py file under a directory, executes each in a separate process with a per-file timeout, classifies failures by error type, and prints a summary.
 
-Each Python file is executed in a separate process with a per-file
-timeout.
-The tool uses a fixed :class:`multiprocessing.Pool` of 8 workers
-together with :meth:`multiprocessing.pool.Pool.apply_async` and
-classifies any failures by error type before printing a summary with
-:mod:`loguru`.
+## Goal
+Given a directory, find Python files (recursively by default), run them concurrently on a fixed pool of 8 worker processes, log per-file outcomes via loguru, and finish with a histogram of outcomes. Exit status reflects whether any run failed.
 
-Example ------- ::
+## Interface
+- rglob(root, pattern="*", skip_dirs=None): os.scandir-based recursive matcher replacing Path.rglob; never follows or matches symlinks; prunes skip_dirs names (default _RGLIB_SKIP_DIRS: .git .hg .svn __pycache__ .mypy_cache .pytest_cache .ruff_cache .tox .nox .venv venv env .env node_modules site-packages dist build target .idea .vscode .cache __pypackages__ .gradle); patterns containing a slash delegate to Path.rglob; OSError silently ends a branch; returns a list of matching entries (files or directories), unsorted.
+- Constants: WORKER_COUNT = 8; DEFAULT_TIMEOUT = 30.0; FILE_PATTERN = "*.py".
+- class Outcome(str, Enum): members SUCCESS, MODULE_NOT_FOUND, IMPORT_ERROR, SYNTAX_ERROR, ATTRIBUTE_ERROR, TYPE_ERROR, VALUE_ERROR, KEYBOARD_INTERRUPT, TIMEOUT, OTHER_ERROR with values "success", "ModuleNotFoundError", "ImportError", "SyntaxError", "AttributeError", "TypeError", "ValueError", "KeyboardInterrupt", "TimeoutError", "OtherError".
+- @dataclass(slots=True) FileResult: path: Path; outcome: Outcome; returncode: int | None = None; stderr: str = ""; duration: float = 0.0.
+- @dataclass(slots=True) Summary: results: list[FileResult] = field(default_factory=list); properties total -> int, succeeded -> int, failed -> int; method counts_by_outcome() -> dict[Outcome, int].
+- discover_python_files(directory: Path, recursive: bool) -> list[Path]: sorted regular files matching FILE_PATTERN, via rglob when recursive else directory.glob.
+- _classify_failure(stderr: str, returncode: int) -> Outcome; run_file(path: Path, timeout: float) -> FileResult; _log_result(result: FileResult, verbose: bool) -> None; report_summary(summary: Summary) -> None; _build_parser() -> argparse.ArgumentParser; main(argv: list[str] | None = None) -> int.
+- CLI (prog "pyrunner", description "Recursively find and execute all .py files in a directory with a per-file timeout, in parallel."): positional directory (Path); --no-recursive (store_true); --timeout (float, default 30.0); --verbose (argparse.BooleanOptionalAction, default True).
 
-python runner.py ./scripts --timeout 30 --verbose
+## Behavior & Invariants
+- run_file executes [sys.executable, str(path)] with capture_output, text mode, timeout, check=False, timing via time.monotonic. TimeoutExpired -> TIMEOUT result; KeyboardInterrupt -> KEYBOARD_INTERRUPT result; return code 0 -> SUCCESS; otherwise _classify_failure scans stderr for the needles ModuleNotFoundError, ImportError, SyntaxError, AttributeError, TypeError, ValueError in that order, then treats "KeyboardInterrupt" in stderr or return code in (-2, 130) as KEYBOARD_INTERRUPT, defaulting to OTHER_ERROR; stderr is stored stripped.
+- main: directory missing -> loguru error "Not a directory: {d}", exit 2; no files -> warning "No Python files found in {d}", exit 0; otherwise print "Found {n} Python file(s) in {directory} (recursive={bool}, timeout={t}s, workers={8})".
+- Concurrency: multiprocessing.Pool(processes=8); one apply_async(run_file, (path, timeout)) per file; results are consumed in submission order with async_result.get(timeout=timeout + 5.0); any exception surfacing from the pool becomes an OTHER_ERROR FileResult carrying str(exc). Ctrl-C in main -> warning "Interrupted by user; shutting down workers." and exit 130.
+- Logging: successes only when verbose (logger.success "OK   {path} ({d:.2f}s)"); failures always (logger.error "FAIL {path} -> {outcome.value} (rc={rc}, {d:.2f}s)") plus, when verbose and stderr is present, a logger.debug dump of the stderr.
+- report_summary prints "=" * 60, "Summary: {total} file(s), {ok} succeeded, {bad} failed", one "  {value:<22} {count}" line per outcome with a nonzero count in enum declaration order, then "=" * 60.
+- Exit code: 0 when no failures, else 1.
 
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations required.
+- Stdlib: argparse, dataclasses, enum, fnmatch (fnmatchcase), os, pathlib, subprocess, sys, time, typing.Final; multiprocessing and multiprocessing.pool.AsyncResult are imported inside main.
+- Third-party: loguru only, imported lazily inside main and _log_result.
 """
 
 from __future__ import annotations

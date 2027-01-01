@@ -1,4 +1,57 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a cached, concurrent file translator that reads one phrase per line, translates via googletrans, and continuously saves a JSON translation map so interrupted runs resume cleanly.
+
+## Goal
+A Termux CLI that translates the non-blank lines of an input file (source language default ru, target default en) using the googletrans package, backed by a persistent SQLite cache. Output is a JSON object mapping every original line to its translation (untranslated lines map to themselves), written next to the input as <stem>_<target>.json and rewritten periodically so a killed run can simply be rerun.
+
+## Interface
+Constants: MAX_WORKERS = 4; RETRY_ATTEMPTS = 4; RETRY_DELAY = 0.6 (seconds); MAX_CHUNK_SIZE = 2000 (characters); SAVE_INTERVAL = 10 (seconds); module-level stop_event = threading.Event(). TARGET_SCRIPTS is a compiled regex covering Cyrillic, CJK, kana, Hangul, and Arabic blocks; contains_asian(text: str) -> bool reports whether any such character occurs.
+
+Functions:
+- signal_handler(signum, frame): sets stop_event (registered for SIGINT and SIGTERM).
+- create_chunks(lines: list[str], max_chunk_size: int) -> list[list[str]]: greedy packing where a line costs its length plus one; a line larger than max_chunk_size is flushed as its own single-line chunk; a chunk closes when the next line would overflow; the trailing chunk is emitted.
+- save_json(all_lines: list[str], results: dict[str, str], json_path: Path) -> None: writes the mapping {line: results.get(line, line)} as JSON with ensure_ascii False and indent 2 plus a trailing newline; all exceptions are logged and swallowed.
+- main() -> int | None.
+
+Translation helpers:
+- _close_translator_sync(translator): closes translator.client via close() when present; failures logged at debug level.
+- _close_translator_async(translator) (coroutine): awaits client.aclose() when present, else falls back to close(); failures logged at debug level.
+- _await_translate(coro, translator) (coroutine): awaits the translation coroutine and always closes the async client in a finally block.
+- _translate_once(text, source_lang, target_lang) -> str: builds a fresh googletrans Translator per call and calls translate(text, src=..., dest=...). When the result is a coroutine (googletrans 4.x) it is executed with asyncio.run wrapped by _await_translate, so the coroutine and client close share one event loop; otherwise the sync result (googletrans 3.x) is used and the sync client closed. The result's .text must be a non-empty string, else ValueError("Translator returned an empty result") is raised.
+- translate_text(text, source_lang, target_lang) -> str | None: up to RETRY_ATTEMPTS tries; returns None immediately when stop_event is set (checked before each try and after each failure). Failures back off exponentially: RETRY_DELAY times 2 to the power (attempt - 1), plus a random uniform 0 to 25 percent of that delay; the wait uses stop_event.wait so an interrupt cancels it. The final failure logs an error and returns None.
+- translate_chunk_factory(source_lang, target_lang) -> Callable[[list[str]], tuple[list[str], str | None]]: the returned callable joins the chunk with newlines, translates the joined text once, and returns (chunk, translation or None).
+
+TranslationCache(db_path: Path): expands the user path, creates parent directories, opens sqlite3 with check_same_thread=False, and ensures a table translations(id INTEGER PRIMARY KEY, source_text TEXT NOT NULL, source_lang TEXT NOT NULL, target_lang TEXT NOT NULL, translated_text TEXT NOT NULL, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, UNIQUE over the triple). A threading.Lock serializes every operation.
+- get_many(texts, source_lang, target_lang) -> dict[str, str]: SELECT of source_text and translated_text in placeholder batches of 900.
+- set_many(translations, source_lang, target_lang): no-op when empty; executemany an upsert (ON CONFLICT over the unique triple updates translated_text and stamps updated_at), then commit.
+- stats() -> dict: total_entries (row count), last_updated (max updated_at), pairs (top 100 language pairs by count as dicts with source, target, count).
+- close(): commit and close under the lock.
+
+CLI flags: -i/--input; -s/--source default "ru"; -t/--target default "en"; -d/--db default "~/.translate/translate.db"; -w/--max-workers int default MAX_WORKERS; -m/--max-chunk-size int default MAX_CHUNK_SIZE; -S/--save-interval int default SAVE_INTERVAL; -c/--cache-stats store_true. parser.error fires when -i is missing without -c, or when any of workers, chunk size, or save interval is below 1.
+
+Exit codes: 0 on success, empty input, or nothing to translate; 1 when the input file is missing or unreadable; 130 when interrupted; argparse misuse exits 2; the top-level guard turns KeyboardInterrupt into a warning and exit 1.
+
+## Behavior & Invariants
+- Interruption is cooperative: handlers only set stop_event; every phase polls it and progress is always saved before returning.
+- Cache-stats mode prints the DB path, total entries, last update time, and the top language pairs (the line "(no entries)" when empty), then exits 0 without requiring -i.
+- Input is read as UTF-8 with per-line trailing newlines stripped and blank lines dropped; an empty selection logs and returns 0.
+- Language gate: when the lowercased source language starts with ru, ja, fa, ko, or zh, only lines containing a TARGET_SCRIPTS character are translated; otherwise all lines are. The selection is then deduplicated preserving order.
+- Cache hits are fetched first; only the remaining lines are chunked and translated by a ThreadPoolExecutor sized min(max_workers, chunk count).
+- The JSON map is written once immediately (with cache hits filled in) and then rewritten by a daemon saver thread every save-interval seconds until told to stop; both writers share a results lock.
+- A chunk result is accepted only when its splitlines count equals the chunk's line count; otherwise (or when the chunk failed) the code falls back to translating each chunk line individually, stopping early on interruption and logging per-line failures as errors.
+- Cache writes are batched: flushed when at least 50 pending translations accumulate or after the final chunk; a final flush runs in a finally block, and the saver thread is stopped and joined there.
+- A final save always runs; an interrupted run warns that progress was saved and returns 130. Completion logs how many lines changed (translation differing from the original). The cache closes in a finally block.
+
+## Constraints
+- Third-party: googletrans (Translator; translate(text, src=, dest=) returning an object with .text, sync in 3.x and a coroutine in 4.x) and loguru (logger.debug/info/warning/error with brace placeholders).
+- Stdlib: argparse, asyncio, json, pathlib, random, re, signal, sqlite3, sys, threading, typing; inspect and concurrent.futures imported lazily.
+-  and from __future__ import annotations are required.
+- Keep the fresh-Translator-per-attempt model (no client reuse) and the chunk-join strategy with per-line fallback.
+
+## Spec Gaps
+- No explicit loguru sink configuration exists; the default stderr sink is acceptable.
+"""
+
 from __future__ import annotations
 import argparse
 import asyncio

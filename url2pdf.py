@@ -1,14 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Render a web page to PDF with WeasyPrint. Passes the URL straight to weasyprint.HTML and writes the PDF; the entry point uses the fixed https://example.com demo values, so import :func:`convert_url_to_pdf` to convert another page.
+"""PROMPT: Implement url2pdf.py, a Termux script that renders a web page to PDF with WeasyPrint.
 
-Usage:
-    python url2pdf.py
+## Goal
+Render a web page to PDF by passing the URL straight to WeasyPrint's HTML API. The script entry converts the fixed demo URL https://example.com to website_snapshot.pdf; importing the module allows converting any page.
 
-Examples:
-    $ python url2pdf.py Runs as a script (python url2pdf.py) in the directory it should act on; the module can also be imported.
+## Interface
+- Module docstring: states that the page is rendered with WeasyPrint, that the entry point uses fixed demo values, and gives "Usage: python url2pdf.py" plus an example.
+- convert_url_to_pdf(url: str, output_filename: str) -> None: import weasyprint's HTML inside; print "Fetching and converting: {url}..."; call HTML(url).write_pdf(output_filename); print "Success! PDF saved as '{output_filename}'". Any exception prints "An error occurred during conversion: {e}" to stderr and is swallowed, so the process still exits 0.
+- "__main__": convert_url_to_pdf("https://example.com", "website_snapshot.pdf"); takes no CLI arguments.
+- ; from __future__ import annotations; stdlib sys only; third-party weasyprint (HTML class with write_pdf).
 
+## Constraints
+Requires WeasyPrint's system libraries on the device. The PDF is written to the current working directory; conversion errors never change the exit status.
 """
 
 from __future__ import annotations

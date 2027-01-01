@@ -1,23 +1,30 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-CSS merger and minifier. The join subcommand concatenates the CSS files of the given directories into one file and rewrites the Google-Fonts imports and the remote @font-face URLs to --font-dir, minify runs the cleancss utility at the requested -l optimisation level.
+"""PROMPT: Implement a CSS merger and minifier CLI whose join subcommand concatenates and rewrites font URLs and whose minify subcommand drives the cleancss utility.
 
-Usage:
-    merge_css {join,minify} [-i INPUT] [-o OUTPUT] [--font-dir DIR]
+## Interface
+argparse with subparsers dest "command", required; help texts "Join CSS files and rewrite font URLs" and "Minify CSS files using 'cleancss' utility":
+- join: -i/--input (nargs "+", default ["."]; input directories or CSS files); -o/--output (default "merged.css"); -f/--font-dir (default "/sdcard/_static/fonts"; local path to rewrite external fonts to); handler cmd_join.
+- minify: -i/--input (default "*.css"; a single value handed to cleancss verbatim); -o/--output (default "merged.css"); -l/--level (type int, default 2); handler cmd_minify.
+- main() -> None; failures exit via sys.exit.
 
-Subcommands:
-    join Join CSS files and rewrite font URLs minify Minify CSS files using 'cleancss' utility
+Constants:
+- GOOGLE_FONTS_RE: compiled, case-insensitive pattern matching an @import url(...) statement whose URL references fonts.googleapis, with an optional trailing semicolon; such statements are deleted.
+- FONT_URL_RE: compiled, case-insensitive pattern matching url(...) wrappers (value optionally wrapped in single or double quotes) around http/https URLs ending in woff, woff2, ttf, otf, or eot.
 
-Options:
-    -i, --input Input directories or CSS files -o, --output Output file path --font-dir Local path to rewrite external fonts to -l, --level Optimization level (e.g., 2 for -O2)
+Functions:
+- get_css_files(paths: list[str]) -> list[Path]: plain .css files are taken directly; directories are searched recursively with a sorted pathlib glob for *.css; resolved paths are deduplicated preserving first-seen order; anything else prints "Skipping invalid path: <p>" to stderr.
+- process_css_files(files: list[Path], font_dir: str) -> tuple[Optional[str], list[tuple[Path, str]]].
+- cmd_join(args) -> None; cmd_minify(args) -> None.
 
-Examples:
-    $ merge_css join -i static/css -o bundle.css --font-dir fonts/ $ merge_css minify -i bundle.css -l 2
+## Behavior & Invariants
+- Per file in process_css_files: read with errors ignored; remove Google-Fonts import statements; rewrite every remote font URL to url("<font_dir>/<basename of the URL>"); strip @charset lines, remembering only the first one (in stripped form) as the merged charset; each file's content ends up stripped of surrounding whitespace.
+- cmd_join: the charset line first (plus a newline) when present; then one banner comment per file of the form /*=====<basename>=====*/ followed by that file's content; the joined text is stripped and terminated with a single newline; it is written with dh.atomic_write (UTF-8); prints "Joined <N> files -> <output>". No input files: "No CSS files found." on stderr and exit 1.
+- cmd_minify runs: cleancss -O<level> removeDuplicateRules:on <input> -o <output> with check=True; FileNotFoundError prints "Error: 'cleancss' command not found. Please install it via npm." and exits 1; CalledProcessError prints "Error executing cleancss: <e>" and exits 1; success prints "Successfully minified '<input>' -> <output>".
 
-Command-line script:
-    run python merge_css.py or the merge_css command.
-
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Stdlib: argparse, pathlib, re, subprocess, sys, typing (TYPE_CHECKING, Optional). External: dh.atomic_write, an atomic text-file writer used in cmd_join with encoding utf-8.
 """
 
 from __future__ import annotations

@@ -1,5 +1,60 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
+"""PROMPT: Implement compy.py, a Termux CLI that losslessly-but-aggressively minifies Python source (stripping comments, docstrings, annotations, stdlib imports, dead code, and renaming identifiers to short names) and places the combined result in a random-named text file and, when small enough, on the Android clipboard for use as LLM input.
+
+## Goal
+
+Take Python files and/or directories (default: the current directory recursively), compress each file's source through an AST pipeline, and emit all successful compressions into one output text file with a randomized 10-character name and .txt extension (fresh per run), followed by a compression note. If the output is under 1 MiB it is also copied to the Termux clipboard via termux-clipboard-set. Exit code 0 normally, 1 when no Python files are found.
+
+## Interface
+
+Constants: OUTPUT_FILE (a Path built from a random filename of 10 characters with a .txt extension, generated once at import via dh.get_random_filename); COMPRESSION_NOTE (a one-line comment stating the code is compressed, stdlib imports were removed, and variables/functions may be renamed freely); PROTECTED_NAMES (dunder names such as __name__, __main__, __file__, __package__, __path__, __spec__, __loader__, __cached__, __builtins__, __doc__, __all__, __version__, __author__, common dunders like __init__, __repr__, __str__, __len__, __iter__, __next__, __getitem__, __setitem__, __contains__, __enter__, __exit__, __call__, __getattr__, __setattr__, __delattr__, __dict__, __slots__, __annotations__, plus "self" and "cls"); BUILTIN_NAMES (all names in the builtins module); KEYWORDS (keyword.kwlist); SHORT_NAMES (the 52 ASCII letters); STDLIB_MODULES (computed at import from sys.stdlib_module_names, falling back to builtins plus a scan of the stdlib directory for top-level .py files and packages, skipping underscore-prefixed names); _RGLIB_SKIP_DIRS (the shared heavy-directory set).
+
+Functions:
+
+- `rglob(root, pattern="*", skip_dirs=None) -> list[Path]`: scandir walk, no symlink following, skips unreadable dirs and the skip set, fnmatchcase on names; slashed patterns delegate to Path.rglob.
+- `strip_comments_and_shebang(source: str) -> str`: blank out a leading shebang line, then tokenize and drop COMMENT tokens before untokenizing; on tokenize.TokenError return the source unchanged.
+- `get_stdlib_modules() -> set[str]` (described above); `is_stdlib_import(module_name: str | None) -> bool`: the component before the first dot is in STDLIB_MODULES.
+- `is_docstring_expr(node) -> bool`: an Expr statement whose value is a string Constant.
+- `is_terminating_statement(node) -> bool` and `block_terminates(statements) -> bool`: Return, Raise, Break, Continue terminate; an If terminates when both branches terminate; a Try terminates when its body, every handler body, and (when present) orelse all terminate; block_terminates is any terminating statement in the block.
+- `make_short_name(index: int) -> str`: single letter a-z then A-Z, then a deterministic multi-letter sequence.
+- Transformer/visitor classes (see Behavior): AnnotationStripper, ImportCleaner, Simplifier (all ast.NodeTransformer), NameCollector (ast.NodeVisitor with .names and .imported_names sets), NameRenamer (ast.NodeTransformer taking a mapping).
+- `build_name_mapping(tree: ast.AST) -> dict[str, str]`: renameable names sorted longest-first (ties alphabetical); short names assigned in order, skipping anything reserved (all candidates, builtins, protected, keywords); a name is mapped only when its new name is strictly shorter.
+- `join_simple_lines(source: str) -> str` and `compact_spacing(source: str) -> str` (see Behavior).
+- `compress_source(source: str, filename: str = "<input>") -> str`: the full pipeline in order (see Behavior).
+- `discover_python_files(inputs: list[str]) -> list[Path]`: roots from the arguments or the cwd; a file root qualifies only when it has a .py suffix and is not the output file; directories are walked with rglob "*.py" excluding the output filename; results are resolved, deduplicated, and sorted by path string.
+- `process_file(path_string: str) -> tuple[str, str, str | None]`: returns (path, compressed text, None) or (path, "", error message); read errors (with a UTF-8-sig retry after a UnicodeDecodeError) produce "Unable to read {path}: {error}", SyntaxError produces "Syntax error in {path}: {error}", other compression failures "Failed to compress {path}: {error}".
+- `format_output(results: list[tuple[str, str, str | None]]) -> str`: successful results (no error, non-blank content) become sections; with more than one file each section starts with a "# File: {basename}" comment; empty output when nothing succeeded.
+- `parse_arguments() -> argparse.Namespace`: description "Compress Python files for LLM input."; positional `inputs` nargs="*" (files and/or directories, defaulting to the current directory).
+- `main() -> int`.
+
+## Behavior & Invariants
+
+External dependency `dh` (device-side helper): MAX_WORKERS (multiprocessing pool size), atomic_write(path, text, encoding=...) (temp-plus-replace write), get_random_filename(length: int, ext: str) -> str (random unused filename), runcmd(cmd: list[str], show_output: bool = False) -> tuple[int, str, str] (device-side subprocess runner).
+
+Compression pipeline (compress_source), in order: strip comments and shebang; ast.parse (SyntaxError propagates to the caller); AnnotationStripper; ImportCleaner; Simplifier (each followed by ast.fix_missing_locations); build the name mapping and apply NameRenamer; ast.unparse; join simple lines; compact spacing; drop blank lines.
+
+AnnotationStripper: removes return annotations, all parameter annotations (positional-only, normal, keyword-only, starargs, kwargs) and type comments; annotated assignments with no value are deleted, those with a value become plain assignments.
+
+ImportCleaner: plain imports drop aliases whose module is stdlib (the whole statement disappears when none remain); from-imports of stdlib modules and of __future__ are removed; relative imports (level > 0) are always kept. At module top level it also trims for size: the module docstring is removed and every statement after the first terminating statement is discarded.
+
+Simplifier, per block (module, function, async function, class bodies, and the branches of if/while/for/async-for/with/async-with/try including handler bodies): statements after the first terminating statement are discarded; an `if` whose body terminates and that has an else is rewritten as the if without else followed by the else body inline (and the block is considered terminated when that else body terminates); a nested `if` with no else whose body is exactly one more else-less `if` collapses into a single if with an `and` condition; boolean constants used as if/while tests become 1 and 0; an if returning True with an else returning False becomes "return bool(test)", the mirror image becomes "return not test"; a self-assignment "x = x OP y" becomes an augmented assignment; BinOp and UnaryOp nodes are constant-folded by evaluating them with an empty environment and replaced only when the folded text is strictly shorter (arithmetic, name, type, value, overflow, memory, and syntax errors leave the node unchanged).
+
+Renaming: NameCollector gathers every renameable identifier — function and class names, all parameter names, loaded/stored Name ids, global and nonlocal names — excluding protected names, builtins, keywords, dunder-prefixed names, and imported names (plain imports bind the top-level module name or the alias; from-imports bind the alias or name, star imports bind nothing). NameRenamer applies the mapping to Name ids, function/class definition names, global and nonlocal name lists, keyword-argument names, and parameter names.
+
+Text-level passes after unparsing: join_simple_lines removes blank lines and right-hand whitespace, then joins runs of consecutive "simple" statements (lines not ending with a colon) at identical indentation with semicolons; compact_spacing removes whitespace after commas and colons and around the full operator set (power, floor division, shifts, comparisons, augmented assignments, plain assignment, arithmetic, bitwise operators), applied as repeated regex substitutions.
+
+Output handling: one file is processed inline; multiple files run in a multiprocessing.Pool of MAX_WORKERS workers with imap_unordered, results sorted by path. Errors print to stderr one per line. The formatted output is stripped of blank lines; when non-empty it gains a trailing newline and the compression note line. The output file is written atomically unless the invocation was exactly one .py file argument (in that case nothing is written to disk). When the output is under 1 MiB it is copied to the clipboard by running ["termux-clipboard-set", output] through dh.runcmd with show_output enabled. When no Python files are found, print "No Python files found." to stderr, write an empty output file, and return 1; otherwise return 0.
+
+## Constraints
+
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`. Stdlib: argparse, ast, builtins, fnmatch, io.StringIO, keyword, multiprocessing, os, pathlib, re, sys, sysconfig, token, tokenize, typing. External: `dh` only (MAX_WORKERS, atomic_write, get_random_filename, runcmd as specified). Keep: the AST-transformer pipeline order, the eval-guarded constant folding that only shrinks output, the shorter-name-only renaming rule, and the text-level semicolon joining and whitespace stripping after unparse.
+
+## Known Issues
+
+compact_spacing is a raw text pass and can also collapse whitespace inside string literals; this is accepted behavior of the tool (compressed output is for LLM consumption, not execution). The keyword-argument renaming in NameRenamer can alter calls into external APIs whose parameter names happen to match renamed locals; keep the behavior but be aware the note warns that renaming is expected.
+"""
+
 from __future__ import annotations
 import argparse
 import ast

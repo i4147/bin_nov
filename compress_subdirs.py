@@ -1,20 +1,81 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Compress or decompress the top-level directories of a folder in parallel. Packs each subdirectory into a tar with xz, gz, bz2, zstd, lz4 or snappy (-c), or extracts the archives back (-d), with --min/--max size filters, --include globs, --keep/--remove-source handling and a choice of the multiprocessing or threading pool.
+"""PROMPT: Implement a Termux CLI tool named tardirs that compresses the top-level directories of a root folder into per-directory tar archives (xz, gz, bz2, zstd, lz4, or chunked snappy) in parallel, or decompresses those archives back into directories, with size filters, glob selection, dry-run, and atomic no-clobber semantics.
 
-Usage:
-    compress_subdirs -c xz [-C DIR] [--min SIZE] [--max SIZE]
+## Goal
 
-Options:
-    -C, --directory Target root directory -c, --compressor Compression algorithm -d, --decompress Decompress recognized archives -f, --force Replace existing archives when compressing; never overwrite extracted directories -k, --keep Keep source directories or archives --remove-source Remove sources after successful completion --min Skip directories smaller than this recursive regular-file size --max, -max Skip directories larger than this recursive regular-file size --include Include matching top-level names; repeatable --exclude Exclude matching top-level names; repeatable ... plus 4 more; run compress_subdirs --help for the full list.
+Given a target root directory (default: current directory), pack each selected top-level subdirectory into a single tar archive named <dirname><suffix> (suffixes .tar.xz, .tar.gz, .tar.bz2, .tar.zst, .tar.lz4, .tar.snappy), or unpack each selected archive back into <dirname>. Work is distributed across a bounded worker pool chosen by four execution methods. Sources are removed only after a fully successful operation unless the user opts to keep them. Exit 0 when nothing failed, 1 otherwise (including "no targets" after scan errors).
 
-Examples:
-    $ compress_subdirs -c zstd -C ~/projects --remove-source
+## Interface
 
-Command-line script:
-    run python compress_subdirs.py or the compress_subdirs command.
+CLI (prog "tardirs"; description "Compress or decompress top-level directories in parallel."; ArgumentDefaultsHelpFormatter; an epilog noting: requires Python 3.12+, sizes use decimal KB/MB or binary KiB/MiB, size limits are inclusive and compression-only, snappy uses a custom chunked container needing temp disk space for the uncompressed tar, extraction rejects links and special files, do not modify source directories during compression):
+- -C / --directory, type=Path, default Path.cwd() — target root directory.
+- -c / --compressor, choices ("xz", "gz", "bz2", "zstd", "lz4", "snappy"), default "lz4".
+- -d / --decompress, store_true.
+- -f / --force, store_true — replace existing archives when compressing; never overwrite extracted directories.
+- -k / --keep and -r / --remove-source: mutually exclusive pair sharing dest "keep" (store_true / store_false), default True — keep sources, or remove them after success.
+- -m / --min, dest min_size, type=parse_size; --max (alias "-max"), dest max_size, type=parse_size — recursive regular-file size bounds for compression.
+- -i / --include, action append, default [], metavar GLOB; -e / --exclude, same — repeatable fnmatch case-sensitive globs on top-level names.
+- -n / --dry-run, store_true — show selected targets without changing files.
+- -l / --level, type=int — compression level; valid ranges xz 0-9, gz 0-9, bz2 1-9, zstd -5 to 22, lz4 0-16; invalid for snappy.
+- -E / --extreme, store_true — xz PRESET_EXTREME only.
+- -M / --mp-method, choices ("mp-map", "mp-imap", "process-pool", "thread-pool"), default "process-pool".
+Exit status: 0 on success or clean no-op; 1 on validation errors, scan errors, per-target errors, or no matching targets after scan errors.
 
+Module-level API and types:
+- Type aliases: Compressor = Literal of the six names; Method = Literal of the four pool names; Status = Literal["ok", "skipped", "error"]; Result = tuple[Path, Status, str]; CompressTask = tuple[Path, Compressor, bool, bool, int or None, bool] (directory, compressor, force, keep, level, extreme); DecompressTask = tuple[Path, bool].
+- COMPRESSORS: tuple of the six compressor names in that order.
+- EXTENSIONS: dict compressor to archive suffix as listed in the Goal.
+- LEVEL_RANGES: {"xz": (0, 9), "gz": (0, 9), "bz2": (1, 9), "zstd": (-5, 22), "lz4": (0, 16)}.
+- DEFAULT_LEVELS: {"xz": 9, "gz": 9, "bz2": 9, "zstd": 20, "lz4": 16}.
+- SNAPPY_MAGIC = the 15-byte prefix b"TARDIRS-SNAPPY" plus byte value 1; SNAPPY_CHUNK_SIZE = 1 MiB; SNAPPY_MAX_BLOCK_SIZE = 2 MiB.
+- parse_size(value: str) -> int — argparse type converter.
+- archive_format(archive: Path) -> tuple[Compressor, str] — (compressor, inner directory name).
+- check_dependencies(compressor: Compressor) -> None — raises ImportError when the third-party library for the compressor is missing.
+- _open_writer(path, compressor, level, extreme) -> BinaryIO; _open_reader(archive, compressor) -> BinaryIO.
+- _read_exact(stream, size) -> bytes; _write_snappy(source, destination) -> None; _read_snappy(source, destination) -> None.
+- _compress_one(task: CompressTask) -> Result; _extract_tar(reader, staging, expected_name) -> None; _decompress_one(task: DecompressTask) -> Result.
+- parallel_map(method: Method, func: Callable[[T], R], items: list[T], max_workers: int) -> list[R].
+- main() -> None.
+
+## Behavior and Invariants
+
+parse_size accepts an optional decimal number plus optional unit (B, KB, MB, GB, TB, KiB, MiB, GiB, TiB, case-insensitive, whitespace tolerated). Decimal units multiply by powers of 1000, binary units by powers of 1024, default B; compute with Decimal for exactness and return an int. Anything else raises argparse.ArgumentTypeError with the message "Expected a size such as 1024, 500KB, 1.5MB, or 2GiB".
+
+archive_format matches the archive name against the six suffixes (longest-first effectively via dict order), strips the suffix to get the inner name, and raises ValueError "Invalid archive name: <name>" when the stripped name is empty, ".", or ".."; unknown suffixes raise ValueError "Unsupported archive format: <path>".
+
+Archive writing: tar is created in PAX format with the directory added under arcname equal to the directory name. For xz/gz/bz2/zstd/lz4, the tar streams (mode "w|") through a compressor file handle: lzma.open with preset = level (or default 9) ORed with lzma.PRESET_EXTREME when extreme; gzip/bz2.open with compresslevel; zstd opened with the selected level (default 20); lz4.frame.open with compression_level (default 16), BLOCKSIZE_MAX4MB, block_linked True, content_checksum True. Snappy has no streaming compressor: write the tar to a temp file, then wrap it in the custom container — magic, then repeated blocks of at most 1 MiB of original data, each stored as big-endian uint32 pair (compressed length, original length) followed by the snapy-compressed bytes (a compressed block must be nonempty and at most 2 MiB), terminated by a zero pair; trailing data after the terminator is invalid. Reading reverses this: verify the magic ("Not a tardirs chunked Snappy archive" otherwise), validate block sizes (compressed 1 to 2 MiB, original 1 to 1 MiB, "Invalid ... block size" otherwise), decompress with snapy, require exact length match ("Snappy block length mismatch"), require nothing after the terminator ("Unexpected trailing Snappy data"), and fail on premature EOF ("Truncated Snappy archive").
+
+Compression task (_compress_one), all failures return a Result with status "error" and the exception text rather than raising: archive = sibling <dirname><suffix>. Skip with "Archive already exists" when a file already exists at the archive path, or when the path is a dangling symlink and force is off. Otherwise build the archive inside a TemporaryDirectory (prefix ".tardirs-", located in the directory's parent), then publish atomically: with force, os.replace over the destination; without force, os.link (hard link) so concurrent tasks cannot clobber — a FileExistsError becomes "Archive created by another task" skipped. When keep is false, remove the source directory tree after success. Messages: "Kept source" or "Removed source".
+
+Extraction (_extract_tar) streams the tar (mode "r|") through a safety filter: apply tarfile.data_filter first, then require every member's first path component to equal the expected inner directory name and contain no ".." parts ("Archive member is outside '<name>': <member>"), reject symlinks and hard links ("Archive links are not allowed: <member>"), and reject anything that is not a regular file or directory ("Unsupported archive member: <member>").
+
+Decompression task (_decompress_one): derive compressor and inner name via archive_format; destination = archive.parent / name; skip with "Destination already exists: <path>" when the destination exists or is a symlink. Extract into a staging TemporaryDirectory in the archive's parent; require staging/name to be a real directory ("Archive must contain a directory named '<name>'"); then mkdir the destination and os.replace the extracted directory into it, removing the empty destination on any failure. When keep is false, unlink the archive after success. Messages "Kept archive" / "Removed archive".
+
+parallel_map dispatches: thread-pool uses ThreadPoolExecutor.map; process-pool uses ProcessPoolExecutor.map; mp-map uses multiprocessing.Pool.map; mp-imap uses Pool.imap_unordered (completion order is not guaranteed); an unknown method raises ValueError.
+
+main validation order (all failures via parser.error, exit 2): Python older than 3.12; dh.MAX_WORKERS negative ("--jobs must be nonnegative"); --min greater than --max; --decompress combined with --min, --max, --level, --extreme, or --force ("... are compression-only"); --level with snappy ("Snappy does not support --level") or outside the compressor's LEVEL_RANGES; --extreme with a compressor other than xz; resolved root not a directory.
+
+Target selection: iterate sorted(root.iterdir()), skipping symlinks; in decompress mode take only regular files whose name ends with one of the six archive suffixes, in compress mode only directories. Apply include globs (fnmatch.fnmatchcase on the name; at least one must match when any are given) then exclude globs (any match excludes). In decompress mode, if two selected archives would extract to the same inner name, parser.error "Multiple selected archives target '<name>'". In compress mode with size bounds, compute the recursive size via dh.gsz: an OSError prints "error: <path>: <reason>" to stderr and counts as a scan error; sizes below --min or above --max print "skipped: <path>: <dh.fsz(size)> below/above maximum" to stdout and are excluded. With no targets print "No matching targets." and exit 1 only if scan errors occurred. Dry run prints "<path> -> <destination>" per target (destination derived from mode) and exits with the same scan-error rule.
+
+Before running, check_dependencies for every required compressor (the selected one, or those implied by the selected archives) — an ImportError becomes parser.error "Missing dependency for <algorithm>: <reason>". Worker count = min(MAX_WORKERS or (os.cpu_count() or 1), number of targets). Print "Compressing"/"Decompressing N target(s), W worker(s), <method>", run parallel_map, then print each Result as "<status>: <path>: <message>" (errors to stderr, others to stdout; error count starts at the scan-error count) and finish with "Completed: X succeeded, Y skipped, Z failed", exiting 1 only when failures exist.
+
+## Constraints
+
+- First line exactly: #!/data/data/com.termux/files/usr/bin/env python
+- Begin with from __future__ import annotations.
+- Stdlib: argparse, bz2, decimal, fnmatch, gzip, lzma, multiprocessing, os, pathlib, re, shutil, struct, sys, tempfile, typing, tarfile, concurrent.futures.
+- Third parties: dh (MAX_WORKERS int worker cap, 0 meaning auto; fsz(size: int) -> str human-readable size; gsz(path: Path) -> int recursive regular-file size); zstandard (or the compression package) for zstd streaming open with level; lz4.frame; snapy (compress/decompress of whole byte buffers). xz/gz/bz2 use the stdlib.
+- Keep these design decisions: sibling archive naming; temp-directory staging with os.replace/os.link publication (never write archives in place); streaming tar through compressor handles instead of tarfile's own compression modes; the custom snappy container with magic and length-prefixed 1 MiB blocks; data_filter-based extraction whitelist; tasks returning Result tuples so one bad target never aborts the batch; local imports of tarfile/lz4/zstandard/snapy inside the functions that need them (keeps pool workers light). Entry point: mp.freeze_support() then raise SystemExit(main()).
+
+## Known Issues
+
+- In the original, check_dependencies is a stub (its zstd branch is a bare try/pass and lz4/snappy branches do nothing), so missing libraries surface as runtime errors inside tasks instead of the intended early parser.error; specify the real behavior: raise ImportError naming the missing package for zstd (zstandard/compression), lz4 (lz4.frame), and snappy (snapy), and do nothing for xz/gz/bz2.
+- The module imports from compression import zstd and then immediately rebinds the name zstd to the zstandard module, so the compression package's zstd is effectively unused; the zstd writer/reader must simply be a streaming zstd file handle honoring the selected numeric level.
+
+## Spec Gaps
+
+- The exact zstd file-open call is ambiguous because of the import shadowing above; any streaming zstd open accepting mode and level satisfies the contract.
 """
 
 from __future__ import annotations

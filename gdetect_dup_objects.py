@@ -1,14 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Detect duplicate top-level objects across Python files, ignoring annotations and formatting. Canonicalizes each function, class and constant (annotations stripped, docstrings and whitespace normalised), hashes it and prints the objects that appear in more than one file. Works on the files below the current directory and uses a process pool for the parsing.
+"""PROMPT: Implement a duplicate-object detector that hashes annotation-stripped canonical forms of top-level functions, classes and constants across the .py files of the current directory and writes per-type duplicate reports as JSON.
 
-Usage:
-    gdetect_dup_objects
+## Goal
+A refactoring aid: find code objects that exist identically (modulo annotations and formatting) in more than one file under the current directory, ignoring anything under ./output.
 
-Examples:
-    $ gdetect_dup_objects Runs as a script (python gdetect_dup_objects.py) in the directory it should act on; the module can also be imported.
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: the shared scandir walk (symlinks skipped, heavy directories pruned, unreadable dirs ignored).
+- class TypeAnnotationChecker(ast.NodeVisitor): attribute has_annotations starts False; visit_FunctionDef (also serving AsyncFunctionDef) sets the flag when the function has a return annotation or any annotated argument among args, kwonlyargs, vararg or kwarg, then generic_visit; visit_AnnAssign sets the flag and generic_visits.
+- class AnnotationStripper(ast.NodeTransformer): visit_FunctionDef (also serving AsyncFunctionDef) nulls node.returns and every argument annotation, generic_visits, and returns the node; visit_AnnAssign turns an annotated assignment that has a value into a plain ast.Assign over the same target and value, and removes annotation-only statements (returns None).
+- get_canonical_structure(node: ast.AST) -> str: reparse ast.unparse(node), run the stripper, unparse again.
+- check_annotations(node: ast.AST) -> bool: run TypeAnnotationChecker, return has_annotations.
+- extract_objects_from_file(file_path: Path) -> list[dict[str, Any]]: utf-8 read plus ast.parse; SyntaxError, UnicodeDecodeError or PermissionError silently yield []. Only direct children of the module count: FunctionDef and AsyncFunctionDef give type "function"; ClassDef gives "class"; Assign or AnnAssign whose targets (node.target for AnnAssign) include a Name with an all-uppercase identifier give "constant". Each record carries: type, name (node.name, or the ast.unparse of the whole statement for assignments), file (string path), line (node.lineno), canonical_code, has_annotations.
+- main() -> None. Guard: raise SystemExit(main()).
 
+## Behavior & Invariants
+Scans Path.cwd() via rglob for *.py files, excluding files anywhere under the ./output directory; ./output is created if missing (exist_ok). A multiprocessing Pool sized to cpu_count maps extract_objects_from_file; results are flattened. Objects group by (type, canonical_code); groups with more than one instance are duplicates. Each duplicate entry carries canonical_code, count, differ_in_type_annotations (instances disagree on has_annotations), and instances as {file, line, has_annotations}. Writes output/duplicate_functions.json, output/duplicate_classes.json, output/duplicate_constants.json (indent 2), each list sorted by count descending. The console summary prints "Scan completed!", the total number of unique duplicated structures, then per type the duplicate count, how many differ in type annotations, and the JSON file path. Canonicalization intentionally keeps docstrings and bodies; only annotations and formatting (via the ast.unparse round-trip) are normalized. Exit 0 implicitly.
+
+## Constraints
+; from __future__ import annotations. Stdlib only: ast, fnmatch, json, os, pathlib, typing, multiprocessing.
 """
 
 from __future__ import annotations

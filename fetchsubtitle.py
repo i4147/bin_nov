@@ -1,7 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Download the best English subtitles for an MKV video using subliminal.
+"""PROMPT: Implement fetchsubtitle.py, a Termux CLI that downloads the best English subtitles for an MKV video using subliminal.
 
+## Goal
+Scan the given MKV, search configured providers for the best English subtitles, save them as an .srt beside the video or in a chosen directory, and exit 0 on success, 1 on failure, 2 on invalid arguments.
+
+## Interface
+Constants: PROVIDERS = ["opensubtitles", "podnapisi", "addic7ed", "tvsubtitles"]; LANGUAGE = babelfish.Language("eng"); EPILOG listing usage examples and the exit-status meanings, rendered with %(prog)s placeholders via RawDescriptionHelpFormatter.
+- download_subtitle(video_path: Path, output_dir: Path | None = None) -> bool: True on success.
+- build_parser() -> argparse.ArgumentParser: positional video (type Path); positional output_dir (type Path, nargs="?", default None); -v/--verbose (store_true, enables debug logging).
+- main(argv: list[str] | None = None) -> int; entry under the main guard via raise SystemExit(main()).
+
+## Behavior & Invariants
+- download_subtitle expands user and resolves the video path; a missing file logs an error and returns False; a non-.mkv suffix only logs a warning and continues.
+- The output directory defaults to the video's parent, else it is expanded and resolved and created with parents; both log steps.
+- scan_video (subliminal.video) failures log an error and return False; after scanning, log the video name, size, and duration (0 when unknown).
+- download_best_subtitles([video], {LANGUAGE}, providers=PROVIDERS): ProviderError and any other exception log an error and return False; no results log a warning and return False.
+- save_subtitles(video, subtitles, single=False, directory=str(out_dir)); OSError logs an error and returns False; success prints "Subtitles saved to: <out_dir>/<stem>.en.srt" and returns True.
+- main() reconfigures loguru: remove default sink, add stderr with level DEBUG when verbose else INFO and format "time - level - message"; then call download_subtitle and print a check-mark success or cross-mark failure line; return 0 or 1.
+
+## Constraints
+Termux shebang; from __future__ import annotations; third-party exactly: babelfish (Language), subliminal (download_best_subtitles, save_subtitles, providers.ProviderError, video.scan_video), loguru; stdlib argparse, pathlib, sys.
 """
 
 from __future__ import annotations

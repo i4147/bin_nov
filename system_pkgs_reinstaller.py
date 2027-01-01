@@ -1,16 +1,39 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Reinstall Termux packages listed in keys.txt
+"""PROMPT: Implement system_pkgs_reinstaller.py, a resumable Termux batch reinstaller for packages listed in a keys file.
 
-Usage:
-    python reinstall_pkgs.py <pkg_file> [--reset] Progress is saved to
-    <pkg_file>.progress.
-    If the script is interrupted, re-run it to continue from where it
-    left off.
-    Use --reset to start over.
-    Cached .deb files under the apt archives dir are deleted after
-    each package to save disk space.
+## Goal
+Read package names from a text file (one per line, blank lines and #-comments ignored), reinstall each with apt, remember progress in a sidecar file so re-runs resume, and delete cached .deb archives after each success to save disk space.
 
+## Interface
+Constants:
+- PROGRESS_SUFFIX = ".progress"; the progress file is the package file's sibling named pkg_file.name + ".progress".
+- APT_ARCHIVES = Path("/data/data/com.termux/cache/apt/archives").
+- APT_ENV: copy of os.environ with the key APT_CONFIG guaranteed present (existing value or empty string); informational, see Known Issues.
+
+Functions:
+- read_packages(filepath: Path) -> list[str].
+- load_progress(progress_file: Path) -> dict[str, Any]: default {"completed": [], "failed": [], "current": None}; loaded JSON is normalized with setdefault for those keys; JSONDecodeError or OSError prints "Warning: could not read progress file ({e}), starting fresh" and returns the default.
+- save_progress(progress_file: Path, progress: dict[str, Any]) -> None: JSON with indent 2 written to a .tmp sibling, then atomically replaced onto the progress file.
+- cleanup_deb(pkg: str) -> list[Path]: unlink archives matching pkg_*.deb, pkg-*.deb, and pkg.deb under APT_ARCHIVES; per-file failures print "Could not remove {path}: {e}"; any removals print "Freed: {comma-joined names}"; returns the removed paths.
+- reinstall(pkg: str) -> None: dh.runcmd(["apt", "-qq", "install", "-y", "--reinstall", pkg], show_output=True), which streams the command's output live; failures surface as exceptions.
+- main() -> None; entry raise SystemExit(main()).
+
+CLI (manual argv): one positional package file; --reset flag.
+
+## Behavior & Invariants
+- No positional argument: print "Usage: python reinstall_pkgs.py <pkg_file> [--reset]", exit 1.
+- --reset deletes an existing progress file and prints "Progress reset.".
+- Empty package list: "No packages found in {pkg_file}", exit 0.
+- done = completed plus failed; pending drops both. Nothing pending: "All packages already processed." plus a "Previously failed: ..." line when applicable, exit 0. Resuming prints "Resuming: {done}/{total} already processed, {n} remaining.".
+- Per pending package: store it as current and save, print "[{i}/{n}] Reinstalling {pkg} ...", reinstall; success appends to completed and cleans the .deb cache; any exception prints "Failed to install {pkg}: {e}" and appends to failed; then clear current and save again.
+- KeyboardInterrupt: print "Interrupted. Progress saved — re-run to continue.", exit 130.
+- End: "Done." plus "  Completed: {n}" and "  Failed:    {n}" lines and a failed-package list when any. Normal completion exits 0 (main returns None).
+
+## Known Issues
+- APT_ENV is declared but never used; keep it as a module constant for compatibility but the flow must not depend on it.
+
+## Constraints
+ Stdlib: glob, json, os, pathlib, sys, typing. External dh: runcmd(cmd list, show_output bool) -> (rc, stdout, stderr). No argparse, no subprocess.
 """
 
 from __future__ import annotations

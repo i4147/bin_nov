@@ -1,20 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Split a merged project document into a folder tree and files.
+"""PROMPT: Implement a splitter that reconstructs a folder tree plus files from a merged Markdown project document made of path headings with fenced bodies and an optional ASCII tree block.
 
-Supported input: * "## path/to/file.ext" (or "## `path/to/file.ext`")
-headings, each followed by a fenced code block containing the file
-content. * An optional fenced tree block (├── └── │ connectors).
-Its folders and empty files are created even when they have no content
-section. * Headings that are not file paths (e.g.
-"## Layout") are ignored.
+## Interface
+- Patterns: HEADING_RE matches 2 to 6 leading hash characters, the heading text, and optional trailing hashes; FENCE_RE matches a line starting (after optional spaces) with three backticks; TREE_RE matches tree lines of zero or more four-character connector units (vertical bar plus space, or spaces) followed by a corner connector, two dashes, and the entry name, anchored at line end; PATH_RE matches one or more slash-separated segments of word characters, dots or hyphens (the class also admits a literal backslash) with an optional trailing slash, anchored at both ends. PLACEHOLDERS = {"...", and the single-character ellipsis}.
+- clean_path(text) -> str or None: strip, strip backticks and backslashes from the edges, strip again; reject unless PATH_RE matches and the text contains a dot or a slash; trailing slashes removed.
+- is_safe(rel) -> bool: non-empty, not absolute (PurePosixPath), no ".." part, not ".".
+- parse_document(text) -> (files dict path to body lines, tree lines list): a heading sets the pending path (None when the heading is not a path); a fence collects body lines until the next fence line; with a pending path the body is stored under it, otherwise, when any body line matches TREE_RE, the body is appended to the tree lines; pending resets after each fence; content outside headings and fences is ignored.
+- parse_tree(lines) -> dict path to is_dir: depth = connector units // 4; name = text before any "#" comment, stripped; empty names skipped; a trailing slash marks directories; node paths are joined from a parent stack; repeated entries OR their is_dir flag.
+- build(out, files, tree_entries, dry_run) -> None: directory set = tree directories plus every ancestor of every path; file set = tree files plus content sections, minus directories that have no content section; sorted directories print "[dir ] {target}" and are created with parents unless dry-run; a path that is both a tree directory and a file section prints "[warn] {d} is both a folder and a file section; skipping file" to stderr and the file is skipped; sorted files: with content -> "[file] {target} ({n} lines)" and write the joined lines plus one trailing newline (parents created); without content -> "[file] {target} (empty)" and touch when absent. Dry-run prints everything, writes nothing.
+- main() -> None: positional input ("merged Markdown file"); -o/--out default "." ("output directory (default: current directory)"); -d/--dry-run ("show what would be created without writing"); -s/--skip-placeholders ("create empty files for sections whose content is only '...'").
 
-Usage:
-    python split_project.py merged.md -o taplo python split_project.py
-    merged.md -o taplo --dry-run python split_project.py merged.md -o
-    taplo --skip-placeholders
+## Behavior & Invariants
+- Input read utf-8; a missing input file fails naturally with FileNotFoundError.
+- Unsafe paths skipped with "[skip] unsafe path ignored: {path}" on stderr; tree entries filtered the same way.
+- With -s, sections whose stripped content is a placeholder (or empty) become empty files; without -s the placeholder text is written literally.
+- No file sections and no tree entries -> "Nothing found: no file sections and no tree block." to stderr, exit 1. End: "Done." plus " (dry run, nothing written)" in dry-run.
 
+## Known Issues
+- TREE_RE and PATH_RE ended with an escaped dollar sign (requiring a literal dollar character at the end of the line), so ordinary paths and tree lines never matched and the tool always exited 1. The corrected patterns must anchor at end of line so normal headings and tree connectors match.
+
+## Constraints
+Stdlib: argparse, pathlib (Path, PurePosixPath), re, sys, typing.Any. No third-party modules. Shebang + from __future__ import annotations.
 """
 
 from __future__ import annotations

@@ -1,26 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Archive folders with the shutil formats and optionally remove them. The create subcommand packs each given folder as tar, tar.gz, tar.bz2, tar.xz or zip (-f), names the archive after the folder, deletes the source with --cleanup and previews with --dry-run.
+"""PROMPT: Implement folder_archiver.py, a Termux CLI that archives folders with the shutil archive formats and optionally deletes the sources.
 
-Usage:
-    folder_archiver create [folders ...] [-f FORMAT] [-o ARCHIVE] [--cleanup]
+## Goal
+The create subcommand packs each given folder as tar, tar.gz, tar.bz2, tar.xz, or zip, naming the archive after the folder (or an explicit output path for a single folder), optionally removing the folder afterwards, with a dry-run preview mode.
 
-Positional arguments:
-    folders ... Folder(s) to archive
+## Interface
+Constant: FORMAT_SUFFIX maps tar to .tar, gztar to .tar.gz, bztar to .tar.bz2, xztar to .tar.xz, zip to .zip.
+- create_archive(folder: Path, fmt: str, output: Path | None, cleanup: bool, dry_run: bool) -> Path
+- build_parser() -> argparse.ArgumentParser: description "Archive creation and cleanup tool.", epilog example using %(prog)s; required subcommand create with positionals folders (nargs="+", type Path); -f/--format (choices sorted(FORMAT_SUFFIX), default "tar"); -o/--output (type Path, default None); -c/--cleanup (store_true); -n/--dry-run (store_true).
+- main(argv: Sequence[str] | None = None) -> int; entry under the main guard via raise SystemExit(main()).
 
-Subcommands:
-    create Archive a folder
+## Behavior & Invariants
+- Default archive path: the folder's parent plus the folder name plus the format's suffix; --output overrides it (and only then requires exactly one folder, else print "Error: --output requires exactly one folder." to stderr and exit 2).
+- Dry run prints "Would create <archive> from <folder>" plus " and delete the folder" when cleanup is set, and returns the archive path without touching anything.
+- Real run: strip a trailing .tar.gz, .tar.bz2, or .tar.xz from the archive path to get the make_archive base name (otherwise use the path with its suffix removed); call shutil.make_archive(base_name, fmt, root_dir=folder.parent, base_dir=folder.name); print "Created: <made>"; with cleanup, shutil.rmtree(folder) and print "Removed: <folder>"; return Path(made).
+- Non-directory folders print "Error: not a directory: <folder>" to stderr and count as failures; OSError during archiving prints "Error archiving <folder>: <reason>" and counts as a failure. Exit 1 when any folder failed, else 0.
 
-Options:
-    -f, --format Archive format (default: tar) -o, --output Output archive path (single folder only) --cleanup Delete each folder after archiving (default: keep) -n, --dry-run Only show what would happen
-
-Examples:
-    $ folder_archiver create project --format gztar --cleanup
-
-Command-line script:
-    run python folder_archiver.py or the folder_archiver command.
-
+## Constraints
+Termux shebang; from __future__ import annotations; stdlib only (argparse, collections.abc.Sequence, pathlib, shutil, sys, typing).
 """
 
 from __future__ import annotations

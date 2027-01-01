@@ -1,17 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-find_elf64.py - Recursively detect 64-bit ELF binaries.
+"""PROMPT: Implement a recursive 64-bit ELF binary finder that scans a directory tree with pyelftools in parallel, prints a detail block per hit, and can delete the found binaries.
 
-Features:
-  * Uses pyelftools for robust ELF parsing.
-  * Uses binaryornot to quickly skip text files.
-  * Uses pathlib for filesystem operations.
-  * Parallel scan via multiprocessing.Pool.imap_unordered (8 workers).
-  * Optional -r flag to remove found files (executed in main process).
+## Goal
+find_elf64 DIRECTORY [-r] [-L]: walk the tree, pre-filter with a binary test, parse each binary with ELFFile, and report every 64-bit ELF with its size, type, machine, endianness and entry point. Optional removal runs in the main process. Designed for Termux storage sweeps.
 
-Usage:
-  python3 find_elf64.py [directory] [-r|--remove]
+## Interface
+- Constants: _RGLIB_SKIP_DIRS, the heavy-directory prune set (VCS dirs, __pycache__, caches, venvs, node_modules, dist, build, target, IDE dirs, __pypackages__, .gradle); WORKERS = 8; ELF_TYPES mapping e_type codes to labels (ET_NONE no file type, ET_REL relocatable object, ET_EXEC executable, ET_DYN shared object / PIE, ET_CORE core dump); ELF_MACHINES mapping e_machine codes to labels (EM_386 x86, EM_X86_64 x86-64, EM_ARM ARM, EM_AARCH64 AArch64, EM_RISCV RISC-V, EM_MIPS MIPS, EM_PPC PowerPC, EM_PPC64 PowerPC64, EM_S390 S/390, EM_IA_64 IA-64); unknown codes fall back to the raw header value.
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: the shared scandir recursive fnmatch walk; never follows symlinks; prunes skip_dirs by default; slash patterns delegate to Path.rglob.
+- analyze_file(path: Path) -> dict | None: non-binary files (dh.is_binary) and unreadable ones yield None; open rb and construct ELFFile; elfclass other than 64 yields None; success yields a dict with keys path (string), size (bytes), type (ELF_TYPES label), machine (ELF_MACHINES label), endianness (little or big) and entry (lowercase hex string prefixed 0x); ELFError, OSError, PermissionError and KeyError yield None.
+- iter_files(root: Path, follow_symlinks: bool = False) -> Iterator[Path]: rglob "*" entries that are files; symlinks skipped unless requested.
+- scan(root: Path, follow_symlinks: bool = False) -> Iterator[dict]: multiprocessing Pool of WORKERS, imap_unordered with chunksize 1, yielding non-None results.
+- parse_args(argv: list[str] | None = None) -> argparse.Namespace: description "Recursively find 64-bit ELF binaries.", ArgumentDefaultsHelpFormatter; positional directory (nargs ?, default ".", type Path); -r/--remove store_true ("delete each 64-bit ELF binary that is found"); -L/--follow-symlinks store_true ("follow symlinks during traversal").
+- main(argv: list[str] | None = None) -> int; entry raises SystemExit(main()).
 
+## Behavior & Invariants
+- A non-directory root returns 1 silently.
+- Each hit prints a numbered block: the path relative to the root (absolute when outside it), then indented Path, Size with comma thousands grouping, Type, Machine, Endianness, Entry; with -r the file is unlinked in the main process, printing "-> Removed" or "-> Failed to remove: {e}" to stderr; a blank line follows each block.
+- A final "Found {N} 64-bit ELF binary/binaries." line prints only when N is above zero; KeyboardInterrupt prints "Interrupted by user." to stderr and returns 130; the normal return is 0.
+- pyelftools imports (ELFError from elftools.common.exceptions, ELFFile from elftools.elf.elffile) happen inside analyze_file; multiprocessing inside scan.
+
+## Known Issues
+-L is accepted but the shared walker excludes every symlink, so it currently has no effect; the intended behavior is that with -L symlinked files and directories are followed.
+
+## Constraints
+Shebang line: #!/data/data/com.termux/files/usr/bin/env python. Must include from __future__ import annotations. Stdlib: argparse, fnmatch, os, pathlib, sys, typing. Third-party: dh (is_binary(path) -> bool, accepts strings) and elftools (pyelftools) with the two imports above.
 """
 
 from __future__ import annotations

@@ -1,23 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Extract the keys or the values of a JSON file into a text file. Flattens the nested document, writes one key (or one value) per line to keys.txt/values.txt or to -o, sorts them with --sort and deduplicates the result.
+"""PROMPT: Flatten a JSON document and extract its keys or values to a text file.
 
-Usage:
-    get_keys INPUT.json [-k|-v] [-o OUT.txt] [--sort]
+## Goal
+Load a JSON file, flatten it to dotted key paths, and write one key (or one JSON-encoded leaf value) per line to keys.txt or values.txt, or to the -o path; -s sorts the lines. Success prints "Extracted {n} {keys|values} from {input} to {out}" and returns 0; unreadable/invalid input or unwritable output prints "Error: {e}" to stderr and returns 1. Duplicate lines are kept.
 
-Positional arguments:
-    input Path to input JSON file
+## Interface
+- load_json(path: Path) -> Any: open utf-8, json.load.
+- flatten(data: Any, parent: str = "") -> Iterator[tuple[str, Any]]: dicts yield children keyed "parent.key" (bare "key" at the root); lists yield "parent[i]"; an empty dict or list yields (parent, the container) itself; scalars yield (parent, value); a top-level scalar yields an empty key path.
+- format_value(value: Any) -> str: strings verbatim, everything else json.dumps with ensure_ascii=False.
+- write_lines(lines: list[str], path: Path) -> None: each line followed by a newline, utf-8.
+- parse_args(argv: list[str] | None = None) -> argparse.Namespace: description "Extract JSON keys or values to a text file."; positional input type=Path; -o/--output type=Path default None; mutually exclusive -k/--keys and -v/--values (store_true, keys is the default mode); -s/--sort store_true.
+- main(argv: list[str] | None = None) -> int: exit 0 or 1 as above.
 
-Options:
-    -o, --output Output text file (default: keys.txt or values.txt) -k, --keys Extract keys to keys.txt (default) -v, --values Extract values to values.txt --sort Sort output lines
+## Behavior
+Values mode lines come from format_value over leaf values; keys mode writes the dotted paths. Sorting uses sorted(). Default outputs are keys.txt and values.txt in the cwd.
 
-Examples:
-    $ get_keys data.json --values --sort
+## Constraints
+Shebang and annotations future import; stdlib only: argparse, json, pathlib, sys, typing.
 
-Command-line script:
-    run python get_keys.py or the get_keys command.
-
+## Known Issues
+The module docstring claims the result is deduplicated; the actual output is not — do not dedupe.
 """
 
 from __future__ import annotations

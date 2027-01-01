@@ -1,4 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a font-file renamer that reads family and style from font metadata and renames font files to Family-Style.ext, dry-run by default.
+
+## Goal
+Walk the current directory recursively, find files whose extension is a known font extension (dh.FONTEXT, for example .ttf and .otf), extract the family name (nameID 1) and subfamily (nameID 2) from the font's name table, and rename each file to "{Family}-{Style}{ext}" with sanitized components. Dry-run by default; -w applies changes.
+
+## Interface
+STYLE_MAPPING, insertion-ordered: normal and regular to Regular; bold to Bold; italic to Italic; "bold italic" and "bolditalic" to BoldItalic; semibold to SemiBold; light to Light; thin to Thin; black to Black; medium to Medium; "ultra light" to UltraLight; "extra bold" to ExtraBold; condensed to Condensed; extended to Extended; narrow to Narrow.
+- get_font_name_and_style(font_path) -> (family or None, style or None): fontTools.ttLib.TTFont; decode each name record's string as UTF-16-BE ignoring errors and strip it; nameID 1 gives the family, nameID 2 the subfamily; a missing name table returns (None, None). Style: scan STYLE_MAPPING in order and use the first key contained in the lowercased subfamily; when nothing matched and the subfamily is not literally "regular", use the raw subfamily name as the style; otherwise "Regular". Read errors print "  Warning: Could not read {name}: {e}" and return (None, None).
+- sanitize_filename(name) -> str: empty input returns "Unknown"; characters outside alphanumerics, hyphen, underscore, and space become underscores; spaces become underscores; leading and trailing underscores are stripped; runs of underscores collapse to one.
+- rename_font_file(font_path: Path, apply: bool = False) -> tuple[str | None, str | None]: no family prints "  Skipping {name}: Could not extract font family name" and returns (None, None); a target identical to the current name prints "  {name} -> already has correct name" and returns (None, None); an existing target is disambiguated with dh.unique_path; with apply, rename and return (old, new) — rename errors print "  Error renaming {name}: {e}" and return (None, None); without apply return (old, new) without touching disk.
+- process_directory(directory: Path, recursive: bool = True, apply: bool = False) -> int: iterdir; font-extension files go through rename_font_file, printing "  {old} -> {new}" or "  [DRY-RUN] {old} -> {new}", counting toward the return value; subdirectories recurse when recursive.
+- main() -> None. Entry: raise SystemExit(main()).
+
+## CLI contract
+argparse (RawDescriptionHelpFormatter with an examples epilog): -w/--write (store_true): apply the renames, default is dry-run; --no-recursive (store_true): do not process subdirectories. Banner: "Applying renames..." or "Dry-run mode (no changes will be made). Use -a to apply." plus a blank line. Footer: "{count} font file(s) renamed." or "{count} font file(s) would be renamed." plus "Use -a or --apply to apply these changes.".
+
+## Known Issues
+The dry-run banner, footer, and epilog reference -a/--apply, flags that do not exist; the real flag is -w/--write. Fixed behavior: all user-facing hints reference -w/--write.
+
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, pathlib. Third-party exactly: dh (FONTEXT, a membership-testable collection of font extensions; unique_path(path) returning a non-existing sibling path), fontTools.ttLib (TTFont(font_path), font.get("name"), the name table's .names records with .nameID and bytes .string, font.close(); imported inside get_font_name_and_style).
+"""
+
 from __future__ import annotations
 import argparse
 from pathlib import Path

@@ -1,27 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-refactor_single_file.py — consolidate a small multi-file Python
-package into a single annotated module.
+"""PROMPT: Implement refactor_single_file.py, a stdlib-only Termux CLI that consolidates a small multi-file Python package (or a merged file with section headers) into one modernized single-file module via AST transformations: dropping Python 2 and six compatibility, migrating os.path to pathlib, converting executor with-blocks to multiprocessing.Pool, converting stdlib logging to loguru, and emitting docstring-free, comment-free code.
 
-Automates the mechanical parts of the refactor prompt: 1. merge every
-module into one file 2. drop Python 2 / six compat 3. migrate os.path
--> pathlib 4. replace ProcessPoolExecutor with
-multiprocessing.Pool.imap_unordered 5. replace stdlib logging with
-loguru 6. emit code with no comments and no docstrings
+## Goal
+Input is a package directory, a single .py file (recursively collected), or a merged file containing hash-prefixed File section headers. Output is one self-contained Python file: all modules merged in collection order, duplicate imports removed, compat shims rewritten to modern equivalents, a generated WORKERS constant injected. Annotations are preserved but never inferred; unannotated code stays unannotated.
 
-Adding PEP 484 annotations where none exist requires type inference
-and is NOT automated — existing annotations are preserved, unannotated
-code is left as-is.
-Fix those by hand.
+## Interface
+Constants: WORKERS = 6 (also the value injected into generated code); LOGURU_LOGFORMAT, a loguru format string with time, level, file.name, line, message fields; MERGED_FILE_HEADER_RE matching lines of the form hash, whitespace, File, colon, path (multiline).
 
-Usage:
-    # Directory / single-file mode (walks recursively): python
-    refactor_single_file.py path/to/pkg -o pkg_single.py python
-    refactor_single_file.py some_pkg/some_module.py -o out.py python
-    refactor_single_file.py # defaults to CWD # Merged-file mode
-    (single file containing "# File: <path>" headers): python
-    refactor_single_file.py -f merged.py -o out.py
+Functions (exact signatures):
+- rglob(root, pattern="*", skip_dirs=None): scandir-based recursive matcher, never follows symlinks, skips default heavy-directory names (VCS, caches, venvs, node_modules, build dirs), matches fnmatch on entry names, delegates to pathlib rglob only for patterns containing a slash.
+- collect_python_files(root: Path) -> list[Path]: a single file must have the .py suffix (else SystemExit); a directory yields sorted .py paths from rglob excluding any path with a __pycache__ or dot-prefixed component; empty result raises SystemExit.
+- parse_file(path: Path) -> ast.Module: utf-8 read, ast.parse; SyntaxError becomes SystemExit naming the file.
+- parse_merged_file(path: Path) -> list[tuple[str, ast.Module]]: split text on File header matches; missing headers raises SystemExit with guidance; each section body has its leading newline stripped and parses with the header path as filename; SyntaxError names file and section.
+- is_relative_import, is_future_import, is_six_import, is_logging_import (AST predicates); _is_named_assign(node, name); _make_assign(name, value); _module_has_import_from_src(module, src_fragment) comparing stripped ast.unparse text.
+- merge_modules(modules: list[tuple[str, ast.Module]]) -> list[ast.stmt].
+- SixImportRewriter, SixTransformer, OsPathTransformer(bare_path: bool = False), ExecutorTransformer, LoggingTransformer (ast.NodeTransformer subclasses); _ExecutorMethodRenamer(var: str); _wrap_path(arg) building a Path call; strip_docstrings(tree) -> None; inject_standard_imports(module) -> ast.Module; _module_imports_path_bare(module) -> bool.
+- refactor(modules: list[tuple[str, ast.Module]], output: Path, source_label: str) -> None; main(argv: Optional[list[str]] = None) -> int.
 
+Mapping tables (behavior-critical): SIX_ATTR_MAP maps text_type to str, binary_type to bytes, class_types to type, integer_types to int, string_types to str. SIX_MOVES_MAP rewrites six.moves modules: urllib request, error, parse, response to their urllib equivalents, http_client to http.client, cPickle to pickle, copyreg to copyreg, queue to queue, and range, map, zip, input plus bare six.moves to builtins. OSPATH_PROPERTY_MAP maps exists, isdir, isfile, islink, dirname, basename to exists, is_dir, is_file, is_symlink, parent, name. OSPATH_METHOD_MAP maps abspath and realpath to resolve, expanduser to expanduser, remove and unlink to unlink, stat to stat, mkdir to mkdir. OSPATH_MAKEDIRS is makedirs; OSPATH_GETSIZE is getsize.
+
+CLI (prog defaults to the script name): positional input (nargs ?, Path, default None meaning cwd); -f/--merged-file (Path); -o/--output (Path, default <source_name>_single.py in the cwd, source_name being the merged file stem, the input stem for files, or the directory name). Errors raise SystemExit with a message (exit code 1): both input and -f given, missing input, non-.py single file, no .py files found, missing headers, syntax errors, and refusing to overwrite the input (output resolving equal to either input path).
+
+## Behavior & Invariants
+- Merging: module-level string expressions (docstrings), __future__ imports, six and logging imports, relative imports, and single-target __all__ assignments are dropped; imports deduplicate by AST dump preserving first-seen order; other statements keep source order.
+- six rewriting: import rewriters drop six imports and re-point six.moves imports per the moves map (builtins targets are removed as no-ops). Expressions: six.PY2 becomes constant False, six.PY3 becomes True, mapped attributes become plain built-in names; six.iteritems/iterkeys/itervalues(x) become x.items/x.keys/x.values calls; six.u(x) becomes x; six.string_types() becomes str.
+- os.path rewriting: calls become pathlib idioms by wrapping the first argument in Path: join becomes Path(a).joinpath(rest); one-argument property calls become attribute accesses (basename becomes Path(p).name); one-argument method calls become method calls (abspath to resolve); makedirs becomes mkdir(parents=True); getsize becomes Path(p).stat().st_size. The subscript os.path.splitext(x)[1] becomes Path(x).suffix. Unmatched os.path calls stay untouched; when the source used a bare path (from os import path), bare path references are recognized too.
+- Executor rewriting: a with-statement whose single item is a ProcessPoolExecutor or ThreadPoolExecutor call bound to a plain name becomes an assignment _pool = mp.Pool(WORKERS) followed by a try/finally where every var.map(...) call in the body is rewritten to _pool.imap_unordered(...) and the finally closes and joins the pool.
+- Logging rewriting: assignments of logging.getLogger(...) are deleted; uppercase logging attributes (level constants) become their string values; logging.basicConfig(...) becomes logger.remove() plus logger.add(sys.stderr, format=...), reusing a format keyword argument when present, else LOGURU_LOGFORMAT; logger.setLevel(x) becomes logger.add(sys.stderr, level=x).
+- Pipeline: any pre-existing single-target WORKERS assignment is removed and WORKERS = 6 inserted at the top; the standard header imports (import sys, import multiprocessing as mp, from pathlib import Path, from loguru import logger) are prepended, each only when an identical import statement is absent; docstrings are stripped from modules, functions, async functions, and classes (an emptied body gets a pass); missing AST locations are fixed.
+- Emission: the module is unparsed, runs of three or more consecutive newlines collapse to two blank lines, and the result is re-parsed for validity; on failure the partial source is written beside the output with a .check.py suffix and SystemExit raised for manual fixing; on success the output is written with a trailing newline and a summary prints module count, source label, output path, byte size, and a reminder that PEP 484 annotations were preserved but not inferred.
+- Purity: transformers are deterministic, side-effect free apart from tree mutation; the tool never imports or executes the analyzed code; parse failures abort with clear messages (except the intentional .check.py diagnostic).
+
+## Constraints
+- ; from __future__ import annotations at top.
+- Strictly stdlib: argparse, ast, fnmatch, os, pathlib, re, sys, typing. No third-party imports anywhere; loguru appears only as emitted text inside generated code.
+- Keep the AST approach (parse, transform, unparse) with pipeline order six imports, six expressions, logging, os.path, executors; keep merge dedup via AST dump and the final re-parse safety check.
 """
 
 from __future__ import annotations

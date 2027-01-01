@@ -1,27 +1,50 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-dedup_tool.py — Unified Python duplicate-detection & refactoring tool.
+"""PROMPT: Implement dedup_tool, a Termux CLI with four subcommands (const, ast, ts, refactor) that finds duplicate top-level Python declarations and either strips them from source files while archiving what was removed, reports content-identical duplicates into a representative file, or extracts every def, class, and assignment into a fresh output package.
 
-Merges the behaviours of: check_const.py → python dedup_tool.py const
-FILE check_dups.py → python dedup_tool.py ast [PATH ...] diduper.py →
-python dedup_tool.py ts --exclude-self tsdeduper.py → python
-dedup_tool.py ts refactorer.py → python dedup_tool.py refactor
+## Goal
+Runs on Termux/Android over local Python source trees. Subcommand behavior:
+- const: regex-based duplicate-constant removal inside one file, in place, with removed lines appended to an archive file next to it.
+- ast: AST-based dedup across files and directories: the first occurrence of a top-level assignment/function/class (by name or by normalized content hash) is kept, later duplicates are stripped from the file and archived to a stem + suffix file next to it.
+- ts: tree-sitter content dedup across roots: sources are never modified; content-identical top-level items are reported once (the first-seen representative) into an output file.
+- refactor: extracts every function, class, and simple assignment from a directory tree into an output package (func.py, classes.py, const.py, plus a star-import __init__.py).
+Exit codes: 0 on success (including "no duplicates"); 1 when the const target file is missing; 2 when the ts subcommand lacks its tree-sitter dependencies; unhandled exceptions surface as normal tracebacks.
 
-Dependencies: Standard library only for `const`, `ast`, `refactor`.
-`ts` additionally requires: tree_sitter, tspack (or tree_sitter_python)
+## Interface
+Shared helpers:
+- rglob(root, pattern="*", skip_dirs=None): recursive fnmatch glob over os.scandir; never follows symlinks; skips directory names in skip_dirs (default _RGLIB_SKIP_DIRS: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); unreadable directories are skipped silently; slashed patterns delegate to pathlib rglob.
+- iter_py_files(root: Path, *, exclude_names: set[str] | None = None) -> Iterator[Path]: rglob(root, "*.py") minus basenames in exclude_names.
+- read_text_safe(path: Path) -> str | None: utf-8 read; UnicodeDecodeError and OSError yield None.
+- sha256_hex(text: str) -> str: sha256 of the utf-8 encoding, hexdigest.
+- slice_lines(lines: Sequence[str], start: int, end: int) -> str: joins the 1-based inclusive line range.
+- Declaration dataclass: kind: str (assign, function, class, or const), name: str, lineno: int, end_lineno: int, source: str, content_hash: str.
+- ast_hash(node: ast.AST) -> str: deep-copies the node, renames every FunctionDef/AsyncFunctionDef/ClassDef name to a placeholder (via the ast.NodeTransformer subclass _NameStripper), fixes missing locations, and hashes the ast.dump (annotate_fields True, include_attributes False).
+- is_simple_assign(node) -> bool: ast.Assign whose targets are all ast.Name; assign_names(node: ast.Assign) -> list[str]: those target ids.
+- collect_ast_declarations(tree: ast.Module, lines: Sequence[str]) -> list[Declaration]: top-level statements only; simple assigns produce one Declaration per target name (kind assign, shared source and hash); function and async function defs produce kind function; class defs kind class; source from slice_lines, hash from ast_hash.
+Subcommand functions: cmd_const(args) -> int; cmd_ast(args) -> int; cmd_ts(args) -> int; cmd_refactor(args) -> int; internal workers _ast_process_file(job: tuple[str, str]) -> tuple[str, int, str | None], _ts_make_parser(), _ts_node_text(src_bytes: bytes, node) -> str, _ts_collect(path: Path, parser) -> list[Declaration], _ts_write_output(representatives: dict[str, Declaration], out_path: Path) -> None, _append(path: Path, text: str) -> None.
+CLI (prog dedup_tool, description is the module docstring, RawDescriptionHelpFormatter; the docstring must present the merged-tool story: which legacy scripts each subcommand replaces, that const/ast/refactor need only the standard library while ts needs tree_sitter plus tspack or tree_sitter_python, and the four usage examples). Subparsers (dest command, required):
+- const: positional file (type Path); --dup-file (default dup_const.py), archive file name written next to FILE.
+- ast: positional paths (nargs *, type Path, empty means walk the cwd); --suffix (default _dups.py) for per-file archives; --workers (int, default 0 = auto).
+- ts: positional paths (nargs *, type Path, default cwd); --output (default utils.py); --exclude (append, default [], metavar NAME) basenames to skip, repeatable; --exclude-self (store_true) skips the running script's own file.
+- refactor: --input-dir (type Path, default the current directory); --output-dir (type Path, default output).
+main(argv: Sequence[str] | None = None) -> int parses and returns args.func(args); entry if __name__ == "__main__": raise SystemExit(main()).
 
-Examples -------- # Strip duplicate constant definitions from one
-file, archive them python dedup_tool.py const mymod/constants.py
+## Behavior & Invariants
+const: the target must exist ("File not found: {target}", exit 1). Lines are scanned with a pattern that matches any line which, after optional leading whitespace, starts with a Python identifier followed by an equals sign; the first occurrence of each name is kept, every later matching line is a duplicate. With no duplicates: "No duplicates found.", exit 0. Otherwise the file is rewritten without the duplicate lines, and the archive file (target.parent / dup-file) is appended with a header comment naming the source file and the removed lines verbatim. Prints "Kept the first declaration of each constant.", "Moved {n} duplicate declarations to {path}", "Updated {target} in place.".
+ast: per file job (_ast_process_file): read utf-8; syntax errors return the error string "Syntax error in {path}: {e}" and skip the file. Duplicate detection is per kind: a later top-level item whose (kind, name) pair was already seen is a name duplicate; otherwise a repeated (kind, content_hash) pair is a content duplicate; the first occurrence is always kept. Duplicate line ranges are stripped (inclusive) and the file rewritten utf-8; removed blocks are appended to parent / (stem + suffix) with a header and per-block reason comments like "duplicate function name: foo @ lines 10-20" followed by the original source. Returns the moved count.
+Orchestration: explicit file paths are used directly, directories are expanded via iter_py_files, missing paths warn "Skipping (not found): {p}" on stderr; no targets prints "No Python files to process." and exits 0. Workers: --workers <= 0 means min(job count, cpu count); a ProcessPoolExecutor is used only when more than one worker and more than one job, with ordered ex.map; per-file errors go to stderr and counting continues. Per updated file print "Updated {path} (moved {n} block(s))"; final line "Total duplicate block(s) moved: {n}" or "No duplicate top-level assignments/functions/classes found.".
+ts: parser acquisition tries tspack.get_parser("python") and falls back to a tree_sitter Parser configured with tree_sitter_python's language; ImportError exits 2 with a stderr message naming the required packages. Collection is read-only: per file, utf-8-safe text is parsed and only root-level nodes are considered. Functions and classes are captured with their full node text as source and the sha256 of that text as hash; assignments are captured only when the statement is a plain identifier assignment (an expression statement wrapping an assignment counts, the left side must be a bare identifier) and the name is fully uppercase (kind const). A content hash seen again marks a duplicate; the duplicate map stores the first-seen representative per hash. No duplicates: "No duplicates found.", exit 0. Otherwise the output file (cwd-relative outputs resolve against the cwd; absolute paths are honored) is written utf-8 with header comments, one "# Duplicate {kind}: {name}" block per representative, and prints "Found {n} duplicate items." and "Wrote them to: {path}". Exclusions: the output file's own basename is always excluded; --exclude-self adds the running script's basename; --exclude names extend the set.
+refactor: creates the output directory (parents allowed) and always starts the four output files fresh (existing ones are removed). Every .py file under the input dir except anything inside the output directory itself (skipped both by basename exclusion and relative-part check) is parsed; unreadable or unparsable files warn "Skipping {path}: {e}" on stderr and are skipped. ast.walk visits the whole tree (nested definitions included): each FunctionDef segment goes to func.py, each ClassDef to classes.py, each simple assignment to const.py, appended with blank-line separation (missing segments append an empty string). __init__.py is written with star imports from .func, .classes, and .const. Prints "Wrote refactor output to {dir}/".
 
-# Multi-file AST dedup; keeps first occurrence, moves the rest python
-dedup_tool.py ast src/ scripts/ --suffix _dups.py
+## Constraints
 
-# Tree-sitter content dedup across cwd; dump representatives to
-utils.py python dedup_tool.py ts --output utils.py --exclude-self
+- Stdlib: argparse, ast, copy, dataclasses, fnmatch.fnmatchcase, hashlib, os, pathlib.Path, re, sys, typing (Iterable, Iterator, Sequence), concurrent.futures.ProcessPoolExecutor (imported inside cmd_ast).
+- Third-party as used, for the ts subcommand only: tspack.get_parser("python") returning a tree-sitter Parser configured for Python; tree_sitter (Language, Parser); tree_sitter_python.language(). const, ast, and refactor are stdlib-only.
+- Keep: the os.scandir rglob walker, name-stripped AST hashing so renamed duplicates still match by content, first-occurrence-wins semantics in every dedup path, append-mode archives, and the destructive rewrite only in const and ast (ts and refactor never modify scanned sources).
 
-# Extract every top-level def/class/const into output/ package python
-dedup_tool.py refactor --input-dir . --output-dir output
-
+## Known Issues
+- The const subcommand reads and rewrites its target without an explicit encoding (locale default) while every other path uses utf-8; correct behavior: read and write utf-8.
+- _ast_process_file reads the file outside its error handling, so an undecodable or unreadable file raises and aborts the whole ast run (worker exceptions propagate through the executor). Correct behavior: skip such files with a stderr warning, matching the refactor subcommand's tolerance.
+- The ts output writer conditionally prints a "# Source: {path}" comment only when a declaration carries a path attribute; the stock Declaration has no such field, so that line never appears. Keep the guard or extend Declaration with an optional path field.
 """
 
 from __future__ import annotations

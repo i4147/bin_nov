@@ -1,8 +1,34 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Compress or decompress entries in the current directory using 7-Zip modes. The basic, named, and full subcommands can remove inputs after processing.
+"""PROMPT: Implement a Termux CLI that compresses or decompresses current-directory entries with 7-Zip via three subcommands (basic, named, full), removing inputs only after a successful and genuinely space-saving archive, using process pools.
 
+## Goal
+Archive top-level files and directories of the working directory into .7z (plus intermediate .tar) archives; reverse the process for existing .7z. basic tar-wraps each top-level directory into a .tar.7z and 7z-compresses each top-level file; named makes a plain .tar per directory and a .7z per file, choosing the best py7zr method; full performs maximum compression (256 MiB dictionary LZMA2) with an mmap-based chunked pipeline for large files, plus decompression. All three remove sources only after verified success, log to a file plus stderr, never follow symlinks.
+
+## Interface
+Public API: rglob(root, pattern="*", skip_dirs=None), scandir-based recursive matcher (never follows symlinks, skips default heavy-directory names, fnmatch on entry names, delegates to pathlib only for slashed patterns); _log_info/_log_warning/_log_error(msg, *args), loguru wrappers applying str.format when args are given; _sevenzip_write(dst: Path, preset: int = 9, filters=None, **kwargs) -> py7zr.SevenZipFile: a write-mode archive with an LZMA2 filter at the preset when filters are None; NamedResult class holding src, dst, ok, error; run_basic, run_named, run_full (Namespace -> int); build_parser() -> argparse.ArgumentParser; main(argv: Optional[list] = None) -> int.
+
+Constants: per-mode skip-suffix sets (basic excludes .7z .xz .br .zst .gz .zip .whl .log; named excludes .tar .7z .br .gz .xz .zip .whl; full excludes .7z .xz .gz .bz2 .br .zst .zip .rar); _NAMED_METHODS ordered (LZMA2, LZMA, PPMd); _FULL_DICTIONARY_SIZE 268435456; _FULL_BLOCK_SIZE 4194304; _FULL_FILTERS one LZMA2 filter, preset 9, that dictionary size.
+
+CLI (prog = script name; subcommands required, dest command): basic: -l/--log-file default compress.log, -p/--preset int 9. named: -L/--log-file default compress.log. full: -m/--mode choices compress, decompress, default compress; -c/--chunk-size int 524288; -M/--min-size int 1024; -P/--preset int 9. Exit codes: 0 completing the selected mode (individual failures logged, not fatal); 1 on KeyboardInterrupt (warning) or unexpected exception (error with its text). Entry point calls multiprocessing.freeze_support() first.
+
+## Behavior & Invariants
+- Logging: basic/named runs reset loguru (default sinks removed), add the log file (resolved in cwd) plus stderr.
+- basic: cwd one level. Directories (not symlinks) are tar-wrapped to name.tar then compressed to name.tar.7z at the chosen preset, pre-existing outputs deleted first; success rmtree's the source and deletes the tar; failures log a traceback and clean up the tar. Files (not symlinks, suffix not skipped) compress to name.7z with suffix preserved, source unlinked on success. Directories run in a dh.MAX_WORKERS-process multiprocessing Pool via imap_unordered; files in a max(1, cpu_count - 1) Pool; results log info or error with source path and message. Always returns 0.
+- named: cwd entries excluding the log file, the script's own name, and skipped suffixes. Directories become name.tar (existing tar = FileExistsError failure; source untouched until the tar closes), then removed bottom-up by a recursive remover unlinking files/symlinks and rmdir'ing emptied dirs. Files become name.7z using the best method: py7zr.compressor module attribute when present, first available of LZMA2, LZMA, PPMd, else FILTER_LZMA2; preset 9. Pools sized min(cpu_count - 1, entry count) per kind; results collected in order via pool.map; a summary logs success and fail counts, failures with source, destination, error. Always returns 0.
+- full compress: prints a settings banner (preset from --preset, sizes, worker count). Top-level directories (not symlinks, sorted) compress with writeall into sibling name.7z using the full filters and block size; original tree size summed via rglob; the directory is deleted only when the archive is strictly smaller, else the archive is deleted with a warning. Files: regular, non-symlink, suffix not skipped, size >= min_size, sorted; skip when the .7z output exists or the file is empty. Files under chunk_size compress in memory: read bytes, write a temp .7z, move bytes into place via dh.atomic_write, remove temp. Larger files: a temp dir under the system temp (py7zr_temp/compress_<stem>), an mmap split into chunk_size pieces, a ProcessPoolExecutor of MAX_WORKERS workers each atomically writing its chunk as a .bin then compressing it to a numbered .7z chunk archive (preset 9, .bin removed in a finally); the final archive embeds every chunk archive in order with the full filters; the temp dir is always removed. Success requires the output to exist, be non-empty, and smaller than the source; only then is the source unlinked and a saved-percentage line printed with fsz sizes; else the output is deleted with a warning. A final block prints counts and total original, compressed, and saved sizes when any file succeeded.
+- full decompress: top-level .7z files sorted; output path = archive name sans suffix; an existing output skips the archive; extractall runs, decompressed size measured (single file or rglob sum), the archive is unlinked; failures log and continue; summary matches compress.
+- Concurrency and atomicity: multiprocessing.Pool for basic and named, ProcessPoolExecutor for the full chunk pipeline; worker functions are module-level, picklable, taking plain-data tuples; chunk payloads carry index and temp dir as strings. Intermediate artifacts (.bin chunks, final archive bytes) go through dh.atomic_write (temp plus rename); outputs are removed whenever compression fails to save space, so no source is destroyed without a verified smaller archive.
+
+## Constraints
+- ; from __future__ import annotations at top.
+- Stdlib: argparse, concurrent.futures (ProcessPoolExecutor), fnmatch, mmap, multiprocessing, os, pathlib, shutil, sys, tarfile, tempfile, typing.
+- dh (device helper lib, not in this repo): MAX_WORKERS (worker count for the basic dir pool and full chunk executor), atomic_write(path, data) writing bytes or str via temp plus rename (bytes here), fsz(size) human-readable size string.
+- py7zr is a hard module-level dependency (SevenZipFile with mode, filters, blocksize, write, writeall, extractall; FILTER_LZMA2 and compressor module introspected); loguru is imported at module level as logger alias _log, the only logging facility.
+- Keep mmap-based chunking at or above chunk_size, the in-memory path below it, and the smaller-than-original guarantee before deleting any input.
+
+## Known Issues
+In full mode -P/--preset only affects the printed banner; in-memory and chunked pipelines use fixed filters (preset 9). Corrected: wire the flag into chunk payloads and the in-memory and directory filters (default 9 keeps output identical).
 """
 
 from __future__ import annotations

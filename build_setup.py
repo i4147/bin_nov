@@ -1,14 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Generate a setup.py for an existing package directory. Finds the importable package inside the given folder (a directory with __init__.py or a single module file), scrapes __version__/__author__/__email__/__url__/__license__ from __init__.py and writes a ready-to-run setup.py next to it that reads the README for the long description.
+"""PROMPT: Implement build_setup.py, a Termux tool that generates a ready-to-run setup.py for an existing package folder.
 
-Usage:
-    build_setup PACKAGE_FOLDER [VERSION]
+## Goal
+Given a package folder and optional version, locate the importable package inside it, scrape metadata dunder values from its __init__.py, and write a setuptools setup.py next to the package that reads a README for the long description.
 
-Examples:
-    $ build_setup ./mypkg 1.4.7 Runs as a script (python build_setup.py) in the directory it should act on; the module can also be imported.
+## Interface
+- DEFAULT_VERSION: str = "1.4.7".
+- resolve_package(target: Path) -> tuple[str | None, Path | None, Path | None]: when target itself has __init__.py return (target.name, target, target.parent); else the first subdirectory in sorted order containing __init__.py returns (entry.name, entry, target); else the first .py file in sorted order other than setup.py returns (stem, file, target); otherwise three Nones.
+- scrape_metadata(pkg_dir: Path, version: str) -> dict[str, str]: keys version, author, author_email, url, license; version defaults to the argument, the rest to empty strings; when __init__.py exists it is read UTF-8 with errors ignored and regex captures of __version__, __author__, __email__, __url__, __license__ (single or double quoted) override the defaults, with __email__ feeding author_email.
+- build_setup_py(pkg_name: str, meta: dict[str, str], out_dir: Path) -> str: returns the generated setup.py source text.
+- main() -> None; entry raise SystemExit(main()).
 
+CLI (manual sys.argv, no argparse): build_setup.py <package_folder> [version]. No arguments: a usage line on stderr, exit 1. Target is expanduser().resolve(); not a directory: "Error: {target} is not a directory", exit 1. No package found: "Error: no importable package found at {target}", exit 1.
+
+## Behavior & Invariants
+- setup.py is written into the discovered package's output directory via dh.atomic_write (temp file plus atomic rename, UTF-8). An existing setup.py produces "Warning: {path} already exists, overwriting." on stderr before the write. Success prints "Wrote {setup_py} (package={name!r}, version={version!r})".
+- Generated file: docstring "Auto-generated setup.py."; imports os, pathlib.Path, and setuptools setup plus find_packages; HERE set to the file's parent with os.chdir(HERE); a setup() call with name and description both the package name, the meta version, long_description as a Python expression that reads the first existing of README.md, README.rst, README.txt, README (empty string when none, decided at generation time), long_description_content_type text/markdown, author, author_email, url, license from meta, packages=find_packages(exclude=("tests", "tests.*")), include_package_data=True, python_requires ">=3.7", an empty install_requires list, and classifiers for Python 3, MIT license, OS Independent. All injected values are embedded with repr quoting.
+
+## Constraints
+ Stdlib: pathlib, re, sys, typing. External: dh.atomic_write only.
 """
 
 from __future__ import annotations

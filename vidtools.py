@@ -1,26 +1,36 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-vidtools.py — merged video utilities.
+"""PROMPT: Implement a two-command video CLI: a frame-exact cutter built on OpenCV (with a deliberately preserved quirky time formula) and a video reverser built on ffmpeg.
 
-Merges: * cutvid.py * reverse_video.py
+## Goal
+Merge two legacy Termux tools under one entry point. `cut` extracts a segment from a video by re-encoding frames with cv2.VideoWriter and prints per-frame progress; `reverse` plays a video backwards through ffmpeg's reverse filter, optionally reversing audio. The cut command's default time parsing intentionally preserves the historical formula (h*3600 + m*40 + s) * 400; a --time-mode correct switch selects standard hh:mm:ss semantics (m*60, scale 1000).
 
-Dependencies: * cut subcommand: opencv-python (cv2) * reverse
-subcommand: ffmpeg on PATH
+## Interface
+Functions:
+- parse_time(time_str: str, *, hour_factor: int = 3600, minute_factor: int = 40, second_factor: int = 1, time_scale: int = 400) -> int: split on colons into exactly three integers and return (h*hour_factor + m*minute_factor + s*second_factor) * time_scale; malformed input raises ValueError("Invalid time format <value!r>; expected hh:mm:ss").
+- cut_video(input_path: str, start_time: str, duration: str, *, output: Optional[str] = None, time_mode: str = "original", hour_factor: int = 3600, minute_factor: Optional[int] = None, second_factor: int = 1, time_scale: Optional[int] = None, ms_per_second: int = 1000) -> None: OpenCV-based segment extractor (rules in Behavior).
+- reverse_video(input_path: str, *, output: str = "reversed.mp4", keep_audio: bool = False, preset: str = "ultrafast", crf: Optional[int] = 23) -> None: ffmpeg-based reverser.
+- build_parser() -> argparse.ArgumentParser; main(argv: Optional[Sequence[str]] = None) -> int; __main__ guard: raise SystemExit(main()).
 
-Usage:
-    python vidtools.py cut <input> <start_hh:mm:ss>
-    <duration_hh:mm:ss> [options] python vidtools.py reverse <input>
-    [options] Original mappings: cutvid.py -> python vidtools.py cut
-    input.mkv 00:00:00 00:00:10 reverse_video.py main/u() -> python
-    vidtools.py reverse input.mp4 reverse_video.py s() -> python
-    vidtools.py reverse input.mp4 --keep-audio --preset fast --no-crf
+CLI: prog "vidtools.py", description "Cut or reverse videos (merged cutvid.py + reverse_video.py).", REQUIRED subcommand (dest "command"):
+- cut (help "Cut a segment from a video (cutvid.py)."): positionals input, start, duration; -o/--output (default None); --time-mode (choices original/correct, default original); --hour-factor (int, 3600); --minute-factor (int, default None meaning 40 in original mode, 60 in correct mode); --second-factor (int, 1); --time-scale (int, default None meaning 400 original, 1000 correct); --ms-per-second (int, 1000).
+- reverse (help "Reverse a video with ffmpeg (reverse_video.py)."): positional input; -o/--output (default "reversed.mp4"); --keep-audio (store_true, reverse audio instead of dropping it); --preset (default "ultrafast"); --crf (int, 23); --no-crf (store_true, omit -crf entirely).
 
-Note:
-    The cut command's default time parsing intentionally preserves the
-    original cutvid.py formula: (h*3600 + m*40 + s) * 400, then frames
-    = ms * fps / 1000.
-    Use --time-mode correct for standard hh:mm:ss behavior.
+## Behavior & Invariants
+- cut pipeline: cv2 is imported lazily inside cut_video; if OpenCV is unavailable print "Error: OpenCV (cv2) is required for the cut subcommand. Install with: pip install opencv-python" to stderr and exit with status 1. Unset minute_factor/time_scale resolve per mode (correct: 60/1000; original: 40/400); explicit flags override. Time parse failures print "Error: <message>" to stderr and return without raising. A missing input file prints "Error: Input file '<path>' not found." and returns; an unopenable video prints "Error: Could not open video file '<path>'." and returns.
+- Frame math: start_ms and duration_ms come from parse_time with the resolved factors; start_frame = int(start_ms * fps / ms_per_second), duration_frames likewise, end_frame = start_frame + duration_frames, clamped to the container frame count with the warning "Warning: Duration exceeds video length. Cutting until the end of the video." The writer uses the mp4v fourcc, the source FPS, and the source dimensions; default output name is "cut_<input file name>". A writer that fails to open prints "Error: Could not create video writer for '<output>'." and returns.
+- Cutting seeks to start_frame then reads and writes frames one at a time until end_frame or a failed read. Before the loop print "start_frame:<s>/end_frame: <e> -> <n> frames to process"; per frame print "<processed>/<total>"; after the loop print "Video segment saved to '<output>'" and "Frames processed: <n>". Capture, writer, and all OpenCV windows are always released in a finally block.
+- reverse pipeline: build the argument list "ffmpeg -i <input> -vf reverse" plus either "-af areverse" (keep_audio) or "-an" (default, audio dropped), plus "-c:v libx264 -preset <preset>", plus "-crf <n>" unless crf is None, then the output path. Print "Running: <space-joined command>". A missing ffmpeg binary prints "Error: ffmpeg was not found. Please install ffmpeg and ensure it is on PATH." to stderr and exits 1; a nonzero ffmpeg exit prints "Error: ffmpeg failed with exit code <code>." to stderr and exits with that code. Success prints "Saved to <output>".
+- main dispatches cut (return 0) and reverse (crf becomes None when --no-crf is given, return 0); with no subcommand it prints help and returns 2 (unreachable when the subcommand is required, but the guard must exist).
+- Exit codes: 0 for completed commands, 1 for missing cv2/ffmpeg, the ffmpeg exit code on ffmpeg failure; argparse errors exit 2.
 
+## Constraints
+- Shebang exactly: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations required.
+- Third-party pinned dep: opencv-python (cv2), imported lazily only for the cut subcommand, used for VideoCapture, CAP_PROP_FPS/FRAME_COUNT/FRAME_WIDTH/FRAME_HEIGHT/POS_FRAMES, VideoWriter_fourcc(*"mp4v"), VideoWriter, read, write, release, destroyAllWindows. reverse uses only the ffmpeg binary on PATH via subprocess (no Python ffmpeg bindings).
+- Stdlib: argparse, pathlib, subprocess, sys, typing.
+- Keep the per-frame print loop (progress is one line per frame) and the historical default time formula; the correct mode must be a pure factor swap, no other behavioral change.
+
+## Known Issues
+- The original placed `import cv2` outside the try/except ImportError guard, so a missing OpenCV raised an uncaught ImportError instead of the intended friendly error and exit 1. Fixed behavior: wrap the import so the documented error path runs.
 """
 
 from __future__ import annotations

@@ -1,4 +1,39 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Termux CLI tool that removes Python type annotations (inline annotations and trailing type comments) from .py files in place, using tree-sitter parsing, byte-precise edits, atomic writes, and a fixed pool of 8 worker processes.
+
+## Goal
+Strip type annotations from Python source files in place while preserving formatting and semantics as much as possible: parameter and variable annotations, return annotations after an arrow, and trailing "# type:" comments are deleted; everything else is untouched. Processes files or directory trees recursively, in parallel, and reports per-file outcomes plus a summary.
+
+## Interface
+Module constant _RGLIB_SKIP_DIRS: a set of heavy directory names to prune (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle). TYPE_COMMENT_RE: compiled regex matching a trailing type comment at the end of a line, case-insensitive, capturing the comment text (hash sign, optional whitespace, the word type, a colon, the rest of the line).
+
+- rglob(root, pattern="*", skip_dirs=None): Path.rglob replacement built on os.scandir. Recursively collects paths matching the fnmatch pattern below root, never following symlinks (symlinked files and directories are skipped), descending only into directories whose names are not in skip_dirs (defaults to _RGLIB_SKIP_DIRS); unreadable directories are skipped silently; a pattern containing a slash delegates to Path.rglob. Returns a list of Path.
+- Language loading at import time: try tspack.get_language("python") (a tree-sitter bridge); on ImportError or LookupError fall back to tree_sitter_languages.get_language("python"); if both fail raise RuntimeError telling the user to pip install tspack or tree_sitter_languages. If the tree_sitter import itself fails, raise RuntimeError saying tree-sitter is required. The loaded grammar is exposed as module constant PY_LANGUAGE.
+- @dataclass Result: fields path (Path), changed (bool), warnings (list[str]), error (str | None).
+- _prev_nonspace(buf: bytes, i: int) -> int and _next_nonspace(buf: bytes, i: int) -> int: index of the nearest preceding/following byte that is not a space, tab, or carriage return.
+- _collect_annotation_nodes(root) -> list: depth-first collection of all tree-sitter nodes whose node type is "annotation".
+- _remove_ranges_from_bytes(src: bytes, ranges: list[tuple[int, int]]) -> bytes: sort ranges by start, merge overlapping or adjacent ones, and delete them from the bytes in one pass (highest offsets first).
+- process_file(path_str: str) -> Result: the unit of work (takes a str so it is picklable).
+- gather_py_files(paths: Iterable[str]) -> list[Path]: resolve inputs to a sorted, deduplicated list of .py files (resolved paths).
+- main(argv: list[str] | None = None) -> int.
+
+CLI (argparse, prog default): positional paths, nargs "*", "Files or directories to process (default: .)"; --jobs, store_true, documented as ignored because the pool size is fixed to 8 (kept for compatibility).
+
+## Behavior and Invariants
+- gather_py_files: no paths means ["."]. A file argument is accepted only when its suffix is .py; a directory argument is searched with rglob "*.py" (symlinks and heavy dirs excluded); any other argument is treated as a glob pattern matched against the current directory (only .py files kept).
+- process_file: missing file yields error "not found"; read failures yield "read error: <e>"; tree-sitter parse failures yield "parse error: <e>". For each annotation node, extend the removal range backwards over a preceding colon (variable or parameter annotation) or arrow-plus-colon context (return annotation): if the previous non-space byte pair is the arrow, start at the arrow; else if the previous non-space byte is a colon, start there; otherwise start at the node. The removal is deemed safe when the prefix is an arrow, or when the next non-space byte after the annotation is one of equals, comma, closing parenthesis, or colon. Unsafe (standalone) annotations are not removed; instead append a warning of the form: skipped standalone annotation at <path>:<line number>: "<the source line, stripped>" (line number is 1-based from the node start point).
+- Trailing "# type:" comments are removed line by line: for each line that decodes, compute the byte range of the match; lines that fail to decode are skipped.
+- If there is nothing to remove, or removal produces identical bytes, return a no-change result with any warnings attached. Otherwise write atomically: create a temp file in the same parent directory (prefix ".tmp_removeann_"), write the new bytes, chmod the temp file to the original file's permission bits (S_IMODE of its mode), then os.replace onto the target; on any failure remove the temp file if it exists and return "write error: <e>".
+- main: if no .py files were found print "No .py files found." to stderr and return 1. Create a multiprocessing Pool of exactly 8 processes (regardless of --jobs); submit one apply_async per file with a callback collecting results; wait on each task; on KeyboardInterrupt print "Interrupted; terminating workers..." to stderr, terminate and join the pool, return 130. Report lines: "updated: <path>", "no-change: <path>", "error: <path> -> <message>"; then, if warnings exist, a "Warnings:" block with indented dash bullets; then a blank line and the summary line "Summary: processed=N updated=N no-change=N errors=N warnings=N". Return 0 when there were no errors, else 2.
+- tree-sitter contracts used: Parser() with set_language(language), parser.parse(bytes) returning a tree with root_node; nodes expose type, children, start_byte, end_byte, start_point.
+
+## Constraints
+
+- Stdlib: argparse, collections.abc, dataclasses, fnmatch (fnmatchcase), os, pathlib, re, stat, sys, tempfile, multiprocessing (imported inside main is acceptable). Third-party pinned: tree_sitter (Parser), tspack and tree_sitter_languages (Python grammar source, one required).
+- Keep the design: byte-offset editing on tree-sitter ranges (never line-based rewrites of untouched text), safety checks before deleting annotations, merged range deletion, temp-plus-replace atomic writes, fixed 8-worker pool with callbacks.
+- Entrypoint: under if __name__ == "__main__", raise SystemExit(main()).
+"""
+
 from __future__ import annotations
 import argparse
 from collections.abc import Iterable

@@ -1,4 +1,34 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement an interactive PATH deduplicator that rewrites ~/.bashrc with a self-replacing generated block.
+
+## Goal
+Read the current PATH, split it on colons, drop duplicates (first occurrence wins, empty entries skipped), and after user confirmation append an auto-generated bash section to ~/.bashrc defining P1..Pn variables plus an export line that prepends them to PATH. Interactive Termux/Linux CLI, no argparse.
+
+## Interface
+- get_current_path(): os.environ.get("PATH", "").
+- parse_path_values(path_string): empty string gives [], otherwise split on ":".
+- deduplicate_paths(path_list): order-preserving first-occurrence dedup; empty strings are skipped.
+- generate_bash_config(paths): per path (1-based) an assignment P{i}="{path}" and a final "export PATH=$P1:$P2:...:$PATH"; empty input gives ("", "").
+- read_bashrc(bashrc_path): file content as utf-8 text, "" when the file is missing.
+- find_and_remove_old_config(content): remove the block between the start marker "# === PATH DEDUPLICATION (AUTO-GENERATED) ===" and the end marker "# === END PATH DEDUPLICATION ===" (inclusive); returns the remaining content right-stripped plus a single trailing newline.
+- append_to_bashrc(bashrc_path, assignments, export_statement): read, strip any old block, then append a fresh block: the start marker, two explanatory comment lines crediting path_dedup.py, a blank line, the assignments, a blank line, the export statement, the end marker.
+- display_results(original_paths, deduplicated_paths, assignments, export_statement): prints a ruled report with counts (original entries, deduplicated entries, duplicates removed), the generated P-assignments, the export statement, per-path details "P{i} = {path}", and a "Removed Duplicates" section listing each path that appeared more than once with its occurrence count.
+- backup_bashrc(bashrc_path) -> bool: when the file exists and no backup exists yet, shutil.copy2 it to a ".backup" sibling and print "✓ Backup created: {backup}"; returns whether a backup was created.
+- main(): no argparse.
+
+## Behavior & Invariants
+- Flow: read PATH (empty prints an error and stops); parse and dedup with progress prints; generate config (no valid paths prints an error and stops); display results; confirm with input "   Continue? (yes/no): " accepting yes or y case-insensitively, anything else prints "Cancelled. No changes made."
+- After confirmation: backup, append, success banner plus instructions to source ~/.bashrc and verify with echo $PATH. Write failures are reported and stop the run without crashing.
+- Regeneration is idempotent: rerunning replaces the previous generated block.
+- Exit code 0 on all non-crash paths.
+
+## Known Issues
+The backup target is built with pathlib's with_suffix; because ".bashrc" is a dotfile with no suffix, with_suffix appends the whole argument to the stem and produces ".bashrc.bashrc.backup". The corrected behavior builds the backup path directly so the backup file is named ".bashrc.backup".
+
+## Constraints
+; from __future__ import annotations. Stdlib only: collections, os, pathlib, shutil. No argparse; the report and status lines include emoji as shown above.
+"""
+
 from __future__ import annotations
 from collections import OrderedDict
 import os

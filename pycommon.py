@@ -1,4 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement pycommon.py, a Termux script that prints and returns the lines two text files have in common.
+
+## Goal
+Read two files and report every line of the second file that also appears in the first, in the order those lines appear in the second file, each printed once.
+
+## Interface
+- get_common_lines(file1_path: str, file2_path: str) -> list: if either path does not exist, print "Error: One or both files do not exist." and sys.exit(1). Load file1's lines into a set, each stripped of its trailing newline only (other whitespace is significant). Iterate file2's lines: strip the trailing newline; when the line is in file1's set and has not been emitted yet, append it to the result, mark it seen, and print it immediately. Return the collected list.
+- "__main__": with fewer than three argv items print "Usage: python script.py <file1> <file2>" and exit 1; otherwise run on the two arguments.
+- ; from __future__ import annotations; stdlib pathlib and sys only.
+
+## Behavior
+Duplicates within file1 collapse through the set; duplicates within file2 print once, at their first occurrence. Matching is exact after newline stripping: case and internal spacing matter. Both files are read UTF-8.
+"""
+
 from __future__ import annotations
 from pathlib import Path
 import sys

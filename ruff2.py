@@ -1,20 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Ruff wrapper that adds support for extensionless files.
+"""PROMPT: Implement a ruff command wrapper that extends ruff to extensionless Python files by funneling them through --stdin-filename or temp files while forwarding every other invocation untouched.
 
-Ruff natively only processes files with known extensions (like .py,
-.pyi).
-This wrapper detects extensionless files that look like Python source
-(e.g. scripts with a shebang, or files ruff would otherwise skip) and
-passes them to ruff via --stdin-filename so ruff treats them as
-Python.
+## Goal
+A drop-in replacement for the ruff CLI (same argv, same exit codes) for cases where ruff only processes known extensions. The wrapper finds extensionless files that look like Python and makes sure check and format also cover them; everything else goes to ruff verbatim.
 
-Usage:
-    Just call this script instead of `ruff`.
-    All args are forwarded. ruff-wrapper check . ruff-wrapper format .
-    ruff-wrapper check --fix .
+## Interface
+Constants: KNOWN_EXTENSIONS = {".py", ".pyi", ".pyw", ".ipynb"}; SKIP_DIRS = {.git, .hg, .svn, .tox, .venv, venv, node_modules, __pycache__, .mypy_cache, .ruff_cache, .pytest_cache, build, dist, .eggs}.
 
+- looks_like_python(path: Path) -> bool: false when the path has a suffix or is not a regular file; reads the first 4096 bytes; true when the first line is a shebang containing "python" (case-insensitive); otherwise true when the text (utf-8 with replacement) compiles as Python; false on OSError, SyntaxError or decode errors.
+- find_extensionless_python_files(root: Path) -> Iterator[Path]: a file root is checked directly; directories are walked with os.walk pruning SKIP_DIRS in place.
+- split_targets(args: list[Any]) -> tuple[list[Any], list[Any]] -> (ruff_args, ext_files): option tokens (starting with "-") forward as-is; an existing directory forwards AND is scanned for extensionless python files; an existing file with a known extension forwards; an existing extensionless python-like file is collected for manual handling; anything else (nonexistent paths, globs, subcommand names) forwards.
+- determine_subcommand(args: list[Any]): the first non-option token, else None.
+- run_ruff(args: list[Any]) -> int: subprocess returncode of ["ruff", *args].
+- handle_extensionless(subcommand: str, ext_files: Sequence[Path], extra_args: list[Any]) -> int: per file, read text utf-8 with surrogateescape. For format: run ["ruff", "format", "--stdin-filename", str(f), *forwarded], capture output; forward stderr; record nonzero returncodes; write stdout back over the file when it differs from the original content. For any other subcommand: write the content to a NamedTemporaryFile with a .py suffix (delete=False), run ["ruff", subcommand, *post, tmp] where post is the part of extra_args after the subcommand token (all of extra_args when the token is absent), forward stderr, record returncodes other than 0 and 1, and when --fix or --unsafe-fixes is present write the temp file back over the original if it changed; the temp file is always removed.
+- main() -> None. Guard: raise SystemExit(main()).
+
+## Behavior & Invariants
+No arguments executes ruff alone via execvp (the process is replaced). A subcommand other than check or format executes ruff with all arguments verbatim. Otherwise ruff runs normally on the forwarded targets, but only when at least one non-option target other than the subcommand exists; extensionless files are then handled; the final exit code is the logical OR of both return codes.
+
+## Known Issues
+The original format branch re-forwarded the subcommand token, producing a duplicate "format" argument (plus stray positional targets) in the child command; the fixed behavior strips the subcommand token from the forwarded arguments exactly as the check branch does.
+
+## Constraints
+. No __future__ import. Stdlib only: os, pathlib, subprocess, sys, tempfile, typing.
 """
 
 import os

@@ -1,4 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement compare_dirz.py, a stdlib-only Termux CLI tool that compares two directory trees by SHA-256 content hashes and writes the result as three report files in the current directory.
+
+## Goal
+Given two directory paths, hash every regular file in each tree (relative paths as keys), classify each file of the first tree as unchanged, changed, or missing in the second tree, and write dir1.txt (changed), common.txt (unchanged), and only_in_dir1.txt (absent from the second tree). Files that exist only in the second tree are not reported.
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None): recursive fnmatch matcher built on os.scandir; returns a list of Path; never follows or returns symlinks; silently ignores unreadable directories (OSError); does not descend into names in the skip-dir set (default _RGLIB_SKIP_DIRS: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); entries inside skipped directories still match the pattern if their name fits; patterns containing a slash delegate to pathlib root.rglob(pattern).
+- file_hash(path: Path, block_size=65536) -> str: SHA-256 hexdigest of the file read in block_size chunks.
+- build_hash_map(root_path: Path): dict mapping each regular file's path relative to root_path (as string) to its hash.
+- compare_dirs(dir1_str: str, dir2_str: str) -> None.
+- CLI: fewer than two arguments prints "Usage: python compare_dirz.py <dir1> <dir2>" and exits 1; otherwise compare and print "Comparison complete. See dir1.txt, common.txt, only_in_dir1.txt". Entry under the main guard.
+
+## Behavior and Invariants
+Only entries that are regular files are hashed. Comparison walks the first map: a relative path absent from the second map goes to only_in_dir1, an equal hash to common, a differing hash to changed. Each report file contains the matching relative paths joined by newlines (possibly empty), written as utf-8 into the current working directory regardless of where the compared dirs live.
+
+## Constraints
+; from __future__ import annotations. Stdlib only: fnmatch (fnmatchcase), hashlib, os, pathlib, sys.
+"""
+
 from __future__ import annotations
 from fnmatch import fnmatchcase
 import hashlib

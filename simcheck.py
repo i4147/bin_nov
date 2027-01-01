@@ -3,6 +3,88 @@
 # Add any functionality,feature & flag that you recommend, by preserving script's orig behaviour & functionality, and return the full refactored code
 
 
+"""PROMPT: Implement simcheck.py, a Termux CLI that scans a directory of Python scripts, analyzes them with parallel workers, and writes an HTML, JSON, or Markdown similarity and dependency report highlighting duplicate code and third-party imports.
+
+## Goal
+
+Single-file Termux CLI (shebang runs the Termux python) auditing standalone Python scripts in a directory: it classifies imports as stdlib, local, or third-party; detects duplicate function names, duplicate class names, identical function bodies via AST dumps, and identical files via sha256; computes pairwise similarity with difflib text ratio plus ssdeep, simhash, minhash and sdhash where available; writes a requirements.txt of third-party imports with heuristic PyPI name mapping. Outputs: an HTML report (default sim_report.html inside the scanned dir), optional JSON and Markdown reports, requirements.txt, stderr progress. All optional backends degrade gracefully when absent, which matters on Termux.
+
+## Interface
+
+Module-level:
+- __version__ = "1.1.0".
+- _RGLIB_SKIP_DIRS skip set (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle) and rglob(root, pattern="*", skip_dirs=None) -> list[Path]: scandir-based recursive fnmatch walk; symlinked entries and skip-list dirs skipped; slashed patterns delegate to Path.rglob; OSError per directory swallowed.
+- Backends detected at import under broad try/except so import never fails: ppdeep preferred, ssdeep fallback (same hash/compare API) driving HAVE_SSDEEP; simhash.Simhash driving HAVE_SIMHASH; datasketch.MinHash driving HAVE_MINHASH; shutil.which("sdhash") driving SDHASH_BIN and HAVE_SDHASH.
+- STDLIB: sys.stdlib_module_names on Python 3.10+, else builtins plus sysconfig stdlib-dir entries (.py files without suffix, package dirs except site-packages, dist-packages, __pycache__), unioned with {"__future__", "builtins"}.
+- PIP_HINTS mapping and pip_name(mod): PIL to Pillow, cv2 to opencv-python, bs4 to beautifulsoup4, sklearn to scikit-learn, yaml to PyYAML, dotenv to python-dotenv, dateutil to python-dateutil, Crypto to pycryptodome, Cryptodome to pycryptodomex, serial to pyserial, OpenSSL to pyOpenSSL, MySQLdb to mysqlclient, psycopg2 to psycopg2-binary, jwt to PyJWT, git to GitPython, fitz to PyMuPDF, pkg_resources to setuptools, attr to attrs, wx to wxPython, gi to PyGObject, snappy to python-snappy; unmapped names pass through unchanged.
+- class Log(quiet=False, verbose=False): info prints to stderr unless quiet; debug only when verbose and not quiet; error always prints "error: {msg}" to stderr.
+- tokenize(text) -> list[str] (identifier regex: letters or underscore then alphanumerics or underscores). _sdhash_timeout() -> int from env SIMCHECK_SDHASH_TIMEOUT, default 120, invalid values falling back to 120.
+- sdhash_get(path) -> str | None: run the binary with -q then without, captured output and configured timeout; the first stripped stdout line of the first successful non-empty run, else None. sdhash_compare(h1, h2) -> int | None: run with -c, collect integers 0 to 100 from stdout, return the max, else None.
+- find_py_files(root, *, recursive, include, exclude, follow_symlinks, min_size, max_size) -> list[Path]: rglob(root, "*") when recursive else direct children; symlinks skipped unless follow_symlinks; files only; basename must fnmatch include; each exclude pattern matches the relative POSIX path or the basename; size rejected when sz < min_size or sz > max_size; returns sorted(set(results)).
+- analyze_file(path) -> dict with keys path, name, text (UTF-8 with replacement characters), size (byte length of text), loc (non-blank lines), imports (set of top-level modules from ast Import and level-0 ImportFrom), functions ({name, lineno, body_hash}), classes ({name, lineno}), parse_error (None or "{msg} (line {lineno})"), hashes {}. body_hash is the sha1 of ast.dump of a synthetic module holding the function body (None on failure); SyntaxError short-circuits into parse_error with the other fields still populated.
+- compute_hashes(info, minhash_perm=128) -> None: sha256 always; ssdeep hash of encoded text; simhash value over tokens; MinHash(num_perm) updated per token with the object stored; sdhash via sdhash_get; each best-effort, None on failure, present only when the backend exists.
+- _analyze_worker(path, minhash_perm, compute_hashes_flag) -> dict (hashes disabled stores only sha256); _analyze_worker_safe catches everything and returns a stub dict with parse_error "analysis error: {e}".
+- analyze_all(paths, workers, minhash_perm, compute_hashes_flag, log) -> list[dict]: sequential when workers <= 1 or one path; else ThreadPoolExecutor(max_workers=workers) with as_completed, debug progress every 25 completions, failed futures logged and skipped, pool failure falling back to sequential; results sorted by str(path).
+- pair_similarity(a, b) -> dict: text is difflib.SequenceMatcher(None, a_text, b_text, autojunk=False).ratio() times 100, computed only when neither file exceeds 2,000,000 bytes, else None; ssdeep int compare; simhash_dist as the popcount of the XOR of the two 64-bit values; minhash Jaccard; sdhash score; metric keys appear only when the backend exists and both hashes are usable.
+- _pair_init(files) installs a module-global file list for process workers; _pair_worker(pair) returns (i, j, empty dict) on any failure; _pair_worker_threaded(args) takes (files, i, j) for the thread fallback.
+- score_for(v, key) -> float: None to 0.0; simhash_dist mapped to (64 minus v) over 64 times 100; minhash to v times 100; else float(v). compute_best_score(sim) is the max over text, ssdeep, simhash_dist, minhash, sdhash, default 0.0.
+- compute_pairs(files, workers, threshold, log) -> (results, elapsed): none when fewer than 2 files; all i<j pairs; sequential when workers <= 1 or at most 2 pairs; else ProcessPoolExecutor(max_workers=workers, initializer=_pair_init, initargs=(files,)) running ex.map(_pair_worker, pairs, chunksize=max(1, len(pairs) // (workers * 8))); pool failure falls back to threads, then sequential. Results annotated with a and b file names and best; only best >= threshold kept; sorted by (-best, a, b).
+- esc(x) (html-escape, None as empty), fmt_pct(x, digits=1) (em-dash for None else a percentage), fmt_float(x, digits=3), fmt_bytes(n) (integer bytes, one-decimal KB/MB/GB at 1024 steps, TB fallback), badge(ok, yes="yes", no="no") (span with class ok or no).
+- CSS: a stylesheet constant (max-width near 1500px body with a system font stack, heading rules, bordered tables with sticky headers and zebra rows, inline code chips, badge.ok green and badge.no red, muted text, summary box, pre blocks, section notes, bold stats first column).
+- render_report(files, pair_results, local_modules, scanned_dir, req_lines, *, title, stats, top_n) -> str: an HTML document with a meta line (directory, generation timestamp, file count, version) and a tool-availability summary ("available" versus "not installed — skipped"), then sections: 0 stats table; 1 files overview (name, human size, LOC, stdlib-only and no-third-party badges, sorted third-party and local imports, function and class counts, parse-error notes); 2 stdlib-only scripts with sorted imports, plus a sub-list of local-importers (local imports but no third-party); 3 the requirements.txt block with a heuristic caveat; 4 imports shared by multiple files (module, files, kind) sorted by user count then name; 5 functions defined in multiple files with file:line locations; 6 classes likewise; 7 duplicate function bodies grouped by body hash (12-character prefix), sorted by group size; 8 exact duplicate files grouped by sha256 (16-character prefix plus ellipsis); 9 the pairwise table (File A, File B, Best, Text %, plus ssdeep, SimHash dist, MinHash Jaccard and sdhash columns only when available), truncated to top_n when top_n > 0 with a truncation note. All dynamic text is html-escaped.
+- render_markdown(same signature): identical sections as GitHub-flavored Markdown.
+- _serialize_files(files): JSON-safe dicts (path as string, sets sorted, the minhash object replaced by "present").
+- render_json(files, pair_results, *, title, stats, top_n) -> str: payload title, version, generated (ISO seconds), a tools map, stats, files, pairwise sliced by top_n; indent 2, default=str.
+- main() -> int. Entrypoint sys.exit(main()) under the __main__ guard.
+
+CLI contract (prog derived from argv[0]; RawDescriptionHelpFormatter; epilog bound to the module docstring, which may be absent):
+- directory positional nargs "?" default "."
+- -o/--output default None (default sim_report.html inside DIR)
+- -n/--no-requirements store_true
+- -t/--threshold float default 0.0 (show only pairs with best >= N, 0 to 100)
+- -j/--workers int default 0 (0 means CPU count)
+- -m/--minhash-perm int default 128
+- -N/--no-hashes store_true (sha256 still computed)
+- -s/--sdhash-timeout int default 120 (per-call sdhash timeout in seconds)
+- -r/--recursive store_true
+- -i/--include default "*.py"
+- -e/--exclude action append, default empty (repeatable; matches filename or path relative to DIR)
+- -M/--min-size int default 0
+- -a/--max-size int default 10485760 (10 MiB)
+- -f/--follow-symlinks store_true
+- -T/--top int default 0 (limit pairwise table to top N pairs, 0 keeps all)
+- -I/--title default "Python Script Similarity Report"
+- -J/--json dest json_out metavar PATH (also write a JSON report)
+- -A/--markdown dest markdown_out metavar PATH (also write a Markdown report)
+- -O/--open dest open_after store_true (open the HTML report in a browser)
+- -F/--fail-on-duplicates store_true (exit 2 when any duplicate exists)
+- -q/--quiet store_true; -v/--verbose store_true; -V/--version version action printing "simcheck {__version__}"
+Exit codes: 0 normal, including the no-files case; 1 when the target is not a directory; 2 when -F is set and duplicates exist; argparse usage errors exit 2.
+
+## Behavior & Invariants
+
+- The directory argument is resolved; not a directory logs "not a directory: {root}" and exits 1. A positive -s timeout is exported as env SIMCHECK_SDHASH_TIMEOUT before any sdhash call. workers is the -j value when positive, else os.cpu_count() or 1.
+- Empty scan: log "no files matching {include!r} found in {root}" and exit 0 without writing reports.
+- local_modules is the stems of the matched files. Classification runs in the parent process after analysis: stdlib when in STDLIB, local when in local_modules, else third-party; stdlib_only means no local and no third-party; no_third_party means no third-party.
+- requirements.txt is written into the scanned dir unless -n: one line per sorted unique third-party module, "{pkg}  # imported as '{mod}'" when a hint remapped the name, else the bare package name; an empty set yields an empty file; write failures are logged, not fatal.
+- Duplicate counters (for stats and -F): function or class names defined in more than one file; body hashes with more than one occurrence; sha256 values with more than one file. any_dupes is the disjunction of the four counters.
+- stats keys exactly: Total files analyzed; Stdlib-only files; Files with no 3rd-party imports; Duplicate function names; Duplicate class names; Duplicate function bodies; Exact duplicate file groups; Pairs evaluated (above threshold); Analysis time (s); Pairwise time (s); Total elapsed (s) (times as two-decimal strings); Workers; Hashes computed (yes or no).
+- Reports: HTML to the -o path or root/sim_report.html; JSON via -J; Markdown via -A; -O opens the file URI via webbrowser, failures logged not fatal. Progress lines go to stderr prefixed [*] or [!], including the analysis and pairwise timings.
+- Robustness: unreadable or undecodable files still produce records (replacement decoding); syntax errors become parse_error notes; worker exceptions degrade to stub records; with every backend absent the reports omit those columns and keys but stay complete and valid.
+
+## Constraints
+
+- Shebang and from __future__ import annotations required. Stdlib: argparse, ast, collections (defaultdict), datetime, difflib, fnmatch, hashlib, html, itertools, json, os, pathlib, re, shutil, subprocess, sys, sysconfig, time, webbrowser; concurrent.futures imported lazily inside analyze_all and compute_pairs.
+- Optional third-party (guarded imports, never required): ppdeep or ssdeep (fuzzy hash of encoded text; compare returning 0 to 100), simhash (Simhash over tokens yielding a 64-bit value), datasketch (MinHash with num_perm, update per token, jaccard). sdhash is an external binary invoked via subprocess with captured output and a timeout; absence, non-zero exits and timeouts yield None, never errors.
+- Concurrency: ThreadPoolExecutor for per-file analysis; ProcessPoolExecutor preferred for pairwise work (the file list shipped to workers via an initializer) with thread and sequential fallbacks; keep the 2 MB text-diff guard, the chunksize formula, and progress every 25 files.
+- Keep the scandir walk with the skip table, sorted(set()) file selection, and best-effort hashing so one bad file never aborts the run.
+
+## Spec Gaps
+
+- Exact CSS text and HTML/Markdown boilerplate follow the structure above; byte-identical markup is not required as long as sections, ordering, table columns, escaping, and truncation behavior match.
+- Exact wording of progress lines beyond those quoted is implementation detail; keep stderr output, quiet/verbose gating, and the bracketed-prefix style.
+"""
+
 from __future__ import annotations
 import argparse
 import ast

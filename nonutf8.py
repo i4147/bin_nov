@@ -1,20 +1,36 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Report the files whose encoding is not UTF-8. Detects the encoding from the BOM or by decoding attempts, prints the non-UTF-8 files and with -a converts them to UTF-8 in place.
+"""PROMPT: Implement an encoding auditor that recursively reports every file under the current directory whose encoding is not UTF-8, optionally converting those files to UTF-8 in place.
 
-Usage:
-    nonutf8 [-a] [paths ...]
+## Goal
 
-Options:
-    -a, --apply Convert detected non-UTF-8 files to UTF-8 in place
+Scan the current directory tree, guess each file's text encoding from its BOM or by decoding attempts, list the non-UTF-8 files with their detected encodings, and with the write flag rewrite them as UTF-8 (atomic write) while leaving binary and already-UTF-8 files untouched. Termux/Android CLI; importable.
 
-Examples:
-    $ nonutf8 -a docs/
+## Interface
 
-Command-line script:
-    run python nonutf8.py or the nonutf8 command.
+- _RGLIB_SKIP_DIRS: set of heavy directory names (VCS dirs, caches, venvs, node_modules, site-packages, build/dist/target, editor dirs) skipped while scanning.
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: scandir-based recursive fnmatch matcher; skips symlinks and skip_dirs; silently tolerates unreadable directories; patterns containing a slash delegate to pathlib rglob; the root itself is never returned.
+- BOMS: ordered tuple mapping byte-order marks to codec names: UTF-8 BOM to "utf-8", UTF-32 LE and BE BOMs to "utf-32", UTF-16 LE and BE BOMs to "utf-16" (checked in that order).
+- detect_encoding(data: bytes) -> Optional[str]: a leading BOM decides immediately; a NUL byte within the first 8192 bytes marks the data as binary and returns None; otherwise try decoding the whole buffer as "utf-8", then "cp1252", then "latin-1", returning the first that succeeds; None when all fail.
+- iter_files(root: Path) -> Iterator[Path]: yields every regular file below root from rglob("*"), skipping symlinks and anything whose path contains a ".git" component.
+- main() -> int: argparse with prog "encoding-report" and description "Report files whose encoding is not UTF-8, recursively."; single flag -w/--write, action store_true, help "convert detected non-UTF-8 files to UTF-8 in place". The scan root is always the current working directory. Walk iter_files in sorted order; per file read the bytes (an OSError prints "error {relative path}: {exception}" and continues). Skip files whose detected encoding is None or "utf-8". For each remaining file count it as found; in write mode decode the bytes with the detected encoding, re-encode as UTF-8, atomically replace the file via dh.atomic_write(path, data) (bytes mode), and print "converted {rel} ({enc} -> utf-8)"; in report mode print "non-utf8 {rel} ({enc})". Finish with a summary on stdout: "scanned {root}, non-utf8 found: {found}" plus ", converted: {converted}" in write mode. Always returns 0. Entry point: raise SystemExit(main()) under the main guard.
 
+## Behavior & Invariants
+
+- Detection never mutates a file; only the write flag does, and conversion always re-encodes from the detected codec rather than assuming any fallback.
+- Binary files (NUL bytes near the start) are silently excluded from both report and conversion.
+- Relative paths in all output are relative to the scan root; the summary names the absolute root.
+- Unreadable files produce an error line but never abort the scan.
+
+## Constraints
+
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Stdlib: argparse, codecs, fnmatch, os, pathlib, typing. Third-party: dh (atomic_write(path, content) supporting both str and bytes content, replacing files atomically).
+- cp1252 is required in the decode-attempt chain before latin-1 so common Windows-1252 text is detected as such rather than the lossless latin-1 catch-all.
+
+## Known Issues
+
+- The module docstring advertises "-a/--apply" and positional path arguments with usage "nonutf8 [-a] [paths ...]", but the implemented flag is -w/--write and the scan root is fixed to the current directory. The implemented interface above is the contract; the docstring must be corrected, not the flag set expanded.
 """
 
 from __future__ import annotations

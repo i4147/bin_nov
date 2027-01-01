@@ -1,35 +1,33 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-translate_words.py ==================
+"""PROMPT: Implement a resilient word-list translator CLI that maps an input text file to a JSON dictionary via the first usable translation backend (translate, deep_translator, or googletrans), with worker threads, retries, resume, and crash-safe saves.
 
-Translate a word-list file (one word per line) into a JSON mapping,
-using the first *usable* translation backend from a priority list.
+## Goal
+Read a file with one word per line, translate every word from a source to a target language, and store word -> translation in a JSON object file. Backends are tried in priority order with automatic fallback; failed words are appended to a side file and never enter the JSON; progress is saved periodically and on Ctrl+C, and a rerun resumes where it stopped. Termux CLI.
 
-Features -------- * Backends tried in order: translate ->
-deep_translator -> googletrans.
-If the preferred backend cannot be imported or initialized, the script
-automatically falls back to the next one and prints which backend was
-used. * The translate backend accepts both
-translate.Translator (upstream PyPI) and
-translate.GoogleTranslator (forks / bundled distributions). *
-Detects the common footgun of a local translate.py shadowing the
-real package. * Rejects "identity translations": if the backend
-returns the input unchanged, the word is treated as a failure and
-retried. * Up to 3 attempts per word with exponential backoff. * Words
-that fail all attempts are written to failed.txt (one per line)
-and never written to the output JSON. * Live console output prints the
-raw translation result as received. * Structured error logging via
-loguru (console + translate_words.log). * Concurrency via a
-thread pool (-w). * Per-request delay to avoid rate limits
-(-d). * Periodic *atomic* JSON saves (--save-every). *
-Automatic resume: words already in the output file are skipped. *
-Graceful Ctrl+C: saves progress before exiting.
+## Interface
+Logging (configured at import): remove loguru's default sinks; add a rotating file sink translate_words.log (level DEBUG, rotation 10 MB, retention 5, utf-8, format with timestamp, level, and thread name) and a stderr sink (level ERROR, colored level plus message).
+Constants: FALLBACK_ORDER = ("translate", "deep_translator", "googletrans"); MAX_RETRIES = 3; _BACKEND_FACTORIES maps each name to its factory.
+BackendError(Exception) - raised when a backend cannot be imported or initialized.
+Backend factories (each takes source, target, script_path and returns call(text) -> str):
+- translate: import translate; when the module file equals script_path raise BackendError (a local translate.py shadows the package; the message tells the user to rename the script); pick attribute Translator or GoogleTranslator; upstream Translator is called as Translator(from_lang=source, to_lang=target).translate(text), fork-style GoogleTranslator as GoogleTranslator(source=source, target=target).translate(text).
+- deep_translator: from deep_translator import GoogleTranslator; call GoogleTranslator(source=source, target=target).translate(text).
+- googletrans: one shared googletrans.Translator() instance guarded by a threading.Lock (calls serialized); call translate(text, src=source, dest=target).text.
+TranslatorWrapper(preferred, source, target, script_path): candidates are the preferred backend followed by the remaining FALLBACK_ORDER entries; each factory runs inside try/except BackendError (failures logged as warnings "Backend '{name}' unavailable: {err}"); the first success sets self.backend_name and self._call, printing a fallback notice when it is not the preferred one (warning-sign emoji prefix). If none work: print "Error: no usable translation backend found." plus one "  - {name}: {err}" line per candidate, then install hints (pip install translate, deep_translator, googletrans==4.0.0rc1) to stderr, and sys.exit(1). Method translate(self, text) delegates to _call.
+Persistence helpers: load_progress(out_path) -> dict (empty dict when missing, unreadable, or corrupt JSON, with a warning log); save_output(out_path, data, lock) - json.dump with ensure_ascii=False, indent=2 to out_path plus a .tmp suffix, then os.replace (atomic); append_failed(failed_path, word, lock) - append one word per line under the lock.
+parse_args() -> Namespace; main(); entry raise SystemExit(main()).
+CLI: -i/--input default words.txt; -o/--output default words.json; --failed default failed.txt; -s/--source default fr; -t/--target default en; -b/--backend choices FALLBACK_ORDER default translate; -w/--workers int default 4; -d/--delay float default 0.3; --save-every int default 100; --no-continue store_true.
 
-Usage ----- python translate_words.py -i words.txt -t en -b
-deep_translator python translate_words.py -i words.txt -o out.json -s
-fr -t es -w 8 -d 0.1 python translate_words.py -i words.txt
---no-continue
+## Behavior & Invariants
+main: missing input file prints "Error: Input file '{path}' not found." and sys.exit(1). Words are stripped non-empty lines. Unless --no-continue, load_progress seeds the results and pending is words not yet present ("Resuming: {n} words already translated." when resuming); nothing pending prints "Nothing to translate. Done." and returns. Print a status line (backend, workers, delay, save interval, retries) and "Words to translate: {n}".
+Worker task (ThreadPoolExecutor with args.workers threads, futures consumed via as_completed): per attempt, up to MAX_RETRIES: sleep args.delay, call the backend; an empty result or one that casefolds equal to the input is a failure ("identity translation"); exceptions and failures log "Attempt {i}/{MAX_RETRIES} failed for '{word}': {err}"; between attempts sleep delay multiplied by (attempt + 1). All attempts failed -> log error, return (word, None); success prints "  -> '{word}' returned '{text}'" under the print lock and returns (word, text).
+Main-loop bookkeeping: a counter lock increments completion; failures append to the failed file and print "[{n}/{total}] ✗ {word} (failed -> {failed_path})"; successes store into results and print "[{n}/{total}] ✓ {word} -> {text}". Every save_every-th completion calls save_output and prints a floppy-disk-emoji saved-progress line. On KeyboardInterrupt: save progress, print the interrupt and "Progress saved to {out}. Run again to resume." messages, sys.exit(0). Normal end: final save_output, "✅ Done! Translated {n} words total.", "Output: {path}", and when the failed file exists its non-empty line count ("Failed words ({n}): {path}").
+Locks: separate locks for saving, counting, printing, and failed-append; the results dict is mutated only from the main thread.
 
+## Constraints
+Stdlib: argparse, json, os, sys, threading, time, concurrent.futures (imported inside main). Third-party: loguru; translate / deep_translator / googletrans are optional and imported ONLY inside their factories, so a missing library must surface as a BackendError fallback, never a crash. Keep the fallback chain, the atomic tmp-plus-os.replace saves, the resume-from-JSON behavior, and the retry-with-backoff scheme. Shebang: #!/data/data/com.termux/files/usr/bin/env python (this module has no from __future__ import); main guarded.
+
+## Known Issues
+Each factory contains a dead "try: pass / except ImportError" wrapper that can never fire; the intended behavior, specified above, is that an ImportError during the backend import is converted into BackendError so the fallback chain proceeds.
 """
 
 import argparse

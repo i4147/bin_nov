@@ -1,4 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement clean_md.py, a Termux CLI tool that strips marketing badges and images from Markdown files below the current directory using a pool of 8 worker processes.
+
+## Goal
+Remove Markdown image syntax and HTML badge blocks (image-containing paragraphs, image-containing anchors, and standalone img tags) from every .md and .markdown file in the current tree, rewriting only files that changed, and print one status line per file. No arguments.
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None): recursive fnmatch matcher built on os.scandir; returns a list of Path; never follows or returns symlinks; silently ignores unreadable directories (OSError); does not descend into names in the skip-dir set (default _RGLIB_SKIP_DIRS: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); entries inside skipped dirs still match if their name fits the pattern; patterns containing a slash delegate to pathlib root.rglob(pattern).
+- MD_IMAGE_PATTERN: matches Markdown image syntax, an exclamation mark followed by bracketed alt text and a parenthesized URL.
+- HTML_BADGE_BLOCK_PATTERN: IGNORECASE alternation matching a paragraph tag whose body contains an img tag, an anchor tag whose body contains an img tag, or a standalone img tag (with or without a self-closing slash), each matched with non-greedy spans across newlines.
+- clean_file(path: Path): returns one of "Updated: {path}", "Skipped (No changes): {path}", or "Error processing {path}: {e}".
+- main(). Entry: raise SystemExit(main()) under the main guard.
+
+## Behavior and Invariants
+clean_file reads the file as utf-8 with errors ignored, applies MD_IMAGE_PATTERN then HTML_BADGE_BLOCK_PATTERN substitutions with empty replacements, writes back as utf-8 only when the text changed, and never raises (all exceptions become the Error status string). main: target directory is the current one; collect rglob matches for "*.md" plus "*.markdown"; with no files print "No markdown files discovered in the current path subtree." and return. Otherwise print "Discovered {n} files. Spawning 8 worker processes...", run a multiprocessing Pool of 8 with one apply_async(clean_file) per file, and print each result via res.get() in submission order.
+
+## Constraints
+; from __future__ import annotations. Stdlib only: fnmatch (fnmatchcase), os, pathlib, re, multiprocessing (imported inside main is acceptable if behavior is identical).
+"""
+
 from __future__ import annotations
 from fnmatch import fnmatchcase
 import os

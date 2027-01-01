@@ -1,4 +1,38 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a subtitle organizer that detects the language of each .srt file in the current directory by majority vote over its subtitle lines and moves each file into a per-language subfolder.
+
+## Goal
+
+Scan a directory for .srt files, classify the natural language of each file using the lingua language detector running in a pool of worker processes, pick the most-voted language per file, then move each file into a folder named "{language_name}_{iso_code}" (lowercased) inside the scanned directory. Termux/Android CLI script; importable.
+
+## Interface
+
+Constants: BATCH_SIZE = 8 (subtitle lines per detection batch); _detector (per-process global, None until worker initialization).
+
+- _init_worker(): worker initializer; builds the global _detector as lingua's LanguageDetectorBuilder.from_all_languages().build() so each pool process constructs the detector exactly once.
+- _detect_batch(lines: list[str]) -> list[tuple[str, str | None, str | None]]: for each line, run _detector.detect_language_of; on success return (line, language.name, language.iso_code_639_1.name); on no detection or any exception return (line, None, None).
+- get_srt_files(directory: Path) -> list[Path]: non-recursive glob "*.srt" directly inside directory.
+- detect_language_majority_vote(file_path: Path, pool: Pool) -> tuple[str, str] | None: read the file as UTF-8; skip blank lines, subtitle timing lines (containing "-->"), and pure digit lines (sequence numbers); remaining stripped lines are the text corpus. No text lines returns None silently. Split into BATCH_SIZE chunks and classify them with pool.map(_detect_batch, ...). Count votes per language name (Counter) and record each name's ISO code. Print one progress line per detected line: spaces, "Line {n}: {lang} - " then the line quoted in double quotes (first 50 characters, with "..." appended when the line was truncated) (n counts all processed text lines, detected or not). Then print a statistics block: a decorative header, "      Total lines processed: {n}", "      Lines skipped: {skipped}", "      Language votes:", and per language in descending vote order "         {lang}: {count} votes ({pct:.1f}%)" where pct is relative to total processed lines. Return (most_common_name, most_common_iso). UTF-8 or IO errors print "  Warning: Error reading {file_path.name}: {e}" and return None.
+- organize_subtitles(directory: Path = Path.cwd()) -> None: full pipeline. Prints the absolute scanned directory, "No .srt files found in the directory." and returns when there are none, otherwise the file count, "Using {cpu_count()} worker processes (batch size = {BATCH_SIZE})", and an 80-character separator. Per file: name header, dashed separator, detection (then "FINAL RESULT: {name} ({iso})" or "Could not detect language"), separator. Detected files are grouped under folder name "{lang_name}_{lang_code}".lower(). After detection completes, print a move-phase banner; for each folder in sorted key order: mkdir(exist_ok=True) inside the scanned directory, print the folder name uppercased with its file count, and Path.rename each file into it, printing each moved filename; finally "Complete! Moved {total} file(s) into {n} language folder(s).". Entry point under the main guard: organize_subtitles(); no exit code (always 0).
+
+## Behavior & Invariants
+
+- Detection runs in a multiprocessing Pool whose initializer builds the lingua detector once per process; batches (not single lines) cross the process boundary.
+- Only subtitle text lines vote; timing and numbering lines never influence the result.
+- Files with no detectable language are left in place; the move phase only touches classified files.
+- Moves are plain renames within the same directory tree; an existing destination file is overwritten.
+
+## Constraints
+
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python. No __future__ import in this module.
+- Stdlib: collections (Counter), multiprocessing (Pool, cpu_count), pathlib. Third-party: lingua-language-detector (imported lazily inside the worker initializer: LanguageDetectorBuilder.from_all_languages().build(), .detect_language_of(text) returning a Language object with .name and .iso_code_639_1.name, or None).
+- Console output uses decorative emoji/markdown-style prefixes (checkmark, chart, folder markers) and 80-character "=" / dash separator rules as described.
+
+## Known Issues
+
+- The default parameter of organize_subtitles is Path.cwd() evaluated at import time. The correct behavior is resolving the current directory at call time (e.g. default None, substituted inside the function).
+"""
+
 from collections import Counter
 from multiprocessing import Pool, cpu_count
 from pathlib import Path

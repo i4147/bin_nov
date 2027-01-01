@@ -1,10 +1,17 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Termux-friendly C / C++ runner using the `sh` library.
+"""PROMPT: Implement cpprun.py, a Termux-friendly C/C++ runner that compiles a source file with the first available clang/gcc-family compiler and executes the binary with the caller's stdio, using the sh library to drive subprocesses.
 
-Usage:
-    cpprun <file.c|file.cpp|file.cc> [args...] Install: pip install sh
+## Interface
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`; module docstring stating usage `cpprun <file.c|file.cpp|file.cc> [args...]` and that sh comes from pip. NOTE: no `from __future__ import annotations` in this module. Stdlib os/pathlib/stat/sys plus third-party sh, imported locally inside the functions.
 
+Constants: `COMPILERS` maps extensions to (preferred compiler, fallback tuple): .c to clang with (clang, gcc); .cpp, .cc, .cxx to clang++ with (clang++, g++).
+
+Functions:
+- `_pick_compiler(candidates)` — return the first candidate for which sh.which finds an executable, else None.
+- `cpp_run(*args)` — returns an int status. No arguments prints `Usage: cpprun <file.c|file.cpp|file.cc> [args...]` and returns 1. Resolve the first argument with expanduser; missing file prints `Error: <path> not found` to stderr, returns 1. Unknown lowercase extension prints `Error: unsupported extension '<ext>'. Expected one of: <comma-joined keys>` to stderr, returns 1. Pick a compiler; none found prints `Error: no compiler found. Run: pkg install clang` to stderr, returns 1. Build the executable in TMPDIR or <PREFIX>/tmp (PREFIX default /data/data/com.termux/files/usr), created with parents; name it after the source stem. Compile with the chosen std flag (-std=c17 for C, -std=c++17 otherwise) plus -Wall -Wextra -O2, source, -o executable, with the sh command wired to sys.stdout/sys.stderr; sh.ErrorReturnCode returns its exit code, sh.CommandNotFound prints `Error: <compiler> not found on PATH` to stderr and returns 1. Add user/group/other execute bits to the binary, run it as an sh Command with the remaining args and inherited stdin/stdout/stderr; ErrorReturnCode returns its exit code, KeyboardInterrupt returns 130; success returns 0.
+
+## Behavior
+Entry: main guard `sys.exit(cpp_run(*sys.argv[1:]))`.
 """
 
 import os

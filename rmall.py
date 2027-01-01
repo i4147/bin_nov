@@ -1,4 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement rmall.py, a LibCST-based Termux script that removes every __all__ assignment statement from Python files under the current directory tree.
+
+## Goal
+For each .py file below the current directory, parse it with LibCST, delete any statement whose assignment target is (or includes) the name __all__, and rewrite the file only when the code actually changed, printing "Updated {path}" for each rewritten file. The driver runs at import time: there is no main guard, main() function, or CLI arguments. Parse or read failures propagate as exceptions.
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None): recursive fnmatch matcher built on os.scandir; returns a list of Path; never follows or returns symlinks; silently ignores unreadable directories (OSError); does not descend into names in the skip-dir set (default _RGLIB_SKIP_DIRS: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); entries inside skipped dirs still match if their name fits the pattern; patterns containing a slash delegate to pathlib root.rglob(pattern).
+- assigns_all(target: cst.BaseExpression) -> bool: True when the target is a Name with value "__all__"; for a Tuple or List target, True when any contained element's value satisfies the same rule; anything else False.
+- class RemoveAll(cst.CSTTransformer) with three leave methods, each returning cst.RemoveFromParent() when the whole statement assigns __all__ and otherwise the node unchanged: leave_Assign (checks every target of the assignment), leave_AnnAssign (checks the annotated target), leave_AugAssign (checks the augmented-assignment target). Return type of each is cst.BaseSmallStatement or cst.RemovalSentinel.
+
+## Behavior and Invariants
+Iterate rglob(Path("."), "*.py"), read each file as utf-8, run cst.parse_module(source).visit(RemoveAll()).code, and compare against the original source; write back only on a difference, so untouched files keep their exact bytes (formatting and comments are otherwise preserved by the round-trip). Every assignment form counts: plain assignment, annotated assignment, and augmented assignment, including multi-target assignments where any target is __all__ or a tuple/list element named __all__.
+
+## Constraints
+. No __future__ import in this module. Stdlib: fnmatch (fnmatchcase), os, pathlib. Third-party: libcst as cst - parse_module(str) -> Module, .visit(transformer) -> Module, .code -> source string, CSTTransformer leave_<NodeType> hooks, RemoveFromParent sentinel, node types Assign (with .targets each having .target), AnnAssign (.target), AugAssign (.target), Name (.value), Tuple and List (with .elements each having .value).
+"""
+
 from fnmatch import fnmatchcase
 import os
 from pathlib import Path

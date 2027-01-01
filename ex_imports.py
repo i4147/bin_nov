@@ -1,4 +1,20 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Harvest every top-level import statement from the Python files of the current directory into one sorted file under ~/tmp/output.
+
+## Interface
+Module constants: OUTPUT_DIR = Path.home() / "tmp" / "output"; parser = a tree_sitter Parser configured for Python; VALID = {"import_statement", "import_from_statement"}.
+Language setup: try tspack.get_language("python"); on ImportError or LookupError fall back to Language(tree_sitter_python.language()).
+- def process_file(path): read the file as bytes, parse it with the shared parser, and return the decoded source text of each direct child of the syntax-tree root whose node type is in VALID (the import lines).
+- def main() -> None.
+Third-party: tree_sitter (Language, Parser); tspack or tree_sitter_python for the grammar. dh: get_files(root, ext=[...]), mpf (parallel map), unique_path(path) returns a non-conflicting variant when the path exists.
+
+## Behavior
+Collect .py files of the cwd via get_files and parse them in parallel. Concatenate the collected import statements, dropping relative imports (those starting with "from .") and duplicates, sort them, and write them joined by newlines in UTF-8 to OUTPUT_DIR / "{cwd.name}_importz.py"; when that name exists, unique_path supplies a free variant. Print "done." at the end. Files with no imports contribute nothing.
+
+## Constraints
+; from __future__ import annotations; stdlib pathlib; dh.get_files, dh.mpf, dh.unique_path; tree_sitter plus the grammar package as above. Exit 0.
+"""
+
 from __future__ import annotations
 from pathlib import Path
 

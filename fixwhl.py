@@ -1,4 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement fixwhl.py, a CLI tool that renames wheel files in the current directory to canonical <dist>-<version>-py3-none-any.whl names derived from each wheel's embedded METADATA, quarantining conflicts.
+
+## Interface
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`; stdlib collections (defaultdict), email.parser (Parser), pathlib. zipfile.ZipFile and packaging.utils.canonicalize_name are imported locally inside the parse function; packaging is a required dependency there.
+
+Functions:
+- `parse_metadata_from_wheel(wheel_path: Path)` — open the wheel as a zip and take the first entry ending .dist-info/METADATA (raise ValueError `missing .dist-info/METADATA` if absent), decode UTF-8 with errors replaced, parse with email Parser, and read Name and Version; raise ValueError `missing Name or Version in METADATA` when either is absent. Return a tuple (dist, version) where dist is the canonicalized name with hyphens replaced by underscores.
+- `safe_target_path(dest: Path) -> Path` — return dest if it does not exist, otherwise probe <stem>.1<suffix>, <stem>.2<suffix>, ... until an unused name is found.
+- `restore_wheel_names(folder: str | Path) -> None` — create <folder>/_wheel_name_conflicts with exist_ok. Iterate sorted file entries directly in folder, considering only files with .whl suffix. For each: parse metadata; on failure print `SKIP  <name>  (<error>)` and continue. Build the canonical target name; if it exists and differs from the source (compared by resolved paths), move the source into the conflicts dir via safe_target_path and print `CONFLICT <src> -> moved to <moved>`; if the source already has the target name print `OK    <src> -> already correct`; otherwise rename it and print `RENAMED <src> -> <target>`. Collect versions per dist; at the end print `MULTIPLE VERSIONS: <pkg> -> <sorted versions>` for every dist that saw more than one version.
+
+## Behavior
+Entry: under main guard, restore_wheel_names(".") — operate on the current directory.
+"""
+
 from __future__ import annotations
 from collections import defaultdict
 from email.parser import Parser

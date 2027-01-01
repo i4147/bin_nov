@@ -1,4 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement unmerger.py, a stdlib-only tool that splits a merged multi-file dump back into individual files on disk.
+
+## Interface
+- def parse_merged_file(path): returns an ordered mapping of filename to content. Dump format: lines beginning "# File: NAME" separate sections. Split the content on that marker (MULTILINE regex capturing the name); alternate captured names and bodies; names are stripped, bodies have leading newlines and trailing whitespace stripped. A trailing marker with no body is ignored.
+- def get_unique_path(path): returns a non-existing path: the given path when free, otherwise STEM_1SUFFIX, STEM_2SUFFIX and so on, incrementing until free.
+- def main(): no parameters; wrapped in raise SystemExit(main()).
+
+## Behavior and invariants
+CLI: at least one argument; otherwise print "Usage: python script.py <input_file>" and exit 1. For each extracted file: create parent directories with parents and exist_ok, resolve collisions with get_unique_path, write the content (default encoding), and print "Renamed to: PATH" when the written name differs from the requested one, else "Created: PATH". Files are recreated relative to the current working directory.
+
+## Constraints
+Shebang "#!/data/data/com.termux/files/usr/bin/env python"; from __future__ import annotations; stdlib pathlib, re, sys only.
+
+## Spec Gaps
+Whether the dump was produced with UTF-8 and whether the marker line belongs to the section body are unspecified; reading and writing both use the default encoding.
+"""
+
 from __future__ import annotations
 from pathlib import Path
 import re

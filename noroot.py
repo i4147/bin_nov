@@ -1,4 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Strip root-check exit blocks of the form if [ $(cmd) -ne 0 ]; then ... exit 1 ... fi from text files in the current tree.
+
+## Interface
+- IF_BLOCK_REGEX: a module-level compiled regex, MULTILINE and IGNORECASE, matching a bash conditional that runs a command substitution and exits 1 inside the then-branch, up to the matching fi, capturing the whole block including its trailing newline.
+- remove_conditional_exit_blocks(path: Path) -> None: read utf-8; repeatedly find the first remaining match and splice it out until none is left; when content changed, write back utf-8 and print "Cleaned: {path}". Any exception prints "Error processing {path}: {e}" to stderr (never raises).
+- main() -> None. Entry: raise SystemExit(main()).
+
+## Behavior & Invariants
+- Candidate files come from dh.get_nobinary(cwd) (non-binary files under the current directory); only regular files are processed.
+- A file is treated as likely bash when its content starts with "#!/bin/bash" or "#!/usr/bin/env bash", OR when the last three octal digits of its st_mode are not one of 000, 001, 010, 011, 002, 012, 100, 110, 111, 101. Only likely-bash files are rewritten.
+- Read failures print "Could not read or process {path}: {e}" to stderr and continue; the run never aborts and the tool exits 0.
+- All occurrences in a file are removed, and the file is written only if at least one block was found.
+
+## Constraints
+Stdlib: __future__ annotations, pathlib, re, sys. Third-party: dh (get_nobinary only). Termux shebang.
+
+## Known Issues
+Entry line double-wrapped main in SystemExit so the exit code was always 1; fixed entry exits 0.
+"""
+
 from __future__ import annotations
 from pathlib import Path
 import re

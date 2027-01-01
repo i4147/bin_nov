@@ -1,14 +1,55 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Translate detectable non-English comments and string literals in
-Python files into English.
+"""PROMPT: Implement a Termux CLI that finds probable non-English comments and string literals in Python source files, translates them to English through a selectable HTTP backend under a global rate limit with retries, and rewrites the files atomically after re-validating that they still compile.
 
-The script recursively discovers Python files, extracts non-English
-text from comments and ordinary string literals, splits it into
-approximately 2500-character chunks, translates chunks through a
-selectable backend using eight multiprocessing workers, validates the
-result with compile(), and atomically replaces the original files.
+## Goal
 
+The tool translates Python codebases: it recursively discovers .py files (default: recurse from the current directory), tokenizes each file, extracts comment text and ordinary string literal payloads that look non-English, translates chunks of up to about 2500 characters through Google Translate or a LibreTranslate server using eight worker processes, splices translations back at exact source offsets, verifies the result still parses, and replaces the file in place. A dry-run mode validates and reports without writing. Designed for Termux/Android with network access.
+
+## Interface
+
+Constants: WORKER_COUNT = 8, DEFAULT_CHUNK_SIZE = 2500, DEFAULT_DELAY = 1.5, DEFAULT_TIMEOUT = 60.0, MAX_RETRIES = 5. _NON_LATIN_RE matches any character outside ASCII or in the Cyrillic, Arabic, Devanagari, Hiragana/Katakana, CJK or Hangul blocks. _NON_ENGLISH_WORDS is a set of space-wrapped lowercase stopword markers (Spanish, German, French, Portuguese and Arabic articles and prepositions).
+
+Frozen dataclasses: TextEdit(start: int, end: int, replacement: str) and TranslationJob(text: str, start: int, end: int) carrying absolute source offsets.
+
+Functions:
+- rglob(root, pattern="*", skip_dirs=None): the standard scandir-based recursive walk that skips symlinks and the shared heavy-directory skip table.
+- parse_arguments() -> argparse.Namespace (default prog name).
+- discover_python_files(inputs: list[Path]) -> list[Path]: roots default to [cwd]; a missing path raises FileNotFoundError; a path that is neither regular file nor directory raises OSError; plain files must have a .py suffix; directories are scanned with rglob pattern "*.py" keeping regular files; returns a sorted list of unique resolved paths.
+- contains_probable_non_english(text: str) -> bool: false for blank text; true when _NON_LATIN_RE matches, or when the casefolded text wrapped in spaces contains any stopword marker.
+- split_text(text: str, limit: int) -> list[tuple[int, int, str]]: raises ValueError when limit <= 0; cuts text into chunks of at most limit characters, preferring the last space or newline before each cut; each item is (start, end, piece).
+- position_to_offset(line_offsets: list[int], row: int, column: int) -> int: converts a 1-based tokenize row plus column into an absolute offset using the line-start offset table.
+- token_payload_bounds(token_text: str, token_start: int) -> tuple[int, int] | None: parses an optional r/u/b/f prefix (case-insensitive) and the quote style (triple or single); returns the absolute payload span, or None when the payload is empty or unparseable.
+- extract_jobs(source: str, chunk_size: int) -> list[TranslationJob]: tokenizes the source; COMMENT tokens contribute the text after the hash marker; STRING tokens skip f-strings (loguru warning, because embedded expressions cannot be translated safely) and bytes literals (warning); each qualifying chunk becomes a job with absolute offsets.
+- acquire_rate_slot() -> None: under the shared lock, if now is at or past the next allowed monotonic timestamp, advance it by the delay and return; otherwise sleep min(wait, 0.25) seconds outside the lock and retry.
+- http_json_request(request: Request, timeout: float) -> object: urlopen plus json.loads of the UTF-8 body.
+- translate_google(text: str, timeout: float) -> str: GET translate.googleapis.com/translate_a/single with client=gtx, sl=auto, tl=en, dt=t and the urlencoded query, User-Agent python-translation-script/1.0; joins the first element of each segment of payload[0]; ValueError on unexpected shape or empty translation.
+- translate_libretranslate(text: str, url: str, timeout: float) -> str: POST a JSON body with q, source auto, target en, format text; returns translatedText; ValueError on unexpected shape or empty translation.
+- translate_with_retry(text: str) -> str: up to MAX_RETRIES attempts, each gated by acquire_rate_slot, dispatching on the worker backend; retries HTTPError, URLError, TimeoutError, OSError and ValueError with wait min(60, 2^attempt * max(delay, 1)) seconds; raises RuntimeError after the final attempt.
+- worker_initializer(backend: str, libre_url: str, timeout: float, delay: float, next_request: Value, rate_lock: Lock) -> None: binds the six worker globals (backend, LibreTranslate URL, timeout, delay, shared next-request Value, shared rate Lock) in each pool process.
+- translate_job(job: TranslationJob) -> tuple[TranslationJob, str].
+- apply_translations(source: str, results: list[tuple[TranslationJob, str]]) -> str: builds TextEdits, sorts by start descending, rejects overlapping or invalid ranges with ValueError, splices replacements from the end backward.
+- validate_python(source: str, path: Path) -> None: ast.parse plus compile; SyntaxError re-raised with the path named.
+- atomic_write(path: Path, content: str, encoding: str) -> None: preserves the original mode; writes a NamedTemporaryFile in the target directory (prefix dot plus the file name, suffix .tmp, delete disabled, opened with newline="" so no newline translation occurs), flushes, chmods to the original mode, then Path.replace; the temp file is removed on failure.
+- process_file(path: Path, pool: Pool, encoding: str, dry_run: bool, chunk_size: int) -> bool: read, extract, return False when no jobs; submit one translate_job per job with apply_async and collect the results; apply and validate; return False when unchanged; dry-run logs the validated plan and returns True without writing; otherwise atomic_write and return True.
+- main() -> int.
+
+CLI: paths (nargs="*", type=Path, default recurse from cwd); -b/--backend choices google, libretranslate, default google; --libre-url default http://127.0.0.1:5000/translate; --chunk-size int default 2500; --delay float default 1.5; --timeout float default 60; --encoding default utf-8; --dry-run store_true. Exit codes: 0 on success; 1 when any file failed or a fatal error occurred (logged with traceback); 130 on Ctrl-C (logged).
+
+## Behavior and Invariants
+
+- Argument validation before any work: chunk-size > 0, delay >= 0, timeout > 0, each a ValueError otherwise.
+- Concurrency model: a multiprocessing Pool of 8 processes using the initializer; a multiprocessing Manager supplies a shared Value (monotonic next-request timestamp, initialized 0.0) and a shared Lock so all workers serialize request starts globally --delay seconds apart; the manager is shut down in a finally.
+- Files are processed sequentially, but each file's chunk translations run concurrently in the shared pool; per-file exceptions are caught, logged with traceback, and counted, so one bad file never aborts the run. Final log line reports changed and failed counts.
+- Translations replace only the payload text between offsets; quote characters, string prefixes and the comment hash marker are preserved verbatim.
+- A file is rewritten only when the translated source validates and differs from the original; empty discovery logs a warning and exits 0.
+- The top level catches KeyboardInterrupt (logged, exit 130) and any other exception (logged with traceback, exit 1).
+
+## Constraints
+
+
+- Stdlib: argparse, ast, dataclasses, fnmatch, json, multiprocessing (Lock, Pool, Value and Manager), os, pathlib, re, sys, tempfile.NamedTemporaryFile, time, tokenize, typing.Final, urllib.error, urllib.parse, urllib.request.
+- Third-party exactly: loguru (logger with info, warning, success and exception calls).
+- Keep the tokenizer-driven extraction (never whole-file regex rewriting), the offset-based chunking, the manager-backed global rate limiter, and the temp-file-plus-rename durability model.
 """
 
 from __future__ import annotations

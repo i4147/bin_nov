@@ -1,10 +1,37 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
+"""PROMPT: Implement a unified Termux package-metadata maintenance CLI with nine subcommands that clean, repair, rename and re-hash installed-package metadata files.
 
-Unified tool for cleaning and
-repairing installed-package metadata
+## Goal
+One tool ("Unified Python Package and Metadata Manager") for cleaning and repairing Python package metadata on a Termux device. Commands operate on the current working directory (normally a folder of .dist-info directories, .metadata/.md files, or downloaded .tar.gz archives) and on the Termux site-packages tree /data/data/com.termux/files/usr/lib/pythonX.Y/site-packages. Every file rewrite goes through dh.atomic_write (temp file plus rename) so partial writes never appear. Exit code 0 on all normal paths.
 
+## External helpers (dh)
+Imported names and contracts: MAX_WORKERS (int, worker-process count); atomic_write(path, data, encoding=...) atomic replace, str data written with the given encoding; cprint(text, color=...) colored stdout print; fsz(n) byte count to human-readable string; get_files(root, ext=None) recursive file list under root filtered by a suffix list when ext is given; gsz(path) total size in bytes of a file or directory tree; unique_path(path) non-colliding variant of an occupied path.
+
+## Walk helper
+rglob(root, pattern="*", skip_dirs=None): recursive fnmatch match below root built on os.scandir; never follows symlinks (files or directories); prunes the shared heavy-directory set _RGLIB_SKIP_DIRS (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); patterns containing "/" delegate to Path.rglob; unreadable directories are silently skipped.
+
+## Subcommands (argparse subparsers, dest "command", required)
+Each command is a cmd_<name>(args: argparse.Namespace) -> None function.
+
+- clean-meta: files = explicit positional paths when given, else get_files(cwd, ext=[".metadata", ".md"]) plus every file named METADATA found by rglob(cwd, "METADATA"). For each existing file read UTF-8 (unreadable files skipped with a warning); each dropped line is replaced by an empty line, all other lines kept byte-identical. Dropped lines: leading "classifier" (case-insensitive), badge lines starting "[![", "project-url" (case-insensitive prefix), the fixed headers Metadata-Version, Home-page, Author, Maintainer, License, Platform, Requires-Python, Description-Content-Type, Provides-Extra, and reST image directives matched by a case-insensitive pattern of optional leading whitespace then one of "... image::", ":target:", ":alt:". Unchanged files print "(no change)"; changed files are atomically rewritten with the removed-line count appended via cprint. Finish with "space saved : <fsz(gsz(before) - gsz(after))>".
+- clean-record: for each *.dist-info directory in cwd, rewrite its RECORD: drop lines whose comma-separated path contains a ".dist-info" part and whose file name is not one of METADATA, RECORD, WHEEL, entry_points.txt, top_level.txt; blank lines dropped; join with newlines plus a trailing newline when non-empty; atomic write; report per dist-info.
+- clean-distinfo: site dir = --site-dir/-s or the Termux default /data/data/com.termux/files/usr/lib/python<major>.<minor>/site-packages; missing dir prints a message and returns. Remove (shutil.rmtree) any directory whose name contains "dist-info" and holds exactly one entry named top_level.txt or entry_points.txt, printing each removal via cprint.
+- fix-targz: for each *.tar.gz in the directory positional (nargs="?", default "."), determine (name, version): read the first archive member's top-level prefix; try <prefix>/PKG-INFO and <prefix>/METADATA parsing the "Name:"/"Version:" lines; else <prefix>/setup.py, setup.cfg or pyproject.toml extracting quoted name= and version= values; else parse the prefix itself as "<name>-<version>" with the version starting with a digit. Rename to "<name>-<version>.tar.gz" unless the target exists (SKIP line) or equals the source; undetermined names print an ERROR line.
+- rename-json: for each *.json in cwd, parse; the package name is data["info"]["name"] when present else data["name"]; rename to "<name>.json" (skip when already correct); invalid JSON and missing names produce messages and never abort the loop.
+- rename-meta: target dir default /data/data/com.termux/files/home/tmp/metadata (-t/--target-dir), created if needed. For every file under cwd named METADATA or with suffix .metadata (via get_files): read UTF-8; require at least 3 lines; name from line 2 and version from line 3, each lowercased with "name:"/"version:" prefixes stripped. Both found: write "<name>-<version>.metadata" (green message); name only: "<name>.metadata" (yellow); neither: cyan "no data" line then an interactive input() prompt wrapped so EOFError is tolerated. Occupied targets get unique_path before the atomic write.
+- clean-pyc-record: for every *.dist-info/RECORD under the sysconfig purelib directory, atomically rewrite dropping lines containing ".pyc", "licenses", "license.md" (case-insensitive) or "license.txt" (case-insensitive); then one confirmation line.
+- update-record: meant to run from a site-packages folder; with no *.dist-info dirs in cwd, log a loguru warning and exit 0. Otherwise multiprocessing.Pool(processes=MAX_WORKERS) with imap_unordered over the dist-info dirs, printing "Processing <record>" per dir and a final "Summary:<updated> updated,<failed> failed" line. Per dir (_update_single_record(i_dir: Path) -> bool): parse RECORD lines as (path, sha256, size) tolerating 3, 2 or 1 comma fields; drop the RECORD self-entry and entries whose target is a .pyc file, direct_url.json, INSTALLER or RECORD itself; missing files are warned about and dropped; every surviving entry gets a recomputed "sha256=<urlsafe-base64-digest-without-padding>" and byte size (hashing failures keep the original line and warn); append the bare "RECORD,," line; atomic write; then re-read and replace the last line with RECORD's own fresh hash and size. All errors are logged via loguru (logger.exception/warning/error/debug), never raised.
+- clean-urecord: site dirs = repeated --site-dir/-s values or site.getsitepackages() falling back to site.getusersitepackages(); none found prints a stderr error and exits 1. Print the Python version and the dirs; scan each with rglob for files named RECORD; per file use csv reader/writer: remove rows whose first field ends ".pyc", is direct_url.json or INSTALLER, or starts with "LICENSE"; rewrite (csv.writer, newline="") only when rows were removed, printing the removed count; errors print to stderr and count as not-updated. A final summary prints totals found and updated.
+
+## CLI plumbing
+Subcommands registered in this order with these extras: clean-meta (no extra arguments); clean-record; clean-distinfo (--site-dir/-s, single value); fix-targz (positional directory, nargs="?", default "."); rename-json; rename-meta (-t/--target-dir as above); clean-pyc-record; update-record; clean-urecord (--site-dir/-s action="append", --verbose/-v store_true). main() dispatches on args.command and returns None; module guard: raise SystemExit(main()).
+
+## Constraints
+; from __future__ import annotations; stdlib plus dh and loguru (loguru imported lazily where used). Keep the scandir-based rglob, the atomic_write discipline for every metadata rewrite, and the multiprocessing.Pool batching for update-record.
+
+## Known Issues
+The shipped clean-meta subparser defines no arguments while cmd_clean_meta reads args.paths, raising AttributeError at runtime. The required behavior is that clean-meta accept optional positional paths (nargs="*") feeding the explicit-paths branch; with none given the auto-discovery described above applies.
 """
 
 from __future__ import annotations

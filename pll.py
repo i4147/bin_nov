@@ -1,5 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
+"""PROMPT: Implement pll.py, a Termux CLI tool that lists the current directory's entries in colorized columns with recursive sizes, largest or smallest first.
+
+## Goal
+Print every entry of the current working directory: first all non-directories ordered by their stat size (ascending by default, descending when -r is passed anywhere in argv), then all directories ordered by name. Each row shows a 25-character-wide name column, a right-aligned recursive size, and the change time as HH:MM. Pure display tool; no exit codes.
+
+## Interface
+- REVERSE: bool, module constant, True when the literal string "-r" appears in sys.argv.
+- gsz(path: str | Path) -> int: recursive byte size. Regular files return their lstat size. OSError on the path itself returns 0. Symlinks and non-directories return 0. Directories are summed iteratively with os.scandir and an explicit stack: symlinks are never followed, per-entry OSErrors are skipped, file sizes come from stat with follow_symlinks False, subdirectories are pushed for later scanning.
+- fsz(sz: float) -> str: human size. Input coerced via abs(int(sz)); 0 returns "0 B". Otherwise pick unit index i = min((bit_length of the integer minus 1) // 10, 4) over units ("", K, M, G, T), divide by 1024 to the power i, and return a string formatted with three decimals followed by a space, the unit letter, and "B" (for example 1024 becomes "1.000 KB").
+- Entry logic sits under the main guard (no main() function).
+
+## Behavior and Invariants
+Sorting uses each entry's stat size; entries that vanish before display are skipped. Rows are printed with ANSI SGR escapes: directories get a blinking bright-blue name, regular files a blue name built from the first 20 characters of the stem plus the full suffix, symlinks a blinking bright-magenta name with no size column of their own. The size field is printed in blinking bright-cyan, padded with leading spaces so it occupies 9 characters (lengths 3 through 8 get 6 down to 1 leading spaces); directory sizes get 2 or 1 leading spaces for lengths 7 and 8. The time column is printed in blinking bright-yellow. Change time comes from st_ctime via datetime.fromtimestamp.
+
+## Constraints
+; from __future__ import annotations. Stdlib only: datetime, os, pathlib, stat, sys.
+
+## Known Issues
+The original reused one size variable across rows, so a symlink row could print the previous row's size; the correct behavior is an empty size field for symlink rows.
+"""
+
 from __future__ import annotations
 import datetime as dt
 import os

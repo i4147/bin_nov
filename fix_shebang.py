@@ -1,17 +1,38 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Generate a Python script that scans the current directory recursively
-for Python files, adds or updates Python shebangs
-(#!/data/data/com.termux/files/home/.local/bin/python) in all detected
-Python files, skips symlinks, skips non-Python files, uses
-multiprocessing.Pool.apply_async with a fixed pool of 8 workers, adds
-complete type hints to all functions, classes, arguments, return
-types, module-level constants, and variables, uses loguru for logging
-instead of print(or standard logging, uses pathlib for all path
-handling, includes a module docstring, function docstrings, and fixes
-any type-checker issues such as missing imports, Optional handling,
-and wrong signatures.)
+"""PROMPT: Implement a Termux CLI script that recursively scans the current working directory for Python files and adds or corrects their shebang lines to the Termux interpreter path, using a fixed pool of 8 worker processes and printing an emoji-decorated summary report.
 
+## Goal
+Every detected Python file under the current directory must end up with the shebang line "#!/data/data/com.termux/files/home/.local/bin/python" as its first line: files with no shebang get one prepended, files with a Python shebang pointing elsewhere get their first line replaced, and files that are already correct are left alone. Symlinks are never touched. Exit 0 when no errors, 1 when any file errored.
+
+## Interface
+Constants: _RGLIB_SKIP_DIRS, the standard skip set (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); NEW_SHEBANG12 = "#!/data/data/com.termux/files/home/.local/bin/python" (the target shebang); PYTHON_EXTENSIONS = {".py"}; COMMON_PYTHON_NAMES = {"setup", "setup.py", "manage", "manage.py", "app", "app.py", "wsgi", "wsgi.py", "asgi", "asgi.py", "test", "test.py", "conftest", "conftest.py", "requirements", "main", "main.py", "cli", "cli.py", "run", "run.py"}.
+
+- rglob(root, pattern="*", skip_dirs=None): recursive os.scandir walk matching an fnmatch pattern, never following symlinks, pruning skip_dirs names (defaults to _RGLIB_SKIP_DIRS), silently skipping unreadable directories; slash-containing patterns delegate to Path.rglob; returns list[Path].
+- get_shebang(content: str) -> str: returns the target shebang for the file content.
+- is_symlink(path: Path) -> bool: path.is_symlink().
+- is_likely_python_file(path: Path) -> bool: read the first 512 bytes; if the file starts with a hash-bang and the first line mentions python (case-insensitive) it is Python; otherwise decode the sample ignoring errors and return True when any of these multi-line patterns match: a line starting with from or import, a line starting with def plus a name and open parenthesis, a line starting with class plus a name, a line starting with the if __name__ main guard, or a python shebang. Read errors of any kind return False.
+- find_python_files(directory: Path) -> list[Path]: walk everything with rglob(directory, "*"); skip paths under a .git directory, symlinks, and non-files; include anything with a .py suffix; for other files skip known non-Python extensions by suffix family (documents, web, images, media, office, archives, binaries and shared objects, compiled Python); then include stem names from COMMON_PYTHON_NAMES only when is_likely_python_file says so; finally include extensionless files (no dot in the name) that look like Python.
+- process_file(path: Path, root_dir: Path) -> tuple[Path, bool, str | None, str, str]: returns (path, changed, error or None, path relative to root_dir as str, action string).
+- _process_file_star(args: tuple[Path, Path]) -> tuple[Path, bool, str | None, str, str]: tuple-unpacking adapter for pool dispatch.
+- main() -> int: the driver.
+
+CLI: no arguments, no flags; the scan root is always Path.cwd().
+
+## Behavior and Invariants
+- process_file rules: symlinks return the error string "Symlink skipped" (not changed); unreadable or unwriteable files return the exception text as the error with action "error"; a file with no shebang gets the target shebang plus a newline prepended and reports changed with action "added"; a file whose first line does not contain python (case-insensitive) returns "Not a Python shebang" and is skipped; a first line that already equals the target shebang returns "Already correct" (unchanged); otherwise the first line is replaced with the target shebang and the file is rewritten as UTF-8 with action "updated". Reads and writes use UTF-8 text mode; rewrites are plain write_text (no atomic rename).
+- main: print the scan directory and a separator; find files; none found prints "No Python files found." and returns 0; otherwise print the count. Dispatch all files to a multiprocessing.Pool of exactly 8 processes using apply_async with _process_file_star, then collect results via get() in submission order.
+- Classification: results whose error mentions Symlink, Not a Python shebang, or Already correct increment the skipped, not-python, and already-correct counters respectively; real errors are collected as (relative path, message) pairs; changed results land in the updated or added lists by action type.
+- Output: an "Updated existing shebangs in N files" section listing relative paths (with an emoji pencil bullet, appending "(no extension)" when the filename has no dot); an "Added new shebang to N files" section with the same format; when both lists are empty print "No files needed updating."; then a summary block with separator rules and counts for updated, added, skipped symlinks, not-Python shebang, already correct, and total processed, plus an error count when nonzero; finally list each error as "- <rel_path>: <message>" and return 1, else return 0.
+- No exception may escape; all per-file failures come back through the result tuple.
+
+## Constraints
+- . No from __future__ import annotations. Type annotations expected despite that (plain annotations).
+- Stdlib only: fnmatch (fnmatchcase), os, pathlib, re, typing (Any, Final), multiprocessing (imported lazily in main). No third-party packages; output uses print, not loguru.
+- Keep the design: heuristics-based Python detection (extension plus content sniffing), deterministic skip tables, Pool(8) with apply_async, emoji-decorated report.
+- Entrypoint: under if __name__ == "__main__", raise SystemExit(main()).
+
+## Known Issues
+- SHEBANG_PATTERN and NEW_SHEBANG14 ("#!/data/data/com.termux/files/usr/bin/python") were defined but never used; get_shebang contained a cv2-import detection branch that returned the same value as the default. The fixed contract: exactly one target shebang, NEW_SHEBANG12, returned for every file; the dead constants and vestigial branch are not required.
 """
 
 from fnmatch import fnmatchcase

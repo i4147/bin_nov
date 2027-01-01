@@ -1,30 +1,65 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-doc_convert.py — unified document conversion CLI.
+"""PROMPT: Implement doc_convert.py, a unified Termux document-conversion CLI that exposes eight subcommands (chat-export, info-to-md, man-to-md, md-to-html, rst-to-html, mobi-to-html, pptx-to-txt, rst-to-md) over a shared helper layer.
 
-Merges these originals into one tool:
+## Goal
 
-export_chat.py -> chat-export info2md.py -> info-to-md man2md.py ->
-man-to-md md2html.py -> md-to-html mk_html.py -> rst-to-html
-mobi2html.py -> mobi-to-html pptx2txt.py -> pptx-to-txt rst2md2.py ->
-rst-to-md
+One tool that merges eight legacy converters for Android/Termux use. Each subcommand converts one source format to a plain-text/web target next to the input, printing progress lines like "Converted X -> Y" and "[INFO]/[WARN]/[ERR]" diagnostics (INFO to stdout; WARN and ERR to stderr). Every subcommand handler returns an int exit code; main returns it and the process exits with it.
 
-Usage examples -------------- python doc_convert.py chat-export
-conversations.json -o exported python doc_convert.py info-to-md #
-current dir python doc_convert.py info-to-md -d ./docs -w 8 python
-doc_convert.py man-to-md /usr/share/man/man1/ls.1 python
-doc_convert.py md-to-html README.md python doc_convert.py md-to-html
-README.md --out-dir /sdcard/tmp python doc_convert.py rst-to-html -d
-./docs -w 8 python doc_convert.py rst-to-html -d ./docs --force python
-doc_convert.py mobi-to-html book.mobi python doc_convert.py
-pptx-to-txt slides.pptx python doc_convert.py rst-to-md ./docs -r
-python doc_convert.py rst-to-md ./docs -r --remove-original
+## Interface
 
-Third-party packages (all optional — only needed by their subcommand):
-markdown, beautifulsoup4 -- md-to-html mobi -- mobi-to-html
-python-pptx -- pptx-to-txt pandoc (external binary) -- rst-to-md GNU
-info (external binary) -- info-to-md docutils (pip) -- rst-to-html
+Module-level API:
 
+- `rglob(root, pattern="*", skip_dirs=None)` -> list[Path]: recursive fnmatch-pattern walk (see Behavior).
+- `info(msg: str) -> None`, `warn(msg: str) -> None`, `err(msg: str) -> None`: prefixed printers as above.
+- `unique_path(p: Path) -> Path`: return p unchanged if it does not exist; otherwise the first of p.parent/f"{stem}_{i}{suffix}" (i = 1, 2, ...) that does not exist.
+- `_collect_by_ext(root: Path, exts: Iterable[str], recursive: bool = True) -> list[Path]`: files under root whose lowercase suffix is in the lowercased ext set.
+- Subcommand handlers `cmd_chat_export(args)`, `cmd_info_to_md(args)`, `cmd_man_to_md(args)`, `cmd_md_to_html(args)`, `cmd_rst_to_html(args)`, `cmd_mobi_to_html(args)`, `cmd_pptx_to_txt(args)`, `cmd_rst_to_md(args)` -> int.
+- `build_parser() -> argparse.ArgumentParser`; `main(argv: Optional[Sequence[str]] = None) -> int`.
+
+Internal helpers (fixed signatures): `_convert_one_info(src: Path) -> Optional[Path]`, `_render_roff(text: str) -> str`, `_apply_tailwind_classes(html: str) -> str`, `_replace_latex(text: str) -> str`, `_md_to_rst(text: str) -> str`, `_find_rst2html_helper() -> Optional[Path]`, `_style_hash(style_path: Path) -> str`, `_convert_one_to_html(args_tuple: tuple[Path, Optional[str]]) -> tuple[Path, Optional[Path]]`, `_rst_to_md_one(src: Path, *, backup: bool, remove_original: bool) -> bool`.
+
+CLI contract: prog "doc_convert.py", RawDescriptionHelpFormatter, epilog mapping legacy script names to subcommands, subparsers dest "command", required. Subcommands:
+
+- chat-export: positional `input` (JSON file); `-o/--output` default "exported".
+- info-to-md: `-d/--directory` default "."; `-w/--workers` int default 8.
+- man-to-md: positional `input` (man page path).
+- md-to-html: positional `input`; `--out-dir` default "/sdcard/tmp"; `--asset-base` default "/sdcard/_static/katex".
+- rst-to-html: `-d/--directory` default "."; `-w/--workers` int default 8; `--force` store_true.
+- mobi-to-html: positional `input`.
+- pptx-to-txt: positional `input`.
+- rst-to-md: positionals `paths` nargs="+"; `-r/--recursive` store_true; `--no-backup` store_true; `--remove-original` store_true.
+
+Top-level `if __name__ == "__main__"` runs main; KeyboardInterrupt prints "Interrupted by user." to stderr and exits 130.
+
+## Behavior & Invariants
+
+Shared walk: rglob never follows symlinks (skips symlinked files and dirs), silently ignores unreadable directories, skips the standard heavy-dir set (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle), and matches entries by fnmatchcase on the name. Patterns containing a slash delegate to Path.rglob. Entries matching the pattern are returned in scandir order (directories included if they match).
+
+chat-export: input must be a JSON list of conversation objects; missing file or invalid JSON -> ERR and exit 1. Creates the output dir, then per chat i writes out_dir/"{title}.md" (title from "title" key, else f"chat_{i}") starting with "# {title}", then per message a "## {Role}" heading (role from author.role, default "unknown", capitalized) followed by the first element of content.parts ("" when absent/empty) and a "---" rule line.
+
+info-to-md: scans the directory NON-recursively for "*.info*" files. Processes them in a ProcessPoolExecutor of args.workers workers; each worker runs `info <file>` via subprocess with captured output. Destination name strips a trailing ".info" or ".info-<digits>" from the filename and appends ".md"; if that exists, the first free "{stem}_{k}.md" is used. On rc 0: write stdout to the destination and delete the source; on rc != 0: WARN with exit code and stderr and no output file. If the `info` binary is missing: ERR "'info' command not found (install GNU info)". Worker exceptions are caught and logged as ERR; the command returns 0 either way. "No .info files found." on empty input.
+
+man-to-md: reads the man page with errors="ignore" (missing file -> ERR, exit 1) and converts roff to Markdown: ".TH" lines are dropped; ".SH name" -> "# {name.title()}"; ".SS name" -> "## {name.title()}"; ".B x" -> "**x**" and ".I x" -> "*x*" everywhere; ".BR"/".IR" argument lists split on double quotes become alternating bold/italic and italic/plain chunks; ".PP" -> blank line; ".IP N label" -> "N. label" (numeric) or "-arg label"; ".TP" marks the next line as "-body:"; ".nf"/".RS"/".EX" open a sh code fence and ".fi"/".RE"/".EE" close it; any other dot-command line is dropped. Lines that start with a shell prompt symbol or with one of the command words ls, cat, grep, echo, pwd, cd, mkdir, rm, touch, man open a fence and are emitted verbatim; other prose closes any open fence and has those command words wrapped in backticks. An unterminated fence is closed at end of text. Output replaces the input extension with ".md".
+
+md-to-html: requires the `markdown` and `bs4` packages; if unavailable, ERR "md-to-html requires: pip install markdown beautifulsoup4" and exit 2. Pipeline: read (errors="ignore"); wrap display-math and inline-math regions in latex-displayr/latex-inliner div/span elements preserving their content; render with extensions md_in_html, fenced_code, codehilite, toc, attr_list, tables; apply Tailwind classes via BeautifulSoup html.parser — h1 "text-4xl font-bold mt-4 mb-2", h2 "text-4xl font-semibold mt-4 mb-2", h3 "text-2xl font-medium mt-4 mb-2", h4 "text-xl font-medium mt-4 mb-2", p "text-base leading-relaxed mt-2 mb-4", code "bg-gray-100 p-1 rounded-md", pre "bg-gray-900 text-white p-4 rounded-md overflow-x-auto" — merged with any existing class list (deduplicated). The page is filled into a fixed HTML5 template that links tailwind.min.css, custom.css, katex.min.css and tex.js, auto-render.min.js, katex.min.js from the asset base and wraps content in a max-w-4xl prose container. The file is written into out-dir (created with parents) and copied to a sibling ".html" of the input; "Output saved in {path}"; exit 0. Missing input -> ERR, exit 1. The page title is the input filename with the ".md" marker removed.
+
+rst-to-html: requires docutils (invoked as `python -m docutils.__main__`, 30-second timeout) with fallback to a helper script found at cwd/doc/rest2html.py, cwd/rest2html.py, or sys.prefix/doc/rest2html.py (args: --no-toc-backlinks --strip-comments --language en --date); neither available -> RuntimeError "No RST to HTML converter found". A style.css in the root is copied to "style_<32-hex-sha256>.css" and passed via --stylesheet with --link-stylesheet. Sources are the union of rglob matches for .rst, .txt, .md. Each job skips conversion when the sibling .html is newer than the source (then reports the pair as converted). Per-source .md inputs are first materialized to a temporary sibling .rst (converted with _md_to_rst) and removed afterwards even on failure. Runs in a ProcessPoolExecutor of args.workers workers; per file prints "Converted: {rel_src} -> {rel_dst}" (relative to root when possible); failures logged as ERR. Ends with "Conversion complete: {n} converted, {m} errors" and exit 0 in all cases. `--force` is accepted but does not override the mtime skip (kept for CLI compatibility).
+
+_md_to_rst conversions: ATX headings to RST section markup (level 1 "=" over- and underline, level 2 "-" underline, level 3+ underlines from ~ then ^ then +); inline links to reST `` `text<url>`_ `` form; fenced code blocks to ".. code-block:: lang" (or bare "::") with every body line indented four spaces; inline backtick code to double-backtick form; horizontal-rule "---" lines to "-------"; lines starting with "*" to "-" list markers. Bold and italic markers are left as-is.
+
+mobi-to-html: requires the `mobi` package (unavailable -> ERR "mobi-to-html requires: pip install mobi", exit 2; missing input -> ERR, exit 1). Extract via mobi.extract, print "Extracted to: {path}", read the extracted entry file as UTF-8 text; when it is an .epub, copy its container directory to "{stem}_files" beside the input (removing a pre-existing copy first); always write the text to "{stem}.html" beside the input; delete the temp dir ignoring errors; exit 0.
+
+pptx-to-txt: requires python-pptx; open failure -> ERR and exit 1, missing input -> ERR and exit 1. Writes a sibling .txt: per slide (1-based) a 40-character "=" banner, "Slide {i}", banner, blank line; then per shape its text when non-blank, and when the shape has a table one pipe-joined row per table row; blank line after each shape. "Text extracted to: {dest}"; exit 0.
+
+rst-to-md: requires the pandoc binary (checked by running pandoc --version); missing -> ERR plus install hints for Termux (pkg install pandoc), Debian (apt install pandoc) and macOS (brew install pandoc), exit 1. Backups (copy2 to ".rst.bak") are made by default and suppressed by --no-backup, and never made when --remove-original is set. Directories require -r (else "Skipping directory {p}. Use -r for recursive processing."); a directory with no .rst files reports "No .rst files found in {p}". Conversion is `pandoc -f rst -t gfm -o {dest} {src}`; pandoc failure -> ERR with stderr. --remove-original deletes the source after success. Missing path -> ERR "{p} not valid". Exit 0 when at least one argument was processed, else 1.
+
+## Constraints
+
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`. Stdlib: argparse, fnmatch (fnmatchcase), hashlib, json, os, pathlib, re, shutil, subprocess, sys, typing, concurrent.futures (ProcessPoolExecutor imported lazily inside handlers). Third-party, imported lazily and needed only by their subcommand: markdown and bs4 (md-to-html), mobi (mobi-to-html), pptx (pptx-to-txt); external binaries `info` (info-to-md) and `pandoc` (rst-to-md); docutils is invoked as a subprocess, not imported. Keep the scandir-based rglob as the single directory-walk primitive, the pool sizes driven by --workers, and the mtime-based skip in rst-to-html. All file writes are direct writes (no atomic rename requirement). Unicode text I/O uses encoding utf-8; man-page reading tolerates undecodable bytes.
+
+## Known Issues
+
+The original guarded optional imports with a `try: pass / except ImportError` block, so missing packages raised ImportError instead of the friendly exit-2 message; the specified behavior (catch the real import and exit 2 with the pip hint) is the corrected intent. The original latex replacement also dropped the math content; the specified behavior preserves it.
 """
 
 from __future__ import annotations

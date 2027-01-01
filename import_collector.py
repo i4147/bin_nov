@@ -1,4 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement import_collector.py, a Termux tool that inventories third-party imports under the current directory and generates a pip install script for anything missing.
+
+## Goal
+Walk the current directory for Python files, collect top-level imported module names, separate genuinely third-party ones from stdlib and local code, check which are installed, write the full third-party list to importz.txt, and produce an executable install_deps.sh that pip-installs the missing ones under their real PyPI names.
+
+## Interface
+- _RGLIB_SKIP_DIRS and rglob(root, pattern="*", skip_dirs=None): the shared corpus helper contract — scandir walk, skip-set of VCS/cache/venv directories, no symlink following, unreadable directories ignored, patterns containing a slash delegated to Path.rglob.
+- PACKAGE_MAPPING: import-name to PyPI-name pairs exactly: cv2 to opencv-python, PIL to Pillow, sklearn to scikit-learn, yaml to PyYAML, google to google-cloud-storage, dotenv to python-dotenv, bs4 to beautifulsoup4, fitz to pymupdf, skimage to scikit-image, telegram to python-telegram-bot, dateutil to python-dateutil, git to GitPython, jwt to PyJWT, OpenGL to PyOpenGL.
+- get_imports_from_file(path) -> set[str]: ast-parse the file as UTF-8; collect the first dotted segment of every ast.Import name and of every level-0 ImportFrom module; SyntaxError and UnicodeDecodeError contribute nothing.
+- check_status(module_name) -> bool: True when importlib.metadata.distribution resolves; on PackageNotFoundError, True only when importlib.util.find_spec finds the module.
+- main() -> None; entry raise SystemExit(main()); no argparse.
+
+## Behavior & Invariants
+- Local names excluded from third-party: stems of top-level .py files plus names of subdirectories containing an __init__.py; sys.stdlib_module_names and the literal __future__ are also excluded.
+- Scanned set: every path from rglob(cwd) for which dh.is_python_file is true, except entries named importz.txt or install_deps.sh.
+- When third-party imports exist: write importz.txt as the sorted names joined by newlines, UTF-8. Print an emoji-prefixed status line with the third-party count, and a comma-separated already-installed list when any. For missing ones: write install_deps.sh containing a POSIX shell shebang line and one "pip install ..." command with the mapped names; chmod it adding all executable bits (0o111) to its existing mode; print the missing names and a hint to run the script. When nothing is missing, delete any stale install_deps.sh and print that the environment is fully satisfied.
+- With no third-party imports: print an informational line and write no files.
+
+## Constraints
+ Stdlib: ast, fnmatch.fnmatchcase, importlib.metadata, importlib.util, os, pathlib, sys. External dh: is_python_file(path) -> bool. Nothing else third-party.
+"""
+
 from __future__ import annotations
 import ast
 from fnmatch import fnmatchcase

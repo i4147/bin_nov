@@ -1,4 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement excolors.py, a CLI that scans the current directory tree for hex color codes and writes the normalized set into a file named colors.
+
+## Goal
+Walk the cwd (pruning junk and duplicate directories), read every non-binary text file, extract CSS-style hex colors, expand three-digit forms to six digits, and save the sorted unique six-digit colors to ./colors, reporting how many raw colors were found.
+
+## Interface
+- get_filez(root_dir: str | Path): generator of file paths under the root; a non-directory root yields the root path itself.
+- COLOR_RE: compiled pattern matching a hash character followed by exactly three or six hexadecimal letters or digits, ending at a word boundary.
+- pf(path: Path): extracts colors from one file.
+- main() -> None: driver.
+Script entry: run main() and exit with its return.
+
+## Behavior and Invariants
+- get_filez: os.walk top-down; for each subdirectory prune it (remove from dirnames) when dh.should_skip rejects it or its resolved path was already visited (symlink and cycle protection via a resolved-path set); yield each file path not rejected by should_skip.
+- pf: read as UTF-8 ignoring decode errors; collect matches of COLOR_RE; deduplicate while preserving nothing about order (a set); when any found, print the file name, a colon and space, then the count via dh.cprint in cyan, and return the list; otherwise return an empty list.
+- main: accumulate all results for files where dh.is_binary is false into one set; normalize each three-digit color by concatenating it with itself; drop the three-digit entries; write the final sorted unique six-digit colors joined by newlines (no trailing newline) to cwd / colors; print <count> colors found in green, where the count is the number of raw unique colors before normalization.
+
+## Constraints
+Shebang: Termux env python; from __future__ import annotations first. Stdlib: os (walk), pathlib, re. External dh names exactly: cprint, is_binary, should_skip (should_skip rejects common junk and vendor directories). Keep the constant name and three-function split.
+
+## Known Issues
+The original entry wrapped the exit value in a second SystemExit, forcing exit status 1; exit with main's return directly.
+"""
+
 from __future__ import annotations
 from os import walk as os_walk
 from pathlib import Path

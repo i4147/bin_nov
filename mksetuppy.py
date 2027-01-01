@@ -1,14 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Generate a setup.py from the project's pyproject.toml. Detects the build backend (setuptools, poetry, flit, hatchling ...), reads the PEP 621 metadata (with TOML fallbacks), discovers packages and package data and writes a setup.py that reproduces that metadata for tools that still need one.
+"""PROMPT: Implement a module that, when run as a script inside a project directory, reads that project's pyproject.toml, detects the build backend, and calls setuptools.setup() with arguments reconstructed from the backend's metadata.
 
-Usage:
-    mksetuppy
+## Goal
 
-Examples:
-    $ mksetuppy Runs as a script (python mksetuppy.py) in the directory it should act on; the module can also be imported.
+No command-line flags: the module acts on the current working directory, captured at import time as ROOT. It parses pyproject.toml (tomllib with a tomli fallback), dispatches on build-system.build-backend through a handler table, and emulates the backend so that legacy tooling can drive the project through setuptools. It is import-safe: setuptools is imported lazily inside handlers only.
 
+## Interface
+
+Constants: _RGLIB_SKIP_DIRS (heavy-directory skip table); ROOT = Path.cwd() at import time; HANDLERS mapping backend names to handlers: "flit.buildapi" and "flit_core.buildapi" to handle_flit; "flit_core.build_thyself" to handle_flit_thyself; "poetry.masonry.api" and "poetry.core.masonry.api" to handle_poetry; "setuptools.build_meta" and "setuptools.build_meta:__legacy__" to handle_setuptools.
+
+Functions: raise_exception(error: OSError) -> None simply re-raises the error. auto_find_packages(module_name, subdirectory=ROOT) -> dict: when subdirectory/module_name is a directory, packages come from setuptools find_packages(where=str(subdirectory), include=(module_name, module_name + ".*")) and package_dir {"": str(subdirectory)} is included when subdirectory is not ROOT; when subdirectory/module_name.py is a file, py_modules [module_name]; otherwise RuntimeError "No package matching <name> found in <dir>". find_package_data(packages, package_dirs=None) -> dict: "" maps to ["*"] and each package maps to sorted, deduplicated "relpath/*" entries for every subdirectory of the package that lacks __init__.py (subdirectories containing __pycache__ or dotted path parts are skipped; package roots come from package_dirs or the package's dotted path under the base directory). get_pep621_metadata(data, allow_dynamic=()) -> dict | None: None when there is no [project] table; author names and emails joined with ", "; [project.scripts] to console_scripts, [project.gui-scripts] to gui_scripts, [project.entrypoints] groups copied (a console_scripts or gui_scripts group there raises ValueError "<group> is forbidden in [project.entrypoints]"); every key in allow_dynamic must appear exactly once, statically or in dynamic, else ValueError; returns name, version, description, author, author_email, classifiers, entry_points. handle_flit(data), handle_flit_thyself(data), handle_poetry(data), handle_setuptools(data) -> None; main() -> None.
+
+main() behavior: a missing pyproject.toml raises FileNotFoundError "Could not find <path>"; a backend absent from HANDLERS raises NotImplementedError "Build backend <backend> is unknown"; otherwise the matching handler runs. The __main__ block exits with SystemExit(main()).
+
+## Behavior & Invariants
+
+- handle_flit: when [project] exists, PEP 621 metadata is used with version and description allowed as dynamic keys, and coexistence with [tool.flit.metadata] raises ValueError "[project] and [tool.flit.metadata] cannot be used together"; the module name comes from [tool.flit.module].name. On the legacy path, metadata comes from [tool.flit.metadata] (module, author, author-email, home-page, classifiers) plus [tool.flit.scripts] (console_scripts) and [tool.flit.entrypoints]. A missing version or description is resolved by importing the module with ROOT and ROOT/src prepended to sys.path: version from the module's __version__ and description from its __doc__ (whitespace-joined lines). Packages are auto-found in ROOT, falling back to ROOT/src on RuntimeError; package_data is computed; setup() receives the merged metadata.
+- handle_flit_thyself: the backend-path directories are prepended to sys.path, the build backend module is imported, and setup() gets name, version and summary from module.metadata plus author, author_email, home_page and classifiers from module.metadata_dict.
+- handle_poetry: authors are split with email.utils.parseaddr into names and addresses; when [tool.poetry.packages] is absent the canonical package name (lowercased, dashes and dots replaced by underscores) is auto-found in ROOT then ROOT/src; explicit package entries {include, from, format} skip sdist-only entries and map each found package to its from-directory in package_dir when from is not ROOT; a poetry exclude key raises NotImplementedError "Poetry's exclude option is not implemented"; scripts become console_scripts and plugins become additional entry-point groups; setup() receives name, version, description, author, author_email, homepage url, classifiers, entry_points and package arguments.
+- handle_setuptools: when setup.py already exists it is executed as [sys.executable, setup.py, followed by this script's own argv tail] and its returncode is propagated via SystemExit; otherwise bare setup() runs.
+
+## Constraints
+
+Stdlib: collections, collections.abc, email.utils, fnmatch, importlib, os, pathlib, re, subprocess, sys, typing, plus tomllib with tomli as fallback. Third-party: setuptools (setup, find_packages) only. No argparse. Keep ROOT capture at import time, the lazy setuptools imports, and the backend dispatch table.
 """
 
 from __future__ import annotations

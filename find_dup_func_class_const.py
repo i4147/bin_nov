@@ -1,4 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a recursive duplicate-definition detector for top-level functions, classes, and constants across a Python tree, with an optional consolidation mode that moves duplicates into dh.py and replaces them with a from-dh import.
+
+## Goal
+Scan *.py files under the current directory (excluding the script itself and dh.py), parse each in a CPU-count-sized process pool, and key definitions by kind, name, and exact source text via ast.unparse. Report definitions occurring verbatim in more than one file. Without -m this is analysis only. With -m, each duplicated source block is appended to dh.py (validated by ast.parse before writing) and every affected file is rewritten with the duplicate removed and an import of that name from dh inserted.
+
+## Interface
+- _RGLIB_SKIP_DIRS standard skip set; rglob(root, pattern="*", skip_dirs=None) scandir-based recursive matcher (no symlink following, prune skip_dirs, swallow OSError, delegate slashed patterns).
+- parse_file_definitions(path: Path) -> dict: empty dict on any read or parse failure; otherwise maps key -> (str(path), {"name", "type", "node"}) for top-level FunctionDef and AsyncFunctionDef (type "function"), ClassDef ("class"), and Assign nodes with a single Name target ("constant").
+- modify_affected_file(path_str: str, obj_name: str, obj_type: str, raw_obj_code: str) -> str: parse the file; drop the first top-level node of the matching kind whose name and unparsed source equal the arguments; when nothing matched return the original source unchanged; otherwise insert an ast.ImportFrom of module "dh" importing obj_name at the head of the module body, unparse, and re-parse the result as validation before returning it.
+- main() -> None.
+
+CLI: -m/--move store_true with help text about consolidating duplicate code blocks into dh.py and updating files with the required imports.
+
+## Behavior & Invariants
+- Progress lines: "No Python files found to scan." when the tree yields nothing; "Scanning {n} files concurrently..."; ProcessPoolExecutor sized by os.cpu_count() (fallback 1); results merged into a registry keyed by definition key.
+- No duplicates -> a celebratory "Success! No repeated functions, classes, or constants were detected." line and stop.
+- Duplicates -> "Detected {n} repeated structural definitions:" then per key "[{KIND}] '{name}' is repeated in {k} files:" with "   -> {file}" lines.
+- Consolidation (-m): print "Processing Consolidation (-m flag active)..."; new dh.py content is the existing content plus two newlines plus the duplicate blocks joined by blank lines; a parse failure aborts with "Aborted: Merged definitions inside dh.py failed AST parsing logic: {e}" and exit 1, otherwise "Extracted duplicate definitions safely written to: {dh_path}". Each affected file is then rewritten for every duplicate object it contains, printing "In-place code updated & verified: {file}" per success or "Failed to parse or modify file safely {file}: {e}. Skipping structural changes." per failure; the run ends with "Refactor complete. Adjusted and verified {n} files."
+
+## Known Issues
+- The source's per-file rewrite loop re-reads the file from disk on every call while deferring the write until after the loop, so when one file contains several duplicated objects only the last removal survived. Specified behavior: every removal for a file must be applied cumulatively (thread the updated source through successive calls or persist between them) so all duplicated objects in a file are replaced and each gets its import.
+- Inserting the import at body index 0 can precede a module docstring; acceptable, but the rewritten source must still parse (validated).
+
+## Constraints
+Stdlib argparse, ast, collections, fnmatch, os, pathlib, sys, concurrent.futures. No third-party modules.  and from __future__ import annotations required.
+"""
+
 from __future__ import annotations
 import argparse
 import ast

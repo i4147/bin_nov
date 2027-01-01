@@ -1,4 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a static-analysis CLI that lists every import statement not at module top level across the Python files under the current directory.
+
+## Interface
+- class ImportVisitor(ast.NodeVisitor): __init__ sets a nesting counter to 0 and an empty non_top_level_imports list of AST import nodes; _is_top_level() returns True when nesting is 0; _visit_nested(node) increments the counter, calls generic_visit, then decrements. visit_FunctionDef, visit_AsyncFunctionDef, visit_ClassDef, visit_For, visit_AsyncFor, visit_While, visit_If, visit_With, visit_AsyncWith, and visit_Try all route through _visit_nested, so imports nested inside any of those constructs are captured at any depth. visit_Import and visit_ImportFrom append the node to non_top_level_imports when not at top level and always call generic_visit.
+- find_python_files(root: Path) -> Iterable[Path]: rglob(root, "*.py").
+- format_import(node: ast.stmt) -> str: for ast.Import, "import <name>[ as <alias>], ..." comma-space joined; for ast.ImportFrom, "from <module> import <names>" where relative imports render one dot per level before the module (the module may be empty, giving "from . import x"); any other node yields "<unknown import>".
+- inspect_file(path) -> list of (lineno, statement text) pairs.
+- main() -> None.
+
+## Behavior & Invariants
+- inspect_file reads UTF-8; a UnicodeDecodeError triggers a re-read with errors ignored. A SyntaxError prints "[WARN] Skipping <path> (syntax error: <e>)" and returns an empty list. Line numbers come from the node with a "?" fallback when missing.
+- rglob contract (corpus-standard): a scandir-based recursive fnmatch glob that never follows symlinks, skips heavy directories (.git, __pycache__, tool caches, virtualenvs, node_modules, site-packages, dist, build, target, IDE dirs, __pypackages__, .gradle), silently drops subtrees on OSError, and delegates patterns containing a slash to pathlib rglob.
+- main scans Path.cwd(); a file with findings prints a blank line, the file path, then one "  line <n>: <stmt>" per import in file order; when nothing was found anywhere it prints "No non-top-level imports found."
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Stdlib: ast, fnmatch, os, pathlib, typing; Iterable from collections.abc imported only under TYPE_CHECKING. Stdlib-only module: no argparse, no third-party dependencies.
+"""
+
 from __future__ import annotations
 import ast
 from fnmatch import fnmatchcase

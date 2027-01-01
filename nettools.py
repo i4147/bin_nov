@@ -1,27 +1,68 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-merged_net_tools.py — unified network toolkit.
+"""PROMPT: Implement merged_net_tools, a unified Termux network toolkit CLI with six subcommands (proxy-test, net-info, ping, set-dns, show-ip, signal) covering proxy checking, IP/DNS inspection, speed tests, ping parsing, DNS provider switching, and an Android signal-strength monitor.
 
-Consolidates the following scripts into a single CLI:
+## Goal
 
-proxy_tester.py -> python merged_net_tools.py proxy-test ... pynet.py
--> python merged_net_tools.py net-info ... pyng.py -> python
-merged_net_tools.py ping ... set_dns.py -> python merged_net_tools.py
-set-dns ... show_ip.py -> python merged_net_tools.py show-ip ...
-signal_meter.py -> python merged_net_tools.py signal ...
+One script that replaces six older Termux tools. It runs on Android/Termux (Android system commands such as dumpsys and settings are available in PATH) and talks to the network over HTTP/ICMP. Subcommand mapping to preserve in help text: proxy-test, net-info, ping, set-dns, show-ip, signal. Each subcommand prints human-readable output and returns an int exit code; main(argv: Optional[Sequence[str]] = None) -> int parses argv and dispatches to the subcommand handler stored on the namespace.
 
-External dependencies (install via `pip install ...`): requests #
-proxy-test colorama # proxy-test (colored ✅/❌) rich # signal
-(panel/TUI) pycurl # show-ip --engine=pycurl (optional; urllib
-fallback)
+## Interface
 
-Usage examples -------------- python merged_net_tools.py proxy-test -f
-proxies.txt -w 8 python merged_net_tools.py net-info --no-speedtest
-python merged_net_tools.py ping 8.8.8.8 -c 5 -q python
-merged_net_tools.py set-dns -n "Cloudflare DNS" python
-merged_net_tools.py show-ip --engine pycurl python merged_net_tools.py
-signal --interval 1.5
+build_parser() -> argparse.ArgumentParser with prog "merged_net_tools.py", RawDescriptionHelpFormatter, an epilog listing the original-script mapping, and required subparsers (dest "command") each bound to its handler via set_defaults(func=...):
 
+- proxy-test: -f/--file default "proxies.txt"; -w/--workers int default 5; -t/--timeout float default 5.0; --delay float default 0.5; -o/--output (default None, skips the interactive save prompt). Handler cmd_proxy_test -> int.
+- net-info: --no-speedtest store_true; --download-url default "http://speedtest.tele2.net/5MB.zip"; --upload-url default "http://httpbin.org/post"; --dns-path default "/data/data/com.termux/files/usr/etc/resolv.conf". Handler cmd_net_info -> int.
+- ping: positional host; -c/--count int default 4; -t/--timeout int default 4; -s/--size int default 56; -q/--quiet store_true. Handler cmd_ping -> int.
+- set-dns: -n/--name (provider name); --list store_true; --target default "~/.resolv.conf". Handler cmd_set_dns -> int.
+- show-ip: --engine choices urllib | pycurl, default urllib. Handler cmd_show_ip -> int.
+- signal: --interval float default 1.5; --once store_true. Handler cmd_signal -> int.
+
+Public helpers (signatures are the contract):
+- get_public_ip() -> Optional[str]
+- get_local_ip() -> str
+- read_dns_servers(path: Path) -> list[str]
+- parse_ping_output(text: str) -> PingStats
+- run_ping(host: str, count: int = 4, timeout: int = 4, size: int = 56, live: bool = True) -> Optional[PingStats]
+- PingStats: plain class with fields host: str, ip: str, packets_sent: int, packets_received: int, packets_lost: int, min_time/avg_time/max_time/stddev_time: Optional[float], packet_loss_percent: float = 0.0, responses: list of dicts with "seq" (int) and "time" (float); __str__ renders a statistics block that starts with a newline, then "--- <host> ping statistics ---" followed by a newline, a transmitted/received/loss line, and, when anything was received, a round-trip min/avg/max(/stddev) line in ms with three decimals.
+- SignalMeter: fields wifi_strength, cellular_strength, wifi_ssid, cellular_status (all Optional), is_airplane_mode: bool = False; methods read_wifi() -> Optional[int], read_cellular() -> Optional[int], read_airplane() -> bool, update() -> None (calls all three readers), static strength_to_bars(strength, top=-30, bottom=-120) -> (bar string of 5 solid/empty blocks, percentage int).
+- Internal helpers to keep: _probe_one, _speed_download, _speed_upload, _public_ip_urllib, _public_ip_pycurl.
+
+Module constants: DNS_PROVIDERS mapping provider name to two nameservers, exactly: DNS.Watch 84.200.69.80/84.200.70.40; Comodo Secure DNS 8.26.56.26/8.20.247.20; Level3 DNS 209.244.0.3/209.244.0.4; Yandex DNS 77.88.8.8/77.88.8.1; Cloudflare DNS 1.1.1.1/1.0.0.1; Open DNS 208.67.222.222/208.67.220.220; Google DNS 8.8.8.8/8.8.4.4. Plus four ping-parsing compiled regexes covering: the "PING <host> (<ip>)" header; per-response "bytes from ... icmp_seq=<n> ... time=<x> ms"; the "<sent> packets transmitted, <received> ... <loss>% packet loss" summary; and the "min/avg/max(/stddev) = a/b/c(/d)" RTT line.
+
+Exit codes: proxy-test — 2 when requests is unavailable (with an install hint), 1 when the proxies file is missing, else 0; ping — 1 when the ping failed or 100 percent loss, else 0; set-dns — 1 on unknown provider or write failure, else 0; net-info, show-ip, signal — 0.
+
+## Behavior & Invariants
+
+Availability guards: colorama and requests are imported together in one guarded block; on ImportError the module must still work with colorless Fore/Style stubs (empty color strings) and requests set to None. rich and pycurl are imported lazily inside their commands.
+
+get_public_ip: try in order https://api.ipify.org?format=json (key ip), https://ipinfo.io/json (key ip), https://httpbin.org/ip (key origin), http://ip-api.com/json (key query), each with a 5 second timeout; return the first truthy value; return None if all fail (all exceptions swallowed).
+
+get_local_ip: create an AF_INET DGRAM socket, 2 second timeout, connect to 8.8.8.8:80 and read getsockname; on any failure fall back to gethostbyname(gethostname()).
+
+read_dns_servers: read the file as UTF-8, take the second token of every line starting with "nameserver", deduplicate preserving first-seen order; on any error return the single-element list "Error retrieving DNS: {e}" (net-info renders it among the server lines).
+
+proxy-test: refuse without requests (exit 2 with a pip-install hint). Read the proxies file, strip lines, drop empties; empty list prints "No proxies to test." and exits 0. Probe each proxy in a ThreadPoolExecutor with max_workers = --workers: requests GET http://httpbin.org/ip through a proxy dict mapping http to http://<proxy> and https to https://<proxy>, success is HTTP 200, then sleep --delay inside the worker. Each probe prints a colored line "[i/total] check-or-cross proxy" (green plus check mark on success, red plus cross mark on failure) in submission order, and successful proxies accumulate. If none succeeded print "No valid proxies found." With -o, write all valid proxies (one per line, trailing newline, UTF-8) to that path; otherwise interactively prompt y/n to save and ask for a filename (default valid_proxies.txt); declining exits 0 without writing.
+
+net-info: print banner lines, public IP (or "Could not determine public IP."), local IP, then DNS servers: only the first two are printed plus a "(plus N more)" line when there are extras; "No DNS servers found." when the list is empty. Unless --no-speedtest: download speed via streaming urllib GET of --download-url with 20 s timeout, upload via a generated multipart/form-data POST of --upload-url containing a random ASCII payload of 1 MiB (letters plus digits) with a fixed boundary string; speeds are bytes*8/elapsed/1e6 Mbps, printed with two decimals or "failed" on any error.
+
+ping: spawn the system `ping` with args [-c count, -W timeout*400, -s size, host]; in live mode (not --quiet) stream each stdout line to the terminal as it arrives while accumulating it; otherwise capture all output. Parse with parse_ping_output: header regex on the first line fills host and ip; each response line appends {"seq", "time"}; summary regex fills sent/received/loss percent and packets_lost = sent - received; RTT regex fills min/avg/max and stddev when present. A missing ping binary prints an error noting a Unix-like system is required and yields None -> exit 1; other spawn errors print "Error: {e}" -> exit 1. Statistics block is printed after completion in both modes.
+
+set-dns: --list prints every provider with comma-joined servers and exits 0. With -n, an unknown name prints an error suggesting --list and exits 1; without -n a provider is chosen uniformly at random. The target (expanduser applied) is overwritten (not merged) with a resolv.conf body: a "# Generated by merged_net_tools (set-dns)" line, a "# Selected: <name>" line, then "nameserver <ip>" per server. Success prints the provider, nameservers, and written path.
+
+show-ip: prints "Local IP: ..." always; public IP via pycurl (Curl to https://ipify.org, response into a bytes buffer, 15 s timeout, follow redirects, result stripped) when --engine pycurl, returning "Curl error: {e}" on pycurl errors; otherwise via get_public_ip with fallback text "Unable to determine public IP".
+
+signal: rich Console with a cyan-bordered centered panel titled with an emoji header; airplane mode (settings get global airplane_mode_on == "1") prints a red warning. WiFi section reads dumpsys wifi (mRssi for dBm; ssid regex, empty SSID rendered "Hidden"): bars/percent via strength_to_bars, or "No WiFi data available". Cellular section reads dumpsys telephony.registry: mSignalStrength value v in 0..31 maps to dBm as 2*v-113 and renders with top -25 bottom -120; mDataConnectionState maps 0/1/2/3 to Disconnected/Connecting/Connected/Suspended and anything else to Unknown. Each frame clears the terminal, prints both sections and an "Updated: HH:MM:SS" footer; loops sleeping --interval seconds until Ctrl+C (which prints "Exiting..." and clears) or one frame under --once. All dumpsys/settings subprocess calls are timeout-bounded (2 s, 1 s for settings) and never raise on failure (strength becomes None, airplane False).
+
+## Constraints
+
+Required stdlib: argparse, datetime, io, json, os, pathlib, random, re, socket, string, subprocess, sys, time, typing, urllib.request, concurrent.futures (imported inside the commands that need it). Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations` at top.
+
+Third-party as used: colorama (Fore, Style, init(autoreset=True), optional with colorless fallbacks), requests (only in proxy-test; requests.exceptions.RequestException caught), pycurl (only --engine pycurl; Curl, URL/WRITEDATA/TIMEOUT/FOLLOWLOCATION options, pycurl.error caught), rich (only signal; Console, Panel, Align, markup strings). urllib.request handles all other HTTP.
+
+Design decisions to keep: subprocess-based ping with line streaming; regex parsing of ping output rather than machine formats; ThreadPoolExecutor with pool.map preserving input order for proxy probing; system `clear` between signal frames; interactive save prompt only when -o absent. Script entry: `if __name__ == "__main__": raise SystemExit(main())`.
+
+## Known Issues
+
+strength_to_bars computed its percentage as fraction-of-range times 40, capping the display at 40 percent and the bar meter at 2 of 5 blocks; the correct behavior is percentage = (clamped - bottom) / (top - bottom) * 100 so the meter spans 0-100 percent and 0-5 bars (keep the None -> ("N/A", 0) case). The signal command wrapped a no-op try/pass around its rich imports, so a missing rich crashed with a traceback instead of printing the "rich is required" message and exiting 2; implement that guard around the imports. The pycurl path has the same dead try/pass around its import; the correct behavior is to catch ImportError and return the message suggesting --engine urllib.
 """
 
 from __future__ import annotations

@@ -1,4 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement cleandic.py, a CLI that cleans a translation dictionary JSON file: drops entries where the original equals the translation, and separates failures.
+
+## Goal
+Read a JSON file that is either a dict mapping orig to translated or a list of objects with orig and translated keys, remove identical pairs, rewrite the input file with only good records, produce a unified dict file, and log failures to failed.txt.
+
+## Interface
+- main(): the whole program; takes the JSON path as the single argv element.
+Script entry: run main() under the main guard and exit with its return.
+
+## Behavior and Invariants
+- Wrong argument count: print Usage: <argv0> <dic.json> and exit 1. Missing file: print Error: file not found: <path> and exit 1. All diagnostics go to stdout.
+- Unsupported JSON top level (neither dict nor list): print Error: unsupported JSON structure (expected dict or list). and exit 1.
+- For a list input, items are the orig and translated values of each entry object; for a dict input, its items.
+- An entry whose orig equals its translated is failed; others are good, in input order.
+- Rewrite the input file in place preserving its shape: dict input yields a dict of good pairs; list input yields a list of orig/translated objects. Both rewrites use ensure_ascii=False and indent 2 (UTF-8 for the input file).
+- Also write unified.json in the cwd: a dict mapping each good orig to the list of its translated values, indent 2, ensure_ascii=False. Print Kept N records in <path>.
+- With no failures: print No failed records, skipped creating failed.txt and stop. Otherwise write or append to failed.txt next to the input: create it with one failed orig per line plus trailing newline, or append (inserting a separating newline first if the existing content does not end with one) and report Appended or Wrote N failed records to <path>.
+
+## Constraints
+Shebang: Termux env python. No __future__ import. Stdlib only: collections (defaultdict), json, pathlib, sys. Keep the exact message wordings above.
+"""
+
 from collections import defaultdict
 import json
 from pathlib import Path

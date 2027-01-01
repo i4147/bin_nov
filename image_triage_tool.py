@@ -1,8 +1,45 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Image triage: brightness, face presence, NSFW sorting, face boxing. Analysis / deduplication ------------------------ - bw.py (mostly-dark/bright classification) -> brightness (its "ratio" printout multiplied nothing by 100; fixed). - noface.py (Haar cascades, copies faceless images to /sdcard/DCIM/noface, Termux cascade dir) -> faces with the cascade resolution fixed to prefer OpenCV's bundled cascades. - isnude.py (nude lib -> nude/) and isporn.py (NudeNet -> safe//sexy//porn/) -> nsfw --detector nude|nudenet; both now default to report-only and need --move to relocate files. - boxfaces.py (draw face boxes on a video) -> box-faces. Dependencies per subcommand: Pillow (brightness), opencv-python (faces/box-faces/isnude sizing), nude or nudenet (nsfw). Examples -------- python3 image_triage_tool.py brightness photo.jpg python3 image_triage_tool.py faces ~/Pictures --move-to ~/noface python3 image_triage_tool.py nsfw ~/Pictures --detector nudenet python3 image_triage_tool.py box-faces in.mp4 out.mp4
+"""PROMPT: Implement a four-subcommand image triage CLI for Termux that classifies images by dark-pixel ratio, counts and collects faceless images with Haar cascades, draws face boxes on a video, and sorts images as safe/sexy/porn with NudeNet or nude — report-only by default.
 
+## Goal
+Batch-triage photos and videos from the command line: `image_triage_tool.py {brightness,faces,box-faces,nsfw} [options]`. Each subcommand prints a per-file verdict plus a summary line to stderr, and can optionally copy or move files into label directories. Missing heavy dependencies abort with "Missing optional dependency: pip install <hint>". `main(argv: Sequence[str] | None = None) -> int` dispatches to the subcommand handler and returns its int status; entry `raise SystemExit(main())`.
+
+## Interface
+Constants: IMAGE_SUFFIXES = frozenset({".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tiff"}) (case-insensitive match on suffix); CASCADE_NAMES = an ordered tuple of Haar XML file names: haarcascade_frontalface_default.xml, haarcascade_frontalface_alt.xml, haarcascade_frontalface_alt2.xml, haarcascade_frontalface_alt_tree.xml, frontalface_default.xml, frontalface_alt.xml; SEXY_LABELS = frozenset({FEMALE_BREAST_COVERED, BUTTOCKS_COVERED, BELLY, ARMPITS}); PORN_LABELS = frozenset({FEMALE_GENITALIA_EXPOSED, FEMALE_BREAST_EXPOSED, MALE_GENITALIA_EXPOSED, ANUS_EXPOSED, BUTTOCKS_EXPOSED}). `_RGLIB_SKIP_DIRS` is the standard heavy-dir skip set (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle).
+
+Functions:
+- `rglob(root, pattern="*", skip_dirs=None)` — os.scandir-based recursive fnmatch walker; skips symlinks (never followed) and skip_dirs (default the constant); unscannable dirs ignored; slashed patterns delegate to pathlib rglob.
+- `need(module_hint: str) -> SystemExit` — returns (for raising) SystemExit with the message "Missing optional dependency: pip install <module_hint>".
+- `find_images(root: Path, recursive: bool = True) -> list[Path]` — a file root returns [root]; a directory root uses rglob when recursive else iterdir; returns a sorted list of files whose lowercase suffix is in IMAGE_SUFFIXES.
+- `analyze_brightness(path: Path, dark_threshold: int, ratio_threshold: float) -> tuple[str, float]` — opens the image with Pillow, converts to RGB, counts pixels whose luma (0.299 red + 0.587 green + 0.114 blue) is below dark_threshold; ratio = dark count / max(pixel count, 1); ratio above ratio_threshold yields "Mostly Dark", ratio below 1 - ratio_threshold yields "Mostly Bright", otherwise "Mixed"; returns (label, ratio).
+- `load_cascade(extra_dir: Path | None) -> Any` — searches extra_dir first, then OpenCV's bundled haarcascades directory (cv2.data.haarcascades), then ~/.local/share/opencv4/haarcascades; in each directory tries CASCADE_NAMES in order and returns the first cascade whose CascadeClassifier is non-empty; if none found raises SystemExit "No Haar cascade XML found (try --cascade-dir).".
+- `count_faces(path: Path, cascade: Any, max_dimension: int) -> int | None` — cv2.imread (None -> None, unreadable); downscales preserving aspect so the larger side is at most max_dimension; converts to grayscale; detectMultiScale with scaleFactor 1.1, minNeighbors 5, minSize 30x30; returns the detection count.
+- `check_with_nude(path: Path, resize: bool) -> bool` — nude.Nude(path); when resize and the image's larger side exceeds 800 pixels, detector.resize(maxheight=800, maxwidth=800) before parse(); returns bool(detector.result).
+- `nudenet_detector() -> Any` — constructs NudeDetector() once and caches it on a function attribute so later calls reuse it.
+- `classify_nudenet(path: Path, threshold: float) -> str` — detector.detect(path) returns a list of dicts with "class" and "score"; collect classes whose score is at least the threshold; intersection with PORN_LABELS returns "porn", with SEXY_LABELS returns "sexy", otherwise "safe".
+- `build_parser() -> argparse.ArgumentParser` and `main` — parser description "Image brightness/face/NSFW triage.", required subparsers with dest "command", handlers set via set_defaults.
+
+CLI contract:
+- brightness: target (Path, image or directory); `-d/--dark-threshold` int default 50 (luma below = dark); `-R/--ratio-threshold` float default 0.6; `-s/--sort-dir` Path default None (also copy into label subdirs here).
+- faces: target (Path); `-m/--move-to` Path default None (collect no-face images here); `-M/--move` store_true (move instead of copy, with --move-to); `-c/--cascade-dir` Path default None; `-a/--max-dimension` int default 640.
+- box-faces: input (Path), output (Path, nargs "?" default "out.mp4"); `-f/--fourcc` default "MJPG"; `-C/--cascade-dir` Path default None.
+- nsfw: target (Path); `-D/--detector` choices nudenet|nude default nudenet; `-t/--threshold` float default 0.5 (NudeNet score cutoff); `-r/--resize` store_true (nude: shrink over 800 px first); `-o/--move` store_true (move flagged files into label dirs); `-O/--out-dir` Path default current working directory.
+
+## Behavior and Invariants
+- brightness: "No images found." and exit 0 on empty input. Per image print "<name>: <label> (dark pixel ratio: <ratio times 100, one decimal>%)". With --sort-dir, create <sort-dir>/<label lowercased with spaces as hyphens> (mostly-dark, mostly-bright, mixed) and copy2 the file there.
+- faces: load the cascade once. Print "<path>: unreadable" for images cv2 cannot read, else "<path>: <N> face(s)". Zero-face images increment the no-face tally and, with --move-to, are copied (or moved with --move) into that directory after mkdir parents. Ends with "# <noface>/<total> image(s) without faces" on stderr. Always returns 0.
+- box-faces: missing input file or unopenable capture prints an error to stderr and returns 1. Output parent directory is created; fps falls back to 25.0 when the capture reports 0. Every frame is face-detected (same detectMultiScale parameters), each face gets a 2-pixel-thickness rectangle drawn, and the frame is written to the output; finishes with "Processed <n> frame(s), <m> face box(es) -> <output>" and returns 0.
+- nsfw: per image print "<name>: <label>" (nude detector labels are "nude"/"safe"; nudenet labels are "safe"/"sexy"/"porn"); tally counts; with --move and label not "safe", move the file into <out-dir>/<label> (mkdir parents). Summary "# <counts dict>" on stderr. Always returns 0.
+- Sorting/copying operations never modify the source unless an explicit move flag is given; report-only is the default for every subcommand.
+
+## Constraints
+- Stdlib: argparse, collections.abc (Iterable, Sequence), fnmatch (fnmatchcase), os, pathlib, shutil, sys, typing (Any, cast).
+- Third-party, imported lazily inside the functions that need them, as pinned deps: Pillow (PIL.Image.open/convert("RGB")/getdata); opencv-python (cv2.imread, cv2.resize, cv2.cvtColor with COLOR_BGR2GRAY, CascadeClassifier with .empty(), detectMultiScale, VideoCapture with CAP_PROP_FRAME_WIDTH/HEIGHT/FPS, VideoWriter with VideoWriter_fourcc, cv2.rectangle, cv2.data.haarcascades); nudenet (NudeDetector().detect returning class/score dicts); nude (nude.Nude(path) with .resize/.parse/.result). Each is required only for its subcommand.
+- Style: shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`; module docstring documenting the merged legacy scripts, per-subcommand dependencies and examples.
+
+## Known Issues
+- The original guarded each optional import with a try/except ImportError around a bare pass, which can never fire, so missing dependencies surfaced as raw ImportErrors instead of the friendly message. The intended behavior, specified here, is that a failed import of Pillow, cv2, nude or nudenet raises the need() SystemExit with the matching pip install hint.
 """
 
 from __future__ import annotations

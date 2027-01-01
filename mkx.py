@@ -1,20 +1,30 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-mkx.py — make files in the current directory tree executable.
+"""PROMPT: Implement a one-pass chmod helper that marks candidate files — shebang scripts, bin-directory entries, shared objects, and extensionless binaries — executable across the current tree.
 
-Behaviors merged from two original scripts and applied in a single
-pass: * suffix mode (from make_executable.py): files whose suffix is
-in {.py,.sh,.bash,.pl,.rb,.pyw,.txt}, or files with no suffix, AND
-that start with a shebang ("#!"). * heuristic mode (from mkx.py):
-files inside a bin/sbin/.bin directory, *.so* libraries, shebang
-files, or binary files with no suffix.
+## Goal
+Walk the current directory recursively (skipping .git paths, symlinks, and heavy directories), decide which files deserve the executable bit, and add it in place using a fixed 8-worker multiprocessing pool. Plain Python 3 with no __future__ import.
 
-Runs recursively from the current working directory, updates in place,
-skips .git and symlinks, uses a fixed 8-worker multiprocessing pool.
+## Interface
+_RGLIB_SKIP_DIRS: heavy directory set matching the rglob family: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle. SUFFIXES = {".py", ".sh", ".bash", ".pl", ".rb", ".pyw", ".txt"}. BIN_DIRS = {"sbin", "bin", ".bin"}. SO_RE matches names ending in .so optionally followed by dot-separated numeric groups (libfoo.so, libfoo.so.1.2). WORKERS = 8.
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir walk, skip symlinks and skip dirs, fnmatchcase name matching, slash-containing patterns delegate to Path.rglob; identical contract to the other rglib-family scripts.
+- has_shebang(p) -> bool: the first two bytes are the pair "#!"; OSError returns False.
+- is_binary(p) -> bool: a NUL byte appears within the first 8192 bytes; OSError returns False.
+- is_executable(p) -> bool: the owner execute bit (mode and 0o100) is set; OSError returns False.
+- chmod_x(p) -> bool: chmod to the existing mode with all three execute bits OR-ed in; True on success, False on OSError.
+- should_execute(p) -> bool: True when the file has a shebang, or its parent directory name is in BIN_DIRS, or its name matches SO_RE, or it has no suffix and is_binary(p) holds; otherwise False.
+- process(path_str) -> (path_str, changed, error): a non-file, an already-executable file, a non-candidate, or a non-POSIX OS yields (path, False, None); a successful chmod yields (path, True, None); a chmod failure yields (path, False, "chmod failed"); unexpected exceptions yield (path, False, str(e)).
+- main() -> int. Entry: raise SystemExit(main()).
 
-Usage:
-    python mkx.py
+## Behavior & Invariants
+- Discovery: rglob(cwd, "*"), dropping any path with .git among its parts, any symlink, and the script itself (resolved-path comparison, tolerating OSError); files only.
+- With no files: print "No files found." and return 0.
+- Pool of WORKERS with apply_async per file; results are collected in submission order. Errors print "ERROR {path}: {err}"; changes print "[+] Made executable: {path}". Summary "Done. changed={n} errors={n}" plus, on non-POSIX systems, a note that executable bits were not applied. Return 1 when any errors occurred, otherwise 0.
 
+## Known Issues
+SUFFIXES is declared but never consulted: candidate selection does not filter by extension, so a shebang alone qualifies any file. Keep the implemented rule; the constant remains only for compatibility with the merged originals.
+
+## Constraints
+; no from __future__ import; stdlib only: fnmatch, os, pathlib, re, multiprocessing (imported inside main).
 """
 
 from fnmatch import fnmatchcase

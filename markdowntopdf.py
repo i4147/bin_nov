@@ -1,23 +1,32 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Convert Markdown files to PDF with WeasyPrint. Renders the Markdown (tables, magic links, better emphasis, fenced code; extras and a JSON config are accepted), styles it with the given CSS (.xz supported, default /sdcard/_static/css/markdown.css.xz) and writes one PDF per input, in parallel.
+"""PROMPT: Implement a Markdown-to-PDF batch converter built on python-markdown and WeasyPrint with a thread pool, extension extras, JSON extension configuration, and xz-compressed CSS support.
 
-Usage:
-    markdowntopdf FILE.md [more.md ...] [-o OUT.pdf] [--css STYLE.css]
+## Interface
+Constants:
+- MARKDOWN_BASE_EXT: ["markdown.extensions.tables", "pymdownx.magiclink", "pymdownx.betterem", "pymdownx.superfences"].
+- DEFAULT_CSS: Path("/sdcard/_static/css/markdown.css.xz").
+- ValidationError(Exception).
 
-Positional arguments:
-    md ... Markdown input file(s)
+Functions:
+- md2pdf(pdf, raw=None, md=None, css=None, base_url=None, extras=None, extras_config=None) -> None.
+- parse_config(config: str): a json.loads wrapper returning the parsed value.
+- _convert_one(md_path: Path, pdf_path: Path, css=None, extras=None, extras_config=None) -> None: calls md2pdf with md set to the path, base_url Path.cwd(), and extras normalized.
+- convert_batch(workers: int, md_files: Sequence[Path], pdf=None, css=None, extras=None, extras_config=None) -> None.
+- main() -> None.
 
-Options:
-    -o, --output PDF output file (only with single input) --css CSS file to style the PDF (supports .xz) --extras Extra markdown extensions --config JSON configuration for extensions
+CLI: prog "md2pdf", usage "python md2pdf.py readme.md"; positionals md (nargs "*", Markdown input files); -o/--output (PDF output file, only with a single input); -c/--css (CSS file, .xz supported); -e/--extras (nargs "*", extra markdown extensions); -C/--config (JSON configuration for extensions).
 
-Examples:
-    $ markdowntopdf notes.md -o notes.pdf
+## Behavior & Invariants
+- md2pdf: when md is given, its text is read and used as raw; empty content raises ValidationError("No markdown content to process (empty file or raw string)"). The HTML is rendered with markdown(raw, extensions=MARKDOWN_BASE_EXT plus the extra names, extension_configs=extras_config or {}); falsy or empty extras become an empty list. base_url defaults to Path.cwd(). CSS handling: a path with suffix .xz is decompressed with lzma in text mode UTF-8 and passed as CSS(string=..., base_url=<css parent dir>); anything else becomes CSS(filename=...). Finally write_pdf(pdf, stylesheets=styles).
+- parse_config: a JSONDecodeError is re-raised as ValidationError("Invalid input configuration string (should be valid JSON)"), chained from the original.
+- convert_batch: a ThreadPoolExecutor with the given worker count; each md file gets a sibling .pdf when pdf is None, otherwise the single given pdf path; all futures are awaited via result() so worker exceptions surface; it prints "🚀 Output files generated in <elapsed seconds, 3 decimals>s".
+- main: no inputs prints "🤷‍♂️ No markdown input file. See --help" and exits 2; -o together with more than one input prints "❌ PDF output option --output/-o cannot be used with multiple input." and exits 2. CSS: the -c value, else DEFAULT_CSS when it exists, else none; prints "💅 CSS file: <path>" when set. Extras print as "🔧 Extras: <list>" when given; -C is parsed with parse_config and printed as "🔧 Configuration: <parsed>". Then convert_batch(dh.MAX_WORKERS, files, ...) runs.
+- loguru, markdown, and weasyprint (CSS and HTML classes) are imported lazily inside md2pdf; ThreadPoolExecutor lazily inside convert_batch.
 
-Command-line script:
-    run python markdowntopdf.py or the markdowntopdf command.
-
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Stdlib: argparse, json, lzma, pathlib, sys, time, typing; concurrent.futures imported lazily. Third-party: markdown, weasyprint, the pymdownx extension package (referenced by extension name), loguru. External: dh.MAX_WORKERS (an int thread count).
 """
 
 from __future__ import annotations

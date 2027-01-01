@@ -1,12 +1,17 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Summarize text files with NLTK frequency-based sentence scoring.
+"""PROMPT: Implement an NLTK extractive summarizer: score sentences of a text file by stemmed word frequency and write the top sentences to a summary file next to the input.
 
-Scores sentences by stemmed word frequency minus stopwords and writes
-<stem>_summary<suffix> with the top-N sentences; downloads the
-required NLTK data on first run.
+## Interface
+- Import side effect: at module import, nltk.download("punkt_tab", quiet=True) and nltk.download("stopwords", quiet=True) must run so first use needs no manual setup.
+- _score_sentences(text: str, top_n: int = 5) -> list[str]: sentence split with nltk.tokenize.sent_tokenize; at most top_n sentences returns them unchanged. Otherwise: English stopwords set and PorterStemmer; build an nltk FreqDist over lowercased word_tokenize tokens that are alnum and not stopwords, keyed by stem. A sentence scores the sum of its stemmed frequencies normalized by the maximum frequency. Select the top_n sentence indices with heapq.nlargest and return the sentences in their original order.
+- summarize_file(input_path: str | Path, top_n: int = 5) -> Path: a missing input raises FileNotFoundError("Input file not found: <path>"). Read utf-8 errors=replace; empty or whitespace-only text logs the loguru warning "Input file is empty, writing empty summary" and yields no summary lines. Output path is the sibling file <stem>_summary<suffix>; write the newline-joined summary lines utf-8; log "Summary saved to <path>" through loguru logger.info; return the output Path.
 
+## Behavior & Invariants
+As a script (main guard): argv[1] is required; absence logs a loguru error with usage "python summarize.py <input_file> [top_n]" and exits 1. Optional argv[2] is parsed as int top_n, default 5. No argparse.
+
+## Constraints
+; from __future__ import annotations; stdlib collections/heapq/pathlib/typing/sys; third-party loguru (logger) and nltk (download, corpus.stopwords, probability.FreqDist, stem.PorterStemmer, tokenize).
 """
 
 from __future__ import annotations

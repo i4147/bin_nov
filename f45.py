@@ -1,4 +1,17 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a text re-wrapping CLI: reflow a file's paragraphs to the terminal width (or an explicit width), writing either a sibling _wrapped file or in place.
+
+## Interface
+- wrap_text_content(content: str, width: int) -> str: split the content into paragraphs on double-newline boundaries. Within a paragraph wrap each physical line independently with textwrap.fill using width=width, break_long_words=False, break_on_hyphens=False, replace_whitespace=False, drop_whitespace=True; blank lines stay empty. Rejoin paragraph lines with newlines and paragraphs with a blank line between them.
+- main() -> None: argparse description "Wrap text file content to match terminal width."; positional file (type=Path, "Path to the target file"); -i/--inplace store_true ("Modify the original file in-place"); -w/--width type=int default None ("Override target wrapping width (defaults to current terminal width)").
+
+## Behavior & Invariants
+Nonexistent file: "Error: File '<path>' not found." to stderr, exit 1. Directory: "Error: '<path>' is a directory." to stderr, exit 1. Width: an explicit -w is clamped to at least 20; otherwise shutil.get_terminal_size().columns clamped to at least 20. Read utf-8; failure prints "Error reading file: <e>" to stderr and exits 1. Output path: in-place rewrites the input file; otherwise a sibling named <stem>_wrapped<suffix>. Write the wrapped content plus one trailing newline utf-8; failure prints "Error writing file: <e>" and exits 1. Success prints "Successfully wrote wrapped text (<width> cols) to '<path>'.".
+
+## Constraints
+ (this module has no future import); stdlib only: argparse, pathlib, shutil, sys, textwrap.
+"""
+
 import argparse
 from pathlib import Path
 import shutil

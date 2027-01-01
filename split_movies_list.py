@@ -1,4 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Split a list of movie URLs into one text file per movie, keyed by the series segment of each URL.
+
+## Goal
+Read a text file of URLs (one per line), group them by movie name extracted from the path segment following the "series" segment, and write each group to split_movies/{movie_name}.txt next to the input file.
+
+## Interface
+- safe_filename(name: str) -> str: URL-unquote, strip; replace every character forbidden in filenames (colon, double quote, slash, backslash, pipe, question mark, asterisk, angle brackets) and every control character (chr 0 through 31) with "_"; strip leading and trailing spaces and dots; empty result becomes "unknown_movie".
+- extract_movie_name(url: str) -> str | None: split the URL on "/"; locate the segment exactly equal to "series"; the next segment is the movie name, returned URL-unquoted. No "series" segment or nothing after it returns None.
+- main() -> None. Entry: raise SystemExit(main()), exit code 0 on success.
+
+## Behavior & Invariants
+- CLI: one positional input file. Missing argument prints "Usage: python {script basename} movies.txt" and exits 1; non-file path prints "Error: file not found: {path}" and exits 1.
+- Lines are stripped; blank lines skipped. A URL with no extractable name prints "Skipping invalid URL on line {n}: {url}" and is dropped.
+- Grouping preserves first-appearance order of movie names (dict) and the original URL order within each group.
+- Output directory {input parent}/split_movies created with exist_ok; each output file is UTF-8 containing the group URLs joined by newlines plus one trailing newline. Per group prints "Saved {n} URL(s) to {path}"; afterwards prints a blank line and "Finished: {count} movie(s) processed."
+
+## Constraints
+Stdlib only: __future__ annotations, pathlib, re, sys, urllib.parse.unquote. Termux shebang.
+"""
+
 from __future__ import annotations
 from pathlib import Path
 import re

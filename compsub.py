@@ -1,23 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Compress the subdirectories of the current folder into tar.zst, tar.br or tar.xz. Packs each directory with tar plus zstd (level 19), brotli (quality 11) or lzma, and -d safely extracts the archives again with a path-traversal guard; the algorithm, level and recursion depth are configurable.
+"""PROMPT: Implement a Termux CLI tool that packs subdirectories into tar archives compressed with zstandard, brotli or lzma, and safely unpacks those archives again, deleting the source directory after a successful compression and the archive after a successful extraction.
 
-Usage:
-    compsub {-c|-d} {-z|-b|-x} [paths ...] [--level N]
+## Goal
+Compression mode turns every target directory (recursively discovered by default) into a sibling directory.tar.zst, directory.tar.br or directory.tar.xz archive, then removes the directory. Decompression mode finds archives of those three suffixes and extracts each into a sibling directory named after the archive with the full double suffix stripped, then removes the archive. Work is distributed over a multiprocessing pool; per-item results and grand totals (sizes, space freed or used, ratio) are printed to stdout, failures go through loguru. Exit code is 0 even when individual items fail; only argparse errors or a missing zstandard package stop the run.
 
-Positional arguments:
-    paths ... Files/dirs to process (default: .)
+## Interface
+Constants: ZSTD_LEVEL = 19, BROTLI_QUALITY = 11, LZMA_LEVEL = 9 (default levels); ARCHIVE_SUFFIXES = (".tar.zst", ".tar.br", ".tar.xz"); _RGLIB_SKIP_DIRS = set of pruned directory names (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle).
 
-Options:
-    -c, --compress Compress directories to archives -d, --decompress Decompress archives back to directories -z, --zstd -b, --brotli -x, --lzma --level Override compression level/quality for the selected algorithm --no-recursive Disable recursive scan for inputs
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursive scandir glob, never follows symlinks, prunes skip_dirs (default _RGLIB_SKIP_DIRS); patterns containing a slash delegate to Path.rglob; returns entries whose names match the fnmatch pattern.
+- iter_target_dirs(paths: Sequence[str], recursive: bool = True) -> list[Path]: existing directories plus (when recursive) every subdirectory found by walking with dh.SKIP_DIRS pruned; archive files are ignored; results deduplicated by resolved path, order preserved.
+- iter_target_archives(paths: Sequence[str]) -> list[Path]: existing archive files plus, for each directory, every file found by rglob for each archive suffix; deduplicated by resolved path.
+- _has_archive_suffix(path: Path) -> bool; _archive_suffix(algo: str) -> str; _detect_algo(archive_path: Path) -> str: the two-way mapping between algorithm names zstd/brotli/lzma and the suffixes; unknown values raise ValueError.
+- _open_compressor(algo: str, level: int, f_out) -> compressor object; _compress_with_algo(algo: str, level: int, subdir: Path, tar_path: Path) -> None; _open_decompressed_stream(archive_path: Path) -> stream object.
+- compress_directory(subdir: Path, algo: str, level: int) -> dict[str, Any] (pool worker).
+- is_within_directory(directory: Path, target: Path) -> bool: True when the resolved target equals the resolved directory or lies beneath it.
+- safe_extract_stream(tar: tarfile.TarFile, dest_dir: Path) -> None.
+- decompress_archive(archive_path: Path) -> dict[str, Any] (pool worker).
+- _build_parser() -> argparse.ArgumentParser; _resolve_algo(args) -> str; _resolve_level(algo: str, level_arg: int | None) -> int; _run_compression(args) -> int; _run_decompression(args) -> int; main(argv: Sequence[str] | None = None) -> int.
 
-Examples:
-    $ compsub -c -z . $ compsub -d -z dist/
+Classes: _BrotliWriter(raw, compressor) with write(data: bytes) -> int (compresses through brotli Compressor.process, writes produced bytes, always reports len(data)) and tell() delegating to the raw file; _ClosingReader(reader, raw, brotli_raw=None) with read(size: int = -1) -> bytes and context-manager exit that closes both inner objects suppressing errors.
 
-Command-line script:
-    run python compsub.py or the compsub command.
+CLI contract (description "Compress/decompress subdirectories with tar + (zstd|brotli|lzma)"): mutually exclusive required group -c/--compress and -d/--decompress (store_true); mutually exclusive algorithm group -z/--zstd (store_true, default True), -b/--brotli, -x/--lzma; positional paths nargs * default None (files or directories to process, current directory when omitted); -l/--level int default None overriding the selected algorithm's level; -n/--no-recursive store_true disabling recursive scan.
 
+## Behavior & Invariants
+Compression pipeline: for each directory a streaming (mode w|) tarfile is written through the algorithm's writer into a sibling archive named directory plus the algorithm suffix. zstd uses ZstdCompressor(level, threads=4) with stream_writer over the raw file; lzma uses lzma.open with the preset; brotli writes the tar through _BrotliWriter over a brotli.Compressor(quality=level) and then appends compressor.finish() bytes. Every tar adds the directory itself with arcname equal to the bare directory name, recursive. Before compressing, the directory size is measured with dh.gsz; afterwards the archive must exist and be non-empty (RuntimeError "Archive creation failed or empty" otherwise); on success the source directory is removed with shutil.rmtree. The result dict carries success, name, original_size, compressed_size and space_freed; on any exception the partial archive is unlinked (OSError suppressed) and a failure dict with the error string is returned. compress_directory must stay a top-level picklable worker.
+
+Decompression pipeline: the algorithm is detected from the file name. The compressed stream is opened as follows: zstd via ZstdDecompressor().stream_reader over an open binary file wrapped in _ClosingReader; lzma via lzma.open; brotli via _ClosingReader wrapping a brotli.Decompressor with the raw file, which on its first read slurps and decompresses the entire file into memory and serves it from there (subsequent reads return nothing) — a deliberate memory-for-simplicity trade-off. The archive is opened twice in streaming mode r|: a first pass sums member sizes to report extracted_size without extracting, then the target directory name is computed by stripping the full double suffix (Path.stem alone would leave the .tar part), and a second pass extracts through safe_extract_stream, which creates the destination, skips members whose resolved path escapes it (path-traversal guard), and extracts the rest. On success the archive file is unlinked and the result dict carries success, name, archive_size, extracted_size and space_used (extracted minus archive size); any exception yields a failure dict. decompress_archive must stay a top-level picklable worker.
+
+Driver: compression resolves the algorithm (brotli when -b, lzma when -x, zstd otherwise) and the level (explicit --level else the algorithm constant), collects directories (current directory when no paths), prints "No subdirectories found to compress." and returns 0 when none, else prints the count and a starting line, then runs compress_directory over a multiprocessing Pool of dh.MAX_WORKERS processes with apply_async, consuming results in submission order. Pool-level exceptions and failure dicts each count as one failure and log via logger.error; successes print a check-mark line with original, compressed and freed sizes via dh.fsz. The summary prints a separator line, "Compression complete: N successful, M failed", and, when anything succeeded, total original, total compressed, total freed and the ratio percentage. Decompression mirrors this: archives are collected (current directory when no paths), "No archives found to decompress." short-circuits with 0, results print a check-mark line plus "(space used: +X)" or "(space freed: X)" depending on the sign of space_used, and the summary reports total archive, total extracted and the net space change. Both drivers return 0.
+
+main parses arguments (the -c/-d group is required, so one mode is always chosen) and dispatches to the matching driver. The module entry point first verifies the zstandard package is importable, exiting with status 1 and an install hint ("pip install zstandard") when it is not, then runs main.
+
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, collections.abc, contextlib, fnmatch, lzma, os, pathlib, shutil, sys, tarfile, typing (TYPE_CHECKING, Any, Self). Third-party: zstandard (ZstdCompressor with threads, ZstdDecompressor stream_reader) and brotli (Compressor with process/finish, Decompressor with decompress), imported lazily inside functions; loguru logger. dh helpers used: MAX_WORKERS (pool size), SKIP_DIRS (directory-name skip table for walks), fsz (human-readable size string), gsz (recursive size of a directory). Multiprocessing Pool workers must be top-level picklable functions; the tar layer always uses streaming modes (w| and r|) so nothing is buffered per archive except the brotli decompression path.
 """
 
 from __future__ import annotations

@@ -1,4 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement cleanhash.py, a CLI tool that strips trailing hash (comment) lines from text files of various config/script extensions, in place, reporting a total.
+
+## Interface
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`; stdlib pathlib/sys plus device-side helper libs: `from dh import should_skip` (predicate over file paths returning True when the path should be excluded, e.g. ignored or binary paths) and `from fastwalk import walk_files` — `walk_files(root)` recursively yields file paths under root.
+
+Constant `EXT`: set of extensions to process: .zsh, .fish, .csh, .ksh, .yaml, .yml, .toml, .ps1, .psm1, .awk, .sed, .gnuplot, .cfg, .conf, .ini, .gitignore, .dockerignore, .editorconfig, .env, .flake8, .pylintrc.
+
+Functions:
+- `get_files(root_dir)` — generator of walk_files paths that should_skip rejects and whose suffix is in EXT.
+- `strip_comments(line)` — returns (cleaned line, number of comments removed). Lines starting with a hash-bang pass through untouched. Otherwise scan for the first hash character outside single and double quotes (quote state toggles on unpaired quote characters); when found, return the text before it with trailing whitespace stripped plus a newline, counted as 1; when not found return the line unchanged, counted 0.
+- `process_file(path) -> int` — read UTF-8 with line ends kept, clean each line, and rewrite the file only when at least one comment was removed, printing `<cwd-relative path>: removed <n> comments`; return the removed count. Any exception prints `Failed <path>: <e>` and returns 0; never raises.
+- `main()` — arguments from sys.argv[1:]: each file argument is processed directly; each directory argument is walked via get_files; no arguments means process get_files over the cwd. Finally print `<total> comments removed`.
+
+## Behavior
+Entry: main guard `raise SystemExit(main())`.
+"""
+
 from __future__ import annotations
 from pathlib import Path
 import sys

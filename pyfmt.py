@@ -1,32 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-fmt.py — unified HTML/CSS/JS/JSON formatting tool.
+"""PROMPT: Implement fmt, a unified Termux CLI that lists oversized HTML files and beautifies HTML/CSS/JS/JSON files through four backends (tree-sitter tag spacing, jsbeautifier, prettier subprocess, BeautifulSoup/cssbeautifier/yapf mix), with parallel execution, atomic writes, and an optional error-quarantine directory.
 
-Merges the behaviors of the following scripts into one CLI:
+## Goal
+One CLI merges 8 legacy scripts. list-large prints HTML files over a size threshold under given paths (default home); format discovers candidates by extension, applies the chosen backend (possibly in parallel), rewrites changed files atomically, optionally quarantines failures, prints a summary. Backends: treesitter inserts newlines around block-level HTML tags; jsbeautifier formats JS/CSS/HTML/JSON in-process; prettier shells out to prettier or npx prettier; prettify uses BeautifulSoup for HTML, cssbeautifier for CSS, yapf for JS.
 
-bightml.py -> python fmt.py list-large --min-size-mb 1 htmlformat.py
--> python fmt.py format --tool treesitter [paths...] pret3.py ->
-python fmt.py format --tool jsbeautifier --ext .js .css .html pret4.py
--> python fmt.py format --tool prettier --move-errors-to error
-pretp.py -> python fmt.py format --tool prettier --npx --progress
---executor thread pretret.py -> python fmt.py format --tool prettier
---translate-path prettify.py -> python fmt.py format --tool prettify
-pypret.py -> python fmt.py format --tool jsbeautifier --ext .js .html
-.css .json
+## Interface
+Constants: _RGLIB_SKIP_DIRS (VCS dirs, __pycache__, caches, venvs, node_modules, site-packages, dist, build, target, IDE dirs, .gradle); HTML_EXTS = {.html, .htm, .xhtml}; JSBEAUTIFIER_EXTS = {.js, .css, .html, .htm, .json}; PRETTIER_EXTS = {.js, .css, .html, .json, .mjs, .cjs, .ts, .jsx, .tsx}; PRETTIFY_EXTS = {.html, .htm, .css, .js}; DEFAULT_EXTS_BY_TOOL maps tool to its set. FileResult dataclass: path: Path, success: bool, modified: bool = False, bytes_processed: int = 0, detail: int = 0, error: Optional[str] = None.
 
-Third-party packages (installed on demand, only when the matching
-backend is used): tree-sitter, tree-sitter-html (--tool treesitter)
-jsbeautifier (--tool jsbeautifier) beautifulsoup4, cssbeautifier, yapf
-(--tool prettify) tqdm (optional, enables --progress) prettier / npx
-prettier (external CLI, --tool prettier)
+Functions:
+- rglob(root, pattern="*", skip_dirs=None): scandir-based recursive matcher: never follows symlinks, skips skip_dirs names by default, fnmatch on entry names, ignores unreadable directories, pathlib delegation only for slashed patterns.
+- read_text(path: Path, max_bytes: int = 0) -> Optional[str]: reject files over max_bytes (warning) when nonzero; decode utf-8, latin-1 fallback; OSError logs, returns None.
+- atomic_write(path: Path, text: str) -> bool: write a sibling .tmp file as utf-8, atomically replace the target; failure removes the temp, logs, returns False.
+- discover(paths: Sequence[Path], exts: set[str], skip_dir_names: Iterable[str] = ()) -> list[Path]: direct files matched by lowercase suffix; directories rglob-walked, filtered by suffix and any skip_dir_names path component; deduplicated by resolved path; missing paths warn.
+- _unique_path(target: Path) -> Path: first unused stem_1suffix variant; _move_to_error(path: Path, dest_dir: str) -> None: create dest_dir beside the file, move it there under a unique name; failures logged, never raised.
+- HtmlTagFormatter (below), cached in a module singleton via _get_formatter().
+- _beautify_treesitter(path: Path, *, max_bytes: int = 52428800) -> FileResult; _beautify_jsbeautifier(path: Path, *, indent_size: int = 4, json_indent: int = 4) -> FileResult; _beautify_prettier(path: Path, *, use_npx: bool = False, translate_path: bool = False, timeout: int = 300) -> FileResult; _beautify_prettify(path: Path) -> FileResult.
+- run_batch(paths: Sequence[Path], worker: Callable[[Path], FileResult], *, jobs: int = 8, executor: str = "process", progress: bool = False, move_errors_dir: Optional[str] = None) -> dict[str, int], stats keys ok, fail, modified, bytes, detail.
+- cmd_list_large(args) -> int; _normalise_exts(raw, tool) -> set[str]; _make_worker(args) -> Callable; cmd_format(args) -> int; build_parser() -> argparse.ArgumentParser; main(argv: Optional[Sequence[str]] = None) -> int.
 
-Examples -------- python fmt.py list-large --min-size-mb 2 python
-fmt.py format --tool treesitter src/ --jobs 4 python fmt.py format
---tool jsbeautifier --ext .js .css .html python fmt.py format --tool
-prettier --npx --progress python fmt.py format --tool prettier
---move-errors-to error --skip-dir error python fmt.py format --tool
-prettify .
+HtmlTagFormatter: INLINE_TAGS is the frozen set {b, i, u, em, strong, code, small, sub, sup}. Construction builds a tree-sitter HTML Parser via tspack get_language(html), falling back to a tree_sitter Language wrapping the tree_sitter_html capsule; failure raises RuntimeError. format(src) -> tuple[str, int]: empty input returns unchanged with zero edits; parse as utf-8 bytes; insert one newline before each non-inline element start when text precedes it on the same line, and after its end tag when non-whitespace follows (zero-length edits); apply edits last position first; collapse consecutive blank lines to at most one; return the new text and edit count; internal errors log and return the original with zero edits.
 
+CLI (prog fmt, RawDescriptionHelpFormatter, epilog maps the 8 legacy scripts): global -v/--verbose. list-large: paths (nargs *, default home), --min-size-mb float 1.0; prints files (relative to home when possible) over the threshold; always exit 0. format: paths (nargs *, default cwd); --tool required, choices treesitter, jsbeautifier, prettier, prettify; -e/--ext (nargs *, overrides defaults, lowercase, dot added); -j/--jobs int 8; --executor choices auto, process, thread, serial default auto (auto: thread for prettier, else process); --dry-run; --progress (tqdm bar, warning when tqdm missing); --move-errors-to DIR; --skip-dir (nargs *, dir names to skip); backend-specific --max-bytes int 50 MiB (treesitter), --indent-size int 4 and --json-indent int 4 (jsbeautifier), --npx, --translate-path, --timeout int 300 (prettier). Exit codes: 0 success or nothing to do; 1 any file failed; 130 on KeyboardInterrupt.
+
+## Behavior & Invariants
+- Backends: treesitter reads with the size cap, reports edit count in detail; jsbeautifier re-serializes .json with the JSON indent (invalid JSON = failed result, file untouched), dispatching to css, html, or beautify by extension; prettier runs prettier --write (optionally via npx, optionally rewriting /storage/emulated/0 to /sdcard) with capture_output and the timeout; missing binary, timeout, nonzero exit (stderr or stdout as message) are failures; modification = st_mtime_ns changed; prettify dispatches by extension; unknown extensions report success unchanged. Missing third-party imports become failed results with a Missing dependency message.
+- Writes: content-producing backends write only when output differs, via atomic_write; prettier writes itself, observed via mtime.
+- Quarantine: --move-errors-to joins the skip list (quarantined files never rescanned); failed files move beside their original under a unique name; failures log without raising.
+- Parallelism: serial when executor is serial or jobs <= 1, else ThreadPool/ProcessPoolExecutor with jobs workers; results handled as futures complete; worker exceptions propagate (KeyboardInterrupt at format level returns 130); the progress bar always closes.
+- Output: format prints the discovered count, one line per modified file, then a summary: processed, successful, failed, modified, unchanged, tags formatted when nonzero, bytes with separators.
+- Logging: loguru, default sinks removed, one stderr sink at DEBUG (verbose) or INFO, timestamped; per-file failures log at ERROR.
+
+## Constraints
+- ; from __future__ import annotations at top.
+- Stdlib: argparse, collections.abc, dataclasses, fnmatch, functools (partial), json, os, pathlib, shutil, subprocess, sys, typing, concurrent.futures.
+- tspack (tree-sitter bridge, not in this repo) is imported at module level; get_language(name) -> Language raises ImportError/LookupError when unavailable. loguru is the logging facade, lazily imported. Lazy imports: tree_sitter (Language, Parser; Parser takes the language) and tree_sitter_html (capsule) for treesitter; jsbeautifier (default_options with indent_size, css, html, beautify); bs4 (BeautifulSoup, html.parser, prettify), cssbeautifier (beautify), yapf.yapf_api (FormatCode returning a code, changed tuple) for prettify; tqdm optional.
+- Keep the collect-edits, sort-descending, splice strategy and singleton formatter cache; the hot path is parse-bound, never re-parse per edit.
 """
 
 from __future__ import annotations

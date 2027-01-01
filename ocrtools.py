@@ -1,24 +1,47 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-ocr_toolkit.py — unified OCR and image pre-processing toolkit.
+"""PROMPT: Implement ocr_toolkit.py, a Termux CLI that unifies six OCR workflows (enhance, prepare, grid-variants, grid-search, ocr, translate) behind one argparse front end.
 
-Merges the behaviour of seven scripts:
+## Goal
 
-image2text.py -> python ocr_toolkit.py enhance [paths...]
-ocr_prepare.py -> python ocr_toolkit.py prepare [paths...] [-r] [-v]
-ocrgrid.py -> python ocr_toolkit.py grid-variants IMAGE [-o DIR]
-ocrgrid2.py -> python ocr_toolkit.py grid-search [paths...] [-o DIR]
-pyocr.py -> python ocr_toolkit.py ocr IMAGE ruimg.py -> python
-ocr_toolkit.py ocr DIR... -l rus+eng -w N [-j rep.json] transocr.py ->
-python ocr_toolkit.py translate INPUT [--lang auto]
+A single-file command-line toolkit for Android/Termux that finds images (or text files, for translation), runs Tesseract OCR or image pre-processing on them, and writes results next to the inputs or into an output directory. Typical use: OCR-ing scans/photos on-device, binarising them for better recognition, and sweeping oem/psm/dpi parameter grids to find the best Tesseract config. All heavy lifting happens through third-party libraries; the module only orchestrates.
 
-Third-party packages used by the originals (install only what you
-need): pip install opencv-python scikit-image Pillow numpy pytesseract
-loguru deep-translator langdetect
+## Interface
 
-Every original behaviour remains reachable; the exact invocation for
-each original script is listed above and in `--help`.
+File name: ocr_toolkit.py. Shebang `#!/data/data/com.termux/files/usr/bin/env python`, then `from __future__ import annotations`.
 
+CLI contract (prog `ocr_toolkit.py`, subcommand required):
+
+- `enhance [paths...]` — flags: `--backend {auto,cv,skimage}` default auto; `--variants {auto,pil,cv,both}` default auto; `--workers INT` default None. Positionals are image files or directories (default cwd), non-recursive.
+- `prepare [paths...]` — `-r/--recursive` store_true; `-v/--verbose` store_true; `--backend {auto,cv,pillow}` default auto; `--workers INT` default DEFAULT_PREPARE_WORKERS (8).
+- `grid-variants IMAGE` — `-o/--out PATH` default `ocr_output`; `--psm INT...` default list(DEFAULT_GRID_VARIANTS_PSM) = [3, 4, 6, 11]; `--oem INT...` default [1, 3]; `--dpi INT...` default [150, 300].
+- `grid-search [paths...]` — `-o/--out PATH` default `ocr_results`; `--oem INT...` default [0, 1, 2, 3]; `--psm INT...` default [3, 4, 6, 11, 12, 13]; `--lang` default `eng`.
+- `ocr [paths...]` — `-l/--lang STR` default None; `-w/--workers INT` default None; `-j/--json PATH` default None; `-s/--silent` store_true; `-r/--recursive` store_true.
+- `translate INPUT_PATH` — `--lang` default `auto`; `--chunk-size INT` default DEFAULT_TRANSLATE_CHUNK (32768).
+
+Exit codes: 0 success (also 0 when enhance/grid-search find no images, printing a message); 1 on AppError, on prepare/ocr failures, or when ocr finds no images; 130 on KeyboardInterrupt (prints `interrupted` to stderr). AppError prints `error: <msg>` to stderr from main.
+
+Public API: `AppError(RuntimeError)`; `IMAGE_EXTENSIONS` = {.png, .jpg, .jpeg, .tiff, .tif, .bmp, .gif, .webp}; `TEXT_EXTENSIONS` = {.txt, .md, .csv, .json, .py}; `PHOTO_EXTENSIONS` = {.jpg, .jpeg, .png}; `DEFAULT_PREPARE_WORKERS = 8`; `DEFAULT_TRANSLATE_CHUNK = 32768`; the DEFAULT_GRID_* lists above. Functions (keep these signatures): `rglob(root, pattern='*', skip_dirs=None)`; `find_images(paths, *, recursive=False, extensions=IMAGE_EXTENSIONS) -> list[Path]`; `main(argv=None) -> int`. Internal helpers `_fmt_size`, `_dir_size`, `_pmap`, `_pick_backend`, `_require_tesseract`, `_write_csv`, plus per-command `cmd_*` functions taking an argparse.Namespace and returning int.
+
+## Behavior & Invariants
+
+- Capability probes at import time set HAS_CV2, HAS_NUMPY, HAS_PIL, HAS_SKIMAGE, HAS_TESS, HAS_LOGURU; every missing library degrades to None plus the flag. Without loguru, a fallback logger prints [DEBUG]/[INFO] to stdout and [WARN]/[ERROR] to stderr, with no-op `remove()`/`add()`. langdetect and deep_translator are imported lazily inside their helpers.
+- `rglob` is an os.scandir-based recursive matcher: skips symlinks entirely (never follows), skips directories whose name is in the skip set (.git, __pycache__, node_modules, venvs, caches, build/dist/target, IDE dirs), silently returns nothing when a directory cannot be scanned; patterns containing a slash delegate to Path.rglob.
+- `find_images` accepts files and directories, matches case-insensitive suffixes against the extension set, de-duplicates paths (first occurrence wins, order of input preserved until the final `sorted()`), and scans directories one level (glob) or recursively (rglob).
+- `_pmap(fn, items, workers)`: multiprocessing.Pool; empty items return []; worker count is `workers or cpu_count() or 1` clamped to len(items); runs sequentially when the clamp yields 1 or there is a single item.
+- enhance: backend auto resolves cv, then skimage, then pillow; pillow cannot perform this operation, so an explicit `--backend pillow` (or auto resolving to it) must fail with a clear AppError. Each image gets a grayscaled, Gaussian-blurred, unsharp-masked, adaptive-thresholded copy written as `<stem><suffix>` beside the original (suffix `_enhanced_pil` or `_enhanced_cv` depending on the variants choice; auto means `_enhanced_pil` for one file, both suffixes for many). Unreadable images log an error and count as failure without aborting the batch. At the end print `space saved: <x>` where x is the cwd total size before minus after, human-formatted (B/KB/MB/GB/TB, one decimal).
+- prepare: in-place cleaning — OpenCV backend: grayscale, Gaussian blur, adaptive threshold, fastNlMeans denoise, overwrite the file; Pillow backend: convert to L, contrast x2.0, sharpness x2.0, GaussianBlur 0.5, threshold at 128, overwrite. `-v` reconfigures loguru to DEBUG on stderr when loguru is present. Prints a found-count, then a summary block (success/failed/total) and exits 1 if any file failed; missing images print the supported-extension list and exit 1.
+- grid-variants: needs cv2 + numpy + pytesseract (else AppError). Produces five PIL variants from the input: original, grayscale, rescaled (2x, cubic), deskewed (minAreaRect angle, normalized to [-45, 45) convention), rotated_90. For each variant x each (psm, oem, dpi) triple of the Cartesian product, run `pytesseract.image_to_string` with config `--psm P --oem O -c user_defined_dpi=D` and write `<tag>.txt` plus `<tag>.json` (json holding image_variant, source_file, and the tesseract params and text) under `<out>/<variant>/`; finish by writing `<out>/index.json`, a list of {variant, psm, oem, dpi, text_file} entries, and print the run count.
+- grid-search: needs cv2 + pytesseract. Preprocesses each image (grayscale, fastNlMeansDenoising h=15, adaptive threshold block 31, deskew via minAreaRect of nonzero pixels; unreadable image prints a failure line and is skipped). For each (oem, psm) pair run OCR with `--oem O --psm P -l LANG`, time it, catch tesseract exceptions into the error field, write `<stem>__oemO_psmP.txt` into out dir, and collect rows {image, config, oem, psm, duration_sec, error, text}. Write `ocr_summary.csv` via csv.DictWriter (fieldnames from the first row; empty rows means no CSV).
+- ocr: single image — grayscale via cv2 when available, else Pillow L; writes text to `<stem>.txt` beside the image, warns when no text detected; return 1 on any failure. Multiple images — parallel via `_pmap`, each result dict {file, success, char_count, line_count, error, preview (first 200 chars)}; per-file lines unless `--silent`; a summary block; `--json` writes a report {timestamp (ISO), total_files, successful, failed, results} with ensure_ascii=False; exit 1 if any failure or if no images found.
+- translate: text-extension input is read as UTF-8; photo-extension input is OCR-ed after Pillow pre-processing (L, contrast 2.0, binarize threshold 160, median filter 3) and the OCR text is saved as `<stem>_ocr.txt`; other extensions raise AppError. Language `auto` uses langdetect (seed fixed to 0, first 500 chars, `unknown` on empty/error). Text is translated to English with deep_translator.GoogleTranslator in fixed-size character chunks and the pieces joined. Output file: `<stem>_eng.txt` for photos, `<stem>_eng<ext>` for text files.
+
+## Constraints
+
+Stdlib: argparse, csv, datetime, fnmatch, itertools, json, os, pathlib, sys, time, typing, multiprocessing (lazy). Third parties, all optional-at-import as described: opencv-python (cv2), numpy, Pillow, scikit-image (color/filters/io, threshold_local, img_as_ubyte), pytesseract, loguru, langdetect, deep_translator. Keep the scandir-based rglob with its skip table, the multiprocessing.Pool batching in `_pmap`, and the lazy imports of langdetect/deep_translator. Shebang and `from __future__ import annotations` required; guard CLI entry with `if __name__ == "__main__": raise SystemExit(main())`.
+
+## Known Issues
+
+The shared auto backend resolver can return `skimage`; prepare maps any non-cv backend to the Pillow worker, so `prepare --backend auto` with cv2 absent but scikit-image present would silently use Pillow. Intended behavior: prepare's auto resolution must consider only cv and pillow. Similarly, enhance must reject a pillow resolution with an explicit error instead of failing mid-batch.
 """
 
 from __future__ import annotations

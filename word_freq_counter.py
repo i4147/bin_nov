@@ -1,9 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Word frequency counter: scan text files in a directory, count
-lowercase words in parallel using multiprocessing.Pool with 8 workers,
-and save sorted results to counter.json with loguru logging.
+"""PROMPT: Implement word_freq_counter.py, a Termux script that counts lowercase word frequencies across text files in parallel and saves sorted results to counter.json.
 
+## Goal
+Scan the current directory's non-binary files, count words matching lowercase letter runs, merge counts from worker processes, and write a JSON report with metadata, word counts, a console summary, and a top-10 table.
+
+## Interface
+Constants: MAX_WORKERS = 8; WORD_PATTERN matches runs of lowercase ASCII letters at word boundaries; OUTPUT_FILE = Path("counter.json").
+- process_file(path: Path) -> Counter[str]: reads UTF-8 ignoring errors, lowercases, finds WORD_PATTERN tokens, and updates a Counter; any exception logs a warning via loguru and returns an empty Counter; success logs a debug line with the word count.
+- collect_text_files(directory: Path | None = None) -> list[Path]: defaults to Path.cwd(), returns dh.get_nobinary(directory) after printing "Found <n> text files to process".
+- process_files_parallel(paths: list[Path]) -> Counter[str]: multiprocessing Pool of MAX_WORKERS with one apply_async per path; results are collected in input order, merged into a total Counter, and per-file exceptions are logged as errors.
+- _now_isoformat() -> str: datetime.now().isoformat().
+- save_results_json(counter: Counter[str], output_file: Path) -> None
+- main() -> int; entry under the main guard via raise SystemExit(main()).
+
+## Behavior & Invariants
+- The JSON structure: {"metadata": {"total_words", "unique_words", "timestamp"}, "word_counts": {...}} where word_counts is sorted by descending count then ascending word, dumped with indent=2 and ensure_ascii=False, printing "Results saved to <path>".
+- With no text files: log a warning, save an empty result file, and return 0.
+- On success print "Analysis complete!", total and unique word counts, and a top-10 "most common" table between separator lines; the last line shows the absolute output path. Always returns 0.
+
+## Constraints
+Termux shebang; no __future__ import; stdlib (collections.Counter, datetime, json, pathlib, re, typing; multiprocessing.Pool and loguru imported where used) plus dh.get_nobinary (returns the non-binary, i.e. text, files under a directory) and loguru.
 """
 
 from collections import Counter

@@ -1,8 +1,69 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Add short end-of-line explanations to zsh scripts for beginners.
+"""PROMPT: Implement an annotator that appends short beginner-oriented zsh explanations as end-of-line comments to matching script lines, processing one file or a whole directory tree in parallel.
 
+## Goal
+Given a .zsh file or a directory, annotate every matching code line with a one-sentence comment explaining the construct, writing results to a sibling NAME.annotated.zsh (or overwriting in place with -i).
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None): os.scandir-based recursive matcher; never follows or matches symlinks; prunes skip_dirs names (default _RGLIB_SKIP_DIRS: .git .hg .svn __pycache__ .mypy_cache .pytest_cache .ruff_cache .tox .nox .venv venv env .env node_modules site-packages dist build target .idea .vscode .cache __pypackages__ .gradle); patterns containing a slash delegate to Path.rglob; OSError silently ends a branch.
+- Pool alias: concurrent.futures.InterpreterPoolExecutor on Python 3.14+, else ProcessPoolExecutor.
+- RULES: ordered list of (compiled regex, note) pairs; order matters, specific rules first. Full table in Behavior.
+- ASSIGNMENT regex; has_comment(code: str) -> bool; explain(line: str) -> str | None; annotate_text(text: str) -> tuple[str, int]; process(src: str, dst: str) -> tuple[str, int, str | None]; collect(target: Path) -> Iterator[Path]; main() -> int.
+- CLI (description "Annotate zsh scripts with beginner-friendly comments."): positional target (Path, "a .zsh file or a directory to scan"); -i/--in-place (store_true, overwrite the original files).
+
+## Behavior & Invariants
+- Rule table; triggers are start-anchored searches unless marked anywhere, with word boundaries so for example ifconfig does not trigger the if rule. The exact comment text after each trigger must be used verbatim:
+  if -> "start of a conditional: runs the block below only if the test passes"
+  elif -> "otherwise-if branch, checked when the previous test failed"
+  else -> "fallback branch when no earlier test matched"
+  then -> "begins the block that runs when the test passed"
+  fi -> "end of the if block"
+  for/while/until -> "loop: repeats the block below until its condition or list is finished"
+  do -> "begins the loop body"
+  done -> "end of the loop body"
+  case -> "matches a value against several patterns"
+  esac -> "end of the case statement"
+  function NAME, or NAME followed by () -> "defines a reusable function"
+  a line starting with a closing brace -> "end of a function or group block"
+  [[ -> "conditional test (string or file checks, safer than single [)"
+  print -P -> "prints formatted text; %F{n} sets colour, %f resets it"
+  print or echo -> "prints text to the terminal"
+  command -> "runs the real command, skipping any alias or function with the same name"
+  mkdir -> "creates a folder; -p also creates missing parent folders"
+  chmod -> "changes file permissions"
+  git clone -> "downloads a git repository into a local folder"
+  source, or a lone dot followed by space -> "loads and runs another script in the current shell"
+  eval -> "runs the given text as shell code"
+  alias -> "creates a shortcut name for a command"
+  setopt -> "turns shell options on"
+  unsetopt -> "turns shell options off"
+  autoload -> "loads a zsh function on first use"
+  zstyle -> "configures zsh completion or behaviour settings"
+  bindkey -> "maps a key to a line-editor action"
+  zinit or zplugin -> "zinit plugin manager command"
+  local/typeset/declare -> "declares a variable, optionally limited to the current function"
+  export -> "makes a variable visible to child processes"
+  read -> "reads user input into a variable"
+  return -> "leaves the current function with a status code"
+  exit -> "stops the script with a status code"
+  cd -> "changes the current directory"
+  rm -> "deletes files; -r is recursive, -f skips prompts"
+  cp or mv -> "copies or moves files"
+  anywhere || -> "if the left part fails, the right part runs"
+  anywhere && -> "the right part runs only if the left part succeeds"
+- ASSIGNMENT matches optional assignment keywords (export local typeset readonly declare) with optional flag letters, then an identifier with optional bracketed index and optional plus sign, then the equals sign.
+- has_comment scans character by character tracking quote state; a # starts a comment only when the previous character is nothing, space, tab, semicolon, ampersand, pipe, or an open paren.
+- explain: strip the line; None for empty lines and lines whose first character is #; None for lines ending with the shell line-continuation character, assignment-shaped lines, or lines already containing a comment; otherwise the first matching rule's note.
+- annotate_text: matching lines become right-stripped line + four spaces + "# " + note; the result is joined with newlines plus a final trailing newline; returns (text, count).
+- process (worker): read utf-8, annotate, dh.atomic_write to dst; returns (src, count, None) or (src, 0, "ExcType: message"); never raises.
+- collect: a directory yields rglob("*.zsh") regular files; anything else is the single target file.
+- main: loguru reconfigured to stderr at INFO; each source maps to the same path (-i) or sibling NAME.annotated.zsh; no files -> logger.error "No .zsh files found at {target}" and return 1; all jobs are submitted, then futures are consumed in order: worker exception -> logger.exception "Worker crashed while processing {src}" and a failure; error string -> logger.error "Failed to annotate {src}: {err}" and a failure; success -> logger.success "{src}: added {n} comment(s)". Return 1 when any failure occurred, else 0.
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations required.
+- Stdlib: argparse, collections.abc, fnmatch, os, pathlib, re, sys, typing, concurrent.futures.
+- Third-party: dh.atomic_write(path, text, encoding) atomic replace; loguru imported lazily in main.
 """
 
 from __future__ import annotations

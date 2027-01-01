@@ -1,7 +1,55 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-->regenerates script
+"""PROMPT: Implement a Termux terminal pager that finds PDF files, extracts their text page by page with a selectable backend (optionally parallel), and displays it in screen-sized parts with keyboard navigation.
 
+## Goal
+Given PDF files or directories, the tool locates PDFs (case-insensitive .pdf suffix), extracts text per page using pdfminer.six, pypdf, PyMuPDF, or a Ghostscript-plus-Tesseract OCR system fallback, splits the text into terminal-sized screens, and shows them in an interactive cbreak-mode pager (or dumps plain text when not attached to a TTY). Multiple inputs are paged sequentially. Exit codes: 0 on success, 130 on Ctrl-C, 1 on any fatal error.
+
+## Interface
+Constants: WORKERS = 8 (default extraction worker count); PDF_SUFFIXES = frozenset({".pdf"}); _RGLIB_SKIP_DIRS = set of pruned directory names (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle).
+
+Dataclasses (frozen, slots):
+- InputFile(path: Path, backend: str, page_count: int) — declared contract, currently unreferenced (see Known Issues).
+- ScreenPart(page_number: int, part_number: int, part_count: int, text: str) — one terminal screen of one page.
+
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursive scandir glob, never follows symlinks, prunes skip_dirs (default _RGLIB_SKIP_DIRS); patterns containing a slash delegate to Path.rglob; returns entries whose names match the fnmatch pattern.
+- render_screen(part: ScreenPart, screen_index: int, screen_count: int) -> None: clears the screen, writes the title "Page N | Part i/m | Screen i/n", a rule of box-drawing dash characters repeated min(len(title), columns) times, then the text and a newline, flushed.
+- parse_arguments(argv: Sequence[str]) -> argparse.Namespace.
+- configure_logging(level: str) -> None: loguru with all handlers removed and a single stderr sink at the given level, enqueue disabled.
+- unique_paths(paths: Iterable[Path]) -> Iterator[Path]; find_pdf_files(paths: Sequence[Path], recursive: bool) -> list[Path] (deduplicated, resolved, sorted).
+- executable_exists(name: str) -> bool; importable(module_name: str) -> bool; usable_python_backends() -> list[str]; usable_system_backend() -> bool; resolve_backend(requested: str) -> str.
+- page_count_pdfminer(path) / page_count_pypdf(path) / page_count_pymupdf(path) / page_count_pdfinfo(path) -> int; get_page_count(path: Path, backend: str) -> int.
+- extract_pdfminer_page / extract_pypdf_page / extract_pymupdf_page / extract_system_page, each (path: Path, page_number: int) -> str (1-based page numbers).
+- extract_page(task: tuple[str, int, str]) -> str: dispatch on backend name; unknown backend raises RuntimeError.
+- terminal_size() -> tuple[int, int]: shutil.get_terminal_size with (80, 24) fallback, columns clamped to at least 20, rows to at least 5.
+- wrap_text(value: str, width: int) -> list[str]; split_into_screen_parts(page_number: int, text: str, columns: int, rows: int) -> list[ScreenPart]; make_screen_parts(page_text: Sequence[str]) -> list[ScreenPart].
+- clear_screen() -> None: writes the ANSI clear-screen and cursor-home sequences (ESC[2J and ESC[H).
+- read_key() -> str; pager(parts: Sequence[ScreenPart]) -> None.
+- extract_file(path: Path, backend: str, workers: int) -> list[str]; process_file(path: Path, requested_backend: str, workers: int) -> None; main(argv: Sequence[str]) -> int.
+
+CLI contract (prog name is the script name; description "Display extracted PDF text in a scrollable terminal pager."): positional paths, nargs *, type Path, PDF files or directories defaulting to the current directory; -b/--backend default "pdfminer", choices pdfminer, pypdf, pymupdf, system, auto; --workers type int default 8; --no-recursive store_true (do not search directories recursively); --log-level choices TRACE DEBUG INFO WARNING ERROR CRITICAL, default WARNING.
+
+## Behavior & Invariants
+File discovery: empty path list means the current directory. Non-recursive mode only looks at direct files and direct children of directories (non-symlink files with a .pdf suffix, compared lowercase); recursive mode walks with rglob. Symlinks are always skipped; every kept path is resolved and deduplicated; missing or unsupported paths log a warning (recursive) or are ignored silently (non-recursive). Results are sorted.
+
+Backend resolution: "auto" picks the first available Python backend in the order pdfminer, pypdf, pymupdf (fitz), else the system OCR pair when both gs and tesseract exist, else raises RuntimeError advising installation of pdfminer.six, pypdf or pymupdf, or gs and tesseract. An explicitly requested backend is validated (importability for Python backends, both tools for system); an unavailable Python backend falls back to the system backend with a warning; a fully unavailable request raises RuntimeError.
+
+Page counting: pdfminer counts PDFPage.get_pages from a binary handle; pypdf uses PdfReader(strict=False) page count; pymupdf uses fitz page_count with the document closed in a finally block; system mode shells out to pdfinfo and parses the Pages key (positive int required, otherwise RuntimeError; missing pdfinfo is RuntimeError). Unknown backends raise RuntimeError.
+
+Extraction: pdfminer uses extract_text_to_fp with LAParams, restricting to the single 0-based page, codec utf-8; pypdf returns extract_text() or an empty string; pymupdf returns get_text("text") or an empty string, closing the document in a finally block; system mode renders the page to a grayscale PNG at 200 dpi with gs (-q -dSAFER -dBATCH -dNOPAUSE -sDEVICE=pnggray, first and last page pinned, output into a TemporaryDirectory prefixed pdf-screen-) then runs tesseract to stdout with --dpi 200 --psm 3; missing tools raise RuntimeError naming them, and subprocess failures propagate via check=True. Pages are extracted through a ProcessPoolExecutor with max_workers equal to the --workers value, mapping extract_page over (path string, 1-based page, backend) tasks with chunksize 1; the returned list preserves page order.
+
+Paging: text is wrapped per line with textwrap (replace_whitespace off, drop_whitespace off, long words broken, hyphens not split), CRLF and CR normalized to LF, trailing blank lines dropped, an all-empty result yields a single empty line. Each page is cut into chunks of max(1, rows minus 2 header lines) wrapped lines, and part_count is filled in afterwards; make_screen_parts sizes once from terminal_size and numbers pages from 1. The pager warns and returns when there are no parts; with a non-TTY stdin or stdout it prints every part behind a "=== Page N ===" header. Interactive mode puts the terminal in cbreak mode (tty.setcbreak), renders part by part, and maps keys: q or the Ctrl-C character quits; pagedown, down arrow or space advance; pageup, up arrow or b go back; home goes to the first and end to the last screen (index clamped to bounds). Escape sequences are decoded from ESC-prefixed reads (5 leads to pageup, 6 to pagedown, A to up, B to down, H to home, F to end, anything else to escape). On exit the original termios settings are restored with TCSADRAIN and the screen is cleared.
+
+process_file: resolves the backend, extracts, and on any extraction failure retries with the system backend when the request was not already system and the system pair is usable (logging the original exception), otherwise re-raises. Zero extracted pages raises RuntimeError naming the file. The file path is printed before paging.
+
+main: parses arguments, configures logging, validates that workers is at least 1 (ValueError otherwise), discovers files (FileNotFoundError when none), and pages each file in order, returning 0. The module entry guard converts KeyboardInterrupt to exit 130 with an "Interrupted." log and any other exception to exit 1 with a full traceback log.
+
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, dataclasses, fnmatch, io.StringIO, os, pathlib, shutil, subprocess, sys, tempfile, termios, textwrap, tty, typing, concurrent.futures.ProcessPoolExecutor. Third-party: loguru (module-level logger); pdfminer.six, pypdf and PyMuPDF (fitz) are imported lazily inside the functions that use them so that backends stay optional. System mode additionally requires the external binaries gs, tesseract and pdfinfo (page counting only).
+
+## Known Issues
+- The InputFile dataclass is declared but never used; keep it as part of the declared contract or drop it, but it must not affect behavior.
+- In extract_pdfminer_page a page iterator is built but unused; only extract_text_to_fp output matters. Implement the extraction directly without the dead variable.
 """
 
 from __future__ import annotations

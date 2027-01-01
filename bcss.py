@@ -1,4 +1,20 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Beautify CSS files in place with cleancss --format beautify, reporting per-file results and total bytes freed.
+
+## Interface
+- def process_file(path) -> bool | None: a missing file returns False; otherwise the tool runs and the function returns None regardless of the styling outcome.
+- def main() -> None. Entry: raise SystemExit(main()).
+dh: gsz (byte size of a file or tree), fsz (human-readable size), get_files(root, ext=[...]), mpf (parallel map), runcmd(cmd, show_output=True) returning (rc, stdout, stderr), cprint(text, color=...).
+
+## Behavior
+- File list: sys.argv[1:] paths, else all .css/.min.css files under the cwd; before = gsz(cwd).
+- Per file: print "{name} " with no newline; run ["cleancss", "--format", "beautify", src, "-o", src] in place. rc 0: compare sizes; no change prints "[NO CHANGE]" in white and returns; otherwise "[OK] - {fsz(freed)} {pct:.1f}%" in cyan where pct = abs(freed / before * 40). Non-zero rc prints "[ERROR]" in red.
+- End: cprint "space freed : {fsz(before - gsz(cwd))}" in green; this may be negative when beautifying grew the files. Exit 0.
+
+## Constraints
+; from __future__ import annotations; stdlib pathlib, sys; dh helpers as listed; cleancss (clean-css-cli) must be on PATH.
+"""
+
 from __future__ import annotations
 from pathlib import Path
 import sys

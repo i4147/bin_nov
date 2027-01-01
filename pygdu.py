@@ -1,16 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Generate a terminal-based interactive disk usage analyzer.
-The script scans a target directory recursively, computes the total
-size of each entry, and displays a navigable TUI with per-item size, a
-proportional bar, status flags, and directory/file names.
-Use arrow keys or hjkl to navigate, Enter/l/Right to descend into
-directories, h/Left/Esc to go back up, and q or Ctrl-C to quit.
-Concurrency is provided by a multiprocessing.Pool with 8 workers via
-apply_async; no CLI flags control parallelism.
-Use loguru for logging, pathlib for all path handling, full type
-annotations, and docstrings throughout.
+"""PROMPT: Implement an interactive terminal disk-usage analyzer that scans a directory tree with a process pool and offers a raw-ANSI TUI navigated with arrow keys or hjkl.
 
+## Goal
+Scan the directory given as argv[1] (default ".") recursively, building a size-annotated tree, then render a full-screen list of the current node's children (size, proportional bar, status flag, name) with the selected row in reverse video. Descend with Right, l or Enter; go up with Left, h or Esc; move with Up, Down, k, j; quit with q or Ctrl-C. An invalid target directory exits 1.
+
+## Interface
+Constants: POOL_SIZE = 8; BAR_WIDTH = 10; SGR strings composed from the ESC control character followed by: RESET "[0m", BOLD "[1m", REVERSE "[7m", GREEN "[32m", YELLOW "[33m", MAGENTA "[35m", CYAN "[36m"; key sequences ESC followed by "[A", "[B", "[C", "[D" for up, down, right, left, and a bare-ESC constant.
+FSItem dataclass: path: Path, name: str, is_dir: bool, size: int = 0, children: list (default empty), parent: FSItem | None = None, flag: str = " ".
+Functions: _scan_recursive(path_str: str) -> FSItem; get_progress_bar(item_size: int, max_size: int) -> str; get_key() -> str; clear_screen() -> None; draw_interface(current_node: FSItem, selected_idx: int) -> None; main() -> int.
+Class DiskAnalyzer: __init__(self, root_path: Path) -> None (stores the resolved path); scan(self) -> FSItem.
+
+## Behavior & Invariants
+- _scan_recursive: symlinks become size-0 file items flagged "@"; files stat their size (OSError gives size 0 and flag "!"); directories recurse over iterdir summing child sizes (OSError while listing gives flag "!"); a childless directory with no error flag gets "e"; children are sorted by size descending; an outer OSError yields a size-0 file item flagged "!".
+- DiskAnalyzer.scan: root FSItem whose name is the resolved path string; top-level entries scanned by Pool(POOL_SIZE) apply_async calls (worker exceptions logged via loguru warning "Worker failed: {}"); results are attached with parent links, sizes summed, sorted descending. An unreadable root gets flag "!" and no children.
+- get_progress_bar: max_size 0 gives ten spaces in brackets; otherwise the filled count is the size-to-max ratio times BAR_WIDTH clamped to range, rendered as an opening bracket, that many "#" characters, padding spaces, closing bracket.
+- get_key: put stdin in raw mode (tty.setraw), read one character, and on ESC read two more (completing an escape sequence); restore the saved termios settings with TCSADRAIN in a finally block.
+- draw_interface: header "Directory: {path}" in bold; one line per child with the size via dh.fsz in green, the bar in yellow, "[{flag}]" or three spaces in magenta, and the name with a trailing "/" for directories in cyan (default color for files); the selected line is rendered entirely in reverse video; the screen is cleared first (CSI 2J then cursor-home CSI H) and the lines are written joined with newlines.
+- main: invalid target logs a loguru error and returns 1; then prints "Scanning {} targets efficiently... {resolved}" via print (the braces are literal text); loop as described; quitting clears the screen and returns 0. Descending requires a directory child that has children; going up locates the previous node in the parent's children list, defaulting the selection to 0 when not found. Enter arrives as the carriage-return control character; Ctrl-C arrives as the ETX control character (byte value 3) because the terminal is in raw mode.
+
+## Constraints
+Shebang; from __future__ import annotations; stdlib dataclasses, pathlib, sys, termios, tty, typing; dh.fsz; loguru imported lazily in scan and main. No argparse.
 """
 
 from __future__ import annotations

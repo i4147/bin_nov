@@ -1,4 +1,34 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Termux CLI that deletes matching "Requires-Dist" lines from installed package METADATA files across site-packages, printing unified diffs and rewriting files in place.
+
+## Goal
+Given one or more requirement names (command line, requirement files, or interactive input), remove every matching "Requires-Dist:" header from all .dist-info/METADATA files under the interpreter's site-packages directories. Diffs go to stdout, loguru diagnostics to stderr; exit code 0 on success, 1 on errors.
+
+## Interface
+- normalize(name: str) -> str: PEP 503 - collapse runs of hyphens, dots and underscores to a single hyphen, lowercase.
+- load_deps(path: Path) -> frozenset[str]: one requirement per line; anything after "#" dropped, blank lines skipped, names normalized.
+- prompt_deps() -> list[str]: loguru hint "enter package names, one per line (empty line or Ctrl-D to run)"; loop on input("package name (Enter to run): "), EOFError or empty line stops, each line split on whitespace; returns the names.
+- site_packages() -> list[Path]: existing directories from site.getsitepackages().
+- iter_metadata(roots: list[Path]) -> iterator of Path: iterative DFS per root; yields {dir}.dist-info/METADATA when that file exists; descends only real, non-symlink directories; unreadable directories log "skip {dir}: {exc}" and are skipped.
+- is_target(line: str, deps: frozenset[str]) -> bool: True only for headers whose key part before the first colon is "requires-dist" (case-insensitive) and whose leading distribution name (regex: one alphanumeric, then alphanumerics, dots, underscores, hyphens) normalizes into deps.
+- colorize(diff) -> str: unified-diff coloring: header lines starting ---, +++ or @@ in cyan ESC[36m, additions green ESC[32m, deletions red ESC[31m, each colored line closed with ESC[0m; lines rstripped of newlines and joined with newlines.
+- process(meta: Path, deps, apply: bool) -> tuple[Path, str | None, str | None]: worker; reads METADATA utf-8 keeping line endings; filters target lines; unchanged returns (meta, None, None); changed builds difflib.unified_diff labeled a/{meta} and b/{meta}, colorizes it, and when apply also rewrites the file; OSError/UnicodeDecodeError returns (meta, None, str(exc)).
+- run_once(deps, apply) -> int: no site-packages -> loguru error, 1; multiprocessing.Pool(4) imap_unordered over iter_metadata; print each diff as it arrives; loguru summary "{changed} file(s) affected, {errors} error(s) - {applied|dry run}"; 1 if any error else 0.
+- build_parser() -> argparse.ArgumentParser; main(argv: list[str] | None = None) -> int.
+CLI: positional dependency (nargs "*", help "one or more requirement names; if omitted, prompts interactively"); -f/--file type=Path action=append default=[] metavar PATH (requirement file, repeatable); -n/--dry-run store_false into dest apply.
+
+## Behavior & Invariants
+- Non-interactive run (names or files given): deps are the normalized argv names plus every -f file's names; unreadable file -> loguru error "cannot read {path}: {exc}", exit 1; no names at all -> parser.error("no dependencies found in the given arguments") (exit 2); then one run.
+- Interactive run (nothing given): require site-packages (loguru error, exit 1); repeat: collect names, empty input logs "empty input - exiting loop" and stops, otherwise run once (interactive always applies); after the loop log "done", exit 0.
+- Rewrites are utf-8 and preserve original line endings via a keepends round-trip.
+
+## Constraints
+Stdlib: argparse, difflib, functools.partial, pathlib, re, site; multiprocessing and loguru imported lazily inside functions (cheap startup on Android). Third-party: loguru only. Module constants RED/GREEN/CYAN/RESET (ANSI ESC[31m, ESC[32m, ESC[36m, ESC[0m), NAME_RE, SEP_RE. Shebang + from __future__ import annotations.
+
+## Known Issues
+- The parsed -n/--dry-run flag (dest apply) was never forwarded: both paths ran with apply=True, so dry-run never occurred. Correct behavior: pass args.apply to run_once; -n shows diffs without writing, the default applies changes.
+"""
+
 from __future__ import annotations
 import argparse
 import difflib

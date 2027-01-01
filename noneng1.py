@@ -1,23 +1,47 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Detect the non-English text files of a directory. Detects the language of each text file with pycld2 (or the -b backend) on a 4 KB sample, skipping the files with too few letters, prints the detected language and optionally saves the report; the files are scanned in a pool.
+"""PROMPT: Implement a Termux language-scanning CLI that detects non-English text files across a directory tree using a pluggable detection backend, running scans in a worker pool where each worker initializes its own detector, and optionally saving a report of matching paths.
 
-Usage:
-    noneng [paths ...] [-b pycld2|gcld3|langdetect]
+## Goal
+Scans files or directories (default: current directory) for text whose detected language is not English. Each file is decoded incrementally (UTF-8, UTF-8-sig, or UTF-16 by BOM; binary files with NUL bytes are skipped) and sampled in overlapping 4000-character windows; samples with too few letters or too many unprintable characters are ignored. Matches print immediately as they complete; afterwards the tool offers to save all matching paths to noneng.txt in the working directory. Typical use: finding translated docs in a project tree on Android.
 
-Positional arguments:
-    paths ... Files or directories to scan. Defaults to the current directory.
+## Interface
+Constants: CHUNK_SIZE = 64 KiB (read granularity), DETECTION_SIZE = 4000 (sample length), MIN_LETTERS = 20 (minimum alphabetic characters per sample), module globals _BACKEND and _DETECTOR holding the per-worker backend state. dh exports used: MAX_WORKERS (imported as WORKERS, the pool size) and SKIP_DIRS (prune list).
 
-Options:
-    -b, --backend Language-detection backend. Defaults to pycld2.
+Class ScanResult: frozen, slotted dataclass with path: Path, found: bool, languages: tuple[str, ...], error: str | None.
 
-Examples:
-    $ noneng docs/ -b gcld3
+Functions:
+- parse_arguments() -> argparse.Namespace: description "Detect non-English text in text-based files."; positional paths (nargs="*", type=Path); -b/--backend (choices pycld2, gcld3, langdetect, lingua, fast_langdetect, fasttext; default pycld2).
+- create_detector(backend: str) -> Any: builds the backend object: the pycld2 module itself; a gcld3.NNetLanguageIdentifier limited to 0..4000 bytes; langdetect's DetectorFactory with seed 0; a lingua detector built from all languages; the fast_langdetect detect callable; or a fasttext model loaded from the FASTTEXT_MODEL environment variable (missing variable or unreadable path raises RuntimeError with a message naming FASTTEXT_MODEL). Unknown backends raise RuntimeError "Unsupported backend: X". Heavy libraries are imported lazily inside this function.
+- validate_backend(backend: str) -> None: constructs a detector and logs "Language backend validated: {}" (import-time failure of an optional backend propagates).
+- initialize_worker(backend: str) -> None: pool initializer setting the _BACKEND and _DETECTOR globals in each worker process.
+- detect_language(text: str) -> str: dispatches on the worker global backend and returns a lowercase language code or name, or "unknown" when the backend yields nothing: pycld2 detect with bestEffort; gcld3 FindLanguage; langdetect detect; lingua detect_language_of; fast_langdetect detect returning either a dict with a lang/language key or a plain value; fasttext predict (newline-free text, top-1) with the label prefix stripped. An uninitialized backend raises RuntimeError "Worker backend is not initialized: X".
+- is_english(language: str) -> bool: normalized value equals en, eng, or english, or starts with en_.
+- is_usable_text(text: str) -> bool: non-empty, at least 20 alphabetic characters, and at least an 85 percent printable ratio (newline, CR, and tab count as printable).
+- text_samples(path: Path) -> Iterator[str]: incremental decode-and-slice generator producing overlapping samples (window advances by half the sample length) as described in Goal; UnicodeError logs "Unable to decode file: PATH"; OSError raises RuntimeError("PATH: EXC").
+- scan_file(path: Path) -> ScanResult: aggregates the set of distinct non-English, non-unknown languages across samples (sorted tuple); a detection error aborts that file with error "language detection failed: EXC"; any other exception becomes an error result with the message.
+- collect_files(inputs: Iterable[Path]) -> list[Path]: expands user homes, skips symlinks, raises FileNotFoundError("Input path does not exist: X") for missing paths, deduplicates resolved file paths, and walks directories depth-first (stack-based) pruning SKIP_DIRS names and symlinks; per-directory and per-entry OSError logs "Unable to inspect directory {}: EXC" / "Unable to inspect {}: EXC" and continues.
+- display_path(path: Path, base: Path) -> Path: relative to base when possible, else absolute.
+- print_result(result: ScanResult, base: Path, matches: list[Path], failures: list[ScanResult]) -> None: error results are appended to failures and logged; found results append the displayed path to matches and print "PATH: non-English text detected (lang1, lang2)" with flush, plus an info log.
+- print_worker_error(error: BaseException, failures: list[ScanResult]) -> None: logs "Worker failure: EXC" and records a synthetic ScanResult with path "<worker>".
+- ask_to_save_report(matches: list[Path], report_path: Path) -> bool: no matches logs "No non-English text was detected." and returns False; otherwise prompts "Save the report to PATH? [y/N] " (EOF logs an error and returns False); accepts y or yes.
+- save_report(matches: list[Path], report_path: Path) -> None: writes the sorted unique path strings, newline-joined with a final newline, via an explicit newline control; logs "Report saved to PATH"; OSError logs "Unable to save report PATH: EXC" and re-raises.
+- main() -> int.
 
-Command-line script:
-    run python noneng.py or the noneng command.
+CLI behavior: no flags beyond paths and -b. Exit codes: 0 normal completion (including no files), 1 for initialization failure, scan failure, save failure, or any per-file/worker failures, 130 on KeyboardInterrupt (workers terminated and joined).
 
+## Behavior & Invariants
+- Backend validation happens in the parent process before scanning; each pool worker re-creates the detector via the initializer.
+- Pool: multiprocessing.Pool with WORKERS processes, one apply_async per file, callback printing results as they finish, error_callback capturing worker exceptions; close then join; interruption terminates the pool.
+- Logging uses loguru at info/warning/error levels with brace-style messages; the only stdout output is the per-match lines.
+- Report path is fixed to "noneng.txt" in the current working directory; any exception during the save step returns exit code 1.
+
+## Constraints
+Stdlib: argparse, codecs, dataclasses, pathlib, typing, multiprocessing (imported in main). Third-party: dh (MAX_WORKERS, SKIP_DIRS); fast_langdetect and langdetect imported at module top; fasttext, gcld3, lingua, pycld2 imported lazily inside create_detector; loguru imported lazily throughout. from __future__ import annotations required. Shebang: #!/data/data/com.termux/files/usr/bin/env python. Keep the incremental BOM-aware decoder with the overlapping-window sampling, the deduplicating stack walk, and the callback-driven pool. Entry point under a __main__ guard calling SystemExit(main()).
+
+## Known Issues
+- The source imports a function named detect from both fast_langdetect and langdetect at module top, so the second import shadows the first; consequently the fast_langdetect backend actually calls langdetect's detect. The required behavior: the fast_langdetect backend must invoke the fast_langdetect implementation (keep a private reference to it, for example an aliased import), while the langdetect backend continues to use langdetect with DetectorFactory seeded to 0.
+- Module import fails outright when fast_langdetect or langdetect is missing even when another backend is selected; the intended design keeps only backend libraries required lazily, so an unneeded missing backend must not prevent startup.
 """
 
 from __future__ import annotations

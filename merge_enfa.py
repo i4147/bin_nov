@@ -1,4 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a paired-line dictionary builder that merges matching English/Persian line files into a JSON dictionary plus a failed-entries list inside a base directory.
+
+## Goal
+In base_dir (default "."), pair each English file with its "{stem}_fa{suffix}" twin and zip their nonblank stripped lines into dictionary entries; pairs whose two sides are equal case-insensitively count as untranslated failures. Existing dic_en_fa.json and failed-en.txt are loaded first and preserved or updated. No CLI arguments; Termux.
+
+## Interface
+merge_translation_files(base_dir=".", output_file="dic_en_fa.json", failed_file="failed-en.txt") -> tuple[dict, set]. The entry point calls it with defaults and exits 0.
+
+## Behavior & Invariants
+- Existing output file: JSON loaded when present; JSONDecodeError or any other read error prints a warning and starts fresh. Existing failed file: set of stripped nonblank lines, same fresh-start-on-error rule. Both paths print the loaded counts.
+- Pairing is purely name-based: a file is an English candidate when "{stem}_fa{suffix}" (or "{name}_fa" for extensionless names) exists beside it. Candidates are processed sorted by name; a missing twin prints a warning and skips the pair.
+- Both sides are read as stripped nonblank lines; a line-count mismatch prints a warning and pairing continues with zip(strict=False), extras ignored.
+- Per pair: equal lowercased words add the English word to failed_entries (first-seen casing kept) and delete any existing dictionary entry under the exact English word. Otherwise dictionary[english] = persian, counting a new entry when absent before and an update when present and different, and removing the word from failed_entries when present.
+- Outputs are written unconditionally: output_file as JSON (ensure_ascii=False, indent=2); failed_file as the sorted entries joined with newlines and no trailing newline.
+- Summary prints with emoji markers: total dictionary entries, existing entries preserved (the count loaded at start), new entries added, updated entries, failed count, then "Dictionary saved → {output_file}" and "Failed entries saved → {failed_file}".
+- Returns (dictionary, failed_entries).
+
+## Known Issues
+- A Persian-side index built during discovery was never consulted (dead code); pairing must rely only on the naming convention. Files named "{x}_fa.{ext}" are ignored as inputs (the "_fa" suffix test only matches extensionless names); acceptable because pairing derives the twin name from the English side.
+
+## Constraints
+- ; no __future__ import. stdlib only: json, pathlib. No third-party deps; no argparse.
+"""
+
 from __future__ import annotations
 import json
 from pathlib import Path

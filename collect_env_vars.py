@@ -1,4 +1,17 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement collect_env_vars.py, a CLI script that scans text files under the current directory for environment-variable assignments and writes the unique variable names to env_vars.txt.
+
+## Interface
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`; stdlib fnmatch (fnmatchcase), os, pathlib, re.
+
+Provide the shared rglob helper:
+- Constant `_RGLIB_SKIP_DIRS`: set of skipped directory names: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle.
+- `rglob(root, pattern="*", skip_dirs=None)` — recursive matcher built on os.scandir replacing Path.rglob: fnmatch-case name matching; symlinks are never followed or yielded; recursion skips directories named in skip_dirs (default the constant above); unreadable directories are silently ignored; patterns containing a slash delegate to Path.rglob; returns a list of Paths.
+
+## Behavior
+Under the main guard: collect a set of variable names by scanning every file produced by rglob over the filesystem root starting from the empty-relative Path (so matches are cwd-relative), reading each UTF-8 and applying the regex matching uppercase letters, underscores, and digits from line start up to an equals sign; accumulate the captured names into a set. Files that cannot be read print `Could not process file <path>: <error>` and scanning continues. After scanning, write env_vars.txt in the cwd as UTF-8, one sorted name per line each newline-terminated, then print `Found <N> unique environment variable names. Saved to env_vars.txt`.
+"""
+
 from __future__ import annotations
 from fnmatch import fnmatchcase
 import os

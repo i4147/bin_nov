@@ -1,8 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Normalize line endings in text files (CRLF -> LF, or LF -> CRLF). Analysis / deduplication ------------------------ dostounix.py (hand-rolled CRLF->LF) and pydos2unix.py (the third-party dos2unix package) are the same converter; the stdlib byte replacement below covers both, so no dependency remains. Binary files (private dh.is_binary before) are skipped by a NUL-byte sniff on the first 8 KiB. --to dos is the inverse conversion, exposed for symmetry. Examples -------- python3 line_endings_tool.py convert . --dry-run python3 line_endings_tool.py convert notes.txt src/ python3 line_endings_tool.py convert . --to dos -q
+"""PROMPT: Implement a line-ending normalizer CLI with a convert subcommand that rewrites CRLF (or lone CR) text files to LF, or LF to CRLF, in parallel, with dry-run, quiet and verbose reporting.
 
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list of Path: scandir walk matching fnmatchcase; never follows symlinks; skips _RGLIB_SKIP_DIRS (default skip set: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); slash patterns delegate to Path.rglob.
+- DEFAULT_WORKERS = 8; SNIFF_BYTES = 8192; SKIP_DIRS = frozenset of .git, __pycache__, .pytest_cache, .mypy_cache, venv, .venv (used to filter candidate paths by path parts).
+- is_binary(path: Path) -> bool: a NUL byte within the first 8192 bytes means binary; OSError -> treated as binary.
+- convert_bytes(data: bytes, to: str) -> bytes: CRLF and lone CR are normalized to LF; "unix" returns that; "dos" then converts every LF to CRLF.
+- convert_file(job: tuple of (Path, str, bool)) -> tuple of (Path, bool, str): read and convert; unchanged -> (path, False, "already ok"); otherwise, when not dry-run, dh.atomic_write(path, converted) (bytes, no encoding) and (path, True, "converted"); OSError -> (path, False, "error: {exc}").
+- collect_files(inputs: Sequence of Path) -> list of Path: roots default to the cwd when the sequence is empty; directories expand via rglob "*", plain files are used as-is; keep files that are not under any SKIP_DIRS part and not binary; return a sorted unique list.
+- cmd_convert(args) -> int; build_parser() -> argparse.ArgumentParser; main(argv: Sequence of str or None = None) -> int.
+
+## CLI contract
+description "Normalize text file line endings."; subparsers dest command REQUIRED; convert ("Convert CRLF <-> LF in text files"): positional paths nargs "*" type=Path ("Files or dirs (default: current dir)"); -t/--to choices ("unix", "dos") default "unix" ("Target endings (default: unix)"); -n/--dry-run store_true ("Report only"); -q/--quiet store_true ("Only print the summary"); -v/--verbose store_true ("Also list unchanged files"); -j/--workers int default 8 ("Workers (default: 8)"); handler cmd_convert; main returns int(handler(args)).
+
+## Behavior & Invariants
+- No text files -> "No text files found." and exit 0.
+- ProcessPoolExecutor(max(1, workers)) with pool.map over (path, to, dry_run) jobs; changed and error counts accumulated (an error is a detail starting with "error").
+- Per-file lines are suppressed by --quiet; changed files always print and, with -v, unchanged files too: in dry-run a changeable file prints "Would convert: {path}", otherwise "{detail}: {path}" (already ok, converted, or error text).
+- Summary: "Would convert" in dry-run else "Converted", then " {changed}/{total} file(s) to {to} endings; {errors} error(s)."; exit 1 when any error occurred, else 0.
+- Dry-run never writes; conversions operate on raw bytes so encodings and non-text bytes are preserved untouched.
+
+## Constraints
+Stdlib: argparse, collections.abc.Sequence, fnmatch.fnmatchcase, os, pathlib, typing; concurrent.futures imported inside cmd_convert. Third-party: dh.atomic_write (bytes payload, no encoding). Shebang + from __future__ import annotations.
 """
 
 from __future__ import annotations

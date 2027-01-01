@@ -1,12 +1,55 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Text-encoding repair kit: convert to UTF-8 and decode escapes.
+"""PROMPT: Implement a three-subcommand text-encoding repair kit (to-utf8, probe, unescape) that detects encodings, converts files to UTF-8 in place, and decodes escape sequences.
 
-Analysis / deduplication ------------------------ - toutf8.py (chardet-detect + convert) and iso8859toutf8.py (ISO-8859-1 -> UTF-8 for a hardcoded script.sh) are one to-utf8 command; try_decode.py (brute-force every codec and ask) is to-utf8 --probe / the probe subcommand. Detection now tries chardet if installed, else a strict decode probe over the common encodings, so stdlib alone is enough. - decode_unicode.py (really bytes.decode('unicode_escape') - the .encode detour was a bug) and ufa.py (decode \\uXXXX lines) share the unescape subcommand (--kind codes for ufa). - to_unicode.py (literal \\x hex -> chars) is unescape --kind hex; decode_phonetic.py (a grand name for html.unescape) is unescape --kind html.
+## Goal
 
-Examples -------- python3 encoding_tool.py to-utf8 legacy/ python3 encoding_tool.py to-utf8 legacy/a.txt --from iso-8859-1 python3 encoding_tool.py probe mystery.txt python3 encoding_tool.py unescape dumped.txt --kind unicode
+A Termux tool that repairs legacy-encoded text files: detect or accept a source encoding and rewrite files as UTF-8; probe which common encodings strictly decode a file (optionally writing a converted copy); and decode literal unicode/hex/HTML-entity/numeric-code escapes in place or to stdout.
 
+## Interface
+
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path] (shared walk helper)
+- strict_decodings(data: bytes) -> list[str]
+- detect_encoding(data: bytes) -> str | None
+- convert_one(job: tuple[Path, str | None, bool]) -> tuple[Path, str]
+- collect_files(inputs: Sequence[Path]) -> list[Path]
+- cmd_to_utf8(args: argparse.Namespace) -> int
+- cmd_probe(args: argparse.Namespace) -> int
+- decode_hex_escapes(text: str) -> str
+- decode_unicode_escapes(text: str) -> str
+- decode_code_lines(text: str) -> str
+- cmd_unescape(args: argparse.Namespace) -> int
+- build_parser() -> argparse.ArgumentParser
+- main(argv: Sequence[str] | None = None) -> int
+
+Constants: SAMPLE_SIZE = 100000; COMMON_ENCODINGS ordered tuple (utf-8, utf-8-sig, cp1252, cp1251, cp1256, cp437, cp850, cp866, iso-8859-1, iso-8859-2, iso-8859-5, iso-8859-6, iso-8859-7, iso-8859-8, iso-8859-9, mac_roman, utf-16, utf-32, gbk, big5, shift_jis, euc_jp, euc_kr, latin-1); HEX_ESCAPE, a compiled pattern matching a literal backslash-x prefix followed by exactly two hexadecimal digits; UNESCAPE_KINDS mapping "unicode", "hex", "html", "codes" to the decoders (html is html.unescape).
+
+CLI: description "Encoding detection, UTF-8 conversion and unescaping."; subcommand required (dest command); each subparser sets a handler default resolved by main as int(handler(args)).
+- to-utf8: paths nargs="*" type=Path (files or dirs, default .); -f/--from (dest from_encoding, default None, source encoding, default auto-detect); -n/--dry-run; -v/--verbose; -j/--workers type=int default MAX_WORKERS.
+- probe: file (type=Path); -p/--preview type=int default 80 (preview chars per encoding); -e/--encoding default None (encoding to use with -o, default first match); -o/--output type=Path default None (write UTF-8 conversion here).
+- unescape: files nargs="+" type=Path; -k/--kind choices sorted(UNESCAPE_KINDS) default "unicode" (unicode: backslash-uXXXX and backslash-letter escapes; hex: backslash-xXX; html: entities; codes: bare hex per line); -s/--stdout store_true (print instead of rewriting).
+Exit codes: 0 normally; 1 when probe finds no candidate encoding or unescape hits a missing file.
+
+dh usage: MAX_WORKERS (int); atomic_write(path, data, encoding=...) atomic temp-plus-rename file write; is_binary(data) binary-content sniff on bytes.
+
+## Behavior & Invariants
+
+Detection: strict UTF-8 decode wins first; then chardet.detect on the first SAMPLE_SIZE bytes (only a non-empty string result is accepted); otherwise the first COMMON_ENCODINGS entry that decodes the data strictly; None when nothing does. strict_decodings skips UnicodeDecodeError and LookupError.
+
+to-utf8: collect inputs (default cwd) — file arguments taken directly, directories walked with the skip helper and with ".git" excluded from any path part; result is a sorted set; no files -> print "No files found." and rc 0. Each conversion job returns a status line: unreadable -> "error: {exc}"; binary data -> "skipped (binary)"; encoding None -> "failed (encoding undetectable)"; encoding equivalent to utf-8, utf8, or ascii after lowercasing and underscore-to-dash normalization -> "already utf-8"; decode failure -> "failed ({encoding}: {exc})"; otherwise "would convert ({encoding} -> utf-8)" in dry-run or an atomic UTF-8 rewrite plus "converted ({encoding} -> utf-8)". Run in a ProcessPoolExecutor with max(1, workers) via map; print "{path}: {status}" for every line unless it starts with already or skipped and -v is off; count statuses starting with converted or would; final line "Done: {changed} converted / {total} file(s)."
+
+probe: print "{file}: {size} bytes"; with no strict candidates print "No common encoding decodes this file strictly." and rc 1; otherwise per candidate decode with errors="replace", truncate to the preview length, replace newline characters with spaces, and print the encoding left-justified in a 15-character field followed by the repr of the preview. With -o write the chosen decoding (the -e encoding or the first candidate) as UTF-8 via atomic_write and report the destination.
+
+unescape: decode each file's text (read as UTF-8 errors="replace") with the selected kind and either print it verbatim with no added trailing newline (-s) or rewrite the file atomically and print "{path}: decoded ({kind})". Kinds: unicode = encode UTF-8 then decode with the unicode_escape codec; hex = replace each backslash-x escape with chr of its two hex digits; html = html.unescape; codes = per line, a stripped nonblank line parsed as one hexadecimal code becomes chr of it, blank lines stay empty, output rejoined with newlines plus one trailing newline. A missing file prints "Error: file not found: {path}" to stderr and aborts with rc 1.
+
+## Constraints
+
+; from __future__ import annotations. Stdlib: argparse, collections.abc, fnmatch, html, os, pathlib, re, sys, typing; concurrent.futures imported lazily inside cmd_to_utf8. Third parties: chardet (chardet.detect(bytes) -> dict with an "encoding" key) imported lazily; dh as above. Keep the COMMON_ENCODINGS tuple order as the probe preference order.
+
+## Known Issues
+
+detect_encoding must be chardet-optional as documented: put the chardet import inside the guarded block so a missing package falls through to the strict-decode probe instead of raising ImportError out of convert_one.
 """
 
 from __future__ import annotations

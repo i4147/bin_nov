@@ -1,4 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a tool that copies an mdbook-generated PDF and attaches a bookmark outline derived from SUMMARY.md, resolving page targets through anchors in print.html.
+
+## Interface (class Section)
+- Section(title: str, source_file: str, depth: int, index: int) with attributes parent (None), children (list), outline_item (None); set_parent(parent); add_children(child); is_root() -> parent is None; path_to_root() -> 1-based child indices from the topmost ancestor below the root down to self, as strings; __str__ -> the dot-joined path followed by ". " and the title.
+- check_title(prefix_path: str, node: Section, overwrite: bool) -> bool: children are checked first (any child failing -> False without checking self); root -> True; missing source file -> print "File {path} does not exist", False; the first "# "-prefixed line whose text does not start with node.title -> print "[ERROR] Title not matched: source_file:{f}, line num:{i}, title:{t}, title in `SUMMARY.md`:{node.title}" and mark failed; when failed and overwrite -> prepend a "# {node.title}" line, print "[Info] Overwrite title as {node.title} in {node.source_file}", rewrite the file utf-8, treat as matched.
+- get_dom_id(node) -> str: source_file minus a leading "./", cut at the first dot, lowercased, slashes replaced by hyphens, spaces replaced by hyphens.
+- add_outline(html_root, reader: pypdf.PdfReader, writer: pypdf.PdfWriter, node) -> None: root skipped; HTML element missing (KeyError) -> print "[ERROR] Element not found: [{id}]" and prune the subtree; element None -> print "[ERROR] Element is None, id: [{id}]" and prune; dest = reader.named_destinations["/" + urllib.parse.quote(id)]; when dest /Type is not "/Fit", resolve the page number and build pypdf.generic.Fit from /Type, /Left, /Top, /Zoom; writer.add_outline_item(str(node), page, node.parent.outline_item, fit=...); recurse children.
+- print_section_tree(root) -> None: pre-order print of str(node).
+- parse_section_tree(md_text: str) -> Section: bullet pattern "( *)- name(: value)?" over the Markdown; each entry " - [Title](path)" gives title = text between "[" and "](" and source_file = text inside the parentheses; depth = indent // current unit where the unit is the smallest non-zero indent seen so far (starts at 4); parent = last node created at the parent depth; index = number of children already attached.
+
+## CLI contract
+prog "mdbook_pdf_summary", description "Add outline to the PDF file."; --html_path default "print.html", --pdf_path default "output.pdf", --summary_path default "src/SUMMARY.md", --output_path default "output_with_outline.pdf" (all str). Prints an args banner with the four values; requires all three input files to exist; PdfReader over --pdf_path, writer.append(reader) copies all pages; SUMMARY.md read utf-8 and parsed; print.html read and parsed with lxml.html.fromstring; outline added; PDF written to --output_path and "[INFO] Write to {path}" printed.
+
+## Known Issues
+- The missing-input guards raised FileNotFoundError(msg) with msg undefined (NameError). Required behavior: raise FileNotFoundError naming the missing path for each of the three inputs.
+- The guard raising a bare string literal when html_root is None is invalid Python (would raise TypeError) and unreachable; implement it as a proper exception or omit it.
+
+## Constraints
+Stdlib: argparse, os, pathlib, re, urllib.parse. Third-party: pypdf (PdfReader, PdfWriter, generic.Fit), lxml.html (imported inside main). Shebang + from __future__ import annotations.
+"""
+
 from __future__ import annotations
 import argparse
 import os

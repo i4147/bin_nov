@@ -1,8 +1,52 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Build wheel files from the site-packages of a virtual environment.
+"""PROMPT: Implement a wheel builder that turns every installed package in a virtual environment's site-packages into a proper .whl archive — recomputing RECORD hashes, pulling in console scripts and share data files — and writes the wheels to an output directory.
 
+## Goal
+Archive an environment for offline reinstall: `siter2.py SITE_PACKAGES OUTPUT_DIR [-f] [-n]`. Each *.dist-info directory in the given site-packages becomes one wheel in OUTPUT_DIR. `main() -> int` prints a final built count and always returns 0; entry `raise SystemExit(main())`.
+
+## Interface
+Module constant `_RGLIB_SKIP_DIRS`: the standard heavy-dir skip set (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle).
+
+Function `rglob(root, pattern="*", skip_dirs=None)` — os.scandir-based recursive fnmatch walker; skips symlinks (never followed) and skip_dirs (default the constant); unscannable dirs silently ignored; slashed patterns delegate to pathlib rglob; returns a list of Paths.
+
+Optional dependency import: packaging.tags (Tag, sys_tags) imported at module top; when packaging is unavailable Tag degrades to Any and sys_tags becomes None (the tool must still work with fallback tags).
+
+Class `WheelBuilder`:
+- `__init__(self, site_packages: str | Path, output_dir: str | Path, force_all: bool = False, parallel: bool = True, max_workers: Optional[int] = None) -> None` — resolve both paths, mkdir the output dir, store force_all and parallel, max_workers default min(cpu_count, 8) when not given; locate the venv root, bin dir and share dir (below); initialize an empty processed-packages set.
+- `_find_venv_root() -> Optional[Path]` — starting at site-packages walk up at most 5 parent levels; the first directory containing pyvenv.cfg, bin/activate, or Scripts/activate.bat wins; None when nothing found.
+- `_find_bin_dir() -> Optional[Path]` — venv_root/bin or venv_root/Scripts, whichever exists (bin first); None without a venv root.
+- `_compute_hash(path: Path) -> str` — SHA-256 over 8192-byte chunks; result is "sha256=" plus URL-safe base64 of the digest with padding stripped.
+- `_read_record(dist_info: Path) -> dict[str, dict[str, str]]` — missing RECORD returns an empty dict; otherwise a csv parse of each row into {path: {"hash": col2 or "", "size": col3 or ""}}; blank rows skipped.
+- `_find_scripts_for_package(records) -> list[Path]` — locate an entry_points.txt among the recorded paths, parse its [console_scripts] section (any other section heading ends it), and for each script name probe bin_dir for name, name.exe, name.bat, name.cmd (first existing wins). No bin dir or no entry_points.txt yields an empty list.
+- `_find_data_for_package(package_name: str) -> list[tuple[Path, str]]` — walk venv_root/share with rglob when it exists; a file belongs to the package when any parent directory name (lowercased) contains the normalized package name (lowercase, hyphens as underscores); return (absolute path, path relative to share dir as string) pairs.
+- `_get_wheel_tags() -> tuple[str, str, str]` — first tag from sys_tags when available; otherwise computed CPython tags: cp<major><minor> for both interpreter and abi, and platform as "<system>_<machine>" lowercased.
+- `_detect_purity(records) -> bool` — pure when no recorded path ends with .so, .pyd, or .dll.
+- `build_wheel(dist_info_dir: Path) -> Optional[Path]` — the per-package pipeline (see Behavior).
+- `build_all() -> list[Path]` — for each *.dist-info directory in site_packages (glob, unsorted), build a wheel and collect the successful paths.
+
+CLI: positional `site_packages` (Path) and `output_dir` (Path); `-f/--force` store_true (overwrite existing wheels); `-n/--no-parallel` store_true (disable parallel builds). main constructs WheelBuilder with force_all from -f, parallel from the inverse of -n, and max_workers from dh.MAX_WORKERS.
+
+## Behavior and Invariants
+build_wheel pipeline:
+- Reject non-directories and dist-info names with fewer than two hyphen-separated parts (invalid name message).
+- Package identity is name-version; a package seen once in this run is never rebuilt (dedup via processed_packages).
+- Missing or empty RECORD skips the package.
+- Pure packages get tags py3/none/any and Root-Is-Purelib true; impure ones get system tags and Root-Is-Purelib false.
+- Wheel file name: package name with hyphens replaced by underscores, then version, python tag, abi tag, platform tag, hyphen-joined, suffix .whl. An existing wheel is skipped (returning its path) unless force_all.
+- The archive is assembled in a temporary directory: RECORD-listed files are copied (dist-info entries go to the new dist-info directory by basename, everything else preserves its site-packages-relative path); missing sources are silently skipped. Console scripts are copied into <name>-<version>.data/scripts; share data files into <name>-<version>.data/data/<relative path>. Every copied file contributes a fresh RECORD row with its archive-relative path, a freshly computed sha256 hash, and its actual byte size.
+- The dist-info receives a generated WHEEL file (Wheel-Version 1.0, Generator wheel-builder 1.0, Root-Is-Purelib, Tag) and a rewritten RECORD written via csv (including a final row for RECORD itself with empty hash and size).
+- The temporary tree is zipped with ZIP_DEFLATED, every file stored under its path relative to the temp root.
+- Progress prints use emoji-prefixed lines: building, scripts/data found, skipping existing, created, and failure (failure also unlinks any partial wheel file). Per-package failures return None without aborting the run; build_all continues to the next package.
+- Nothing outside OUTPUT_DIR is modified; all reads come from the given environment.
+
+## Constraints
+- Stdlib: argparse, base64, csv, fnmatch (fnmatchcase), hashlib, os, pathlib, platform, shutil (copy2), sys, tempfile, typing (Any, Optional), zipfile and multiprocessing.cpu_count imported inside methods.
+- External `dh` (device-side helper lib): `MAX_WORKERS` int constant passed as the builder's max_workers. Third-party `packaging` — only packaging.tags.Tag and sys_tags, guarded so a missing install falls back to computed tags. Both pinned deps.
+- Style: shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`; module docstring "Build wheel files from the site-packages of a virtual environment."
+
+## Known Issues
+- The parallel flag and -n/--no-parallel are accepted and stored, but builds currently run sequentially in build_all; the flags are retained as compatibility no-ops (serial building is the specified behavior).
 """
 
 from __future__ import annotations

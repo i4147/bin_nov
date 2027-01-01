@@ -1,4 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement rmempty.py, a Termux CLI tool that finds and deletes zero-byte files in the current directory tree, with a user abort window.
+
+## Goal
+Scan the current working directory recursively, list all empty regular files (except __init__.py), show them, offer a timed abort window, then delete them and report counts. Exit 0 whether or not files were found; exit 1 if the user aborts.
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None): recursive fnmatch matcher built on os.scandir; returns a list of Path; never follows or returns symlinks; silently ignores unreadable directories (OSError); does not descend into names in the skip-dir set (default _RGLIB_SKIP_DIRS: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); entries in skipped dirs are still matched if their name fits the pattern; a pattern containing a slash delegates to pathlib root.rglob(pattern).
+- TIMEOUT: int abort-window seconds, module constant (default 0).
+- get_files(folder: Path) -> list[Path]: rglob matches that are regular files, not symlinks, and have no path component exactly equal to ".git".
+- wait_for_keypress(timeout: int) -> bool: returns False immediately when timeout <= 0; otherwise flush stdout, use select.select on sys.stdin for the timeout; if readable, drain one line and return True, else False.
+- main() -> int. Entry: raise SystemExit(main()).
+
+## Behavior and Invariants
+Empty means stat size 0 and name not "__init__.py". No empty files: print "no empty empty files..." - precisely: cprint "no empty files found" in cyan and exit 0. Otherwise print "{count} empty files found." in cyan, each file as four-space-dash-relative-path in yellow, then "Press any key within {TIMEOUT} seconds to abort." in magenta. If the keypress arrives: "Aborted by user." in red, return 1. Deletion loop: only unlink files that still exist; per-file failures (any Exception) print "Failed to remove {path}: {error}" in red and count as failed; finally print "Deleted: {n}, Failed: {m}" in green and return 0. All console output goes through dh.cprint, which accepts the message plus either a positional or a color keyword (cyan, yellow, magenta, red, green).
+
+## Constraints
+; from __future__ import annotations. Stdlib: fnmatch (fnmatchcase), os, pathlib, select, sys. External dh: cprint (colored print) and get_files is redefined locally, so only cprint is needed from dh.
+"""
+
 from __future__ import annotations
 from fnmatch import fnmatchcase
 import os

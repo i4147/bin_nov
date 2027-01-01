@@ -1,8 +1,43 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Syntax-check files and move/copy the invalid ones aside. Analysis / deduplication ------------------------ - asteval.py (AST parse, copies bad files to <dir>/error/) and black_check_mp.py (AST parse despite the name, moves files into top-level ok//error/) differ only in layout/action: --layout per-dir|split and --action copy|move. - okerror.py is the real black --check variant -> --checker black. - luaeval.py does the same job for Lua via tree-sitter -> --language lua (optional deps: tree-sitter, tree-sitter-lua). - Hardcoded pool size 8 -> -j/--workers; error/ok dir names are options. The private dh walker is stdlib pathlib now. Examples -------- python3 syntax_triage_tool.py triage --dry-run python3 syntax_triage_tool.py triage src/ --layout split --action move python3 syntax_triage_tool.py triage --checker black --layout split python3 syntax_triage_tool.py triage --language lua
+"""PROMPT: Implement a syntax triage CLI that checks Python or Lua files in parallel and sorts failures aside into error directories (and optionally ok files into ok directories), with copy/move actions, two layouts, and a dry-run mode.
 
+## Goal
+Sweep given paths (default: current directory) for .py or .lua files, syntax-check each with the selected checker (Python AST parse, black --check formatting probe, or tree-sitter Lua parse), and relocate files: in per-dir layout only bad files go to <parent>/error/, in split layout all files go to ./ok or ./error in the current directory. Report per-file lines and a final summary; exit 1 when any bad file exists. Termux CLI with process-pool parallelism.
+
+## Interface
+Constants:
+- _RGLIB_SKIP_DIRS: local skip table (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle).
+- CHECKERS: dict mapping "ast", "black", "lua" to the checker functions.
+
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir recursive fnmatch walk; never follows symlinks; skips skip-dir names; unreadable dirs ignored; slashed patterns delegate to pathlib rglob.
+- unique_destination(dest: Path) -> Path: dest if free, else dest.parent/<stem>_N<suffix> for the first free N.
+- check_python_ast(path: Path) -> tuple[Path, bool, str]: ast.parse of the UTF-8 text with filename set; returns (path, True, "") or (path, False, str(exception)) catching SyntaxError, ValueError, UnicodeDecodeError, and OSError.
+- check_python_black(path: Path) -> tuple[Path, bool, str]: run black --check -q on the file; ok when returncode is 0; detail is the stripped stderr (or stdout) when it fails, empty when it passes.
+- check_lua(path: Path) -> tuple[Path, bool, str]: obtain a tree-sitter Lua parser, preferring tspack.get_parser("lua") and falling back to constructing Parser(Language(tree_sitter_lua.language())); parse the file bytes; a depth-first stack walk over root_node children returns failure with detail "tree-sitter reported an ERROR/MISSING node" as soon as any node reports is_error or is_missing, else (path, True, ""). When no parser backend is available return (path, False, "missing deps: pip install tree-sitter tspack (or tree-sitter-lua)").
+- collect_files(inputs: Sequence[Path], suffix: str, excluded_names: frozenset[str]) -> list[Path]: roots default to the current directory; directories are walked with rglob(root, "<glob star><suffix>") (e.g. *.py), non-directories are taken as single files; keep only real files whose path parts avoid the combined skip set (dh SKIP_DIRS unioned with the ok/error directory names) and whose resolved path differs from the tool's own file; deduplicate and return sorted.
+- destination_for(path: Path, ok: bool, args: argparse.Namespace) -> Path | None: per-dir layout leaves ok files in place (None) and sends bad files to path.parent/<error_name>/<name>; split layout sends every file to ./<ok_name>/<name> or ./<error_name>/<name>.
+- cmd_triage(args: argparse.Namespace) -> int; build_parser() -> argparse.ArgumentParser; main(argv: Sequence[str] | None = None) -> int dispatches through args.handler; __main__ guard: raise SystemExit(main()).
+
+CLI: top-level description "Syntax-check files and sort the invalid ones aside."; one REQUIRED subcommand `triage` (subparsers dest "command", help "Check files and move/copy failures (or all files) aside"). triage flags: positional paths (nargs "*", type Path); -l/--language (choices python/lua, default python); -c/--checker (choices ast/black, default ast, Python only); -L/--layout (choices per-dir/split, default per-dir); -a/--action (choices copy/move, default copy); -e/--error-name (default "error"); -o/--ok-name (default "ok", split layout only); -j/--workers (int, default 8); -n/--dry-run (store_true, report only).
+
+## Behavior & Invariants
+- Selection: language lua forces suffix .lua and checker "lua"; python uses suffix .py and the chosen checker (ast or black).
+- With no files: print "No files found to process." and exit 0. Otherwise print "Checking <n> file(s) with '<checker>'...".
+- Parallelism: ProcessPoolExecutor with max(1, workers) processes; one submitted task per file; results consumed via as_completed, so completion order (not input order) drives output.
+- Per result: update ok/bad counters. Ok files under per-dir layout print "OK    <path>" (four spaces) and stay untouched. Any file with a destination gets unique_destination applied, then either a dry-run line "'OK' or 'BAD'  would <action>: <path> -> <dest> <detail>" (trailing whitespace stripped, nothing written to disk) or a real relocation creating parent directories first and using shutil.move for move or shutil.copy2 for copy, printed as "'OK' or 'BAD'  <action>: <path> -> <dest> <detail>" (stripped). The detail is appended (usually empty) with a single space.
+- Final line "Summary: <ok> ok, <bad> bad"; exit code 1 if any bad file was found, else 0. Errors inside a checker propagate (the module does not swallow checker crashes); the safe-lua-deps case above is the only guarded failure.
+- In split layout the ok and error directory names are excluded from the scan so reruns do not re-process their own output; the tool itself is always excluded from collection.
+
+## Constraints
+- Shebang exactly: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations required.
+- Third-party/deps used as follows: dh (device-side helper exporting SKIP_DIRS, a set of directory names skipped during collection); tspack (tree-sitter bridge whose get_parser(language) returns an object with parse(bytes) yielding a tree with a root_node, raising ImportError or LookupError when unavailable); tree_sitter (Language, Parser) and tree_sitter_lua (language()) lazily imported only in the lua checker; black used as an external CLI binary via subprocess with capture_output and text=True.
+- Stdlib: argparse, ast, collections.abc, fnmatch, os, pathlib, shutil, subprocess, typing, concurrent.futures (imported inside cmd_triage).
+- Keep the process-pool checker dispatch through the CHECKERS dict and the sorted, deduplicated file list; keep dry-run side-effect free.
+
+## Known Issues
+- The original lua fallback wrapped a bare `pass` in try/except ImportError, so a missing tree-sitter-lua with no tspack could crash the worker with a NameError. Fixed behavior: when both parser sources fail, return the missing-deps failure tuple specified above instead of raising.
 """
 
 from __future__ import annotations

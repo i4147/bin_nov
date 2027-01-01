@@ -1,4 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a magic-file to JSON converter: parse a file(1)-style magic rule subset, grouped by MIME type sections, into a JSON document.
+
+## Interface
+- bytes_to_hex(data: bytes) -> str: uppercase hexadecimal rendering of the bytes.
+- parse_magic_line(line: str) -> dict | None: a rule line has the shape [index>]offset=value: an optional decimal rule index followed by a greater-than sign, a mandatory decimal offset, an equals sign, then the match value. No match returns None. The value is encoded latin-1, falling back to errors=replace for unencodable text. Returns a dict with rule_index (int or None), offset (int), value_bytes and hex (uppercase).
+- parse_magic_file(path: str, encoding="latin-1") -> dict: read the file in binary and decode lines latin-1 errors=replace; skip blank lines; lines shaped "[section]" set the current MIME type, first occurrence wins as key; lines starting with # or ! are comments and skipped; a rule before any section prints "Warning: rule outside section: <line repr>" to stderr and is skipped; an unparseable rule prints "Warning: Failed to parse rule: <line repr>" to stderr. Each parsed rule is appended to its section as {"offset": int, "value_hex": uppercase hex, "length": value byte length}, plus "rule_index" only when present. Returns the section-to-rules mapping.
+- main() -> None.
+
+## Behavior & Invariants
+argv[1] input, optional argv[2] output; a missing input prints "Usage: python magic_to_json.py <magic_file> [output.json]" to stderr and exits 1. Serialize with json.dumps indent=2 ensure_ascii=False; with an output path write it utf-8 and print a check-marked "Written to <path>"; otherwise print the JSON to stdout.
+
+## Constraints
+; from __future__ import annotations; stdlib only: json, re, sys.
+"""
+
 from __future__ import annotations
 import json
 import re

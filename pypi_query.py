@@ -1,8 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-PyPI queries: newest packages (RSS), name search, download stats. Analysis / deduplication ------------------------ - get_latest_pkgs_added_to_pypi.py (/rss/updates.xml -> file) and get_pypi_rssfeed.py (/rss/packages.xml -> screen) parse the same RSS shape: one latest command with --feed updates|packages and txt/json/csv output. (Note the feeds differ: *packages* = brand-new projects, *updates* = new releases.) - psearch.py downloads the whole pypi.org/pypi/_/json index and substring-filters locally -> search (plus info for one exact package via the normal JSON API, which is what most searches actually want). - pypistats.py -> stats; its disabled TLS verification (ssl.CERT_NONE) was removed, and its import-time PACKAGE = sys.argv[1] crash is gone. HTTP uses requests when installed, stdlib urllib otherwise. Examples -------- python3 pypi_query_tool.py latest --limit 20 python3 pypi_query_tool.py latest --feed packages --format json -o new.json python3 pypi_query_tool.py search requests --limit 5 python3 pypi_query_tool.py info requests python3 pypi_query_tool.py stats requests --period month
+"""PROMPT: Implement a PyPI query CLI that fetches the newest-release and newest-project RSS feeds, substring-searches the simple index, shows one package's metadata, and reports pypistats.org download statistics.
 
+## Goal
+Termux/Android console tool (python pypi_query.py), four HTTPS subcommands: latest (RSS of new releases or brand-new projects), search (substring over all project names via the simple index JSON), info (one package's JSON metadata), stats (pypistats.org downloads per Python version and OS). Files written only when an output or format is requested. HTTP prefers requests when installed, else urllib.request.
+
+## Interface
+argparse with global -t/--timeout float default 30.0 (seconds); subparsers dest command required, each setting handler; main returns int(handler(args)).
+latest: -F/--feed choices packages,updates default updates (updates = new releases, packages = new projects); -n/--limit/--num-packages int default None dest limit; -f/--format choices json,csv,txt default None; -o/--output type Path default None.
+search: positional query; -l/--limit int default None; -j/--json store_true.
+info: positional package; -u/--full store_true (dump full info dict).
+stats: positional package; -p/--period choices day,week,month default month.
+Constants: FEEDS maps updates to https://pypi.org/rss/updates.xml, packages to https://pypi.org/rss/packages.xml; SIMPLE_INDEX = https://pypi.org/simple/.
+Dataclasses (slots): FeedPackage fields package_name, version, title, link, description, pub_date, all str. SearchHit fields name, url with __str__ returning name, newline, two spaces, url.
+Functions: fetch(url: str, timeout: float, as_json: bool = False) -> object; parse_feed(xml_text: str) -> list[FeedPackage]; cmd_latest/cmd_search/cmd_info/cmd_stats(args: argparse.Namespace) -> int; stats_data(package: str, kind: str, period: str, timeout: float) -> dict[str, float]; version_key(item: tuple[str, float]) -> tuple[int, ...]; print_stats(title: str, stats: dict[str, float], by_version: bool) -> float; build_parser() -> argparse.ArgumentParser; main(argv: Sequence[str] | None = None) -> int.
+
+## Behavior and Invariants
+fetch sends User-Agent pypi-query-tool plus, when as_json, Accept "application/vnd.pypi.simple.v1+json, application/json"; requests.get with raise_for_status then .json()/.text; on ImportError urllib.request instead, body decoded UTF-8 errors=replace (JSON via json.loads).
+parse_feed walks RSS item elements; package_name is the title's first whitespace token ("Unknown" when empty), version the second token (empty when absent); link, description, pubDate default to "".
+latest parses the feed, slices to limit when given. Screen mode (format and output unset): header "PyPI {feed} feed: {total} item(s), showing {shown} (fetched {UTC stamp %Y-%m-%d %H:%M:%S UTC})", then per item a blank line, "#i name version", indented link and pubDate, and the first 160 characters of any description. File mode: format defaults to json when only an output is given; output defaults to pypi_{feed}.{fmt} in CWD. json goes through dh.atomic_write as pretty JSON (indent 2, ensure_ascii False) with trailing newline; csv uses csv.DictWriter with fieldnames from the first record (fallback single column package_name when empty), file opened with newline translation disabled, UTF-8; txt writes one "name version - link (pubDate)" line per package via atomic_write. Prints "Saved {n} package(s) to {output} ({stamp})". Exit 0.
+search fetches the simple index JSON, matches project names case-insensitively, builds hits with url https://pypi.org/project/{name}/, sorts by lowercased name, then applies the limit. No hits: stderr "No packages found for {query!r}", exit 1. JSON mode prints the asdict list (indent 2); else "Found {n} package(s):" plus each hit's string. Success also prints to stderr "(Exact metadata: use the `info` subcommand.)".
+info fetches https://pypi.org/pypi/{package}/json, printing "name (version)", indented summary and package_url, then author, license, requires_python, home_page when truthy; --full pretty-prints the whole info dict. A non-dict info payload prints "Unexpected API response." to stderr, exit 1.
+stats calls pypistats.org twice (kinds python_minor and system) at https://pypistats.org/api/packages/{package}/{kind}?period={period}, averaging per-day downloads per category (downloads over day-row counts). print_stats prints the title, "(no data)" when empty; rows sorted by version_key when by_version else by value descending; each row shows the category padded to the widest name, the count as {count:12,.1f} / day and a running cumulative percentage {share:5.1f} percent; returns the per-day total. The stats command ends with "Total downloads per month: {total times 30/7/1 for month/week/day:,.1f}". version_key maps dotted all-digit versions to integer tuples; anything else compares larger than every version, appearing first in the descending display.
+Errors: main catches OSError (both HTTP stacks surface network and HTTP failures) and XML parse errors, printing "Error: {exc}" to stderr, exit 1.
+
+## Constraints
+Stdlib: argparse, collections, collections.abc, csv, dataclasses, datetime, json, pathlib, sys, typing, urllib.request, xml.etree.ElementTree. Third-party: requests (get with timeout/headers, raise_for_status, json/text) when importable; dh.atomic_write(path, text, encoding=...) writes atomically. Shebang and the annotations future import required. Keep fetch and parse_feed separate, HTTP imports inside fetch.
 """
 
 from __future__ import annotations

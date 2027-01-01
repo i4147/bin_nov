@@ -1,4 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a parallel CLI that strips all comments from Python files in place using tree-sitter, validating each rewrite with ast.parse before writing.
+
+## Goal
+Remove every Python comment except the shebang line from .py files under the given paths (default: current directory, recursive), rewriting files in place only when the stripped source still parses, then report per-file results and a summary. Termux/Android.
+
+## Interface
+- loguru configured at import: stderr sink, INFO level, format "<green>{time:YYYY-MM-DD HH:mm:ss}</green> | <level>{level:7}</level> | <level>{message}</level>".
+- PY_LANGUAGE: tspack.get_language("python") when tspack imports, otherwise Language(tree_sitter_python.language()); the tspack attempt tolerates ImportError and LookupError.
+- class ProcessResult(NamedTuple): path: Path, removed_count: int, unremoved_count: int, modified: bool, error: str | None = None.
+- is_shebang(byte_content: bytes, node) -> bool: the node starts on row 0 and the content begins with the bytes "#!".
+- remove_comments_from_code(source_bytes: bytes) -> tuple[bytes, int]: parse with tree-sitter; walk with a cursor depth-first (first child, next sibling, parent); collect comment nodes except shebangs; delete their byte ranges from a bytearray in descending start order; return (cleaned bytes, count); with no comments return the input unchanged and 0.
+- check_remaining_comments(source_bytes: bytes) -> int: the same walk counting non-shebang comments.
+- process_single_file(path: Path) -> ProcessResult: reads bytes; zero removals returns an unmodified result; validates the cleaned bytes with ast.parse(cleaned, filename=str(path)) — a SyntaxError yields error "AST validation failed after stripping comments: {e}" and no write; otherwise counts lingering comments, writes the bytes, and returns the modified result; every other exception becomes error=str(exc).
+- collect_python_files(inputs: list[str]) -> list[Path]: empty input becomes ["."]; each entry resolved; files kept when the suffix is .py; directories searched with rglob "*.py"; anything else logs the warning "Skipping invalid target or non-Python path: {item}"; returns a deduplicated list (order unspecified).
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursive fnmatch over entry names below root, returning Paths for files and directories; skips symlinks; prunes the default _RGLIB_SKIP_DIRS set (VCS, caches, venvs, node_modules, build/dist/target, IDE dirs); unreadable directories yield nothing; slashed patterns delegate to pathlib.Path.rglob.
+- main() -> None: argparse description "Recursively strip comments from Python files in-place using Tree-sitter."; positional paths, nargs="*" ("Files or directories to scan (defaults to recursively checking current directory)."). No targets prints "No Python files found to process."; otherwise prints "Dispatched {n} target files to 8 multiprocessing workers...", runs mp.Pool(8) with apply_async per file followed by close and join, then collects results: errors via logger.error("Error processing {path}: {error}"); modified files print "Modified: {path} | Removed comments: {n}"; lingering comments log the warning "Lingering comments detected in {path}: {k} remain."; closes with "--- Execution Summary ---", "Total files scanned:  {n}", "Files modified:        {m}", "Comments stripped:     {c}" (two-space alignment after the labels, as shown).
+
+## Behavior & Invariants
+- A file is never rewritten unless the stripped source parses; shebang lines always survive.
+- Worker failures never crash the run; they surface as error results in the summary.
+
+## Constraints
+ Stdlib plus loguru, tree_sitter (Language, Parser), tree_sitter_python (fallback grammar) and tspack (preferred grammar provider with get_language("python")); multiprocessing imported lazily in main. Entry: main() under the __main__ guard through SystemExit.
+"""
+
 from __future__ import annotations
 import argparse
 import ast

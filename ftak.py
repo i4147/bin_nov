@@ -1,14 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-List functions and classes that contain nothing but a docstring. Parses every .py file below the current directory and prints file:line: kind name for each definition whose body is a single string literal, i.e. a placeholder that was never implemented.
+"""PROMPT: Implement ftak.py, a Termux CLI that lists functions and classes whose body is nothing but a docstring.
 
-Usage:
-    ftak
+## Goal
+Parse every .py file under the current directory with ast and print one line per definition whose body is a single string literal, i.e. an unimplemented placeholder, in "file:line: kind name" form.
 
-Examples:
-    $ ftak Runs as a script (python ftak.py) in the directory it should act on; the module can also be imported.
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive fnmatch walk; never follows symlinks; skips the fixed set of VCS/cache/venv/node_modules/build dirs; slashed patterns delegate to Path.rglob.
+- walk_py_files(root: Path) -> Iterator[Path]: walked "*.py" entries filtered to real files.
+- is_docstring_only(node: ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef) -> bool: True exactly when the body holds one statement that is an expression wrapping a string constant.
+- scan_file(path: Path) -> list[tuple[str, str, int]]: (kind, name, lineno) findings; kinds are "class", "async function", and "function".
+- main() -> None; entry under the main guard via raise SystemExit(main()).
 
+## Behavior & Invariants
+- scan_file reads the file as UTF-8; UnicodeDecodeError and OSError yield no findings; SyntaxError likewise yields none, so unparseable files are silently skipped.
+- Findings come from a full ast.walk, so nested definitions are included; each docstring-only definition contributes one tuple with its definition line number.
+- main() walks from Path.cwd(); for each file with findings it prints every tuple as "<relative posix path>:<lineno>: <kind> <name>", using the path relative to the scan root; files without findings print nothing.
+- The tool never raises on bad input files: unreadable, non-UTF-8, and syntactically invalid files are all skipped without messages.
+
+## Constraints
+Termux shebang; from __future__ import annotations; stdlib only (ast, fnmatch, os, pathlib, typing).
 """
 
 from __future__ import annotations

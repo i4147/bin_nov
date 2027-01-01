@@ -1,24 +1,51 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Generate a multi-threaded (multiprocessing-based) Brotli
-compression/decompression CLI tool.
+"""PROMPT: Implement brer, a multi-processed Brotli compression/decompression CLI for Termux that operates on the current working directory: compress eligible top-level files to .br (in memory or chunked through an 8-process pool) and whole directories to .tar.br (removing sources on success), and decompress .br files and .tar.br archives back, always deleting compressed inputs after success and keeping outputs only when they save space.
 
-The script should: - Provide a command-line interface with mutually
-exclusive `-c/--compress` (default) and `-d/--decompress` modes. - Use
-a fixed pool of 8 worker processes via
-`multiprocessing.Pool.apply_async` (no `concurrent.futures`). -
-Compress files/folders using Brotli at maximum quality (quality=11,
-lgwin=24) in 32 KiB chunks, parallelizing chunk compression across the
-pool; skip files smaller than 1 KiB, symlinks, and already-compressed
-extensions; only keep the compressed output if it is smaller than the
-original. - For directories, create a `.tar` archive then
-Brotli-compress it to `.tar.br`, and remove the source directory on
-success. - Decompress `.br` files and `.tar.br` archives (extracting
-the inner tar), removing `.br` inputs on success. - Log all progress
-and errors with loguru; use pathlib exclusively for path handling;
-include full type annotations and docstrings for every function,
-class, and module-level constant.
+## Goal
+Runs on Termux/Android. Default mode compresses; -d switches to decompress. Compression: every top-level non-symlink directory becomes name.tar.br (tar of the directory plus Brotli at maximum quality), the source directory is removed when the archive saved space; every eligible top-level file becomes name.origext.br, original unlinked only when the output is smaller. Decompression: every top-level .tar.br is Brotli-decompressed to a tar, extracted into a directory named after the archive stem, and both intermediates removed; every remaining top-level .br file is decompressed in memory to its stem and the .br removed. Exit 0 on normal completion (even when nothing matched); exit 1 on Ctrl-C (warning "Interrupted by user") or unexpected error (error "Unexpected error: {e}"); the worker pool is shut down in a finally block.
 
+## Interface
+Constants (all Final): MAX_WORKERS = 8; CHUNK_SIZE = 524288 (512 KiB, in-memory vs chunked threshold); CHUNK_SIZE_SMALL = 32768 (32 KiB chunked unit); BROTLI_QUALITY = 11; BROTLI_LGWIN = 24; MIN_COMPRESS_SIZE = 1024; _POOL module-global, initially None.
+Functions:
+- rglob(root, pattern="*", skip_dirs=None): recursive fnmatch glob over os.scandir; never follows symlinks; skips directories named in skip_dirs (default _RGLIB_SKIP_DIRS: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); unreadable directories are silently skipped; slashed patterns delegate to pathlib rglob.
+- fsz(size: int) -> str: human-readable size; exact integer bytes below 1 KiB ("512B"), otherwise one decimal with KB, MB, GB, TB units (binary 1024 steps).
+- get_pool() -> Pool: lazily creates multiprocessing.Pool(processes=MAX_WORKERS) cached in _POOL. shutdown_pool() -> None: closes, joins, resets it.
+- compress_chunk(data: bytes) -> bytes: brotli.compress(data, quality=11, lgwin=24, mode=brotli.MODE_GENERIC); the pool worker entry point.
+- decompress_file(path: Path) -> bool: only .br suffixes; reads all bytes (empty input returns False), brotli.decompress, writes path.with_suffix(""), prints a check-mark line "  Decompressed {name}: {in size} to {out size}" with fsz sizes, unlinks the .br, returns True; failures log "  Failed to decompress {name}: {e}" and return False.
+- compress_in_memory(infile: Path, outfile: Path) -> bool: whole-file brotli.compress at max quality; empty input returns False; output written in one write_bytes. Errors (OSError, MemoryError, brotli.error) log "Memory compression failed for {name}: {e}".
+- compress_chunked(in_path: Path, out_path: Path, file_size: int) -> bool: mmap-reads the input in 32 KiB slices, submits each to the pool with apply_async(compress_chunk), collects results in submission order (any chunk failure logs "Chunk {idx} compression failed: {e}" and aborts with False), writes the concatenated chunks to out_path opened with 1 MiB buffering; returns True only when every chunk succeeded. OSError/MemoryError/brotli.error log "Chunked compression failed for {name}: {e}".
+- create_tar_archive(source_dir: Path, output_path: Path) -> bool: tarfile at output_path containing every regular file found by rglob(source_dir, "*"), each stored under its path relative to source_dir.parent.
+- compress_tar_to_br(tar_path: Path, br_path: Path) -> bool: tar under CHUNK_SIZE compresses in memory, otherwise chunked; empty output warns and is removed; when the .br is smaller the .tar is unlinked, a check-mark line reports the true saved percentage and sizes, True is returned; when no space is saved the .br is removed, a warning says the .tar is kept, False is returned.
+- compress_folder_async(folder_path: Path, output_base_name: str) -> bool: async; prints "  Creating tar archive...", runs create_tar_archive in the default executor, prints "  Compressing tar archive with Brotli (max quality)...", runs compress_tar_to_br; on success removes the source directory with shutil.rmtree (via the executor) and returns True; any exception logs "Failed to compress folder {name}: {e}" and removes leftover tar/br files.
+- compress_file(path: Path) -> tuple[bool, int, int]: output path is path with ".br" appended to the existing suffix; existing output prints "Skipping {name} - output already exists" and returns (False, 0, 0); empty files likewise; under CHUNK_SIZE compresses in memory else chunked; empty output warns and is removed; smaller output unlinks the original, prints a check-mark line "{name}: {percent:.1f}% saved ({orig} to {comp})" and returns (True, original, compressed); larger-or-equal output prints a cross-mark line "{name}: No space saved, removing compressed file", unlinks the output, returns (False, 0, 0); OSError/PermissionError/brotli.error log "  Failed to compress {name}: {e}".
+- should_compress(path: Path) -> bool: regular non-symlink file whose suffix is none of .br .xz .gz .bz2 .7z .zip .tar and whose size is at least MIN_COMPRESS_SIZE; stat errors return False.
+- get_files(directory: Path, mode: str = "compress") -> list[Path]: top-level glob only; compress mode yields non-symlink files passing should_compress; decompress mode yields non-symlink *.br files.
+- get_dirs(directory: Path) -> list[Path]: top-level non-symlink directories.
+- extract_tar_archive(tar_path: Path, extract_dir: Path) -> bool: tarfile extractall into extract_dir; errors log "  Failed to extract tar archive: {e}".
+- process_compress() -> None (async); process_decompress() -> None (async); main_async(mode: str = "compress") -> None (async dispatcher; unknown modes log an error); main() -> None.
+CLI (ArgumentParser, description "Multi-processed Brotli compression/decompression tool (max compression)", RawDescriptionHelpFormatter, epilog with usage examples and Brotli settings): mutually exclusive -c/--compress (store_true, default behavior) and -d/--decompress (store_true). Entry: if __name__ == "__main__": raise SystemExit(main()).
+
+## Behavior & Invariants
+Compression pass:
+- Settings banner: a wrench-emoji-headed "Brotli Compression Settings:" block listing Quality 11/11 (maximum), Window size 16MB, Workers 8, and the chunk size via fsz.
+- Directories first, sorted: banner "Compressing {n} directories..."; per directory "  Processing {relative path}..." then the folder coroutine with output base str(parent/name); success prints "  Successfully compressed {rel} to {name}.tar.br", failure logs a cross-mark error line. The source directory tree is deleted after a space-saving archive.
+- Files next: none prints "No files to compress" (page emoji prefix); otherwise a banner announces the count, and each sorted file is processed as "[{i}/{n}] {name}" through compress_file; totals accumulate only successful pairs.
+- Summary when at least one file succeeded: 40-equals rule, "Compressed {successful}/{n} files", original size, compressed size, and space saved with true percentage (one decimal), sizes via fsz; when files existed but none succeeded an error line says so.
+Decompression pass:
+- Archive phase: top-level *.tar.br, sorted, banner "Decompressing {n} archives..."; each announced, Brotli-decompressed to name.tar, extracted into directory name (the archive stem without extensions) via the executor, then the tar and the archive are unlinked and a check-mark line confirms; extraction failure logs a cross-mark line; any exception logs "  Failed to decompress {name}: {e}" and removes the leftover tar.
+- File phase: top-level .br files; names whose suffix list is exactly [.tar, .br] are excluded (handled by the archive phase); none prints "No .br files to decompress"; each is processed "[{i}/{n}] {name}" with decompress_file, which deletes the .br and restores the original bytes; totals mirror the compression summary (compressed size, decompressed size).
+- Pool discipline: the pool is created lazily on first chunked compression, reused across files, and always closed/joined in main's finally; chunk compression is the only pooled work (tar, rmtree, extraction run in the asyncio default executor).
+- Logging uses loguru for all errors and warnings; stdout prints carry progress and success lines; markers are check/cross glyphs for success/failure and decorative emoji prefixes for banners.
+
+## Constraints
+- ; from __future__ import annotations; full type annotations in the source style.
+- Stdlib: argparse, asyncio, fnmatch.fnmatchcase, mmap, multiprocessing.Pool, os, pathlib.Path, shutil, sys, tarfile (lazy import).
+- Third-party as used: brotli (compress with quality/lgwin/mode, decompress, error exception type, MODE_GENERIC; imported lazily inside every function that uses it, including pool workers); loguru (logger.error/warning).
+- Keep: the scandir-based rglob, top-level-only file and directory discovery (directory.glob("*"), no recursion for targets), the 512 KiB in-memory threshold with 32 KiB pooled chunks, the mmap chunked path, the delete-original-only-when-smaller policy, and the tar-then-brotli folder pipeline with rmtree on success.
+
+## Known Issues
+- A failed chunked compression aborts without removing the partially written output file, so the next run reports "output already exists" forever. Intended behavior: unlink the partial output when chunked compression fails.
+- Decompression totals accumulate the compressed size of files that later fail to decompress (the size is added before the attempt), so the summary can overstate input sizes; intended: count only successful items.
 """
 
 from __future__ import annotations

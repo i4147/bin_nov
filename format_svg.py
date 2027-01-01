@@ -1,4 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement an SVG pretty-printer: parse an SVG with a tree-sitter XML grammar and rewrite it with two-space indentation, in place.
+
+## Interface
+- build_parser() -> Parser: obtain the XML language by trying tspack.get_language("xml") first (helper package tspack); on ImportError or LookupError fall back to Language(tree_sitter_xml.language_xml()) with tree_sitter_xml imported locally; return Parser(lang).
+- format_svg(source: bytes, parser: Parser) -> str: parse the bytes, walk the tree from the root collecting output lines, join them with newlines and no trailing newline.
+- _walk(node: Any, depth: int, lines: list[str]) -> None: indentation is two spaces per depth. Element nodes: the tag comes from the name field decoded; attributes come from the attributes field rendered as name=value pairs using the raw value text, joined by single spaces with one leading space when non-empty; the children considered are only the named children of type element or text. A childless element renders "<tag attrs></tag>" on one line; otherwise the open tag goes on its own line, each child element is recursed at depth+1, each non-empty text child's stripped text is placed on its own line at depth+1, then the closing tag at the original depth. Prolog and comment nodes are emitted verbatim, decoded, at the current indent.
+- main() -> None.
+
+## Behavior & Invariants
+Exactly one argument (the SVG path) is required; otherwise print "Usage: python format_svg.py <input.svg>" and exit 1. Read the file as bytes, format it, and write the result back to the same path utf-8, an in-place rewrite.
+
+## Constraints
+; from __future__ import annotations; third-party tree_sitter (Language, Parser), tree_sitter_xml (language_xml()) and tspack (get_language(name)); stdlib pathlib/sys/typing.
+"""
+
 from __future__ import annotations
 from pathlib import Path
 import sys

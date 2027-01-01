@@ -1,4 +1,41 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a pyproject.toml to setup.py converter that parses TOML project metadata (PEP 621 or legacy Poetry), translates it into setuptools setup() keyword arguments, and writes a setup.py next to each input, converting multiple files in parallel.
+
+## Goal
+Given paths to pyproject.toml files (default ./pyproject.toml), decide whether each project is convertible (skipping dynamic metadata, native build backends, unsupported backends and setuptools ext-modules), map the [project] or [tool.poetry] table onto setup() kwargs, detect the package layout, render a setup.py as a pretty-printed literal with a live find_packages() call, and write it beside the source. Exit 0 when every conversion succeeded or was skipped, 1 when any failed.
+
+## Interface
+- Constants: NATIVE_BACKENDS = ("maturin", "mesonpy", "scikit_build_core", "meson_python"); DEFAULT_BACKEND = "setuptools"; POOL_WORKERS = 4; PERSON_RE matching an optional Name-less-than-email-greater-than person string; ADAPTERS mapping backend names to converter callables: setuptools, hatchling, flit_core and pdm use the adapter returning the [project] table as-is; poetry uses the legacy translator.
+- backend_name(data) -> str: lowercased first segment of build-system.build-backend with dashes turned to underscores, DEFAULT_BACKEND when empty.
+- skip_reason(data) -> str or None, in order: project.dynamic present; any native backend marker inside the raw backend string; backend absent from ADAPTERS; setuptools configured with tool.setuptools.ext-modules.
+- _parse_person(entry) -> dict with name and optional email via PERSON_RE.
+- Version helpers: _numbers(version) returns the first three integer components zero-padded; _bump(nums, idx) returns an upper bound with only component idx incremented; _caret(version) yields a >=V,<upper pair where upper bumps the first non-zero component within the given width (the last component when all are zero); _tilde(version) bumps the minor component, or the major when only one component is given.
+- _poetry_clause(part): caret and tilde per above; a leading digit means an exact == pin; other operators pass through unchanged.
+- _poetry_specifier(spec) -> PEP 508 string: comma-split clauses converted, empty and star clauses dropped; an OR double-pipe constraint raises ValueError.
+- _poetry_requirement(name, spec): dict specs containing git, path or url keys raise ValueError (non-index sources); an extras list becomes name[extra1,extra2]; the version key supplies the specifier.
+- _poetry_project(data) -> PEP 621 dict: an existing [project] table wins (Poetry 2.x); otherwise [tool.poetry] is required (ValueError when missing) and the fields name, version, description, keywords, classifiers, readme and license carry over; authors parse via _parse_person; homepage, repository and documentation become urls; the python dependency becomes requires-python; optional dependency dicts are excluded from dependencies and grouped under extras; scripts pass through; plugins become entry-points.
+- detect_where(data, root) -> str: poetry packages first entry from key, hatch wheel packages first entry parent dir, pdm build package-dir, else src when root/src exists else a dot.
+- readme_metadata(project, root) -> (text or None, content-type or None): a string readme reads that file; a dict readme honors text or file plus content-type; anything else raises ValueError.
+- make_setup_kwargs(project, root, where) -> dict: field map name, version, description, requires-python to python_requires, keywords, classifiers, dependencies to install_requires, optional-dependencies to extras_require; the first author and maintainer entries populate author/author_email and maintainer/maintainer_email; urls become project_urls plus url from Homepage; license as string or text, or file becoming license_files; license-files carried over; long_description from readme_metadata plus long_description_content_type; scripts become console_scripts, gui-scripts become gui_scripts, extra groups merge into entry_points; packages set to the placeholder string find-colon, and package_dir mapping the empty key to where when where is not a dot.
+- _PackagesRewriter(cst.CSTTransformer): rewrites the value of the dict element keyed packages to a replacement expression node.
+- render_setup(kwargs, where) -> str: emit the setuptools import line, a setup double-star call pretty-printed with pprint.pformat(sort_dicts=False, width=88), parse with libcst, swap the packages placeholder for find_packages() or find_packages(where=quoted), and return the module code.
+- convert(toml_path) -> int: 2 when the file is missing; 0 for skipped projects (warning logged with reason) and for projects without a static name; 0 with setup.py written (success logged) otherwise; 1 for OSError, ValueError, TOML decode errors or libcst parse errors (error logged).
+- _worker(path_str) -> tuple of (path_str, convert exit); main(argv: list[str]) -> int.
+
+## Behavior & Invariants
+- main resolves every argv entry to an absolute path (empty argv means ./pyproject.toml) and maps _worker over a multiprocessing.Pool of POOL_WORKERS with imap_unordered, counting nonzero exits; returns 1 if any failed else 0.
+- Conversion never mutates the pyproject.toml; setup.py is a plain utf-8 write.
+- The generated setup.py must be valid Python: the placeholder replacement happens at the CST level, never by string substitution.
+- Poetry constraints: caret bounds to the next first-non-zero component, tilde bounds the minor component, bare versions pin exactly.
+
+## Constraints
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`.
+- Stdlib: pathlib, pprint, re, sys, tomllib, typing; multiprocessing imported in main.
+- Third-party (pinned): libcst (parse_module, parse_expression, CSTTransformer, SimpleString evaluated_value, DictElement) and loguru logger with debug, info, warning, error and success formatting, imported function-locally.
+- No argparse: the __main__ guard passes sys.argv[1:] directly to main.
+- Keep the adapter table, the CST-based placeholder rewrite, and the pool size of 4.
+"""
+
 from __future__ import annotations
 from pathlib import Path
 import pprint

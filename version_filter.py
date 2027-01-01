@@ -1,14 +1,22 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Remove obsolete or unwanted wheel files from a directory.
+"""PROMPT: Implement version_filter.py, a CLI cleaner that removes obsolete or unwanted wheel files from a directory.
 
-Rules: 1.
-Drop py3-none-any wheels for packages in
-PY3_NONE_ANY_BLOCKLIST.
-2.
-For date-stamped versions (X.Y.Z-YYYYMMDD), keep only the newest
-date per package; delete the rest.
+## Interface
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`, docstring stating the two deletion rules; stdlib os/pathlib/re.
 
+Constants:
+- `WHL_DIRECTORY` = Path(".")
+- `WHL_PATTERN` — compiled regex matching wheel filenames: a name group of word characters and hyphens; a version group of digits and dots optionally followed by a hyphen and an 8-digit date; a python/platform tag group accepting exactly: py3-none-any, cp37-abi3-linux_armv8l, cp312-cp312-linux_armv8l, cp312-cp312-linux_arm, py3-none-linux_armv8l; ending with .whl.
+- `PY3_NONE_ANY_BLOCKLIST` = frozenset({"pycryptodome", "matplotlib"}).
+
+Functions:
+- `_parse_wheel(filename: str) -> tuple[str, str, str] | None` — match against WHL_PATTERN, returning (name, version, python tag) or None.
+- `_latest_dates(parsed) -> dict[str, str]` — given (filename, name, version, tag) tuples, map each package name to the greatest date suffix among its date-stamped versions (versions containing a hyphen; compare the segment after the last hyphen lexicographically).
+- `cleanup_wheels(whl_files: list[str], directory: Path = WHL_DIRECTORY) -> int` — parse all files; delete, via unlink, every wheel that either is a py3-none-any build of a blocklisted package, or is date-stamped with a date that is not the package's latest; print `Deleted: <filename>` per deletion; return the count.
+- `main() -> None` — list *.whl filenames in WHL_DIRECTORY, run cleanup, print `Number of files deleted: <n>`.
+
+## Behavior
+Files not matching the pattern are never touched. Entry: main guard `raise SystemExit(main())`.
 """
 
 from __future__ import annotations

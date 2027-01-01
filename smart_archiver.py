@@ -1,12 +1,62 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Smart Archiver - Intelligent compression and archiving utility.
+"""PROMPT: Implement smart_archiver.py, a Termux CLI compression tool that picks the best compression algorithm per file from its extension and content, compresses single files or directories into archives, and decompresses its own outputs.
 
-Automatically selects optimal compression algorithms based on file
-types, sizes, and content analysis.
-Supports multiple compression formats including zstd, brotli, lz4,
-lzma, gzip, and bz2 with parallel processing capabilities.
+## Goal
 
+A command-line utility for Android/Termux that compresses files with an automatically chosen algorithm (zstd, brotli, lzma, gzip, bz2, lz4), creates compressed tar archives of directory trees, and reverses both operations. Input: file paths (compress/decompress) or a directory (archive/benchmark). Output: compressed sibling files, tar archives, and a machine-readable result dict per file. All work is in-memory (files are read whole with open(path, "rb").read()); the tool targets files that fit in RAM.
+
+## Interface
+
+Module-level API:
+
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursive filename matcher built on os.scandir. Never follows symlinks (symlinked files and dirs are skipped entirely). Skips the default heavy-directory table (git/hg/svn metadata, __pycache__, mypy/pytest/ruff caches, tox/nox, venvs and env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle) unless a custom skip set is passed. A pattern containing a slash delegates to pathlib rglob; otherwise fnmatch-case matching applies to every entry name (both files and directories are matched). Unreadable directories are silently ignored.
+- EXTENSION_MAP: dict mapping lowercase file extensions to {"algo": str, "level": int}. Contract: text formats (.txt .log .csv .json .xml .html .css .js .md .yaml .yml .sql) map to brotli level 11; source code (.py .c .cpp .h .java .go .rs .rb .php .swift .kt) to zstd 19; already-compressed/media formats (.zip .gz .bz2 .xz .7z .rar .zst .br .jpg .jpeg .png .gif .webp .mp4 .avi .mkv .mov .wmv .flv .mp3 .flac .aac .ogg .docx .xlsx .pptx .epub) to lz4 1; opaque binaries (.bmp .exe .dll .so .bin .pdf .wav .tar) to zstd 19.
+- DEFAULT_SETTINGS: small_text = brotli 11; large_text = zstd 19; small_binary = zstd 19; large_binary = zstd 21; already_compressed = lz4 1.
+- compress_zstd(data: bytes, level: int) -> bytes; compress_brotli_standard(data, level) -> bytes (brotli.compress with quality=level); compress_brotli_streaming(data, level, chunk_size=512*1024) -> bytes (incremental brotli Compressor fed 512 KiB chunks, then finish, parts joined); compress_lzma (lzma preset), compress_gzip (GzipFile into BytesIO with compresslevel), compress_bz2 (compresslevel), compress_lz4 (lz4.frame compression_level). Third-party imports are local to each function.
+- compress_data(data: bytes, algo: str, level: int, is_large: bool = False) -> bytes: dispatch table; brotli uses the streaming variant when is_large else the standard one; unknown algo raises ValueError(f"Unknown algorithm: {algo}").
+- is_already_compressed(data: bytes, sample_size: int = 4096) -> bool: True when data starts with a known compressed/image magic number (gzip 1F 8B, bzip2 BZh, xz FD 37 7A 58 5A, zip PK 03 04, zstd 28 B5 2F FD, PNG 89 50 4E 47, JPEG FF D8 FF, rar Rar!, 7z 37 7A BC AF 27 1C). Data shorter than 4 bytes is False. sample_size is accepted for API compatibility but unused.
+- choose_algorithm(path, data=None, file_size=None) -> dict[str, str | int]: extension map hit wins. Otherwise file_size defaults to len(data) or the file stat size; already-compressed magic yields lz4 1; otherwise a text heuristic on the first 8192 bytes (no NUL byte and over 80 percent printable/whitespace) classifies text vs binary, and the 10 MiB / 100 MiB size thresholds select small_text, large_text, small_binary or large_binary (binary between the thresholds is small_binary).
+- compress_single_file(path, output_path=None, remove_original=False, verbose=False) -> dict[str, Any]: reads the file, chooses algorithm, compresses (is_large when data exceeds 50 MiB), writes the output. Default output name is str(path) + "." + algo; an output_path ending in a slash is treated as a directory and gets name + "." + algo inside it; anything else is the literal output file path. remove_original unlinks the source after a successful write. Result dict keys: file, output, algorithm, level, original_size, compressed_size, ratio (percent), time (seconds), success=True. Any exception yields {"file", "success": False, "error": str(e)} with the error logged only in verbose mode; it never raises.
+- compress_multiple_files(paths, output_dir=None, max_workers=None, remove_original=False, verbose=False) -> list[dict]: creates output_dir (parents allowed) when given, then a ProcessPoolExecutor with max_workers (default 8) submits compress_single_file per path, passing output_dir/name + ".compressed" as output when output_dir is set; results are collected in completion order via as_completed. Verbose mode logs a debug line per completed file.
+- create_tar_archive(source_dir, output_path=None, compression="auto", level=None, parallel=False, max_workers=None) -> tuple[Path, dict[str, Any]]: builds an uncompressed tar first with tarfile.open(path, "w"), adding every non-symlink regular file found by rglob with arcname relative to source_dir; default output name is source_dir.name plus a YYYYMMDD_HHMMSS timestamp. Known compression suffixes (.gz .xz .zst .br) are stripped from the requested name; for an explicit algorithm the suffix is also removed via with_suffix(""). Then, unless compression == "none", the tar bytes are re-read and compressed: "auto" re-runs choose_algorithm on the tar bytes with total_size as file_size; a named algorithm uses the given level or defaults (brotli 11, zstd 19, anything else 9); anything else raises ValueError. Writes tar_path + "." + algo, deletes the plain tar, prints a summary (path, MB size, ratio percent, elapsed seconds, algorithm and level), and returns (final_path, {"file_count", "original_size", "compressed_size", "ratio", "time", "algorithm", "level"}). With compression "none" the plain tar stays and the result dict has file_count, original_size, time only. parallel and max_workers are accepted for compatibility; file addition is sequential.
+- decompress_file(compressed_path, output_dir=None, verbose=False) -> Path | str: maps suffix (.zstd/.zst to zstd, .br to brotli, .lz4, .xz to lzma, .gz to gzip, .bz2) to a decompressor; unknown suffix raises ValueError(f"Unknown compression format: {ext}"). Decompresses fully in memory. Output file is output_dir/stem when output_dir is given, else the input path minus its suffix; if the resulting name still ends in .tar that suffix is also stripped. When the payload is a tar archive (output path ends .tar) it is extracted with tarfile.extractall into output_dir or parent/stem (directory created if missing), the tar file is deleted, and the extraction directory Path is returned; otherwise the output Path is returned. gzip/brotli/lz4/zstd decompression helpers are imported locally.
+
+CLI (argparse, description "Smart Archiver - Automatically chooses best compression algorithm", RawDescriptionHelpFormatter with an examples epilog): subcommands compress, archive, decompress, benchmark on dest "command".
+- compress: positional files nargs "+" (glob patterns, expanded via Path().glob in order); -o/--output-dir; -p/--parallel store_true; -j/--jobs int default 8; --remove store_true; -v/--verbose store_true. Parallel path used only when --parallel and more than one expanded file; otherwise files are compressed sequentially in-process. After a parallel run a summary is printed: successful count out of total, failed count as a warning, and total original versus compressed MB with the overall ratio percent. If no patterns match anything, log error "No files found matching ..." and exit 1.
+- archive: positional directory; -o/--output; -c/--compression default "auto" with choices auto, zstd, brotli, lz4, lzma, gzip, bz2, none; -l/--level int; --parallel store_true; -v/--verbose store_true; forwards to create_tar_archive.
+- decompress: positional files nargs "+"; -o/--output-dir; -v/--verbose; calls decompress_file per file.
+- benchmark: positional input (file or directory); -o/--output JSON path; -v/--verbose. Uses benchmark_hybrid(data, len(data)) from the external module hybrid_compression_benchmark. Directory input is first tarred into a temporary directory; with -o the results are filtered to int/float/str values and dumped as JSON (indent 2) and the save location printed. File input computes the benchmark only (results are not persisted).
+- No subcommand: print help and exit 1.
+
+Exit codes: 1 for missing subcommand or no matching compress patterns; argparse errors exit 2; compression failures inside compress_single_file do not change the exit code.
+
+## Behavior & Invariants
+
+- Logging: loguru configured at startup to remove the default handler and add stderr at INFO level with a colored timestamp, level name, and message format. All progress chatter ("Creating archive from ...", "Archived N files (X MB)", algorithm and result lines) goes to stdout via print; loguru carries warnings/errors/debug lines.
+- Errors are contained: a failed file never aborts a batch; per-file results carry success False plus the error string.
+- Time measurement uses time.time() around each operation; ratio is always compressed divided by original times 100 (percent, one decimal when printed).
+- Empty files: choose_algorithm sees empty data as text (empty sample passes the no-NUL test but the printable ratio over an empty sample must be guarded to avoid division by zero; an empty file should fall through to small_text/large_text by size).
+- Files already compressed by magic detection get lz4 level 1 so recompression does not waste CPU.
+- The tar archive step reads the whole tar into memory before compressing; archives larger than available RAM will fail - acceptable for the Termux use case.
+- decompress output naming: for input document.txt.zstd the output file is document.txt (or directory/document.txt with -o); for archive.tar.zstd the payload tar is extracted into a directory and removed, so only the extracted tree remains.
+
+## Constraints
+
+- . Python 3.10+ union syntax in annotations is fine (no __future__ import in source).
+- Stdlib modules used: argparse, bz2, datetime, fnmatch, gzip, io (BytesIO), json, lzma, os, pathlib, sys, tempfile, time, typing, tarfile, concurrent.futures (imported inside compress_multiple_files).
+- Third-party dependencies, exactly: loguru (logger), zstandard, brotli, lz4.frame (all imported lazily inside the compress/decompress functions), plus hybrid_compression_benchmark (provides benchmark_hybrid(data: bytes, size: int) -> dict mapping algorithm name to a dict of metrics; only called by the benchmark subcommand). zstandard usage: ZstdCompressor(level=...).compress and ZstdDecompressor().decompress; brotli usage: compress(data, quality=...), Compressor with process/finish, decompress; lz4.frame usage: compress(data, compression_level=...), decompress.
+- Keep the compress-then-tar round trip architecture (plain tar built first, then whole-file compression of the tar) and the per-extension preset tables as the source of algorithm truth.
+
+## Known Issues
+
+- create_tar_archive accepts parallel and max_workers but never uses them; the contract is that they are inert compatibility parameters and addition stays sequential.
+- is_already_compressed ignores its sample_size argument; keep the signature for compatibility.
+- In the sequential compress path the CLI passes --output-dir directly as compress_single_file's output_path; a value without a trailing slash would be misread as a literal output filename. Intended behavior: an -o directory must be treated as a directory in both serial and parallel modes (parallel mode appends ".compressed" while serial mode appends the algorithm suffix; keep those suffixes as specified above).
+- benchmark with a single file input computes results but discards them; intended behavior is to honor -o for both input kinds.
+
+## Spec Gaps
+
+- The exact metric keys returned by hybrid_compression_benchmark.benchmark_hybrid are external and unspecified here; the benchmark command must only filter non-numeric values when serializing.
 """
 
 import argparse

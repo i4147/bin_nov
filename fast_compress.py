@@ -1,32 +1,43 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-unified_compress.py ===================
+"""PROMPT: Implement fast_compress.py, a Termux CLI tool that recursively compresses and decompresses directory trees with zstd (streaming, multiprocess pool) or xz (via lzma_mt), with extension skip tables, editable-package detection, dry-run, and progress/statistics reporting.
 
-Unified recursive compressor/decompressor for zstd and xz.
+## Goal
 
-Third-party dependencies used by the original scripts: - zstandard -
-loguru - lzma_mt - dh (only for fsz; a fallback is provided)
+Given a directory (positional or --dir, default "."), the tool scans the tree and either compresses every eligible file (replacing it with a .zst or .xz sibling unless --keep) or decompresses every .zst/.xz file back to its original name. Two subcommands: `zstd` (streaming via zstandard, multiprocessing pool) and `xz` (whole-file via lzma_mt). It prints a scan/progress report and per-run statistics, and returns 0 on success, 1 on directory errors or any per-file failure.
 
-Usage ----- python unified_compress.py zstd [options] [directory]
-python unified_compress.py xz [options] [directory]
+## Interface
 
-Original script mapping ----------------------- fast_compress.py ->
-python unified_compress.py zstd -c --dir . --threads 1 --chunk-size
-131072 --pool-workers 8 --progress simple --tar-zst-skip-decompress
---no-skip-so --legacy-extra-skips --stats-scale 100 fast_compress2.py
--> python unified_compress.py zstd -c --dir . --threads 4 --chunk-size
-8192 --pool-workers 8 --scan-order largest --progress simple
---stats-scale 40 fast_compress3.py -> python unified_compress.py zstd
--c --dir . --threads 4 --chunk-size 8192 --pool-workers 8 --progress
-bar --stats-scale 40 fast_compress4.py -> python unified_compress.py
-zstd -c --simple --sequential --zstd-writer --progress verbose
---chunk-size 1048576 --threads 4 --pattern "*" fast_xz.py -> python
-unified_compress.py xz -c --preset 9 --threads 4 --pool-workers 8
---dir .
+Top-level argparse: description "Recursively compress/decompress files with zstd or xz.", RawDescriptionHelpFormatter, an examples epilog, and required subparsers (dest "command") `zstd` and `xz`. `main(argv=None) -> int` prints help and returns 0 when invoked with no arguments; unknown command prints help and returns 1; otherwise dispatches to `run_zstd(args)` / `run_xz(args)`. Also exposed: `build_parser() -> argparse.ArgumentParser`, `rglob(root, pattern="*", skip_dirs=None) -> list[Path]`, `resolve_directory(positional, flag) -> Path | None`, `is_excluded_name(name, excluded_names, excluded_patterns) -> bool`, `is_editable_package_dir(path: Path) -> bool`, `collect_zstd_tasks(root, compress, args) -> tuple[list[tuple[Path, Path]], ScanStats]`, `collect_xz_tasks(root, compress, skip_extensions, excluded_dirs) -> list[Path]` (sorted), `zstd_compress_file(path, out, level, threads, chunk_size, remove_original, use_writer) -> tuple[bool, Path, Path, int, int, str | None]`, `zstd_decompress_file(path, out, chunk_size, remove_original)` (same tuple), `xz_compress_file(path, preset, threads, remove_original)` (same tuple), `xz_decompress_file(path, remove_original)` (same tuple), `run_zstd(args) -> int`, `run_xz(args) -> int`.
 
-For exact `fast_compress4.py` decompression-bug behavior, add
-`--simple-legacy-zst-skip` to the `zstd -d --simple` command.
+Dataclasses: `Stats` with original_size/compressed_size, `add(original, compressed)`, and `savings(scale=100.0) -> (saved_bytes, compressed_pct, saved_pct)` (all zeros when nothing processed); `ScanStats` counters dirs, files, skipped_symlinks, skipped_extensions, skipped_editable, skipped_dirs, skipped_media, skipped_existing.
 
+zstd subcommand flags: positional `directory` (nargs="?") and `--dir` (dest dir_flag); mutually exclusive `-c/--compress` / `-d/--decompress` (compression is the default when neither is given); `--level` int in 1..22 default 3; `--threads` int default 4 (per zstd call); `--pool-workers` int default 8; `--sequential` (disable multiprocessing); `--keep` (alias `--keep-original`); `--chunk-size` int default 131072; `--scan-order` choices unsorted/largest; `--simple` (plain rglob(pattern) mode, exclusions off); `--pattern` default "*"; `--dry-run`; `--progress` choices simple/bar/verbose/none default simple; `--tar-zst-skip-decompress`; `--stats-scale` float default 100.0; `--no-skip-so`; `--legacy-extra-skips`; `--zstd-writer`; `--simple-legacy-zst-skip`; `--exclude-dir-names` nargs="*"; `--exclude-dir-patterns` nargs="*".
+
+xz subcommand flags: same directory/--dir and -c/-d pair; `--preset` int 0..9 default 9; `--threads` int default 4; `--pool-workers` int default 8; `--keep` (alias `--keep-orig`); `--exclude-dirs` nargs="*"; `--skip-extensions` nargs="*"; `--dry-run`.
+
+Constants (part of the contract): _RGLIB_SKIP_DIRS (VCS/cache/venv/node_modules/build dir names), DEFAULT_* values above, ZSTD_EXTENSIONS (.zst), ZSTD_SKIP_EXTENSIONS (archives, images, video, audio, documents, binaries incl. .so), ZSTD_MEDIA_EXTENSIONS (media/document subset used for the skipped-media count), ZSTD_EXCLUDED_DIR_NAMES (.git, __pycache__, caches, bin, dh, zstandard, egg/dist-info), ZSTD_EXCLUDED_DIR_PATTERNS ["*.egg-info", "*.dist-info"], XZ_SKIP_EXTENSIONS (archive suffixes), XZ_EXCLUDED_DIR_NAMES.
+
+## Behavior and Invariants
+
+- rglob is an os.scandir-based Path.rglob replacement: never follows symlinks (files or dirs), prunes skip_dirs (default _RGLIB_SKIP_DIRS), swallows OSError on unreadable dirs, and delegates to pathlib rglob when the pattern contains a slash. Matching is fnmatch.fnmatchcase.
+- Directory resolution: giving positional and --dir with different values is an error (logged, exit 1); the chosen value is resolved and must be an existing directory, else exit 1.
+- zstd task collection, full mode: os.walk with ".git" pruned by path parts; directories matching excluded names/patterns are pruned and counted; a directory is an editable package install when it contains a *.egg-info child with SOURCES.txt, or with direct_url.json whose dir_info.editable is true (pruned, counted). Files: symlinks skipped; paths containing ".egg-info" or ".dist-info" skipped; compression skips suffixes in ZSTD_SKIP_EXTENSIONS (minus .so when --no-skip-so, plus .dat/.npz/.onnx when --legacy-extra-skips); decompression skips .tar.zst when --tar-zst-skip-decompress and keeps only suffix .zst. Output path: source suffix plus ".zst" when compressing, suffix removed when decompressing; tasks whose output already exists are counted skipped_existing and dropped.
+- zstd simple mode: rglob with --pattern directly when compressing (already-.zst files skipped), or with the pattern wrapped to match names containing the pattern and ending in ".zst" when decompressing; with --simple-legacy-zst-skip every decompress candidate is skipped (reproduces a legacy bug); no name/pattern exclusions apply. Output naming and skipped_existing logic are as in full mode.
+- --scan-order largest sorts tasks by source file size descending (unstatable files count as 0).
+- zstd workers: compression uses ZstdCompressor(level, threads) streaming either through stream_writer (with --zstd-writer, chunks written as read) or stream_reader (default); decompression uses ZstdDecompressor().stream_reader. All I/O is chunked at --chunk-size. On success the original is unlinked unless --keep and the tuple reports both sizes; on any exception the partial output is unlinked and the error string returned. Execution is serial in-process when --sequential or pool-workers <= 1, otherwise a multiprocessing Pool.apply_async per task with results consumed in submission order.
+- xz workers: whole-file read; lzma_mt.compress(data, preset=preset, threads=threads) writing sibling "name.xz", or lzma_mt.decompress writing the path with suffix stripped; same unlink-on-success / error-tuple semantics. If lzma_mt is not installed the xz subcommand logs an error and returns 1 immediately.
+- Reporting: header lines (working dir, mode, pool workers, threads, level/preset, keep flag); scan-skip counts (media via print, symlinks/existing via loguru warning); dry-run prints one "[DRY RUN] Would compress/decompress & keep/remove: src -> dst" line per task and exits 0. zstd per-file output only for --progress verbose ("Compressed/Decompressed [& removed]: src -> dst" plus size line with ratio scaled by --stats-scale) or --progress bar (a 50-cell carriage-return bar with index/total). xz always prints "[pct%] i/total" plus a per-file success/failure line with paths relative to the root. After processing: compression statistics block (original, compressed, space saved with fsz, ratio) when anything was compressed; failures logged by loguru with up to 200 listed paths and a "... and N more" tail.
+- Exit codes: 1 for bad directory, or when any file failed; 0 otherwise (including zero tasks and dry runs).
+
+## Constraints
+
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`.
+- Stdlib: argparse, collections.abc, contextlib, dataclasses, fnmatch, json, os, pathlib, sys, typing; lazily multiprocessing and loguru inside run functions; zstandard imported inside the zstd workers.
+- Third parties as used: zstandard (ZstdCompressor(level, threads) with stream_writer/stream_reader; ZstdDecompressor().stream_reader; read chunking), lzma_mt (module-level optional import: compress(data, preset=, threads=), decompress(data); when the import fails xz mode is unavailable), loguru (logger.warning/error/success), dh (fsz(num) human-readable size with 1024 base and B/KB/MB/GB/TB units; when dh is absent a local fallback with the same output format must be provided). No other third-party deps.
+
+## Known Issues
+
+The source imports heapq, threading, and dataclasses.field without using them; the reimplementation may omit these dead imports. Behavior is otherwise defect-free per this spec.
 """
 
 from __future__ import annotations

@@ -1,4 +1,50 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a tool that scans text files line by line with three language detectors, votes on whether each line is non-English, prints hits live, and writes them to a JSON report.
+
+## Goal
+
+Detect lines of non-English text in files or directory trees (Termux CLI). Each non-blank line is classified by gcld3, pycld2 and langdetect; lines voted non-English are printed to stdout and accumulated into a JSON output file (default noneng.json). Determinism: langdetect's DetectorFactory.seed is fixed to 0. Two parallelism modes: one process per file, or per-line fan-out inside each file.
+
+## Interface
+
+Module state: a module-level gcld3 detector gcld3.NNetLanguageIdentifier(min_num_bytes=0, max_num_bytes=1000); a print lock and a results lock (threading.Lock); a shared results list of record dicts.
+
+Functions:
+- rglob(root, pattern="*", skip_dirs=None): scandir-based recursive walk (fnmatchcase on names, never follows symlinks, prunes a standard skip set of VCS, cache, venv, node_modules and IDE directories).
+- iter_files(paths: Iterable[Path]) -> Iterator[Path]: expanduser each path; skip symlinks; yield regular files that are not binary (dh.is_binary); for directories yield every non-binary file from rglob.
+- read_text_lines(path: Path) -> Iterator[str]: try utf-8 then latin-1 with strict decoding; yield each line with its trailing newline removed; an unreadable file yields nothing.
+- detect_gcld3(text: str) -> str | None; detect_pycld2(text: str) -> str | None; detect_langdetect(text: str) -> str | None: wrap each detector so any failure returns None (that detector abstains). gcld3 runs FindLanguage on at most the first 1000 characters and returns res.language; pycld2 returns details[0][1] of cld2.detect(text); langdetect returns detect_langs(text)[0].lang.
+- normalize(code: str | None) -> str: "unknown" when falsy, else lowercased.
+- combine_votes(g3: str | None, p2: str | None, ld: str | None) -> dict[str, Any]: keys "votes" (dict with keys gcld3, pycld2, langdetect holding normalized codes) and "non_english" (bool). A vote is English when it starts with "en". Decision: two or more non-English known votes is True; exactly one non-English vote that is also the only known vote is True when it came from gcld3 or pycld2, else False; anything else is False.
+- detect_line(path: Path, lineno: int, line: str, max_len: int) -> dict[str, Any] | None: skip blank lines; truncate to max_len appending an ellipsis character when longer; combine the votes; when non-English return a record with keys file (string path), line_no, text (the possibly truncated line), detectors (votes dict), non_english (True); else None.
+- process_file_sequential(path: Path, max_len: int) -> list of records; prints each hit as two lines, "{file}:{line_no}: {text}" then "  detectors: {votes}", under the print lock.
+- process_file_per_line_parallel(path: Path, max_len: int, workers: int) -> list of records: reads all lines, then a multiprocessing Pool of 8 workers applies detect_line asynchronously to each non-blank line; per-line failures print "Error in per-line task for {path}: {e}" to stderr.
+- run_per_file(files: list[Path], workers: int, max_len: int) -> None: a Pool of 8 runs process_file_sequential per file and extends the shared results under the results lock; per-file failures print "Error processing {path}: {e}" to stderr.
+- run_per_line(files: list[Path], workers: int, max_len: int) -> None: a Pool of 8 runs process_file_per_line_parallel per file with the same result handling ("Error in per-line mode for {path}: {e}").
+- main(argv=None) -> int; entry point raises SystemExit(main()).
+
+CLI (description "Detect non-English lines in text files."): positional paths nargs="*" default "." ("Files or directories (default: .)"); --workers/-w int default 4; --out/-o default "noneng.json"; --max-line-length int default 2000; --parallel-mode choices ["file", "line"] default "file".
+
+## Behavior and Invariants
+
+- No candidate files prints "No suitable text files found." to stderr and returns 1.
+- file mode: one process per file, lines detected sequentially inside each worker. line mode: each file task itself fans lines out to an inner pool of 8 (nested pools are intentional).
+- Hits print live as found (locked) and are also collected; the JSON file is always written when any candidate files existed, via json.dump with ensure_ascii=False and indent=2, then "Saved {n} non-English lines to {out}" prints. Return 0.
+- Every detector failure degrades to an "unknown" vote and never crashes the run.
+
+## Known Issues
+
+- The pool results must not be consumed through as_completed: that name is never imported and multiprocessing Pool results do not support it, so any run crashes with a NameError. The correct behavior is to iterate the submitted result objects directly and call get() on each, handling exceptions per task.
+- A stray debug print of the votes dict inside combine_votes must not exist; votes surface only in records and the JSON report.
+- --workers is accepted and passed down but every pool was hardcoded to 8 processes; the flag must control the pool size.
+
+## Constraints
+
+
+- Stdlib: argparse, collections.abc, fnmatch, json, os, pathlib, sys, threading, typing; multiprocessing imported inside the run functions.
+- Third-party as used: dh.is_binary(path) returning True for binary files; gcld3.NNetLanguageIdentifier with FindLanguage; langdetect DetectorFactory.seed and detect_langs returning objects with a lang attribute; pycld2.detect returning a tuple whose third element's first row holds the language code at index 1.
+"""
+
 from __future__ import annotations
 import argparse
 from collections.abc import Iterable, Iterator

@@ -1,23 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Crawl a website and download its images. Breadth-first crawls the pages of the same host (--all-hosts opens it up), bounded by --max-pages and --max-depth, and saves every image into downloads (-o) under a sanitised name with dedup by content hash.
+"""PROMPT: Implement a breadth-first website image crawler that fetches pages with pycurl, parses links and image URLs, and saves images under a sanitized, URL-hash-deduplicated directory layout.
 
-Usage:
-    fetchimages URL [-o DIR] [--max-pages N] [--max-depth N]
+## Goal
+Starting from a URL, crawl HTML pages of the same host (all hosts with -a) up to page and depth limits, downloading every image into an output tree laid out as output dir / sanitized host / sanitized intermediate segments / sanitized filename. Per page print "[{depth}] page  {url}"; saved images print "  -> saved {path}"; skipped fetches print "  ! skipped ({status})" to stderr; the run ends with "Done. Pages crawled: {n}  Images downloaded: {m}". main always returns 0.
 
-Positional arguments:
-    url Starting URL, e.g. https://example.com/
+## Interface
+- IMAGE_EXTS: .jpg .jpeg .png .gif .webp .bmp .svg .tif .tiff .ico .avif. USER_AGENT "Mozilla/5.0 (compatible; ImageCrawler/1.0)". sanitize(segment: str) -> str: runs of characters outside A-Za-z0-9._- become "_", and an empty result becomes "_".
+- class LinkParser(HTMLParser) with convert_charrefs on: collects a[href] into links; img src, data-src, data-original, and data-lazy values plus the first URL of each comma-separated srcset entry into images; source srcset likewise; records base[href].
+- fetch(url: str, timeout: int = 30) -> tuple: pycurl GET with follow-location (max 10 redirects), timeout and connect timeout, custom user agent, and empty accept-encoding; returns (status code, lowercased content type, body bytes) or (None, None, None) after printing "  ! pycurl error on {url}: {exc}" to stderr; the handle is always closed.
+- save_image(url: str, data: bytes, out_dir: Path) -> Path: split the percent-decoded URL path into segments (empty becomes ["index"]); a final segment without a dot gains ".bin"; when the target exists, insert an 8-hex-digit MD5 of the URL before the suffix; write bytes via dh.atomic_write and return the path.
+- crawl(start_url: str, out_dir: Path, max_pages: int = 200, max_depth: int = 3, same_host: bool = True, timeout: int = 30) -> None.
+- main() -> int.
 
-Options:
-    -o, --output Output directory (default: ./downloads) --max-pages Maximum number of HTML pages to crawl --max-depth Maximum link-following depth --all-hosts Follow links to external hosts too --timeout Per-request timeout in seconds
+CLI: positional url; -o/--output default "downloads"; -m/--max-pages int 200; -M/--max-depth int 3; -a/--all-hosts store_true (same_host is its negation); -t/--timeout int 30.
 
-Examples:
-    $ fetchimages https://example.com --max-pages 50
+## Behavior & Invariants
+- Breadth-first deque of (url, depth); fragments are stripped before visiting; visited pages dedupe; hitting max_pages prints "Reached max_pages limit." and stops.
+- Non-200 or failed page fetches are skipped; responses with an image content type are saved directly; non-HTML responses are ignored.
+- Image candidates are joined against the page base (honoring the base tag), fragment-stripped, must start with http(s), and dedupe by URL; each is fetched and saved only when the content type starts with image/ or the URL suffix is in IMAGE_EXTS, otherwise "  - not an image ({ctype}) {url}" is printed.
+- Links are enqueued only when depth is below max_depth, the scheme is http(s), and same_host restricts the netloc to the start host's.
+- HTML decodes as UTF-8 with replacement; parser errors print "  ! parse error: {exc}" to stderr without aborting.
 
-Command-line script:
-    run python fetchimages.py or the fetchimages command.
-
+## Constraints
+Stdlib argparse, collections (deque), hashlib, html.parser, io, pathlib, re, sys, typing, urllib.parse. External dh.atomic_write; third-party pycurl imported lazily.  and from __future__ import annotations required. Entrypoint raises SystemExit(main()).
 """
 
 from __future__ import annotations

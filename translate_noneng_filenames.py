@@ -1,4 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Translate non-ASCII file and directory names to English via Google Translate and rename them in place.
+
+## Goal
+Walk the current directory recursively (fastwalk) and rename every entry whose stem contains a non-ASCII character, replacing the stem with its English translation while keeping the extension. Name collisions are resolved with numbered suffixes.
+
+## Interface
+Constants: DIRECTORY = Path.cwd(); non_english_pattern matches any character outside the ASCII range (code points 0 through 127).
+- is_english(text: str) -> bool: True when the text contains no non-ASCII character.
+- translate_filename(filename: str): GoogleTranslator(source="auto", target="en").translate(filename) (deep_translator imported inside); on any exception prints "Translation error for {filename}: {e}" and returns the original name (never raises).
+- rename_files(directory: str) -> None: the driver. Entry: if __name__ == "__main__": rename_files(DIRECTORY) (no SystemExit wrapper).
+
+## Behavior & Invariants
+- fastwalk.walk_files(directory) yields candidates; entries with an English stem are skipped.
+- Files: translate the stem (path.stem); new_path = path.with_stem(translated); while the target exists, try {translated base}_{counter}{extension} with counter starting at 1 (os.path.splitext on the translated name). Rename and print "Renamed file: {old} -> {new}".
+- Directories: translate the full name; new_path = path.with_name(translated); while it exists, use "{original path}_{counter}" (counter from 1). Rename and print "Renamed directory: {old} -> {new}".
+- Nothing is ever overwritten: every rename targets a verified non-existing path. Translation failures leave the name untouched.
+
+## Constraints
+Third-party: fastwalk.walk_files(root) (recursive path generator), deep_translator.GoogleTranslator (translate(text) -> str). Stdlib: __future__ annotations, os, pathlib, re. Needs network access. Termux shebang.
+"""
+
 from __future__ import annotations
 import os
 from pathlib import Path

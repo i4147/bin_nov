@@ -1,4 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement find_dup_folders.py, a Termux script that finds duplicate folders under the current directory by content hash and reports them as JSON.
+
+## Goal
+Hash every directory under the working directory (relative file names plus file contents), group folders with identical hashes, print duplicate groups, and write a JSON report of non-nested duplicates to /sdcard/dupdirs.json.
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive fnmatch walk; never follows symlinks; skips the fixed set of VCS/cache/venv/node_modules/build dirs; slashed patterns delegate to Path.rglob.
+- is_nested(path1: Path, path2: Path) -> bool: True when either resolved path lies inside the other.
+- hash_folder(folder_path: Path) -> str: xxh64 hex digest over the sorted file list (symlinks excluded), feeding each file's path relative to the folder and then its contents in 1 MiB chunks (CHUNK_SIZE constant); unreadable files are skipped; a folder with no files hashes to the empty string.
+- find_duplicate_folders(cwd: Path) -> dict[str, list[Path]]: enumerates directories via dh.get_dirs(cwd), skips any path containing a ".git" part, groups by hash, keeps only groups with two or more paths.
+No main() function: the main guard holds the reporting logic.
+
+## Behavior & Invariants
+- xxhash is imported inside hash_folder.
+- With duplicates: print "Duplicate folder groups:", then per group a blank line, "Group (Hash: <h>)", and "  - <path>" per member.
+- The JSON report maps each group hash to the folders in the group that have at least one peer they are not nested with (is_nested false in either direction); written with json.dump to /sdcard/dupdirs.json (Android shared storage, UTF-8).
+- With no duplicates: print "No duplicate folders found."
+
+## Constraints
+Termux shebang; from __future__ import annotations; stdlib (collections.defaultdict, fnmatch, json, os, pathlib) plus dh.get_dirs (returns the directories under a root, recursive) and xxhash.xxh64 (64-bit xxHash with update/hexdigest, chunked updates supported).
+"""
+
 from __future__ import annotations
 from collections import defaultdict
 from fnmatch import fnmatchcase

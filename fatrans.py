@@ -1,42 +1,38 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Unified translation toolkit.
+"""PROMPT: Implement fatrans.py (argparse prog name translator.py), a unified deep_translator-based translation toolkit for Termux exposing four subcommands that reproduce four legacy Farsi translation pipelines.
 
-Merged from four scripts that all wrap
-`deep_translator.GoogleTranslator` with slightly different pipelines.
-Every original behaviour is still reachable as a subcommand; the
-differing knobs are CLI flags.
+## Goal
+Four pipelines behind one CLI, all built on deep_translator.GoogleTranslator: to-fa translates a file to Farsi (auto-detected source by default), lines-to-en translates the Farsi lines of one file into English with a process pool, inplace-to-en recursively rewrites Farsi content inside files in place, and batch-json translates every matching file in a directory into per-file JSON translation maps. Runtime dependencies: deep-translator, tqdm, loguru.
 
-Third-party dependencies (only these are needed at runtime): pip
-install deep-translator tqdm loguru
+## Interface
+Parser: prog translator.py, RawDescriptionHelpFormatter, subparsers dest "command", required, each subcommand wiring func via set_defaults; main(argv: Optional[Sequence[str]] = None) -> int dispatches args.func(args).
+- to-fa: positional input; positional source nargs="?" default "auto"; --target default "fa"; --output-suffix default "fa"; --chunk-size int default 5000; --retries int default 3; --overwrite store_true.
+- lines-to-en: positional input; --output-suffix default "en"; --workers int default 4; --encoding default "utf-8".
+- inplace-to-en: positional path nargs="?" default "."; --workers int default 8; --chunk-size int default 4900; --sleep float default 1.5; --final-sleep float default 2.0; --suffixes nargs="+" default list(DEFAULT_SUFFIXES); --exclude nargs="+" default list(DEFAULT_EXCLUDES).
+- batch-json: positional directory nargs="?" default "."; --workers int default 8; --glob default "*.txt"; --out-dir default "./translations".
 
-------------------------------------------------------------------------------
-Subcommand → original-script mapping
-------------------------------------------------------------------------------
-tofa.py -> python translator.py to-fa <input> [source] transfa.py ->
-python translator.py lines-to-en <input> transfa2.py -> python
-translator.py inplace-to-en [path] transfamp.py -> python
-translator.py batch-json [directory]
+Module contract: rglob(root, pattern="*", skip_dirs=None) plus _RGLIB_SKIP_DIRS (same skip set as other corpus tools); FARSI_RE, a single-character regex covering the Arabic block U+0600 through U+06FF plus supplements U+0750 through U+077F and U+08A0 through U+08FF; TOFA_MARKERS = (newline, CRLF, ".  ", "!  ", "?  ", "; ", ", ", " ") in priority order; INPLACE_BREAK_RE matching runs of whitespace and the punctuation dot, exclamation, question mark, semicolon; DEFAULT_SUFFIXES = (".txt", ".md", ".py", ".json", ".csv"); DEFAULT_EXCLUDES = ("lazy", ".git", "__pycache__", ".mypy_cache", ".ruff_cache", ".pytest_cache").
 
-------------------------------------------------------------------------------
-Examples
-------------------------------------------------------------------------------
-# Translate a file into Farsi, auto-detecting the source language
-python translator.py to-fa document.txt
+Functions: read_text_any_encoding(path: Path) -> str; contains_farsi(text: str) -> bool; derive_output_path(src: Path, suffix: str) -> Path; translate_with_retry(text: str, source: str = "auto", target: str = "fa", retries: int = 3, base_delay: float = 1.0) -> str; chunk_by_markers(text: str, max_chars: int, markers: Sequence[str] = TOFA_MARKERS) -> list[str]; chunk_by_regex(text: str, max_chars: int, pattern: re.Pattern[str] = INPLACE_BREAK_RE) -> list[str]; collect_files(root: Path, suffixes: Iterable[str], exclude: Iterable[str]) -> list[Path]; _worker_line_to_en(line: str) -> Optional[tuple[str, str]]; _worker_chunk_to_en(payload: tuple[str, float]) -> str; _worker_file_to_dict(path: Path) -> tuple[Path, dict[str, str]]; cmd_to_fa, cmd_lines_to_en, cmd_inplace_to_en, cmd_batch_json (each (args: argparse.Namespace) -> int); _translate_file_to_target(content: str, source: str, target: str, chunk_size: int, retries: int) -> str; _inplace_translate_one(path: Path, workers: int, chunk_size: int, sleep: float, final_sleep: float) -> None; _save_translations(src: Path, mapping: dict[str, str], out_dir: str) -> Path; build_parser() -> argparse.ArgumentParser.
 
-# Same, but force source language to English and use a smaller chunk
-size python translator.py to-fa file.txt en --chunk-size 3000
+## Behavior & Invariants
+- read_text_any_encoding tries utf-8, latin-1, cp1252, iso-8859-1 in order, moving on at OSError or UnicodeDecodeError, then raises OSError "Could not read file {path} with any encoding".
+- derive_output_path returns parent/{stem}_{suffix}{original suffix}.
+- translate_with_retry builds GoogleTranslator(source, target) fresh per attempt; a None result raises RuntimeError "Translator returned None"; each failure prints a [WARN] line to stderr and sleeps base_delay + attempt seconds (attempt is zero-based); after retries attempts it raises RuntimeError "Translation failed after {retries} attempts: {last_error}".
+- chunk_by_markers: text within max_chars is one chunk; otherwise each window cuts after the first marker (TOFA_MARKERS priority) whose last occurrence in the window is at index above zero, falling back to the last space, then a hard cut; position advances by the cut length.
+- chunk_by_regex: cut at the end of the last regex match inside the window when it advances past the current position, else the hard cut.
+- collect_files walks with rglob "*", drops any path having a part that starts with a dot or sits in the exclude set, requires a lowercased suffix in the suffix set, and returns a sorted list.
+- Workers are top-level, pickle-safe functions importing their dependencies lazily. _worker_line_to_en strips, skips empty or non-Farsi lines, translates fa to en, returns (original, result) or None (loguru.debug on error). _worker_chunk_to_en returns non-Farsi chunks unchanged, translates fa to en, prints a 30-character preview, sleeps the payload seconds, and returns the original chunk on any failure (loguru.error). _worker_file_to_dict reads utf-8, returns (path, empty dict) for empty or unreadable files, translates the whole text fa to en (None becomes empty), pairs stripped non-empty source and result lines when the counts match, and otherwise falls back to per-line translation mapping failures to "TRANSLATION_ERROR: {exc}".
+- to-fa: missing input logs and returns 1; an existing output without --overwrite prints [INFO] skip lines and returns 0; reads via read_text_any_encoding; content at or under chunk_size goes in one request, otherwise chunk_by_markers with a tqdm progress bar (desc "Translating", unit chunk); a failed chunk appends the original chunk text; output written utf-8 with [INFO]/[SUCCESS] summary lines; errors return 1.
+- lines-to-en: reads with --encoding; ProcessPoolExecutor(workers) over every line; prints "orig -> trans" per success; writes "orig = trans" lines utf-8 to the derived output; read or write errors log and return 1.
+- inplace-to-en: missing path returns 1; no files found prints and returns 0; per file it skips unreadable (loguru.warning) and non-Farsi files, chunks with chunk_by_regex, runs a multiprocessing Pool(workers) with apply_async per (chunk, sleep) payload, concatenates results in order, writes back in place utf-8, and sleeps final_sleep after each file.
+- batch-json: directory.glob(--glob) sorted; no matches logs and returns 1; Pool(workers) with apply_async per file; empty mappings count as failures; non-empty mappings saved via _save_translations (mkdir parents, {stem}_translations.json, json indent=2 ensure_ascii=False); prints ok and fail counts plus elapsed seconds; returns 0.
+- The [INFO]/[SUCCESS]/[WARN] prefixes and check/cross emoji prints are part of the observable output.
 
-# Translate a Farsi file line-by-line into English python
-translator.py lines-to-en notes.txt --workers 6
+## Constraints
 
-# Recursively translate Farsi content inside every supported file in
-./src python translator.py inplace-to-en ./src --workers 8
-
-# Batch-translate every *.txt in the current directory into JSON maps
-python translator.py batch-json --glob "*.txt" --out-dir
-./translations
-
+- Stdlib: argparse, fnmatch.fnmatchcase, json, os, pathlib, re, sys, time, typing, concurrent.futures, multiprocessing.
+- Third-party pinned: deep_translator (GoogleTranslator.translate returns a string or None), loguru (logger.debug/error/warning), tqdm (tqdm(total, desc, unit)). All three are imported lazily inside the functions that use them so module import stays light for multiprocessing pickling.
 """
 
 from __future__ import annotations

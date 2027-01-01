@@ -1,4 +1,33 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a streaming tool that replaces literal backslash-n two-character sequences with real newline characters in files across directory trees, running in parallel with chunked reads and temp-file-plus-move atomicity.
+
+## Goal
+Given files and/or directories (default: the current directory), replace every occurrence of the two-character sequence backslash followed by n with an actual newline character, preserving everything else. Binary files are excluded by default. Parallel workers process files concurrently; each file is rewritten through a temp file that inherits the original mode and is moved over the original only on success.
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None): os.scandir-based recursive matcher; never follows or matches symlinks; prunes skip_dirs names (default _RGLIB_SKIP_DIRS: .git .hg .svn __pycache__ .mypy_cache .pytest_cache .ruff_cache .tox .nox .venv venv env .env node_modules site-packages dist build target .idea .vscode .cache __pypackages__ .gradle); patterns containing a slash delegate to Path.rglob; OSError silently ends a branch.
+- loguru is configured at import: handlers cleared, stderr sink at INFO with format "{level:<8} {message}".
+- @dataclass FileStats: path: Path; success: bool; replacements: int = 0; original_size: int = 0; new_size: int = 0; error_msg: str | None = None; __str__ renders a check mark, the cwd-relative path, "{n} replacements", and "({delta:+d} bytes)" or "(no size change)" on success, or a cross mark plus the error message on failure.
+- is_text_file(path: Path, max_sample: int = 8192) -> bool: True when the first sample contains no NUL byte; OSError -> False.
+- should_process_file(path: Path, text_only: bool = True) -> bool: rejects directories and symlinks, then applies the text sniff unless text_only is off.
+- collect_files(inputs: list[str | Path]) -> Generator[Path, None, None]: files are yielded when processable; directories contribute rglob("*") hits that pass the filter; missing paths log "Path not found: {p}".
+- process_file_chunked(path: Path, chunk_size: int = 1048576) -> FileStats; main() -> int.
+- CLI (description "Replace literal backslash-n with actual newlines in files", RawDescriptionHelpFormatter with example invocations): positional inputs (nargs "*", "Files or directories to process (default: current directory)"); -w/--workers (int, default 4); -c/--chunk-size (default "1M", forms like 512K or 2M); --include-binary (store_true, "Process binary files (not recommended)"); -v/--verbose (store_true, show detailed logging).
+
+## Behavior & Invariants
+- Chunked rewrite: read the source as utf-8 text with undecodable bytes replaced; maintain a carry buffer so a trailing lone backslash at a chunk edge is never split from the character that follows; in each processed span, replace every backslash-n pair with a newline and accumulate the count; the buffer remainder is handled at end of file. Output goes to a NamedTemporaryFile (delete=False, utf-8, newline translation disabled), chmodded to the source file's mode, then moved over the source with shutil.move; sizes are recorded before and after.
+- Failure handling: UnicodeDecodeError -> "Encoding error: {e}"; PermissionError -> "Permission denied: {e}"; anything else -> "Error: {type name}: {e}"; in all cases the temp file is removed, success is False, and the original file is untouched.
+- main: the chunk size parses an optional trailing K/M/G multiplier (case-insensitive) or a plain integer; invalid input logs "Invalid chunk size: {s}" and exits 1. With no inputs the current directory is used after printing "No inputs provided, processing current directory recursively". --include-binary disables the text sniff; -v switches loguru to DEBUG. Files are collected; an empty set logs a warning and exits 0; otherwise print "Found {n} files to process" and "Starting parallel processing with {w} workers", run joblib Parallel(n_jobs=workers, verbose=0) with delayed(process_file_chunked) per file, print a 40-dash banner around "PROCESSING RESULTS" with one stats line per file, then a summary: "{ok} succeeded, {bad} failed out of {total} files", "Total replacements: {n}", "Total size change: {delta:+d} bytes". Exit 0 only when nothing failed.
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations required.
+- Stdlib: argparse, collections.abc, dataclasses, fnmatch, os, pathlib, shutil, sys, tempfile.
+- Third-party: loguru imported at module level; joblib (Parallel, delayed) imported lazily in main.
+
+## Known Issues
+Two defects in the original must be fixed: the source was opened with universal-newline translation active, silently converting Windows CRLF endings to LF during rewrite (read with newline translation disabled so the file's line endings are preserved); and the error handlers touched the temp-file path even when it had never been created, which can raise NameError (initialize the temp path to None and guard cleanup).
+"""
+
 from __future__ import annotations
 import argparse
 from collections.abc import Generator

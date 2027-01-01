@@ -1,41 +1,37 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-pkgtool.py - merged package copying/repacking utility.
+"""PROMPT: Implement pkgtool.py, a Termux CLI that copies, moves, and repacks installed Python packages using their dist-info RECORD files, site-packages trees, and entry-point metadata.
 
-This single script combines the behavior of:
+## Goal
 
-copy_pkg_files.py cpkg.py mpkg.py deepack.py repacopy.py
-repacopy_entry_point.py xuser_pkgs.py
+A package-extraction utility for Android/Termux. It harvests installed distributions out of the current directory (loose dist-info), the interpreter's site-packages, venvs discovered on disk, or the user site, into plain destination trees or wheel-like directory structures, so packages can be bundled or moved between environments. Subcommands: record (RECORD-driven copy/move from cwd dist-infos), site-copy (copy whole package directories), repack (rebuild wheel-style trees), entry-points (extract packages that declare entry points).
 
-Usage examples --------------
+## Interface
 
-# copy_pkg_files.py equivalent python pkgtool.py record --clean-record
---workers 4 requests flask
+File name: pkgtools.py, prog `pkgtool.py`. Shebang `#!/data/data/com.termux/files/usr/bin/env python`, then `from __future__ import annotations`.
 
-# cpkg.py equivalent python pkgtool.py record --move
---per-package-subdir --dest ~/tmp/1 requests
+Top-level: `-v/--verbose` store_true (configures debug logging for subcommands that honor it). Subcommands (dest `command`, required):
 
-# mpkg.py equivalent python pkgtool.py record --move
---per-package-subdir --dest ~/tmp/1 requests python pkgtool.py record
---all --move --per-package-subdir --dest ~/tmp/1
+- `record` — positionals `packages` nargs *; `--all` store_true; `--move` store_true; `--dest` default None; `--per-package-subdir` store_true default None; `--clean-record` store_true; `--skip-pyc`/`--no-skip-pyc` (dest skip_pyc, default True); `--warn-missing`/`--no-warn-missing` (dest warn_missing, default True); `--workers INT` default 1.
+- `site-copy` — positionals `packages` nargs + (required); `--output/-o` default `~/tmp/pkgs`; `--workers INT` default 8; `--no-user-site` store_true; `--skip-pyc`/`--no-skip-pyc` default True.
+- `repack` — `--output/-o` default `~/tmp/repack`; `--verbose` store_true; `--skip-scan` store_true; `--no-user-site` store_true; `--workers INT` default 1.
+- `entry-points` — positionals `patterns` nargs *; mutually exclusive `--user-site-only` / `--all-sites`; `--all` store_true; `--list-only` store_true; `--show-entry-points` store_true; `--dest` default None; `--workers INT` default 8; `--skip-pyc`/`--no-skip-pyc` default True.
 
-# deepack.py equivalent python pkgtool.py site-copy requests flask
+Public functions to keep: `configure_logging(verbose=False)`, `get_user_site() -> Path`, `get_site_packages_paths(include_user=True, include_pythonpath=False) -> list[Path]`, `find_site_packages_dirs(start) -> list[Path]`, `find_dist_info(root, pkg) -> Path`, `read_record(record_path) -> list[list[str]]`, `clean_record_pyc(dist_info)`, `read_metadata(dist_info) -> dict`, `get_dist_info_path(dist) -> Path | None`, `has_entry_points(dist) -> bool`, `copy_record_files(dist_info, source_root, dest_root, *, move=False, per_package_subdir=False, skip_pyc=True, warn_missing=True) -> tuple[int, int, int]`, `find_package_dir(pkg, site_paths) -> Path | None`, `copy_package_tree(pkg, output, site_paths, skip_pyc) -> tuple[str, bool, str]`, `generate_wheel_tags(purelib) -> tuple[str, str, str]`, `repack_package(dist_info, site_packages, output_base, verbose=False) -> Path | None`, `build_parser()`, `main(argv=None) -> int`. Exit codes: 0 on success/no-work; 1 when record has neither packages nor --all, a requested dist-info is missing, or no subcommand matched (print help).
 
-# repacopy.py equivalent python pkgtool.py repack --output
-~/tmp/repack
+## Behavior & Invariants
 
-# repacopy_entry_point.py equivalent python pkgtool.py entry-points
---all-sites --all --dest ~/tmp/packages
+- Logging via loguru on stderr (format `level | message`, DEBUG when verbose else INFO); loguru is imported lazily in each helper. Third parties as used: loguru; packaging.tags.sys_tags inside generate_wheel_tags with an ImportError fallback that synthesizes cpXY interpreter/abi and system_machine platform tags. Stdlib: argparse, csv, fnmatch, importlib.metadata, os, pathlib, platform, shutil, site, sys, typing, concurrent.futures (lazy).
+- Site discovery: get_user_site calls site.main() when site.USER_SITE is unset and returns the resolved path. get_site_packages_paths combines site.getsitepackages(), optionally the user site (when it exists), optionally PYTHONPATH entries; only existing directories, deduplicated by resolved path. find_site_packages_dirs scans a start tree with the scandir rglob for venv roots (.venv, venv, env, virtualenv), probing the usual lib/python*/site-packages layouts, plus any directory named site-packages or dist-packages; returns a sorted set of resolved paths; permission errors are logged at debug and scanning continues.
+- dist-info handling: find_dist_info globs `<pkg>-*.dist-info` (underscore-normalized fallback), raises FileNotFoundError when absent, warns and uses the first when several match. read_metadata parses METADATA for Version and Requires-Python, falling back to the dist-info directory name (name = segment before the first dash, version = last segment). clean_record_pyc rewrites RECORD dropping lines whose first comma field ends with .pyc, preserving a trailing newline when anything remains.
+- RECORD copying: copy_record_files reads the CSV RECORD; skips blank rows, .pyc entries when skip_pyc, and missing dist-info-relative entries (counted silently); other missing files count as missing with an optional warning. Relative paths resolve against source_root; destination is `<dest>/<relpath>` (or `<dest>/<basename>` for absolute RECORD paths), with `<dest>/<package>` prefixing when per_package_subdir; parents are created; copy2 or move per flag. Per-row exceptions are logged with traceback and counted. Returns (copied, missing, errors) and logs a summary per package. A missing RECORD file warns and returns zeros.
+- record command: `--clean-record` first strips .pyc lines from every *.dist-info RECORD in the cwd. `--all` targets every cwd dist-info (package name from the directory name); otherwise each named package is resolved via find_dist_info against the cwd (failure logs the error and exits 1). Destination defaults to ~/tmp/1 with --move else ~/tmp/packages; per-package subdirs default to following --move. Packages are processed via a ThreadPoolExecutor when workers > 1, sequentially otherwise (I/O-bound work, threads not processes).
+- site-copy: resolves site paths (user site included unless --no-user-site), creates the output dir, and copies each named package directory preserving internal structure (rglob walk, optional .pyc skipping); an existing destination tree is removed first. Results logged info/error per package; unmatched names report failure without aborting the batch.
+- repack: with --skip-scan uses the active environment's site paths; otherwise scans the cwd tree. Each discovered dist-info becomes a task, grouped under an env subdirectory of the output base named after the venv (parent.parent name) or `local_env`. repack_package builds `<name_underscored>-<version>-<interp>-<abi>-<plat>` directories: purelib (no .so files listed in RECORD) gets py3-none-any tags; RECORD files are copied skipping .pyc (missing files skipped, logged at debug when verbose) with dist-info entries flattened into `<name>-<version>.dist-info`; a WHEEL file is written (Wheel-Version 1.0, Generator pkgtool 1.0, Root-Is-Purelib, Tag); METADATA is copied or synthesized minimally; RECORD is copied. Returns the wheel directory or None when RECORD is absent. Threads via executor; failures logged with traceback.
+- entry-points: defaults to the user site only; --all-sites widens to all site paths including PYTHONPATH. Iterates importlib.metadata.distributions(), keeping only distributions with metadata Name, at least one entry point, and a location inside the selected site paths; when patterns are given they act as case-insensitive fnmatch filters, otherwise --all is required. Names dedupe case-insensitively (first wins). --list-only prints `- name` lines and exits 0; --show-entry-points additionally prints sorted `[group] name = value` lines and then continues to extraction. Destination defaults to ~/tmp/pkgs (user-site mode) else ~/tmp/packages. Extraction always copies (never moves) into `<dest>/<name>` via copy_record_files with per-package subdirs and missing-file warnings on; thread pool as configured.
 
-# xuser_pkgs.py equivalent python pkgtool.py entry-points
---user-site-only --dest ~/tmp/pkgs requests python pkgtool.py
-entry-points --user-site-only --all --list-only python pkgtool.py
-entry-points --user-site-only --show-entry-points --all
+## Constraints
 
-Standard library only.
-The original scripts used loguru; this merged version uses the
-standard logging module instead.
-
+Keep the RECORD-driven copying model, the scandir rglob with its skip table, thread-pool (not process-pool) concurrency, and the wheel-repacking layout exactly as described. Shebang and future annotations import required; entry guarded by `if __name__ == "__main__": raise SystemExit(main())`.
 """
 
 from __future__ import annotations

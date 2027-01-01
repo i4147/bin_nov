@@ -1,8 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Display images in the terminal as ANSI blocks or ASCII art. Analysis / deduplication ------------------------ Four near-identical truecolor half-block renderers (imgviewer.py, pycatimg.py, timg.py, termimg0.py) plus termimage.py (same idea hand-rolled for PPM) collapse into one show --mode blocks renderer; pycatimg's SVG support (via cairosvg) and background compositing survive as options. img2asci.py (ascii-magic) is show --mode ascii with a built-in grayscale-ramp fallback when ascii-magic is not installed, so the tool always works with just Pillow. Requires Pillow; SVG additionally needs cairosvg. Examples -------- python3 terminal_image_tool.py show photo.png python3 terminal_image_tool.py show photos/ -W 100 python3 terminal_image_tool.py show logo.svg --dpi 150 python3 terminal_image_tool.py show photo.png --mode ascii -W 80
+"""PROMPT: Implement a Termux CLI image viewer with a "show" subcommand that renders images in the terminal as truecolor half-blocks, background color cells, or ASCII art, with SVG support via cairosvg and transparency compositing.
 
+## Goal
+Display image files (PNG, JPEG, WebP, BMP, GIF, TIFF, SVG, PPM) directly in an Android/Termux terminal: truecolor ANSI rendering using half-block glyphs (two pixel rows per text row), a lower-resolution full-block mode, or a grayscale ASCII ramp. Directories are scanned recursively for images. Exit code 0; undisplayable files are skipped with a stderr note and never abort the run.
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path] - os.scandir-based recursive matcher replacing Path.rglob.
+- load_pillow() -> Any - returns the PIL Image module, exiting with SystemExit "Missing optional dependency: pip install Pillow" when Pillow is unavailable.
+- load_image(path: Path, dpi: int, bg_color: str | None) -> Any - open an image (SVG rasterized via cairosvg), convert to RGBA, optionally composite onto bg_color, return as RGB.
+- fit_size(src_w: int, src_h: int, max_w: int, max_h: int | None, cell_aspect: float) -> tuple[int, int] - pixel-grid size fitting the terminal given tall cells.
+- render_blocks(image: Any, max_w: int, max_h: int | None) -> str - truecolor half-block rendering (upper pixel row as foreground, lower as background, one glyph per cell).
+- render_full_blocks(image: Any, max_w: int, max_h: int | None) -> str - two-spaces-per-pixel background-color rendering.
+- render_ascii(image: Any, max_w: int, max_h: int | None, invert: bool) -> str - grayscale ramp rendering.
+- terminal_limits(args: argparse.Namespace) -> tuple[int, int | None] - resolve width/height flags against shutil.get_terminal_size.
+- find_images(inputs: Sequence[Path], recursive: bool) -> list[Path]; cmd_show(args: argparse.Namespace) -> int; build_parser() -> argparse.ArgumentParser; main(argv: Sequence[str] | None = None) -> int.
+Module constants: _RGLIB_SKIP_DIRS (standard VCS/cache/venv skip set: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); IMAGE_SUFFIXES (frozenset: .png .jpg .jpeg .webp .bmp .gif .tiff .svg .ppm); ASCII_RAMP (the ten-character string space, dot, colon, dash, equals, plus, asterisk, hash, percent, at - ascending density); RESET (the ANSI reset escape sequence, ESC [ 0 m).
+CLI: parser description "Render images in the terminal."; subparsers dest="command", required=True. Subcommand show: positional inputs (nargs="*", type=Path, help "Images or dirs (default: .)"); -m/--mode (choices blocks, ascii; default blocks); -W/--width (int, default None, "Max columns (default: terminal)"); -H/--height (int, default None, "Max rows (default: terminal)"); -n/--no-limit-height (store_true, "Ignore terminal height"); -N/--no-half-blocks (store_true, "Lower-res space cells"); -i/--invert (store_true, "Invert the ASCII ramp"); -d/--dpi (int, default 96, "SVG raster DPI (default: 96)"); -b/--bg-color (default None, "Composite transparency onto, e.g. black"); -o/--no-recursive (dest recursive, store_false; recursive defaults to True via set_defaults). Handler cmd_show; main returns int(handler(args)).
+
+## Behavior & Invariants
+- Image discovery: each input that is a file is used directly; directories are walked with rglob (recursive default) or plain iterdir otherwise; only files whose lowercase suffix is in IMAGE_SUFFIXES are kept; the final list is sorted. No inputs means the current directory. Nothing found prints "No images found." and returns 0.
+- Terminal fitting: width defaults to the terminal column count, height to lines minus two (at least 1) unless -H is given or -n is set (then height is None, unlimited). fit_size scales proportionally: width clamped to at least 1, height derived as round(src_h / src_w * width / cell_aspect) clamped to at least 1; when a max height is exceeded the height is clamped and the width recomputed as round(src_w / src_h * height * cell_aspect). Cell aspect accounts for terminal cells being taller than wide: half-blocks use 1.0, full-block mode receives a halved max width and uses 2.0, ASCII uses 2.1.
+- render_blocks: resize to (width, rows*2) with LANCZOS; each cell emits an ANSI truecolor sequence setting the 24-bit foreground from the upper pixel and 24-bit background from the lower pixel, followed by the upper-half-block glyph; each line is terminated with the RESET sequence; lines join with newline.
+- render_full_blocks: resize to the fitted grid; each pixel becomes two spaces with a 24-bit background color; lines end with RESET.
+- render_ascii: convert to grayscale L, resize with the fitted grid; the character for a pixel value v is at index v * (len(ramp) - 1) // 255 into the ramp; by default the ramp is used reversed (dark pixels render dense, suited to dark terminals) and --invert uses it as declared; ASCII output has no ANSI codes.
+- load_image: SVG files are rasterized with cairosvg.svg2png(bytestring=..., dpi=...) and opened from the PNG bytes; other formats open directly with PIL. All images convert to RGBA; when a background color is given it is parsed with PIL ImageColor.getcolor(color, "RGBA"), a same-size RGBA canvas is filled with it, and the image is alpha-composited over it; the result converts to RGB.
+- Rendering loop: per file, load failures of type OSError or ValueError print "skip <path>: <exc>" to stderr and continue. When more than one image renders, a blank line plus "<path>  (<w>x<h>)" precedes each. Mode ascii uses render_ascii; otherwise no-half-blocks uses render_full_blocks with the full height; default uses render_blocks with the height halved (two pixel rows per text row). Output goes to stdout; return 0.
+- Dependencies are optional with clean hints: Pillow missing gives SystemExit "Missing optional dependency: pip install Pillow"; cairosvg missing when an SVG needs it gives SystemExit "SVG needs cairosvg: pip install cairosvg".
+
+## Constraints
+- ; `from __future__ import annotations` required.
+- Stdlib as used: argparse, collections.abc.Sequence, fnmatch.fnmatchcase, io (BytesIO), os, pathlib.Path, shutil (get_terminal_size), sys, typing. Third-party as used: PIL (Image module: open, convert, resize with Image.Resampling.LANCZOS, new, alpha_composite; ImageColor.getcolor) and cairosvg.svg2png (bytestring + dpi to PNG bytes, imported lazily). No other third-party imports. Keep the half-block renderer as the default, the scandir walker, and terminal-size auto fitting.
+- ANSI sequences must be built as truecolor SGR strings (foreground 38;2;r;g;b, background 48;2;r;g;b) followed by the reset sequence; no third-party terminal library.
+
+## Known Issues
+- The original wraps imports in try/except ImportError but performs the import outside the try, so the clean SystemExit hints are dead code: the top-level PIL import and the unconditional cairosvg import in load_image would crash with a traceback instead. Specify the corrected behavior: the Pillow import must be guarded so a missing Pillow yields the clean SystemExit message, and the cairosvg import must happen inside the SVG branch only (guarded), so non-SVG images render on installs without cairosvg.
 """
 
 from __future__ import annotations

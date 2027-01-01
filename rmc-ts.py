@@ -1,8 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Strip comments and docstrings from Python files in place using the tree-sitter parser.
+"""PROMPT: Implement a CLI that strips comments and docstrings from Python files in place using a tree-sitter parse, protecting shebangs, tool directives and commented-out code unless asked not to, validating every rewrite before writing it atomically.
 
+## Goal
+
+Termux CLI. Inputs: files or directories (default: current directory, recursive os.walk over .py files only, symlinks excluded, heavy directories and *.dist-info skipped, duplicates collapsed by resolved path). Modes: default removes inline comments only; -c removes all comments except protected ones; -d also removes function and class docstrings (module docstring kept); -a removes everything including the module docstring and ignores all comment protections.
+
+## Interface
+
+Edit = tuple(int, int, bytes) — byte start, byte end, replacement. Regex constants: DIRECTIVE (tool, linter and modeline markers such as noqa, type:, pylint:, mypy:, ruff:, flake8:, isort:, fmt:, black:, pragma, nosec, coding:, vim/ex modelines, region markers; case-insensitive; must start at line start or right after #), PUNCT (assignment, bracket and colon characters), WORD, HASH_PREFIX (leading blanks plus one optional space), COMMENT_LINE (bytes: whole-line comment), SEMI (trailing semicolons), NEWLINE (optional CR then optional LF), STRINGS {"string", "template_string"}, STOP = STRINGS plus {"comment"}, DEFS {"function_definition", "class_definition"}. Options frozen dataclass: full, docs, all bools default False. Result NamedTuple: path str, delta int, error str | None.
+
+Functions: ts_parser() (functools.cache; tspack.get_parser("python") or Parser(Language(tree_sitter_python.language()))); is_trivial_expr / is_trivial (structural triviality: names, constants, attributes, tuples and lists of trivial elements, unary and boolean operators, and bare annotations are trivial); candidates(body, first) wraps partial statements (decorators, else/elif/except/finally/try heads) so fragments parse; is_code(body) (lru_cache 1024) requires punctuation, a decorator or a leading keyword, then returns True when any parsed statement is non-trivial; iter_nodes(root) walks pre-order without descending into strings or comments; is_plain(src, pos) checks the bytes at the literal start: no f, b or t prefix letter may appear in the first four bytes before the first quote; code_block_rows(lines) returns the row indices of comment runs (more than one consecutive whole-line comment) that parse as code after stripping the hash markers and dedenting; blank_edits(lines, protected) yields edits blanking whitespace-only lines (never the final empty line, never protected rows); apply_edits(src, edits) applies edits sorted by start, skipping overlaps; parses(src) uses ast; is_valid(new, old) passes when the new bytes parse with ast, or when the old bytes did not parse and the new ones contain no tree-sitter error. Classes: Stripper(opts) with run(path) -> Result, strip(src) -> bytes, keep(text, row, blocks) -> bool, comment_edit(...) and docstring_edit(...); Walker(roots, err) iterating candidate paths with fresh() deduplication by resolved path and a warning for missing roots; App(argv=None) with build_parser() (staticmethod), results(), parallel(), run().
+
+CLI: paths nargs="*" default [os.getcwd()] ("files or directories"); -c, -d, -a store_true with the help texts "strip all comments, not just inline ones", "strip all docstrings (module docstring kept)", "strip everything, even shebang/module docstring/directives/commented-out code". Options resolve to Options(full = -c or -a, docs = -d or -a, all = -a). Entry point: SystemExit(App().run()).
+
+## Behavior & Invariants
+
+- strip(): the tree-sitter parse must be error-free, else ValueError "syntax error (tree-sitter)". Inline comments are removed from the end of the preceding code (also trimming the gap); whole-line comments are removed together with their line, but only in full mode. keep() preserves the shebang (row 0, starts with #!), rows inside detected commented-out code blocks, DIRECTIVE matches, and anything is_code() accepts — all overridden by all mode. Docstrings in -d/-a mode: the first statement of a def or class body that is a plain (non-prefixed) string or concatenated_string; when it is the body's only statement it is replaced by "pass", otherwise its line is removed (or, when code shares the line, the statement and any trailing semicolons are removed). -a additionally removes the module docstring. Rows covered by multi-line strings are protected from blank-line cleanup, and every other whitespace-only line is removed (the final empty line is kept).
+- Validation gate: a rewrite failing is_valid leaves the file untouched and reports "result failed validation, file untouched"; success reports delta = original minus new byte length; unchanged files report delta 0.
+- Execution: with more than one worker a ProcessPoolExecutor of MAX_WORKERS (from dh) runs Stripper.run with a sliding window of 4 times workers futures consumed in submission order; a single worker runs sequentially. Ctrl-C prints a graceful warning and the partial summary.
+- Output: per file "[i] basename delta" (delta green when positive, dim when zero, "error" when failed), then "changed/count files changed, N bytes reduced", then error details on stderr. Exit 1 when no files were processed or any error occurred, else 0.
+
+## Constraints
+
+Stdlib as imported (argparse, ast, collections, dataclasses, functools, itertools, keyword, os, pathlib, re, textwrap, typing, concurrent.futures). Third-party exactly: dh (MAX_WORKERS, SKIP_DIRS, atomic_write(path, bytes)), rich (Console, Text), tree_sitter (Language, Parser, Node), tspack (get_parser/get_language), tree_sitter_python. Keep ast-based fragment validation, the functools caches, byte-offset edits, and atomic writes.
 """
 
 from __future__ import annotations

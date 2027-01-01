@@ -1,52 +1,39 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Filesystem cleanup toolkit for OS junk, caches, empty files and twins.
+"""PROMPT: Implement a Termux filesystem cleanup toolkit with six subcommands that find and remove OS junk files, Darwin droppings, cache artifacts, empty files and empty directories, and paired-extension twin files.
 
-Subcommands:
+## Goal
+A single merged CLI replacing several one-off cleanup scripts. Subcommands: os-junk (Windows/macOS leftovers in the current directory tree), darwin (Darwin and Windows junk under a given directory, deleting immediately with a report), caches (Python caches and .pyc/.log/.bak files via a process pool), empty-files (list or delete zero-byte files with an optional abort window), empty-dirs (remove empty directories deepest-first with optional exclusion sets and dry run), twins (remove one of two files that share a stem with different extensions). Every subcommand returns an int exit code (0 success, 1 user abort, invalid path or invalid interactive choice).
 
-    os-junk:
-        removes the Windows/macOS leftovers
+## Interface
+Constants: _WIN_EXTS = {.exe, .dll, .bat, .com, .msi, .vbs, .ps1}; _MAC_EXTS = {.dmg, .app, .ds_store, .plist, .pkg}; _DARWIN_NAMES = {.DS_Store, .AppleDouble, .LSOverride, .TemporaryItems, .Spotlight-V100, .Trashes}; _DARWIN_WILDCARDS = ("._*", ".com.apple.*"); _WIN_NAMES = (*.exe, *.dll, *.sys, *.bat, *.cmd, *.com, *.msi, *.scr, *.lnk, Thumbs.db, desktop.ini, $RECYCLE.BIN); _CACHE_SUFFIXES = (".pyc", ".log", ".bak"); _CACHE_DIRS = {__pycache__, .ruff_cache, .mypy_cache}; _PDMP_NAME_EXCLUDES = {tmp, cache, bin, .git, etc, config, var}; _PDMP_PART_EXCLUDES = {.git, tmp, etc, var, config}; _RGLIB_SKIP_DIRS = standard prune set (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle).
 
-    darwin:
-        the .DS_Store-style files
+Functions: rglob(root, pattern="*", skip_dirs=None) -> list[Path] (recursive scandir glob, never follows symlinks, prunes skip_dirs, slashed patterns delegate to Path.rglob); _walk_recursive(root: Path) -> Iterator[Path] (iterdir recursion into non-symlink directories, access errors printed to stderr); _safe_rel(path: Path, root: Path) -> str (relative path or absolute fallback); _remove_path(path: Path) -> tuple[str, int] (delete a file or tree, return path string and bytes freed); _darwin_match(path: Path, patterns: Sequence[str]) -> bool; _cache_candidates(root: Path) -> Iterator[Path]; _remove_one(path: Path) -> None; _iter_empty_files(root: Path, exclude: set[str]) -> Iterator[Path]; _wait_for_key(timeout: int) -> bool (select-based single-key window); _is_excluded_dir(path: Path, root: Path, name_ex: set[str], part_ex: set[str]) -> bool; cmd_os_junk / cmd_darwin / cmd_caches / cmd_empty_files / cmd_empty_dirs / cmd_twins, each (args: argparse.Namespace) -> int; build_parser() -> argparse.ArgumentParser; main(argv: Optional[Sequence[str]] = None) -> int.
 
-    caches:
-        the
+CLI contract (description "Merged filesystem cleanup toolkit"; subparsers dest command, required):
+- os-junk: -a/--auto-remove store_true.
+- darwin: positional directory nargs ? default "."; -v/--verbose store_true.
+- caches: no options.
+- empty-files: -d/--delete store_true ("rmempty.py behavior"); -t/--timeout int default 0 (abort window seconds).
+- empty-dirs: positional path nargs ? default "."; -D/--dry-run store_true; -v/--verbose store_true; -e/--exclude-mode choices none, pdmp, default none; -i/--include-root store_true.
+- twins: -E/--ext1 default ".json"; -x/--ext2 default ".txt"; -r/--remove choices 1, 2, default 2 (which extension to delete when a twin exists); -A/--write store_true (actually delete); -I/--interactive store_true (prompt for choice).
+Each subparser binds its cmd function via set_defaults; main calls it and returns its value. The module entry point calls multiprocessing.freeze_support() before main.
 
-    __pycache__/:
+## Behavior & Invariants
+os-junk: scans the current directory with os.walk (no skip-dir pruning); a file matches when its lowercased name is exactly .ds_store or its lowercase suffix is in the Windows or macOS extension sets. It prints the scan root and either "No Windows or macOS related files found." (exit 0) or the count and a relative-path list. Deletion happens only with -a: a separator line, then os.remove per file printing "Deleted: path" or an error, ending with "Deleted N of M files." Without -a it is purely a report.
 
-    .mypy_cache/:
+darwin: resolves the directory argument (missing path prints an error to stderr and returns 1), walks it recursively, and matches names against the Darwin names, Darwin wildcards and Windows name patterns combined. Matching rules: a pattern starting with * tests name endswith of the remainder; the ._ pattern family matches any name starting with the underscore-prefix sequence; other dot-patterns (except the .DS_Store literal) match exact names; remaining patterns match exact names or the prefix before any asterisk. Every match is deleted immediately via _remove_path (no dry-run flag): files report their size, directories report the summed file size before rmtree, and delete failures go to stderr. A report block prints the count and total bytes freed via dh.fsz (with the raw byte count); -v lists every removed path with its size.
 
-    .pyc:
-        items
+caches: walks the resolved current directory; candidates are files ending with any cache suffix and directories named in _CACHE_DIRS, except cache directories directly inside a site-packages parent, which are printed as "not allowed" and skipped; other directories are recursed. With no candidates it silently returns 0; otherwise a default-size multiprocessing.Pool maps _remove_one over them (each removal prints its own line; failures are caught and printed).
 
-    empty-files/:
+empty-files: scans the current directory with os.walk, skipping excluded names, symlinks and files that fail stat. The exclude set is {__init__.py} when --delete is set, otherwise {__init__.py, py.typed}. No files prints "no empty files found" (exit 0); otherwise it lists them relative to the root. Without --delete it stops there (report only). With --delete and a positive --timeout it offers an abort window ("Press any key within N seconds to abort."); a keypress (select on stdin) aborts with exit 1, otherwise every existing empty file is unlinked, failures counted to stderr, and it prints "Deleted: R, Failed: F".
 
-    empty-dirs:
-        the empty entries (with the optional keypress window) and
+empty-dirs: resolves the path argument (invalid directory prints an error and returns 1). Dry-run mode prints a banner first. The pdmp exclude mode activates the two exclusion tables; otherwise nothing is excluded. Candidate directories come from rglob(root, "*") filtered to directories and sorted by path depth descending so children are removed before parents; with pdmp plus --include-root the root itself is appended last. For each directory: the exclusion test (name in name set, any relative path component in the part set, or a name starting with mc inside a tmp parent) skips with an optional verbose line; a directory whose iterdir yields nothing is empty and is either reported as "(Dry Run) Would remove" or removed with rmdir, with verbose feedback; PermissionError, OSError and unexpected errors print bracketed [ERROR] lines to stderr and continue. Finally it prints either the removed (or would-remove) count with a sorted path list or "No empty dir."
 
-    twins:
-        the files that share a stem with another extension.
+twins: normalizes both extensions to start with a dot. Interactive mode requires a TTY (stderr message, exit 1), prints both extensions, prompts "remove which one: 1 or 2:", treats EOF or anything but 1/2 as failure (exit 1). Non-interactive mode uses --remove (default 2). It scans rglob(root, star ext1) for files whose actual suffix equals ext1, looks up the twin built by replacing the suffix with ext2, and when the twin exists counts the pair and removes the chosen side: with --write it unlinks (printing "[REMOVED] target (kept keeper)", errors printed and counted), without it prints "[DRY RUN] Would remove ...". Summary prints "Checked: N" and either "Removed: R" or "Dry run only. No files removed."
 
-Usage:
-    junktools {os-junk,darwin,caches,empty-files,empty-dirs,twins} [options]
-
-Positional arguments:
-    directory path
-
-Subcommands:
-    os-junk Clean_os_files.py darwin Cleanup_darwin.py caches Cnn.py empty-files Find_empty.py / rmempty.py empty-dirs Pdmp.py / pydmp.py / pydmp2.py twins Twin_files.py / twinfiles.py
-
-Options:
-    -a, --auto-remove -v, --verbose --delete Rmempty.py behavior --timeout Abort window in seconds --dry-run --exclude-mode `pdmp` uses the original exclusion sets --include-root Pdmp.py appended the root itself to the candidate list --ext1 --ext2 --remove Which extension to delete when a twin exists (default 2) ... plus 2 more; run junktools --help for the full list.
-
-Examples:
-    $ junktools caches -a ~/projects $ junktools empty-dirs --dry-run
-
-Command-line script:
-    run python junktools.py or the junktools command.
-
+## Constraints
+; from __future__ import annotations. Stdlib only: argparse, contextlib, fnmatch, multiprocessing, os, pathlib, select, shutil, sys, typing. External: dh (only fsz for human-readable sizes). The caches pool and the module entry require multiprocessing.freeze_support() for pickled workers; _remove_one must stay top-level picklable. All user-facing output is print-based (stdout, errors to stderr); no logging framework.
 """
 
 from __future__ import annotations

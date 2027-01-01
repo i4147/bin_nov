@@ -1,4 +1,30 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a batch compressor that turns every top-level directory into a .tar.7z archive and every top-level file into a .7z archive, deleting the originals on success.
+
+## Goal
+Run in a working directory: log to compress.log plus stderr, compress each top-level non-symlink directory to name.tar.7z (tar wrapper then LZMA2 preset 9) and each eligible top-level file to name.7z, then remove the source. Directories and files are compressed by separate multiprocessing pools.
+
+## Interface
+Constants: ROOT = Path.cwd() captured at import, LOG_FILE = ROOT / "compress.log", PY7ZR_PRESET = 9.
+- setup_logging() -> None: loguru; remove the default handler; add LOG_FILE (INFO, UTF-8) and stderr (INFO), both with format "{time:YYYY-MM-DD HH:mm:ss,SSS} [{level}] {process} {message}".
+- is_top_level_entry(path: Path) -> bool: the parent resolves to ROOT, falling back to a direct comparison on error.
+- iter_top_level_dirs(root) -> Iterable[Path]: iterdir entries that are directories and not symlinks.
+- iter_top_level_files(root) -> Iterable[Path]: non-symlink regular files whose suffix is not one of .7z, .xz, .br, .zst, .gz, .zip, .whl, .log (so compress.log itself is never compressed).
+- safe_remove(path: Path) -> None: shutil.rmtree for directories, unlink otherwise; failures logged with logger.exception("Failed to remove {}") (utility; not invoked by the main flow).
+- compress_dir_to_tar_then_7z(dir_path: str) -> tuple[str, bool, str]: remove an existing intermediate .tar, create it with tarfile mode "w" and arcname equal to the directory name, remove an existing output, pack the tar into name.tar.7z with py7zr.SevenZipFile using filters [{"id": py7zr.FILTER_LZMA2, "preset": PY7ZR_PRESET}]; on success rmtree the source directory, unlink the tar, and return (source_path, True, "Compressed directory -> name.tar.7z"). On failure log with logger.exception("Error compressing directory {src}"), best-effort tar cleanup, and return (source_path, False, "{ExceptionType}: {message}").
+- compress_file_to_7z(path: str) -> tuple[str, bool, str]: output name is suffix plus .7z when the file has a suffix, otherwise name plus .7z; overwrite any existing archive, write with the same filters, then unlink the source and return (source_path, True, "Compressed file -> name.7z"); failure mirrors the directory variant, cleaning up the partial archive.
+- main() -> None: setup_logging; log "Starting compression in {ROOT}"; directories first with mp.Pool(processes=4) and imap_unordered over the str paths, logging "{src}: {msg}" at info or error (with counts logged); then files with mp.Pool(processes=max(1, cpu_count() - 1)); finish logging "Done.".
+
+## CLI contract
+No arguments. Entry guard: capture dh.gsz(cwd) (total bytes of a directory tree), call mp.freeze_support(), then raise SystemExit(main()); main returns None so the exit code is 0. The entry is intended to report reclaimed space afterwards using dh.fsz (human-readable size), but see Known Issues.
+
+## Known Issues
+The entry calls raise SystemExit(main()) before computing the after-size, so the trailing "no change" / "space freed : {fsz(diff)}" report is unreachable dead code. Fixed behavior: capture the size after main() returns and print "no change" when the difference is zero, otherwise "space freed : {human-readable size}".
+
+## Constraints
+; from __future__ import annotations. Stdlib: multiprocessing, pathlib, shutil, sys, typing (TYPE_CHECKING-only import of collections.abc.Iterable), tarfile (lazy). Third-party exactly: dh (fsz, gsz), loguru (lazy imports), py7zr (SevenZipFile, FILTER_LZMA2; lazy import).
+"""
+
 from __future__ import annotations
 import multiprocessing as mp
 from pathlib import Path

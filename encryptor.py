@@ -1,5 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
 # File: crypt.py
+"""PROMPT: Implement encryptor.py, a Termux CLI tool that encrypts or decrypts every file in the current directory tree with AES-256-CBC using a random key.
+
+## Goal
+With -e generate a random 32-character key, print it, append it to a key file, and encrypt all files in place (prepending a random IV). With -d decrypt all files in place using the key given via --key. The key file and the script itself are always skipped.
+
+## Interface
+Constants: AES_BLOCK_SIZE = 16 (bytes, the IV length; the PKCS7 padding block size is 128 bits); KEY_FILE = "key".
+- random_key(length: int = 32) -> str: length characters drawn from ascii_letters plus digits using random.choice.
+- encrypt_file(path: Path, key: str) -> None: read bytes, generate a 16-byte IV via os.urandom, build a cryptography Cipher with AES(key.encode()) in CBC mode over the default backend, pad with PKCS7(128), encrypt, and write IV followed by ciphertext back to the same file.
+- decrypt_file(path: Path, key: str) -> None: split off the first AES_BLOCK_SIZE bytes as IV, decrypt the remainder, strip PKCS7(128) padding, write the plaintext back.
+- main() -> None. argparse: description "Encrypt or decrypt files in the current directory tree."; a mutually exclusive required group with -e/--encrypt store_true (help "Encrypt all files") and -d/--decrypt store_true (help "Decrypt all files"); --key (help "Decryption key (required with -d)"). Entry: raise SystemExit(main()) under the main guard.
+
+## Behavior and Invariants
+Encrypt mode: key = random_key(); print "Encryption key: {key}"; append the key plus a newline to the KEY_FILE in append mode; process files with encrypt_file. Decrypt mode without --key: raise SystemExit("Error: --key is required when using -d/--decrypt."). Iterate fastwalk.walk_files(".") recursive paths; skip anything that is not a regular file, the key file (by name), and the script's own file name; print "Processing {path}..." before each action. cryptography imports happen lazily inside the two file functions.
+
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, os (urandom), pathlib, random, string. External fastwalk: walk_files(root) yields every file path under root recursively as strings. Third-party cryptography used exactly through default_backend, padding.PKCS7(128), Cipher, algorithms.AES, modes.CBC.
+"""
+
 from __future__ import annotations
 import argparse
 from os import urandom

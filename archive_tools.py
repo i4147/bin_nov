@@ -1,30 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-archive_tool.py — Unified archive extractor / fixer / checker.
+"""PROMPT: Implement a unified Termux archive extractor / fixer / checker CLI (prog archive_tool.py) with four subcommands (extract, fix, whl, check) that handles tar-family, zip/whl, 7z, and single-stream compressed files via a pure-Python engine with an external-CLI fallback.
 
-Merges these original scripts: ar_extract.py auto_extract.py ex_tar.py
-extar.py fixextract.py subdir.py subdir2.py u7z.py uxr.py uzz.py
-xtar.py xxx.py
+## Goal
 
-Third-party dependencies (all optional; script degrades gracefully):
-pip install py7zr zstandard brotli lz4
+Merge eleven one-off extraction scripts into one tool. Input: files or directory trees containing archives; output: extracted directories, per-archive result lines (success / failed / skipped icons), and a summary block. Runs on Android/Termux where CLI tools (tar, unzip, 7z) may or may not exist, so both a python backend and an external backend are provided.
 
-Mapping of every original script to its equivalent invocation:
+## Interface
 
-ar_extract.py -> extract --engine external --organize stem
---single-file-subdir -j 8 <cwd> auto_extract.py -> extract --engine
-python -r <cwd> ex_tar.py -> extract --engine python -r --formats
-.zst,.tar.zst,.tar.xz <target> extar.py -> extract --engine python -r
---formats .zst,.tar.zst,.tar.xz <cwd> fixextract.py -> fix [--fix]
-[-v] <dir> subdir.py -> extract --engine python --organize stem
---subdir-truncate 8 <cwd> subdir2.py -> extract --engine external
---organize stem <cwd> u7z.py -> extract --engine python --formats
-.tar,.7z <cwd> uxr.py -> extract --engine python -r -k <dir> uzz.py ->
-whl <cwd> xtar.py -> extract --engine python --integrity-check
---formats .tar.gz,.tar.xz,.tar.zst,.tar.br <cwd> xxx.py -> extract
---engine python --integrity-check --formats
-.tar.gz,.tar.xz,.tar.zst,.zip,.whl <cwd>
+CLI: prog `archive_tool.py`, RawDescriptionHelpFormatter, examples epilog; subparsers dest `cmd` required. Entry: `if __name__ == "__main__": mp.freeze_support()` then `raise SystemExit(main())`.
 
+- extract [paths nargs="*" default ["."]] -r/--recursive; -e/--engine choices auto|python|external default auto; -k/--keep; -n/--dry-run; -j/--jobs int default 8 (1 = no pooling); --organize choices flat|stem|versioned default flat; --single-file-subdir store_true; --subdir-truncate int default 0 (metavar N); --formats comma-separated extensions; --integrity-check store_true; -o/--output-dir default None; -q/--quiet. Exit 0 unless any archive failed, then 1.
+- fix [root nargs="?" default "."] --fix store_true (default dry-run) -v/--verbose. Exit 1 only when the root does not exist.
+- whl [paths default ["."]] -k/--keep -q/--quiet. Exit 1 if any wheel failed.
+- check [paths default ["."]] -r --formats -q. Exit 0 when all archives valid, else 1.
+
+Module API (contract): ExtractResult dataclass (archive_path, status in success|failed|skipped default failed, output_dir, extracted_files, extracted_size, extraction_time, original_size, error_message) whose __str__ renders an icon line (check, cross, circle) with size in MB, and for success the file count, seconds, and output dir name, for failure the first error line; count_files / dir_size (rglob sums, 0 on error); unique_dir(p) appends _1, _2... until unused; strip_version(stem) drops .whl then cuts at the first dash-separated component starting with a digit (falling back to the first component); detect_extension(path) longest-suffix match, with special cases .whl then .br then .tar.lz4 before the CLI table; find_archives(roots, recursive, formats=None) returns sorted deduped matches (a root that is a file is always included, directories are walked with the shared scandir walker or iterdir); extract_one(archive, *, engine="auto", keep=False, dry_run=False, organize="flat", out_dir=None, single_file_subdir=False, subdir_truncate=0, quiet=False) -> ExtractResult; check_integrity(archive) -> (bool, message); should_use_subdir(archive) -> bool.
+
+## Behavior and Invariants
+
+- Shared rglob walker on os.scandir: skips symlinked entries and this directory-name set (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); unreadable dirs silently skipped; patterns containing a slash delegate to Path.rglob.
+- Recognized archive suffixes (constant ALL_EXTENSIONS, longest first): .tar.gz .tar.bz2 .tar.xz .tar.zst .tar.br .tar.lz4 .tgz .tbz2 .txz .whl .7z .zip .rar .tar .cab .arj .ace .gz .bz2 .xz .lz4 .lzma .zst .br. --formats values are lowercased and a leading dot is added when missing.
+- Python engine: tar suffixes via tarfile (r:gz, r:bz2, r:xz, r:); .tar.zst / .tar.br / .tar.lz4 stream-decompress to a temp tar that is always deleted, then extract; zip and whl via zipfile.extractall; 7z requires py7zr (RuntimeError naming the missing package when absent); bare .gz .bz2 .xz .lzma .zst .br .lz4 decompress to dest / name-without-suffix using gzip/bz2/lzma, zstandard stream_reader, brotli.decompress of the whole file, or lz4.frame.open; .lzma uses the xz decompressor; anything else raises ValueError. Extraction failures of unsupported suffixes surface as errors, never silent skips.
+- External engine maps suffixes to CLI commands (7z x -y with -oDEST, unzip -o with -d DEST, tar -x*f with -C DEST, unrar x -y, gunzip/bunzip2/unxz/unlzma/unzstd -f run inside dest on a copy of the archive that is removed afterwards, lz4 -d -f, cabextract, arj x -y, unace x) with shutil.which verification, capture_output text, check=True, timeout 300 seconds.
+- auto engine tries python first, then external, and raises one RuntimeError joining both error strings (`python: ... | external: ...`).
+- Destination selection in extract_one: flat extracts into out_dir or the archive's parent, but --single-file-subdir creates parent/stem when the archive's members all share exactly one top-level directory (zip and tar inspected; bare single-stream suffixes like .gz always qualify unless the name contains .tar.); stem always uses parent/stem (optionally truncated to --subdir-truncate chars); versioned uses unique_dir on parent / strip_version(stem). On success, count and size are measured over the subdir when one was used, otherwise over the parent; unless --keep the archive is unlinked, recording `extracted, but couldn't remove original: ...` on OSError. dry_run prints `[DRY RUN] would extract: name` and reports success without touching anything. Failure messages are truncated to the first line, 200 chars.
+- extract parallelism: jobs == 1 or a single archive runs inline; otherwise a multiprocessing Pool with jobs (negative jobs means min(count, cpu_count)) maps _worker over (archive, opts) pairs. Failed lines go to stderr, others to stdout, followed by a 40-equals-framed SUMMARY (total, success, failed, skipped, elapsed seconds) unless quiet. --integrity-check first validates each archive and extracts only the valid ones, exiting 0 with `No valid archives to extract.` when none survive.
+- check_integrity: zip/whl via is_zipfile plus testzip; tar-family via is_tarfile plus getmembers in r:* mode; .tar.zst / .tar.br / bare compressed streams by decompressing the whole stream in 1 MiB chunks; 7z via py7zr getnames (missing py7zr is an invalid result naming the package); unknown suffixes report `Skipped check:` and are treated as valid; any exception yields `Corrupted: name (exc)`.
+- fix: scan rglob dirs sorted deepest-first; a mis-extracted directory holds exactly one entry, a file with the same name as the directory. Dry-run prints `[DRY] dir/ -> file name`; --fix prints `[FIX]` and moves the dir to a NAME.fixtmp sibling, moves the inner file into the parent, removes the temp dir, reporting failures to stderr; returns the count of issues found.
+- whl: explicit .whl files or direct-child *.whl globs of given dirs (non-recursive); each wheel extracts into a sibling dir named by strip_version; original unlinked unless --keep; per-wheel errors to stderr; `Done: ok extracted, N failed, Ts` unless quiet.
+
+## Constraints
+
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`.
+- Stdlib: argparse, bz2, contextlib, dataclasses, fnmatch, gzip, io, lzma, multiprocessing, os, pathlib, shutil, subprocess, sys, tarfile, tempfile, time, typing; zipfile imported lazily inside the functions using it.
+- Third-party, all optional with try/except ImportError and None fallback: py7zr (SevenZipFile extractall / getnames), zstandard (ZstdDecompressor().stream_reader), brotli (decompress of full bytes), lz4.frame (open). Missing packages raise RuntimeErrors at use time with install hints in the message.
+- Keep the scandir walker, the longest-suffix extension detection, the data-filter tar extraction with a TypeError fallback for older Pythons, and the timeout-guarded external commands.
 """
 
 from __future__ import annotations

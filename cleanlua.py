@@ -1,12 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-A parallelized CLI tool using tree-sitter to strip regular comments
-from Lua files in-place while preserving LDoc/LuaLS annotations
-(starting with '---').
-It accepts paths or directories, processes files concurrently with
-multiprocessing.Pool.imap, logs output using loguru, skips logging
-un-modified files, and reports summary stats upon completion.
+"""PROMPT: Implement a parallel Lua comment stripper that preserves LDoc annotations, powered by tree-sitter.
 
+## Goal
+Remove regular Lua comments (line comments and block comments) from .lua files in place while keeping annotation comments that start with three dashes (LDoc/LuaLS). Accepts files or directories, processes concurrently with a fixed pool of 8, logs with loguru, skips logging for unmodified files, and reports summary stats.
+
+## Interface
+Constants: _RGLIB_SKIP_DIRS (shared prune set); LUA_EXTS = {".lua"}; LUA_LANGUAGE resolved once at import: try tspack.get_language("lua"), falling back to Language(tree_sitter_lua.language()) on ImportError or LookupError; _PARSER module-level cache starting None.
+
+- rglob(root, pattern="*", skip_dirs=None): shared contract; recursive fnmatchcase name match via os.scandir, symlinks never followed or yielded, skip_dirs pruning (VCS, caches, virtualenvs, node_modules, build dirs), OSError swallowed, slash patterns delegate to Path.rglob.
+- get_parser() -> Parser: lazy singleton Parser(LUA_LANGUAGE).
+- collect_comment_ranges(root: Node, content: bytes) -> list[tuple[int, int]]: iterative depth-first traversal with an explicit stack (children pushed reversed so in-order); for each node of type "comment" whose byte text does not start with the three-dash prefix, record (start_byte, end_byte); never descend into comment nodes.
+- strip_comments(content: bytes) -> tuple[bytes, int]: parse, collect ranges; none gives (content, 0); otherwise splice out the ranges sorted by start, keeping the bytes between them, and return (new_bytes, count).
+- process_file_worker(args: tuple[Path, Path]) -> tuple[str, int, str]: input (path, base); read bytes, strip, write back only when the bytes changed; display path is relative to base when possible (full path otherwise); returns (display_path, count, ""). Any failure returns (str(path), 0, str(exc)).
+- iter_lua_files(paths: list[Path]) -> Iterator[Path]: direct files must have a .lua suffix case-insensitively; directories contribute sorted rglob "*.lua" results; duplicates are removed by resolved path, first occurrence kept.
+- main() -> int: argparse, description "Remove comments from Lua files in place, preserving '---' annotations (tree-sitter powered)."; positional paths nargs="*" type=Path, help "Files or directories. Defaults to current directory recursively."
+
+## Behavior & Invariants
+- No paths: process the current directory recursively. No files found: logger.error "No Lua files to process." and return 1.
+- mp.Pool(processes=8) with imap over (path, base) tasks, base = cwd. Changed files print "{rel}: {count} comment(s) removed"; errors print via logger.error "{rel}: ERROR: {err}".
+- Final summary line "Summary: {changed}/{total} file(s) changed, {total_comments} comment(s) removed, {errors} error(s)."
+- Return 1 when any file errored, else 0.
+
+## Constraints
+ (no future import). Stdlib: argparse, collections.abc, fnmatch, os, pathlib, with multiprocessing and loguru imported lazily inside main. Third-party as used: tree_sitter (Language, Node, Parser; Parser takes the Language object), tree_sitter_lua (language() pointer), tspack (get_language(name) preferred language source), loguru (logger.error). Files are read and rewritten as bytes.
 """
 
 import argparse

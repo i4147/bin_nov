@@ -1,23 +1,46 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Generate a structural HTML skeleton template from a URL or a local page. Drops the scripts, styles, media and SVGs, keeps the class/id/role attributes up to --max-depth, preserves the head CSS for the visual fidelity and writes the template to -o or prints it.
+"""PROMPT: Implement an HTML skeleton generator that fetches a URL or reads a local page, strips scripts, styles, media, and SVG, and emits a cleaned structural template with placeholder strings, preserved class/id/role attributes, and kept head CSS.
 
-Usage:
-    mkt SOURCE [-o OUTDIR] [-d DEPTH] [--print]
+## Goal
+Turn a live web page or a local HTML file into a reusable structural template: a fresh HTML document (doctype, generated-from comment with UTC timestamp, head with charset, viewport, title placeholder, base and stylesheet links and inline styles copied over, body skeleton). Text content becomes Jinja-style placeholders like {{ body_content }}, {{ image_url }}, {{ button_text }}. Output goes to stdout (-p) or to a uniquely named file under the output directory (default templates/). Termux-friendly CLI.
 
-Positional arguments:
-    source Website URL or path to a local HTML file
+## Interface
+Constants:
+- TEMPLATES_DIR = "templates"; DEFAULT_MAX_DEPTH = 6.
+- DROP_TAGS: set of tag names removed entirely: script, style, noscript, iframe, svg, canvas, video, audio, source, track, embed, object, template, map, math, picture, br, hr.
+- ATTRS_TO_KEEP: ("class", "id", "role").
 
-Options:
-    -o, --out-dir -n, --name Base filename (no extension) -d, --max-depth --print Print to stdout instead of writing a file
+Functions:
+- fetch_url(url: str, timeout: int = 15) -> str: GET with a desktop Chrome User-Agent header, raise_for_status, return response text.
+- read_local_file(path: Path) -> str: read UTF-8 with errors="replace".
+- copy_attrs(src: Tag, dst: Tag) -> None: copy only class/id/role; list-valued attributes (e.g. class) are joined with single spaces.
+- clone_tag(tag: Tag, soup: BeautifulSoup) -> Tag: new tag of the same name with ALL attributes copied (lists joined with spaces).
+- skeletonize(node: Tag | NavigableString, soup: BeautifulSoup, depth: int = 0, max_depth: int = DEFAULT_MAX_DEPTH) -> Optional[Tag]: recursive builder (rules in Behavior).
+- build_template(html: str, source_label: str, max_depth: int = DEFAULT_MAX_DEPTH) -> str: assemble the full template document.
+- slugify_url(url: str) -> str: "<host>_<path>" (host from netloc or "site", path stripped of slashes or "index"), slashes to underscores, any run of non-alphanumeric/underscore/dash characters to a single underscore, collapse and trim underscores; empty result becomes "template".
+- slugify_path(path: Path) -> str: same sanitation applied to the file stem.
+- unique_path(directory: Path, base_name: str, ext: str = ".html") -> Path: create the directory (parents allowed) and return the first free base_name.ext, base_name_1.ext, base_name_2.ext, ...
+- resolve_source(source: str) -> tuple[str, str, str]: returns (kind, label, slug) where kind is "url" (source starts with http:// or https://; slug from slugify_url), "file" (existing path; label is the resolved absolute path, slug from slugify_path), or "url" for a bare domain like example.com/page (prefixed with https://); otherwise raise ValueError("Neither a URL nor an existing file: <source>").
+- main() -> int; __main__ guard: raise SystemExit(main()).
 
-Examples:
-    $ mkt https://example.com -o skeletons
+CLI (description "Generate a structural HTML skeleton template from a URL or a local HTML file, preserving head CSS for visual fidelity."):
+- positional source; -o/--out-dir (default TEMPLATES_DIR); -n/--name (base filename, no extension); -d/--max-depth (int, default 6); -p/--print (dest print_only, store_true): print to stdout instead of writing a file.
 
-Command-line script:
-    run python mkt.py or the mkt command.
+## Behavior & Invariants
+- skeletonize rules: comments and non-element nodes yield nothing; DROP_TAGS yield nothing. For surviving tags, copy class/id/role; additionally preserve href on <a>, action and method on <form>; <img> becomes a leaf with src="{{ image_url }}" and alt copied (empty string default); input/textarea/select become leaves keeping type, name, placeholder; button becomes a leaf keeping type, name, with text "{{ button_text }}". When depth reaches max_depth the tag is returned as an empty shell without children. Otherwise children are skeletonized recursively (body children start at depth 1); if a tag ends up with no surviving children but has visible text, its string becomes "{{ <tagname>_content }}".
+- build_template constructs a brand-new document (never reuses source nodes): html tag copies lang/dir/class from the source html element and defaults lang to "en"; head always contains a utf-8 charset meta, a viewport meta (width=device-width, initial-scale=1), and a title with string "{{ page_title }}"; then from the source head, clone every <base>, every <link> whose rel list contains "stylesheet" (case-insensitive), and every <style> with its attributes and full text content. The body copies class/id/role of the source body and appends skeletonized children. Output text is "<!DOCTYPE html>" + newline + a comment "Skeleton generated from <source_label> on <UTC ISO-8601 timestamp>" + newline + the prettified soup. Parsing uses BeautifulSoup with the "html.parser" builder.
+- Errors and status messages go to stderr: "[!] <reason>" (exit 1) for unresolvable source; "[+] Fetching <url>" or "[+] Reading <path>" before load; "[!] Load failed: <e>" (exit 1) when fetching or reading raises; "[+] Template saved: <path>" after writing. Exit 0 on success; -p prints the template to stdout and exits 0 without touching the filesystem.
+- File naming: -n/--name overrides the slug; collisions are avoided via the _N counter scheme; writing must use the dh atomic_write helper (temp file plus rename, no partial templates on crash).
 
+## Constraints
+- Shebang exactly: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations required.
+- Third-party pinned deps: bs4 (BeautifulSoup with html.parser, Comment, NavigableString, Tag, new_tag, attrs, get_text, find_all, prettify), requests (lazy import inside fetch_url, GET with headers and timeout), dh (device-side helper exporting atomic_write(path, data, encoding) that writes via temp-file-and-rename).
+- Stdlib: argparse, datetime (timezone-aware UTC stamp), pathlib, re, sys, typing, urllib.parse (urlparse).
+- Recursion must respect max_depth and the body-starts-at-depth-1 rule; keep the placeholder naming exactly ({{ page_title }}, {{ image_url }}, {{ button_text }}, {{ <tag>_content }}).
+
+## Spec Gaps
+- Exact handling of non-ASCII text in slugs (they collapse to underscores) and of self-closing source tags follows BeautifulSoup semantics; no further normalization is specified.
 """
 
 from __future__ import annotations

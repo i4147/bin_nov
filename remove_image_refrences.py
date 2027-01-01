@@ -1,4 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement remove_image_refrences.py, a Termux CLI that strips remote images from documentation files in the current directory tree.
+
+## Goal
+Rewrites .html/.htm, .md, .rst, and .txt files in place, deleting only images whose source is remote: URLs starting with http://, https://, or a protocol-relative double slash. Local and relative image references are kept. Prints "Modified: <path>" for every changed file.
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive fnmatch walk; never follows symlinks; skips a fixed set of heavy dirs (VCS, __pycache__, caches, venvs, node_modules, site-packages, dist, build, target, IDE dirs); patterns containing a slash delegate to Path.rglob.
+- remove_remote_html_images(text: str) -> str: removes img tags whose src attribute is remote; other img tags untouched.
+- remove_remote_md_images(text: str) -> str: removes remote inline images (exclamation mark, bracketed alt text, parenthesized URL), reference-style images whose definition URL is remote, and those remote reference definitions themselves; local references and their definitions survive.
+- remove_remote_rst_images(text: str) -> str: deletes RST substitution image directive lines of the form two dots, space, pipe name, pipe, space, image:: followed by an http(s) URL.
+- process_file(path: Path) -> None; main() -> None (entry under the main guard via raise SystemExit(main())).
+
+## Behavior & Invariants
+- Selection by lowercased suffix: .html/.htm get the HTML pass; .md the Markdown pass; .rst and .txt get the RST pass then the Markdown pass.
+- Read as UTF-8 with decode errors ignored; write back UTF-8 only when the content changed.
+- Matching is case-insensitive; alt text may be empty; the URL runs to the closing quote or parenthesis.
+- Empty or unchanged text is never rewritten.
+
+## Constraints
+Termux shebang; from __future__ import annotations; stdlib only (fnmatch, os, pathlib, re).
+"""
+
 from __future__ import annotations
 from fnmatch import fnmatchcase
 import os

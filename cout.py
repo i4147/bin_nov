@@ -1,6 +1,37 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
 
+"""PROMPT: Implement a comment/uncomment line-range tool named commentout that edits text files in place (or streams to stdout) with chunked processing, encoding safety, backups and an atomic replace.
+
+## Goal
+Given a file (or a dash for stdin/stdout) and a line range, prefix each in-range line with the language-appropriate comment token, or with -r remove one leading comment token; blank lines and (optionally) shebang lines are never touched. Files of any size are handled by processing 10000-line chunks. Results go to a dry-run report, stdout, an explicit output file, or an atomic in-place replacement with an optional backup. Termux CLI context; typical use is commenting out blocks of scripts.
+
+## Interface
+CLI, prog "commentout", description about commenting out (or with -r un-commenting) line ranges:
+- positional filename (path or a dash), start_line (nargs "?", int), end_line (nargs "?", int, inclusive).
+- -r/--remove store_true; -n/--dry-run store_true; -o/--output; -b/--backup store_true; -c/--comment-char; -e/--encoding default utf-8; -p/--preserve-shebang store_true; -R/--ranges a string like 1-10,20,30-40 overriding positionals; -s/--strict store_true; -N/--no-stats store_false with dest stats, default True.
+- Constants: CHUNK_SIZE 10000; SMALL_FILE_BYTES 1048576 (currently unused, keep for compatibility); DEFAULT_COMMENT "#"; COMMENT_MAP mapping suffixes to tokens: "#" for .py .pyi .sh .bash .zsh .toml .yml .yaml .rb .pl .pm .r .jl .nim .cr .ex .exs .conf .cfg .mk; "//" for .js .jsx .mjs .cjs .ts .tsx .cpp .cc .cxx .hpp .hxx .c .h .cs .java .go .rs .swift .kt .kts .scala .php .gradle .groovy .dart .zig .v .sol; "--" for .vim .lua .sql .hs .lhs .elm; ";" for .ini; "%" for .tex and .m.
+- Functions: parse_ranges(spec: str) -> list[tuple[int, int or None]]; _normalize_ranges(ranges) -> list[tuple[int, int]]; process_chunk(lines, start_line, ranges, comment_char, remove, preserve_shebang) -> ChunkResult; _worker(args) -> ChunkResult; _chunk_iter(stream, chunk_size) -> Iterator[list[str]]; _arg_iter(...) -> Iterator[tuple]; _dispatch(arg_iter) -> Iterator[ChunkResult]; _resolve_comment_char(file_path, override) -> str; _detect_bom(path) -> bool; _accumulate(total, part) -> None; _build_parser() -> ArgumentParser; _parse_args(argv) -> (Namespace, Path or None, normalized ranges); main(argv) -> int.
+- ChunkResult is a slots dataclass: lines, commented, uncommented, skipped, blanks, changed.
+- main(argv) receives a full argv including the program name (None means sys.argv) and parses argv[1:].
+
+## Behavior & Invariants
+- Range parsing: comma-separated items; an item with a dash is a start-end pair where an omitted end means open-ended to EOF (encoded as end None); a bare number is that single line. Normalization: None ends become sys.maxsize, reversed pairs are swapped, ranges are sorted and merged when overlapping or adjacent (next start at most current end plus one). Validation failures call parser.error: malformed --ranges text, no range given at all, or any start below 1.
+- Comment token: the -c override wins; stdin defaults to "#"; otherwise the lowercased file suffix is looked up in COMMENT_MAP and unknown suffixes log a warning and fall back to "#".
+- Encoding: read and write use the -e encoding; with -s decode errors are strict, otherwise surrogateescape. When the target file starts with a UTF-8 BOM and the requested encoding normalizes to utf-8, both read and write encodings become utf-8-sig so the BOM survives.
+- Per-line rules (1-based absolute numbering): empty-after-strip lines pass through and count as blanks; with -p, line 1 starting with a shebang passes through counted as skipped; out-of-range lines pass through untouched. Remove mode: lines starting (after leading whitespace, which is preserved) with the token have exactly that prefix removed and count as uncommented; others count as skipped. Add mode: lines already starting with the token are skipped unchanged; others get the token prepended with no added space and count as commented. changed = commented plus uncommented.
+- Modes: dry-run accumulates stats only; stdin streams transformed chunks to sys.stdout; -o writes to that path (disallowed with stdin); otherwise atomic in-place: write to a NamedTemporaryFile in the input's directory, then when at least one line changed and the input's mtime_ns and size are unchanged since startup, dh.atomic_write replaces the input with the temp bytes (bytes format, backup flag creating file.bak). Zero changes discards the temp and leaves the input untouched. If the input changed underneath, log an error and exit 3. Temp files are removed on any failure path.
+- Validation: nonexistent input logs an error and exits 1; -o and -b are rejected for stdin; -o resolving to the same path as the input is rejected with a hint to omit -o.
+- Summary (unless -N): loguru info lines; dry-run reports the action name, range count and changed/skipped/blank counts; otherwise a commented/un-commented count line naming the target and token, or a no-changes note. Exit code 0 on success.
+- Processing is sequential: _dispatch consumes the chunk pipeline inline; the _worker wrapper exists so a pool can be substituted. Range matching inside a chunk relies on the sorted merged ranges and breaks early.
+
+## Constraints
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`.
+- Stdlib: argparse, collections.abc, contextlib (ExitStack, suppress), dataclasses, itertools (islice), pathlib, sys, tempfile, typing.
+- External: dh.atomic_write (both text and bytes modes as used) and loguru logger (imported lazily where needed) for warning, info and error logs.
+- Keep the chunked streaming architecture (10k-line chunks, generator pipeline, per-chunk stats) and the stat-based change detection.
+"""
+
 from __future__ import annotations
 import argparse
 from collections.abc import Iterator, Sequence

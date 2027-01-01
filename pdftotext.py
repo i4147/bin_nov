@@ -1,23 +1,37 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Extract the text of PDF files with a choice of backends. --backend selects pymupdf (PyMuPDF), pypdf, pdfplumber or pdfminer; pages can be joined or written one file per page with --perpage, spaces are normalised, and --password opens protected documents.
+"""PROMPT: Implement a PDF text-extraction CLI with four selectable backends, optional per-page output files, space normalization, and password support.
 
-Usage:
-    pdftotext FILE.pdf [more.pdf ...] [--backend pymupdf|pypdf|pdfplumber|pdfminer] [--perpage]
+## Goal
+Extract the text of one or more PDF files on Termux. Default output: all pages printed to stdout joined by newline characters. With --perpage: one UTF-8 text file per page under a folder named after the PDF, written atomically.
 
-Positional arguments:
-    pdffiles ...
+## Interface
+Extractor class:
+- __init__(self, backend: str = "pymupdf", password: str = "", encoding: str = "utf-8", normalize_spaces: bool = True) -> None; backend is stored lowercased.
+- extract_pages(self, pdf_path: Path) -> list[str]: one string per page in document order.
+- __call__(self, pdf_path: Path) -> str: the pages joined with a newline character.
+CLI (argparse):
+- positional pdffiles, nargs "+".
+- -p/--perpage: store_true.
+- -b/--backend: default "pypdf", choices ["pymupdf", "pypdf", "pdfplumber", "pdfminer"].
+- -P/--password: default "" (empty means no password).
+Exit 0.
 
-Options:
-    -p, --perpage -b, --backend --password
+## Behavior & Invariants
+- An unknown backend raises ValueError "Unsupported backend: {backend}".
+- pymupdf: open the document, call authenticate(password) when a password is set, page.get_text() per page, then close.
+- pypdf: PdfReader, constructed with password= only when set; page.extract_text() or "" per page.
+- pdfplumber: pdfplumber.open with a password keyword only when set; page.extract_text() or "" per page.
+- pdfminer: PDFResourceManager(caching=True); LAParams(detect_vertical=True, char_margin=1.0, line_margin=0.3, word_margin=0.3); iterate PDFPage.get_pages(fp, password=..., caching=True, check_extractable=True); render each page through TextConverter(codec=self.encoding, laparams=...) into a fresh StringIO.
+- When normalize_spaces is set, every page has runs of consecutive spaces collapsed to a single space.
+- main: nonexistent input files are skipped silently. With --perpage: out_dir = pdf.parent / pdf.stem, created with parents; page N (1-based) becomes out_dir/page_N.txt via dh.atomic_write(out_file, text, encoding="utf-8"). Otherwise print the pages joined with newline characters.
 
-Examples:
-    $ pdftotext report.pdf --backend pypdf $ pdftotext book.pdf --perpage
+## Constraints
 
-Command-line script:
-    run python pdftotext.py or the pdftotext command.
-
+- stdlib: argparse, io.StringIO, pathlib, re, typing.
+- Third-party, imported lazily inside extract_pages so all must be installed: pymupdf, pypdf (PdfReader), pdfplumber, pdfminer.six (converter.TextConverter, layout.LAParams, pdfinterp.PDFPageInterpreter and PDFResourceManager, pdfpage.PDFPage).
+- dh.atomic_write(path, content, encoding=...) writes text to path atomically through a temp file.
+- Entry: raise SystemExit(main()).
 """
 
 from __future__ import annotations

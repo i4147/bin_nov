@@ -1,14 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Convert data container file formats to each other.
+"""PROMPT: Implement a pandas-backed converter that reads a data file in one container format and writes its tables to another format, dispatching through reader and writer registries.
 
-Supported formats: .json .jsonl/.ndjson .csv .tsv .pkl/.pickle
-.sqlite/.db/.sqlite3 .parquet/.pq .xlsx/.xls
+## Goal
+Termux data tool: convert between json, jsonl/ndjson, csv, tsv, pkl/pickle, sqlite/db/sqlite3, parquet/pq and xlsx/xls. An input file maps to a dict of named tables (pandas DataFrames); single-table formats use the "data" table or require exactly one table.
 
-Usage:
-    python convert.py input.json -d csv python convert.py data.sqlite
-    -d jsonl python convert.py table.csv -d sqlite -o out.db
+## Interface
+Constant SQLITE_MAGIC: the 16-byte SQLite format 3 header (ending with a NUL byte). Registries READERS and WRITERS keyed by format name; EXT_FOR maps each format to its canonical extension (.json, .jsonl, .csv, .tsv, .pkl, .sqlite, .parquet, .xlsx).
 
+- is_sqlite_file(path: Path) -> bool: the first 16 bytes equal SQLITE_MAGIC; OSError gives False.
+- detect_format(path: Path) -> str: by lowercase suffix (db, sqlite, sqlite3 give sqlite; jsonl and ndjson give jsonl; pkl and pickle give pkl; parquet and pq give parquet; xlsx and xls give excel; plain json, csv, tsv as named); an unknown suffix raises ValueError("Unsupported input extension: ...").
+- parse_target(name: str) -> str: lowercased, leading dots stripped, aliases resolved (db/sqlite/sqlite3, jsonl/ndjson, pkl/pickle, parquet/pq, xlsx/xls/excel, plus json, csv, tsv verbatim); unknown raises ValueError("Unsupported target format: ...").
+- _coerce_to_tables(obj) -> dict[str, pd.DataFrame]: a DataFrame becomes {"data": obj}; a dict of DataFrames passes through; a dict of lists becomes a DataFrame per key; any other dict becomes a single-row DataFrame; a list becomes a DataFrame; a scalar becomes a one-cell DataFrame {"value": obj}.
+- Readers, each returning dict[str, DataFrame]: read_json (a list root gives the data table; a dict of lists gives per-key tables; any other dict gives a single row; anything else raises ValueError "Unsupported JSON root type"); read_jsonl (pd.read_json with orient records and lines True); read_csv; read_tsv (tab separator); read_pkl (pickle.load coerced through _coerce_to_tables); read_sqlite (sqlite3.connect with a read-only URI mode; table names from sqlite_master excluding names starting with sqlite_; one full-table DataFrame each; the connection always closes); read_parquet; read_excel (pd.read_excel with sheet_name None, one table per sheet).
+- _single(tables) -> pd.DataFrame: the lone table; more than one raises ValueError("this output format supports a single table, got N: ...").
+- Writers: write_json (a single table becomes a list of records, multiple tables become {name: records}; json.dump indent 2, default=str, ensure_ascii False); write_jsonl (one table required; to_json orient records, lines True, force_ascii False, default_handler=str); write_csv and write_tsv (one table required; to_csv index False, tsv tab-separated); write_pkl (a single table dumps the bare DataFrame, else the dict; pickle.dump with the highest protocol); write_sqlite (to_sql per table, if_exists replace, index False); write_parquet (one table; to_parquet index False); write_excel (pd.ExcelWriter; sheet_name truncated to 31 characters; index False).
+- main(argv: list[str] | None = None) -> int. Guard: raise SystemExit(main()).
+
+CLI: positional input; -d/--dest required (target extension like csv, .json, sqlite, pkl); -o/--output (default: the input path with its suffix replaced by EXT_FOR[dest]). A missing input file and unsupported formats go through parser.error (exit 2). Success prints "<input>  [<src_fmt>]  ->  <output>  [<dst_fmt>]   (N table(s))" and returns 0.
+
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, json, pathlib, pickle, sqlite3, sys. Third-party: pandas as pd (DataFrame, read_json, read_csv, read_sql_query, read_parquet, read_excel, to_sql, to_json, to_csv, to_parquet, ExcelWriter).
 """
 
 from __future__ import annotations

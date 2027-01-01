@@ -1,4 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a file-age listing CLI: show the N least-recently-modified entries under the current directory, either top-level only or recursively, with full timestamps.
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None): standard scandir recursive matcher (fnmatchcase patterns, never follows symlinks, skips _RGLIB_SKIP_DIRS, ignores unreadable dirs).
+- EXCLUDED_DIRS = {".git", "__pycache__"}: entries with any path part in this set are skipped, in addition to symlinks.
+- format_time(ts: float | str) -> str: datetime.fromtimestamp(ts) formatted as "%Y-%m-%d %H:%M:%S".
+- main() -> None. Uses dh.get_file_age(path), whose return value is passed straight into format_time, so it must be a numeric modification timestamp accepted by datetime.fromtimestamp.
+
+## Behavior & Invariants
+CLI without argparse: any first argument selects recursive mode, no arguments selects top-level mode; an optional second argument is N parsed as int, default 10. Top-level mode: cwd.glob("*") keeping files and directories. Recursive mode: rglob(cwd, "*") keeping files only. Both modes drop symlinks and entries with an EXCLUDED_DIRS part. Sort by st_mtime ascending, so the printed top N are the oldest entries, matching the module's purpose. Output: a leading blank line, the header "Top N fresh files:", a blank line, then one line per entry formatted "<formatted mtime>  -  <path relative to cwd>" with two spaces around the dash.
+
+## Known Issues
+The header wording says "fresh" but the ascending sort intentionally lists the oldest N; keep both the header text and the ascending order as specified.
+
+## Spec Gaps
+The exact return domain of dh.get_file_age (float timestamp versus string) is not observable here; it must be numeric for fromtimestamp to work.
+
+## Constraints
+; from __future__ import annotations; stdlib datetime/fnmatch/os/pathlib/sys; external dh.get_file_age as described.
+"""
+
 from __future__ import annotations
 from datetime import datetime
 from fnmatch import fnmatchcase

@@ -1,4 +1,39 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Termux Python CLI that recursively scans a directory for .py files, normalizes them with LibCST, and writes a JSON report grouping identical files and similar pairs above a configurable similarity threshold.
+
+## Goal
+A code-similarity analyzer for Termux/Android: given a root directory it collects Python files (default size window 0 bytes to 10 MiB), builds per-file metrics (SHA-256 of normalized source, token set, optional ssdeep and tlsh fuzzy hashes), compares every pair, and writes similarity_report.json containing identical-file groups and similar pairs sorted by descending similarity. Progress and a top-15 table are printed to the console unless quiet mode is requested.
+
+## Interface
+- Frozen dataclass FileMetrics: path (str, resolved absolute), size (int), exact_hash (str), normalized_code (str), tokens (set of str), ssdeep_hash (str or None), tlsh_hash (str or None).
+- CodeNormalizer(cst.CSTTransformer) with leave hooks for Module, FunctionDef, AsyncFunctionDef, ClassDef, AnnAssign and a _strip_docstring helper; it is the normalization engine described in Behavior.
+- get_tokens(code: str) -> Set[str]: tokenize with tokenize.generate_tokens; return the set of token strings excluding COMMENT, NL, NEWLINE and ENDMARKER; on any tokenizer failure return set(code.split()).
+- normalize_source(code_text: str) -> tuple[str, Set[str]]: drop a leading shebang line, then return (normalized_text, tokens). Normalization parses with libcst.parse_module and applies CodeNormalizer; any parse or transform failure logs a warning and falls back to the shebang-stripped text unchanged.
+- process_file(path: Path) -> Optional[FileMetrics]: read as utf-8, retry latin-1 with errors ignored on UnicodeDecodeError; compute all metrics; return None on any failure after logging an error naming the path.
+- fast_rglob(root: Path, pattern: str, skip_dirs: Set[str]) -> Generator[Path]: os.scandir-based recursive walk; skip symlinks, skip directories whose name is in skip_dirs, yield files whose name case-sensitively matches the fnmatch pattern; swallow PermissionError.
+- SimilarityEngine.compute(f1, f2) -> dict as specified in Behavior.
+- main() with the argparse CLI below.
+
+CLI flags: -d/--dir default "."; -t/--threshold float default 70.0; -o/--output default similarity_report.json; --min-size int default 0; --max-size int default 10485760; --json-only store_true disabling all console output; -e/--exclude nargs="*" default [.git, __pycache__, .venv, venv, node_modules, build, dist]. Exit 1 when the root directory does not exist, on KeyboardInterrupt (print an aborted notice), and on any fatal error via the logger.
+
+## Behavior & Invariants
+- Normalization removes: module, function and class docstrings (only when the first statement of the body is a plain string expression, including when it shares a physical line with other statements), return annotations, parameter annotations (sync and async), and turns annotated assignments with a value into plain assignments; bare annotations are left untouched. Output formatting is whatever LibCST codegen emits.
+- exact_hash is SHA-256 of the normalized text encoded utf-8 with errors ignored. ssdeep.hash runs only when the ssdeep module is importable; tlsh.hash only when tlsh is importable and the normalized text exceeds 50 characters, with hash failures leaving None. Module booleans HAS_SSDEEP and HAS_TLSH record availability and appear in the report.
+- compute: equal exact_hash short-circuits to similarity 100.0, exact True, empty metrics. Otherwise: sequence = difflib.SequenceMatcher ratio on normalized texts times 100; jaccard = intersection over union of token sets times 100 (0 when union empty); ssdeep score = float(ssdeep.compare(...)) when both hashes exist (0 on error); tlsh score = max(0, 100 minus diff/2) when both hashes exist (0 on error). Composite is the mean of sequence and jaccard plus ssdeep when positive plus tlsh when positive. Result carries similarity rounded to 2, exact False, and metrics sequence, jaccard, ssdeep, tlsh (fuzzy values None when the engine is absent).
+- Pair loop is O(n^2) over processed records: skip equal exact_hash pairs; prune pairs whose size difference exceeds 50 percent of the larger size before scoring; keep pairs with similarity at or above the threshold as dicts file_a, file_b, similarity, metrics.
+- Parallelism: files are processed with ProcessPoolExecutor().map over process_file (default worker count); a Rich Progress spinner and bar tracks the task (a single bulk completion update is acceptable).
+- Report JSON: metadata with timestamp formatted as "%Y-%m-%d %H:%M:%S", files_processed, threshold, and fuzzy_engines {ssdeep, tlsh} booleans; identical mapping exact_hash to the path list, only for groups with more than one file; similar list sorted by similarity descending. Written with json.dump indent=2, utf-8.
+- Console output (all suppressed under --json-only): scan notice, processed count, and a Rich table of the top 15 pairs showing basenames and similarity percent.
+- Robustness: per-file exceptions are contained (logged, file skipped); when no files match, print a yellow notice and exit 0 without writing a report.
+
+## Constraints
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`.
+- Stdlib: argparse, dataclasses, difflib, fnmatch, hashlib, io, json, os, pathlib, sys, time, tokenize, typing; concurrent.futures imported inside main.
+- Third-party (pinned): libcst (parse_module, CSTTransformer, Param, Assign, SimpleString handling); rich (Console, Progress with SpinnerColumn/TextColumn/BarColumn/TaskProgressColumn, Table); loguru logger. The rich and loguru imports sit behind a try/except ImportError supplying minimal fallbacks: a Console whose print falls back to builtin print, a no-op Progress context manager (add_task returns 0, update does nothing), and a logger shim where debug is silent and error, warning and exception print lines prefixed ERROR:, WARN: and FATAL:.
+- ssdeep and tlsh are optional extras imported in guarded try blocks; the tool must run without them.
+- Keep the scandir-based walk (not pathlib.rglob), the O(n^2) pair loop with the size prune, and ProcessPoolExecutor for file processing.
+"""
+
 from __future__ import annotations
 import argparse
 from dataclasses import dataclass

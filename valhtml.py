@@ -1,20 +1,44 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Check HTML files for unbalanced tags with several parsers. --backend selects html.parser (default), lxml, html5lib, BeautifulSoup or tidy; each backend reports the mismatched closing tags, the unclosed elements and the stray end tags of the files below the current directory.
+"""PROMPT: Implement a Termux HTML validator/repair CLI that scans the current directory tree for .html/.htm files, checks tag balance with a stdlib stack parser, optionally re-serializes them through a selectable backend parser, and rewrites files in place when the backend output differs.
 
-Usage:
-    valhtml [-b html.parser|lxml|html5lib|bs4|tidy] [files ...]
+## Goal
+Find unbalanced HTML tags across a directory tree and repair files. Each file passes through two stages: a stdlib html.parser-based balance check (report-only), and a pluggable backend that returns (repaired text, backend issues); if the backend output differs from the input the file is rewritten atomically. Backends: html.parser (default, also repairs), lxml, html5lib, bs4 (BeautifulSoup), tidy (pytidylib). All third-party imports are lazy (inside the function that uses them) so the default backend needs nothing beyond the stdlib plus dh.
 
-Options:
-    -b, --backend
+## Interface
+Constants (part of the contract):
+- VOID_ELEMENTS: set of void HTML elements: area, base, br, col, embed, hr, img, input, link, meta, param, source, track, wbr.
+- BACKENDS: dict mapping backend name to function: "html.parser" -> backend_html_parser, "lxml" -> backend_lxml, "html5lib" -> backend_html5lib, "bs4" -> backend_beautifulsoup, "tidy" -> backend_tidy. Each backend takes the raw text and returns (fixed_text, list_of_error_strings).
 
-Examples:
-    $ valhtml -b html5lib page.html
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive fnmatch walker; skips symlinks and heavy dirs (.git, caches, venvs, node_modules, site-packages, dist, build, target, IDE dirs, .gradle); slash patterns delegate to Path.rglob; unreadable dirs skipped.
+- check_tags(raw: str) -> list[str]: run the _TagChecker balance check over raw; on any parser exception return a single-item list "tokenizer error: {e}".
+- backend_html_parser(raw: str) -> tuple[str, list[str]], backend_lxml(raw: str), backend_html5lib(raw: str), backend_beautifulsoup(raw: str), backend_tidy(raw: str), process_file(path: Path, backend_fn: Callable[..., Any]) -> str (one of "ok", "fixed", "error"), main() -> None.
 
-Command-line script:
-    run python valhtml.py or the valhtml command.
+Internal parser classes (subclass html.parser.HTMLParser):
+- _TagChecker: created with convert_charrefs=True; tracks a stack of (tag, position) ignoring void elements and self-closing startend tags; a closing tag matching something deeper in the stack reports each skipped element as "unclosed <t> opened at {pos}" and pops through it; a closing tag matching nothing reports "{pos}: stray closing tag </{tag}>"; closing a void element reports "{pos}: closing tag </{tag}> for void element"; finish() closes the parser and reports every element still on the stack as unclosed. Positions are "line {line}, col {col}".
+- _StackParser: created with convert_charrefs=False; a repairing re-serializer. It rebuilds the document into an output buffer: start tags rendered as <tag{attrs}> (attributes rendered as " {k}" when value is None, else ' {k}="{html-escaped value}"'), self-closing as <tag{attrs}/>, entity and character references preserved verbatim, comments, doctype declarations and processing instructions preserved; void elements never push the stack; an end tag for a void element is dropped with error "{pos}: closing </{tag}> for void element; removed"; an unmatched end tag is dropped with "{pos}: unexpected </{tag}>; removed"; an end tag matching deeper in the stack inserts implied closing tags for the skipped elements (error "{pos}: unclosed <{t}> at {p}; inserted </{t}>") before the matching one; at EOF all remaining open elements get inserted closing tags with "EOF: unclosed <{t}> at {p}; inserted </{t}>". finish() returns (joined output, errors).
 
+CLI: argparse, prog default, only flag -b/--backend with choices sorted(BACKENDS) and default "html.parser". No positionals; scan root is the current directory.
+
+External contracts: dh.atomic_write(path, text, encoding=...) writes atomically (temp file then rename). lxml.html.fromstring + lxml.etree.tostring(method="html", encoding="unicode"); html5lib.parse(raw, treebuilder="etree", namespaceHTMLElements=False) + xml.etree.ElementTree.tostring(encoding="unicode", method="html") after register_namespace("", ""); bs4.BeautifulSoup(raw, "html.parser") and str(soup); tidylib.tidy_document(raw, options=dict with output-xhtml 0, output-html 1, show-warnings 1, show-errors 0, quiet 1, indent 0, wrap 0, char-encoding utf8) returning (document, messages string). loguru logger for all output.
+
+## Behavior and Invariants
+- File set: sorted union of rglob(cwd, "*.html") and rglob(cwd, "*.htm") (deduplicated). With no files log "No HTML files under {cwd}" and return; otherwise log "Found {n} HTML file(s)" and process each in order.
+- Per file (process_file): read UTF-8; on UnicodeDecodeError retry latin-1 (log debug "{path}: latin-1 fallback"); if that fails or any other read error occurs, log "{path}: cannot decode: {e}" / "{path}: cannot read: {e}" and return "error". Run check_tags: any balance errors are logged as warnings ("{path}: {n} unbalanced tag(s) detected in source", then one "{path}: [balance] {err}" each); a clean file logs debug "{path}: opening/closing tags balanced". Run the backend: an exception there logs "{path}: backend exception: {e}" and returns "error". Backend issues already identical to a balance error are not repeated; the rest are logged as "{path}: [backend] {err}" warnings.
+- Rewrite rule: only when backend output differs from raw. Then atomic_write the fixed text back as UTF-8; on write failure log "{path}: cannot write: {e}" and return "error"; success logs "{path}: repaired" and returns "fixed". If output is identical, log info "{path}: issues detected but output unchanged" when there were issues, or debug "{path}: OK"; return "ok" when there were no balance errors, else "error" (balance problems alone make a file count as an error even without repair).
+- With the default html.parser backend the repair output is the _StackParser re-serialization (normalized tag names/attributes, implied closes inserted, stray closes removed), so the default run actively rewrites malformed files; other backends rewrite only when their re-serialization differs (lxml and html5lib compare stripped text, bs4 compares exact).
+- Backend failures degrade to the original text plus a prefixed error message ("lxml: {e}", "html5lib: {e}", "bs4: {e}", "tidy: {e}"); tidy additionally turns every non-blank line of its message string into one "tidy: {msg}" error.
+- Finish with log info "Summary -> OK: {ok}, Fixed: {fixed}, Errors: {error}". A file processed as "error" is counted and the loop continues; one bad file never stops the scan.
+- Entry raises SystemExit(main()); main returns None.
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python. Include from __future__ import annotations.
+- Stdlib: argparse, fnmatch, html, html.parser, os, pathlib, typing, xml.etree (lazy). Pinned third parties, all imported lazily inside their consuming functions: lxml, html5lib, bs4, tidylib, loguru; plus dh (atomic_write) imported at module top.
+- Keep the two-stage design (stdlib balance check independent of backend), the lazy backend imports, the VOID_ELEMENTS table, and atomic in-place rewrites. Processing is sequential (no pool).
+
+## Spec Gaps
+- The docstring advertises a "valhtml [-b ...] [files ...]" positional form; the implemented CLI takes no positionals and always scans the current directory. Implement the no-positional CLI as described above.
 """
 
 from __future__ import annotations

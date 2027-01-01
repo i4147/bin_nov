@@ -1,4 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement an API-token extractor that parses keys out of README.md, writes a formatted tokens.txt, and appends environment-variable assignments for each model to ~/.env_dynamic.
+
+## Goal
+README.md sections (markdown headings introduced by ### followed by whitespace) carry a model name and sk- prefixed API tokens. The tool extracts token/model pairs, dedupes tokens, and produces two artifacts: tokens.txt in the current directory (human-readable table) and .env_dynamic in the home directory (shell assignments appended, never truncated).
+
+## Interface
+- MODEL_MAPPINGS: dict of environment variable name to model identifier covering the supported catalog (COBUDDY_TOKEN, CLAUDE_TOKEN, DEEPSEEK_CHAT/V4F/V4P tokens, GEMINI_F and GEMINI_LITE tokens, GRANITE_TOKEN, LING_TOKEN, RING and RING_FREE tokens, KIMI_TOKEN, MISTRAL_M_TOKEN, NEMOTRON_TOKEN, OPENAI_GPT55/GPT55P/GPT_CHAT tokens, OPENROUTER_TOKEN, PERCEPTRON_TOKEN, LAGUNA_M and LAGUNA_XS tokens, QWEN35P and the QWEN36 family tokens, SMART_TOKEN, TEXT_EMBEDDING_TOKEN, GROK_TOKEN); MODEL_TO_TOKEN_NAME is its inversion.
+- extract_tokens_with_models(text) -> list[tuple[str, str]]: split on ### plus whitespace; per non-empty section take the first line as the model name, remove any inline backticked timestamp of the form NN-NN NN:NN, keep the part before a vertical bar when present, strip backticks and surrounding spaces; find every token matching the literal prefix sk- followed by one or more ASCII letters or digits; each becomes (model or unknown, token).
+- get_model_variable_name(model_name) -> str: exact reverse mapping; otherwise a case-insensitive substring match in either direction against the mapping values; otherwise uppercase the name, map spaces, hyphens and dots to underscores, strip anything outside A-Z0-9_, and suffix _TOKEN.
+- save_tokens_to_files(tokens_data) -> bool: False and a message when empty; dedupe by token preserving order; write tokens.txt with a header line (Model left-justified in 40 columns, then Token), a 40-dash rule, and one row per token (model truncated to 40 characters, left-justified); print the saved count; then group the tokens by model and append to Path.home() / .env_dynamic one VAR=value line per token, suffixing _1, _2, ... when a model has several; print a per-model summary (sorted, with variable names and counts), a preview of the first three tokens masked as the first 10 characters plus three dots plus the last 6 characters when longer than 16, and a remainder count when more than three; file errors print a failure line and return False.
+- main() -> bool: README.md must exist in the current directory (error message including the cwd otherwise); read UTF-8 and announce the character count; extract and delegate; no tokens yields a warning and False.
+
+## Behavior & Invariants
+- The entry guard prints a rocket-emoji banner, calls main(), and prints a done line pointing at tokens.txt and .env files on success or a failed line otherwise.
+- tokens.txt is overwritten each run; .env_dynamic is append-only.
+- Output lines use emoji prefixes as success, warning and error indicators.
+
+## Constraints
+Shebang line: #!/data/data/com.termux/files/usr/bin/env python. Must include from __future__ import annotations. Stdlib only: collections (defaultdict), pathlib, re. No argparse; the input file name README.md is fixed.
+"""
+
 from __future__ import annotations
 from collections import defaultdict
 from pathlib import Path

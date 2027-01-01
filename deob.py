@@ -1,15 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-deobfuscate.py — Convert variable-stuffed / eval-based bash scripts
-into readable, deobfuscated bash.
+"""PROMPT: Deobfuscate eval-based bash scripts by resolving variable assignments into the eval string.
 
-Usage:
-    python3 deobfuscate.py <input.sh> [-o <output.sh>] If -o/--output
-    is omitted, the output path is derived from the input: input.sh ->
-    input.deobf.sh script -> script.deobf.sh script.sh ->
-    script.deobf.sh Existing files are never overwritten: .1, .2, …
-    suffixes are appended.
+## Goal
+Read a bash script, collect NAME='value' and NAME="value" assignments, take the first eval "..." expression, substitute every dollar-brace and bare dollar reference with its assigned value, apply light formatting, and write the result to an output file that is never overwritten (default "{stem}.deobf{suffix}"). Exit 0 on success, 1 for a missing input file or when no eval expression exists.
 
+## Interface
+- parse_assignments(src: str) -> dict[str, str]: over a verbose, dot-matching regex for identifier assignments with single-quoted (verbatim) or double-quoted values; double-quoted values have escapes of the double quote, the backslash itself, the dollar sign and the backtick collapsed to the bare characters.
+- find_eval_expr(src: str) -> str | None: regex for a word-boundary eval followed by a double-quoted string allowing escapes; returns the inner expression of the first match or None.
+- substitute(expr: str, variables: dict[str, str]) -> str: replaces braced dollar references and then bare dollar references; unknown names stay as written.
+- pretty(code: str) -> str: breaks the sequence "semicolon, clear, semicolon" so a newline follows the first semicolon, and appends a newline after a "semicolon, newline, closing brace" sequence.
+- pick_output(inp: Path, explicit: str | None) -> Path: an explicit output wins; the default candidate is "{stem}.deobf{suffix}" with the suffix defaulting to ".sh"; when that equals the input use "{name}.deobf.sh"; existing files get "{stem}.{n}{suffix}" counting from 1.
+- main() -> int.
+argparse: input positional ("obfuscated bash file") and -o/--output ("output path (optional)") with default help handling.
+
+## Behavior
+The input must be an existing file else stderr "error: {inp}: not a file", return 1. Source read utf-8 with errors replaced. No eval expression → stderr error message reading: error: no eval "…" expression found, return 1. The output is the resolved text right-stripped plus one trailing newline, written utf-8, followed by "[+] wrote {out}  ({n} lines)".
+
+## Constraints
+ with the annotations future import; stdlib only: argparse, pathlib, re, sys.
 """
 
 from __future__ import annotations

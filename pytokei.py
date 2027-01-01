@@ -1,26 +1,33 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-pytokei_merged.py — count lines of code, comments, and blanks by
-language.
+"""PROMPT: Implement pytokei_merged.py, a stdlib-only counter of code, comment and blank lines per language for a directory tree, with shebang detection for extensionless scripts and substring excludes.
 
-Merged from: - pytokei.py - pytokei2.py
+## Goal
+Termux LOC statistics tool: walk a root, classify files by suffix (or by shebang when extensionless), count code, comment and blank lines per language plus totals, and print a report unless suppressed.
 
-Original mapping ---------------- pytokei.py -> python
-pytokei_merged.py [root] pytokei2.py -> python pytokei_merged.py
-[root] --no-report
+## Interface
+Constants: _RGLIB_SKIP_DIRS (skip-name set); LANGUAGE_EXTENSIONS mapping python (.py .pyi), javascript (.js), java (.java), c (.c), cpp (.cpp .h), html (.html), css (.css), ruby (.rb), php (.php), bash (.sh .bash); COMMENT_PATTERNS giving each language a line-start comment regex (python and ruby hash comments, javascript, java, c, cpp and php slash-slash comments, html less-than-bang-dash-dash, css slash-star); SHEBANG_PATTERNS mapping python, bash, ruby, perl, node and sh to their shebang prefixes; DEFAULT_EXCLUDES = [".git"].
 
-Both scripts count lines of code, comment lines, and blank lines for a
-set of languages. pytokei.py prints a final report; pytokei2.py
-computes the same statistics but does not print the final report (it
-still prints binary-file warnings).
-The --no-report flag reproduces pytokei2.py's output behavior.
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: the shared scandir walk (symlinks skipped, skip dirs pruned, unreadable dirs ignored).
+- is_binary(path: Path) -> bool: True when the first 8192 bytes contain a NUL byte; OSError gives False.
+- _contains_exclude(path: Path, excludes: set[str]) -> bool: any exclude string appears as a substring of the full path string.
+- detect_shebang(path: Path, excludes: set[str]) -> str | None: binary files print "<path> is binary" and return None; excluded paths return None; the utf-8 first line is matched against every shebang prefix (first match wins); read errors print "Error reading file <path>:<exc>"; no match returns None.
+- count_file(path: Path, language: str, excludes: set[str]) -> tuple[int, int, int]: excluded or binary paths return three zeros (binary also prints the warning); otherwise per line: blank lines count as blank, lines matching the language comment regex as comments, the rest as code; utf-8 read errors print the error message and return zeros.
+- _add(stats: dict[str, Any], language: str, code: int, comments: int, blank: int) -> None: accumulates into stats["languages"][language] and stats["total"].
+- analyze(root: Path, excludes: set[str]) -> dict[str, Any]: stats initialized with a total bucket and one bucket per LANGUAGE_EXTENSIONS language, each {code, comments, blank}. Files from rglob: extensionless files go through shebang detection first; otherwise the lowercase suffix is matched against LANGUAGE_EXTENSIONS (the first language whose list contains it wins); other files are skipped.
+- print_report(stats: dict[str, Any]) -> None: total code, comment and blank lines, then "Language-based statistics:" and per-language blocks (capitalized name, code, comment and blank lines) for languages with code greater than zero.
+- build_parser() -> argparse.ArgumentParser: prog "pytokei_merged.py", RawDescriptionHelpFormatter, epilog the module docstring, description "Count lines of code, comments, and blanks by language.".
+- main(argv: Sequence[str] | None = None) -> int. Guard: raise SystemExit(main()).
 
-Usage examples -------------- python pytokei_merged.py python
-pytokei_merged.py src/ python pytokei_merged.py src/ --no-report
-python pytokei_merged.py . --exclude .venv --exclude node_modules
+CLI: root (nargs "?", default "."); --no-report (store_true, suppress the final report); --exclude (append action, default DEFAULT_EXCLUDES, repeatable substring excludes).
 
-Dependencies ------------ Standard library only.
+## Behavior & Invariants
+The root must be a directory, else "Error: <root> is not a directory" and exit 1. Excludes form a set of substrings applied to every counted or shebang-checked path. Exit 0 after analysis; the report prints only without --no-report.
 
+## Known Issues
+Two defects in the original: COMMENT_PATTERNS had no bash entry, so the empty fallback pattern matched every non-blank .sh line and bash code was counted entirely as comments (the fixed behavior gives bash the hash comment pattern); and shebang detection could return perl, node or sh, languages with no stats bucket, crashing the accumulator with KeyError (the fixed behavior restricts shebang detection to languages the tool actually tracks: python, bash, ruby, and skips the rest).
+
+## Constraints
+; from __future__ import annotations. Stdlib only: argparse, fnmatch, os, pathlib, re, sys, typing.
 """
 
 from __future__ import annotations

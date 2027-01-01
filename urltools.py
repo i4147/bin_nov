@@ -1,8 +1,54 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Unified URL extraction and cleaning toolkit.
+"""PROMPT: Implement urlkit, a Termux CLI that extracts URLs from text files and archives, cleans and splits URL lists, prunes redundant URLs, moves github links aside, saves webpages, and downloads css/font/pdf files.
 
+## Goal
+prog urlkit; eight required subcommands (dest command): clean, scan, split, filter-jscss, prune, move-gitlinks, save-page, fetch-files. URL lists are one-per-line text files. Scanning reads plain files plus zip/whl, tar-family (including .tar.zst and .tar.7z) and 7z archives, handles encodings gracefully, and separates git-host URLs. Exit codes: 0 success, 1 missing input or refusal, 2 argparse errors.
+
+## Interface
+Constants: URL_RE matches http/https URLs up to whitespace or closing quotes/brackets, case-insensitive; GITHUB_RE and GITHUB_REPO_RE (owner/repo shapes); DEFAULT_GIT_HOSTS = comma list of github.com, gitlab.com, gitea.io, bitbucket.org, git.sr.ht, codeberg.org, gitbucket.org, gogs.io; DEFAULT_FILE_EXTS = comma-joined sorted list of common text/code/doc/archive/image/font extensions; ZIP_SUFFIXES (.zip, .whl), TAR_SUFFIXES (.tar, .tar.gz, .tgz, .tar.xz, .txz, .tar.zst, .tar.7z, .tar.bz2, .tbz, .tbz2), SEVENZ_SUFFIXES (.7z), FETCH_EXTS (.css, .ttf, .woff, .woff2, .pdf), BY_EXT_KNOWN (a fixed list of ~38 web/document/media extensions).
+
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: scandir walk, skips symlinks and heavy dirs (VCS, caches, venvs, node_modules, build/dist/target, IDE dirs); slashed patterns delegate to Path.rglob; unreadable dirs yield nothing.
+- log_info / log_warning / log_error(msg: str) -> None: loguru when importable, otherwise stderr prints (warnings and errors prefixed).
+- _write_urls(path: Path, urls: Iterable[str], append: bool = False) -> None: create parent dirs; one URL per line; when appending to a non-empty file prepend a separating newline.
+- _archive_kind(path: Path) -> Optional[str]: zip, tar, or 7z (plain .7z only, not .tar.7z), else None.
+- _decode_bytes(data: bytes) -> str: utf-8, then chardet detection (when installed, errors ignored), then latin-1 with errors ignored.
+- _read_text_file(path: Path) -> Optional[str]: try utf-8, latin-1, iso-8859-1, cp1252; other read errors warn and continue to the next encoding; final fallback decodes raw bytes; total failure logs an error and returns None.
+- _iter_files(root: Path, skip_dirs: set[str]) -> Iterable[Path]: the file itself, or rglob files whose path parts avoid skip_dirs.
+- _scan_worker(task: tuple) -> set[str]: task is (path string, max size, archives only, files only).
+- cmd_clean, cmd_scan, cmd_split, cmd_filter_jscss, cmd_prune, cmd_move_gitlinks, cmd_save_page, cmd_fetch_files(args: argparse.Namespace) -> int
+- build_parser() -> argparse.ArgumentParser; main(argv: Optional[list[str]] = None) -> int
+
+CLI (all defaults shown): clean: -I/--input (urls.txt), -D/--domains-out (cleaned_urls), -G/--git-out (git_urls). scan: positional inputs (nargs *, default cwd), -o/--output (urls.txt), -g/--git-output (gitlinks.txt), -a/--append (store_true), -A/--archives-only (store_true), -f/--files-only (store_true), -m/--max-size (int, 10485760, 0 = no limit), -s/--skip-dirs (comma-separated names, default from dh.SKIP_DIRS), -t/--git-hosts (default DEFAULT_GIT_HOSTS), -e/--exclude-git-from-output (store_true). split: -i/--input (urls.txt), -o/--output (file_urls.txt, the other-bucket file), -O/--output-dir ("."), -M/--mode (grouped|by-ext, default grouped), -F/--file-exts (comma-separated, default DEFAULT_FILE_EXTS). filter-jscss: -i, -o (filtered_urls.txt). prune: -i (urls.txt), -r/--aggressive (store_true). move-gitlinks: positional input, -g/--git-output (gitlinks.txt). save-page: positional url, -p/--project-folder (./saved_pages/), -P/--project-name (None, defaults to the URL), -b/--bypass-robots (store_true, default True) with -n/--no-bypass-robots (store_false), -E/--debug (store_true, default True) with -N/--no-debug, -B/--open-in-browser (store_true, default True) with -R/--no-open-in-browser. fetch-files: -i (urls.txt), -o (file_urls.txt), -d/--download (nargs ?, const downloads, default None, meaning extract only).
+
+## Behavior & Invariants
+scan: inputs default to the cwd; missing paths warn and are skipped; files are deduplicated preserving first-seen order; each file over --max-size (when nonzero) is skipped; --files-only skips archives, --archives-only skips non-archives. Zip, tar and 7z members are read in memory and URL-extracted per member, logging (not raising) member and archive errors; plain files go through the encoding ladder. Work distributes over a multiprocessing Pool of dh.MAX_WORKERS with imap_unordered and a tqdm progress bar (serial when one worker or one task; tqdm absent degrades to a plain iterator). Git-host URLs are classified by case-insensitive substring match against --git-hosts; the main output excludes them only with -e; both outputs are written sorted, appended when -a is given. Log both written counts; return 0.
+
+clean: read the input (missing file is error 1); per line, the urlparse netloc is collected into a domain set (empty netlocs included), parse failures echo the line unchanged, and lines whose netloc is exactly github.com also append to a github list. Domains are written one per line via dh.atomic_write; github lines are appended raw to the git-out file; log both counts.
+
+split: normalize --file-exts to leading-dot tuples. grouped mode buckets URLs ending in html (.html/.htm), pdf, whl, targz (.tar.gz/.tar.xz/.tgz/.txz), font (.ttf/.woff/.woff2/.eot/.otf/.ttc), js_css (.js/.css); a URL qualifies only when it ends with a group extension or a --file-exts entry; unmatched qualifying URLs form the other bucket written sorted to --output; each non-empty group writes {name}_urls.txt via atomic_write (newline-joined). by-ext mode strips surrounding quotes, takes the final path segment (or the whole URL), requires a dot, buckets by the lowercased final extension only when it is in BY_EXT_KNOWN, and writes {ext}_urls.txt sorted by extension with a trailing newline. No buckets logs that nothing was found and returns 0.
+
+filter-jscss: keep deduplicated URLs whose urlparse path matches an optional .min. prefix plus js or css (case-insensitive); write newline-joined to --output.
+
+prune: normal mode normalizes each URL (adds https:// when a scheme is missing, lowercases the host, strips one trailing path slash), maps each to its root — github.com URLs root at owner/repo, others at the bare host — keeps the shortest normalization per root, then discards any candidate whose host matches an already-kept URL whose path is a path-prefix of it; the survivors are sorted. aggressive mode collapses every URL to its root (github owner/repo or bare https host), deduplicates, sorts. The result overwrites the input file in place via atomic_write with a trailing newline when non-empty; log the before/after counts.
+
+move-gitlinks: rewrite the input keeping only non-github lines (substring github.com), appending the removed lines to --git-output after a blank separator line; with nothing moved log that and return 0.
+
+save-page: delegate to pywebcopy.save_webpage with the URL, project folder, project name defaulting to the URL, and the bypass-robots/debug/open-in-browser flags (delay None, threaded False); return 0.
+
+fetch-files: extract URLs from each line, strip surrounding punctuation (quotes, angle brackets, parentheses, commas, semicolons), keep only URLs whose decoded lowercase path ends in a FETCH_EXTS entry, dedupe, and write sorted with a trailing newline when non-empty. With --download and matches, create the directory and download each URL with requests (30-second timeout, redirects allowed, User-Agent urlkit/1.0), writing bytes via dh.atomic_write under a filename of the sanitized URL path stem plus the first 10 hex chars of the SHA-256 of the URL plus the original extension; print [OK] or [FAIL] per URL with destination or error, parallelized over a Pool of dh.MAX_WORKERS when greater than 1. Return 0.
+
+main validates that dh.MAX_WORKERS is at least 1 (parser.error otherwise, exit 2) and dispatches.
+
+## Constraints
+
+- Stdlib: argparse, collections, fnmatch, hashlib, os, pathlib, re, sys, typing, urllib.parse, zipfile, tarfile (lazy).
+- dh as used: MAX_WORKERS (int worker count for pools), SKIP_DIRS (comma-separated default directory skip-list consumed via split), atomic_write(path, data) atomic replace (text with encoding kwarg, binary with bytes).
+- Third-party, feature-detected: loguru (optional, stderr fallback), tqdm (optional, identity fallback), chardet (optional encoding detection), py7zr (7z archives), pywebcopy (save-page), requests (downloads). zipfile/tarfile/py7zr imports happen inside the extraction functions.
+
+## Known Issues
+- Three import guards are dead code: _extract_from_7z, cmd_save_page and _download_one contain try/pass/except ImportError blocks placed after the import, so a missing py7zr, pywebcopy or requests raises instead of degrading. Correct behavior: guard the actual import — 7z extraction warns py7zr not installed and yields no URLs; save-page logs the pip-install error and returns 1; download reports a per-URL failure instead of crashing the run.
 """
 
 from __future__ import annotations

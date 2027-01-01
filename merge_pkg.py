@@ -1,4 +1,32 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a package-merging build tool that collapses a Python package directory into one runnable .py file using the ast module, embedding assets as base64.
+
+## Goal
+Given a project directory (whose name becomes the root package name) and an output path, parse every .py file below it, rewrite relative imports to absolute ones, concatenate all code into a single module (assignments, then classes, then functions, then main-guard bodies), prepend a base64 asset loader when an assets/ directory exists, and write the merged source.
+
+## Interface
+CLI (no argparse): exactly two positional arguments via sys.argv — project_dir, output_file; fewer than 2 prints "Usage: python merge_package.py <project_dir> <output_file>" and exits 1.
+Helper rglob plus module constant _RGLIB_SKIP_DIRS: standard scandir-based recursive fnmatch walk (symlinks skipped, skip-dir names pruned, OSError silent, patterns containing a slash delegate to Path.rglob).
+Class Module: __init__(self, name: str, path: Path) with attributes imports, functions, classes, assignments, main_body (lists) and dunder_all (None until found).
+Functions:
+- parse_module(module: Module) — classify top-level AST nodes.
+- resolve_imports(modules: dict, root_pkg_name: str) -> list
+- package_assets(asset_dir: Path, root_pkg_name: str) -> tuple
+- merge_package(project_dir: str, output_file: str)
+
+## Behavior & Invariants
+- parse_module: read UTF-8, ast.parse; an Assign targeting __all__ is stored in dunder_all and also kept in assignments; Import/ImportFrom nodes go to imports; an If whose test unparses containing both "__name__" and "__main__" contributes its body to main_body and is consumed; FunctionDef/AsyncFunctionDef go to functions; ClassDef to classes; everything else to assignments.
+- resolve_imports: rewrite each ImportFrom with level greater than 0 into an absolute import computed from the module name (level 1 resolves against the parent package; deeper levels drop one fewer part). When the resolved module equals the root package name and the first alias is not "*", replace the statement with one "import {root}.{alias} as {asname or name}" statement per alias appended to the final list; otherwise keep the rewritten import. All imports are collected and each module's import list is emptied afterwards.
+- package_assets: walk asset_dir with os.walk; key each file by its path relative to asset_dir.parent (keys start with the assets directory name), value is the base64 text of the bytes. Generate loader AST statements that, at import time, decode every asset into a fresh tempfile.mkdtemp directory (creating subdirectories as needed) and patch builtins.open so open() calls given strings starting with "{root_pkg_name}/" (or the same prefix using the platform separator) are redirected into that temp directory.
+- merge_package: module name is the dotted path relative to the project's parent with the suffix removed and a trailing ".__init__" stripped; __pycache__ entries skipped. Output is a module docstring line reading "Single-file build of {root_pkg_name}", then asset loader nodes, then resolved imports, then every module's assignments, classes and functions (module discovery order), then for each module with a main body an "if __name__ == '__main__':" block carrying that body. ast.unparse the assembled module, write UTF-8, print "Successfully merged {pkg} into {output}".
+
+## Constraints
+Shebang; from __future__ import annotations; stdlib only: ast, base64, fnmatch, json, os, pathlib, sys. No third-party imports.
+
+## Spec Gaps
+Asset keys are prefixed with the assets directory name while the generated open() redirect matches strings starting with the package name; reproduce this exact asymmetric behavior unless a clearer intent is available.
+"""
+
 from __future__ import annotations
 import ast
 import base64

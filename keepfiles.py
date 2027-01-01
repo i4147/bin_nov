@@ -1,12 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Filter a list of paths to file paths only (optionally by extension).
+"""PROMPT: Implement a list-filter CLI that reads a file of paths, keeps only the lines pointing to existing files (optionally filtered by extension), and rewrites the list in place with atomic writes and stderr reporting.
 
-Reads a file of paths (one per line), keeps only lines pointing to
-existing files, and rewrites the file in place.
-Default behaviour is identical to the original script; new flags are
-all opt-in.
+## Goal
+Input: a paths_file with one path per line. Blank lines are dropped; lines whose path is not an existing file, or fails the extension filter, are removed. Default: rewrite paths_file in place; -o writes elsewhere. Termux pipeline tool.
 
+## Interface
+- atomic_write(path: Path, content: str) -> None: when the parent directory does not exist, sys.exit("Error: directory does not exist: {parent}") (stderr message, exit 1); otherwise write a sibling temp file named {name}.tmp and replace it onto path.
+- normalize_exts(exts: list[str]) -> set[str]: split on commas, strip, lowercase, prepend a dot when missing; empty pieces ignored.
+- matches_exts(path: Path, exts: set[str]) -> bool: True when exts is empty or the lowercased file name ends with any extension.
+- parse_args(argv: list[str]) -> argparse.Namespace: prog is the basename of argv[0], fallback "remove_dirs.py"; parses argv[1:].
+- main(argv: list[str] | None = None) -> None: defaults to sys.argv; exit 0 on all non-fatal paths.
+CLI: description "Keep only file paths in a list file and update it in place."; positional paths_file (Path); -e/--ext (append, metavar EXT): keep only files with this extension, repeatable and comma-separated; -o/--output FILE: write results there instead of updating the input in place; -r/--removed FILE: also write the removed lines; -n/--dry-run: write nothing, only report; -q/--quiet: summary counts only; -v/--verbose: also list the kept lines.
+
+## Behavior & Invariants
+- paths_file must be an existing file, else sys.exit("Error: not a file: {path}").
+- Lines are stripped; kept and removed lists preserve input order.
+- Unless dry-run: the kept lines are written to the output target (or the input file) joined with newlines plus a trailing newline when nonempty; the removed lines likewise when -r is given.
+- All reporting on stderr: "Removed {n} line(s):" followed by "  - {line}" per removed line (only "Removed {n} line(s)." when quiet); "Removed 0 lines." when nothing was removed; dry-run adds "Dry run: no files were modified.".
+
+## Known Issues
+- -v/--verbose was parsed but its reporting block was commented out (dead flag). Fixed behavior: when set, print "Kept {n} line(s):" followed by "  + {line}" per kept line on stderr.
+
+## Constraints
+ stdlib only: argparse, pathlib, sys.
+- Entry: raise SystemExit(main()).
 """
 
 from __future__ import annotations

@@ -1,24 +1,58 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-pyrg — ripgrep-like recursive search in Python.
+"""PROMPT: Implement prg.py, a single-file ripgrep-style recursive search CLI for Termux (prog pyrg) with regex and fixed-string matching, type/extension/glob filtering, gitignore awareness, context groups, replace previews, JSON/count/quiet modes, and a worker-count-configurable process pool.
 
-A single-file, dependency-light re-implementation of the parts of
-ripgrep that matter for interactive and scripted use.
+## Goal
 
-Highlights over the previous iteration: * -t/--type presets (py, md,
-json, log, ...) * -A/-B/-C context lines, with '--' separators between
-groups * -v/--invert-match * --stats (files searched / matched /
-matches / elapsed) * --no-messages, otherwise unreadable files report
-to stderr * -M/--max-count N * -q/--quiet (exit code only) * --json
-(one JSON object per match) * .gitignore / .ignore awareness with
---no-ignore opt-out * --files (list candidates, do not search) *
--o/--only-matching and --replace REPL (with backrefs) * --multiline
-(regex over whole file, DOTALL) * --encoding ENC * -L/--follow
-symlinks with cycle detection * --sort path|none * --heading /
---no-heading * --max-depth N, --exclude-dir NAME *
---files-without-match * per-directory filename colors *
-ProcessPoolExecutor + as_completed (streaming results)
+Recursively search text files under given paths for a regex or a literal string and present matches as colored grouped lines with optional context, or as file lists, per-file counts, or per-match JSON. Replacement is an output preview and never modifies files. Termux/Android oriented: defaults to the current directory, skips binary files, streams results as workers finish. Diagnostics stay off the console: remove the loguru default stderr sink and add a file sink at the absolute path /data/data/com.termux/files/home/tmp/apps/pyrg.log (loguru creates the file).
 
+## Interface
+
+Termux env shebang and future-annotations import. Third-party imports exactly: dh (is_binary: truthy for binary files), fastwalk (walk_files imported at module level and kept only for API compatibility; the search uses the module's own walker), and loguru. Everything else is stdlib.
+
+Constants:
+
+- IGNORED_DIRS: set of pruned directory names: .git, .hg, .svn, node_modules, __pycache__, .ruff_cache, .pytest_cache, .mypy_cache, .tox, .venv, venv, .idea, .vscode.
+- TYPE_PRESETS: dict of preset name to a set of dot-prefixed extensions: py (.py .pyi .pyx .pyw), md (.md .markdown .mdx), json (.json .jsonl .geojson), log (.log), js (.js .jsx .mjs .cjs), ts (.ts .tsx), rust (.rs), go (.go), c (.c .h), cpp (.cpp .cc .cxx .hpp .hxx .hh), java (.java), rb (.rb), php (.php), html (.html .htm), css (.css .scss .sass .less), yaml (.yaml .yml), toml (.toml), sh (.sh .bash .zsh), sql (.sql), xml (.xml), csv (.csv .tsv).
+- DEFAULT_WORKERS: 8, the default worker count.
+- ANSI presentation constants (classic SGR colors: bright blue, cyan, green, yellow, magenta, bold, reset) plus a seven-entry path palette of further SGR colors; exact values are presentation choices, roles are fixed under Behavior.
+- OutputLine: tuple of (line number, text, is-match flag, list of highlight spans as (start, end) pairs). FileResult: dataclass (plain, no slots) with fields path: str, groups: list of list of OutputLine (default empty), match_count: int = 0, error: str or None = None.
+
+Public functions:
+
+- _stable_hash(s: str) -> int: FNV-1a over the string (start from 2166136261; per character xor its ordinal, multiply by 16777619, mask to 32 bits).
+- color_for_path(path: str, enabled: bool) -> str: palette entry chosen by hashing os.path.dirname(path) or "."; empty string when disabled.
+- normalize_extension, parse_extension_args, resolve_type_presets (unknown preset raises ValueError naming it and listing known presets sorted), matches_any_glob, _open_output, _should_color: same contracts as any ripgrep-style sibling: normalization strips, lowercases, drops trailing dots and ensures one leading dot; extension arguments comma-split; globs match the full path string or the base name; output opens stdout or a UTF-8 file with untranslated newlines; color needs never/always handling and otherwise stdout target, unset NO_COLOR and isatty.
+- IgnoreMatcher: cached per-directory rule loading from .gitignore then .ignore; static _glob_to_regex(pattern, anchored) -> str; is_ignored(path, root) -> bool.
+- _walk_dir(root, *, max_depth, follow_symlinks, exclude_dirs, ignore_matcher, search_hidden) -> Iterator[Path]; get_files(paths, include_globs, exclude_globs, exclude_dirs, search_hidden, max_size, extensions, max_depth, follow_symlinks, ignore_matcher) -> Iterator[Path].
+- _spans_for_line, _apply_replace_line, _replace_fixed, _build_groups, _process_lines, _process_multiline, _replace_spans, _colorize_line, worker(job: dict) -> FileResult: matching, grouping and replacement contracts as specified below; _process_lines and _process_multiline take the rel_path, pattern, context, max-count, replace and only-matching parameters shown in that order.
+- _emit_path(path: str, out_fh: TextIO, color: bool) -> None and emit_result(result, args, out_fh, color: bool, heading: bool) -> None: color and heading are required parameters without defaults.
+- build_argparser() -> argparse.ArgumentParser; _collect_files(args) -> list of Path; _run_files_mode(args, cwd) -> int; _search_quiet(files, cwd, regex_pattern, fixed, args) -> bool; main(argv: list[str] | None = None) -> int.
+
+CLI (prog pyrg): positional pattern (nargs ?) and paths (nargs *, default ["."]); -r/--regexp (dest pattern_e); -e/--extension (append, EXT); -t/--type (append, TYPE); -i/--ignore-case; -F/--fixed-strings; -v/--invert-match; --multiline; -o/--only-matching; --replace REPL; -n/--line-number (default True); --no-line-number; -l/--files-with-matches; --files-without-match; -c/--count; -q/--quiet; --json; --heading (default None) and --no-heading; --sort path or none, default none; --color auto, always or never, default auto, and --no-color; --out-file FILE; -A/--after-context int 0; -B/--before-context int 0; -C/--context int; --hidden; -g/--glob append; -x/--exclude append; --exclude-dir append; --max-depth int; --max-filesize int default 10000000; -M/--max-count int 0; --no-ignore; -L/--follow; --encoding default utf-8; --files; --stats; --no-messages; -j/--workers int default DEFAULT_WORKERS.
+
+Exit codes: 0 when at least one file matched (or --files success); 1 no match or no candidate files; 2 missing pattern, invalid regex, or unknown type preset; 130 on Ctrl-C. Entry: raise SystemExit(main()).
+
+## Behavior and Invariants
+
+File selection: -e extension filters and -t type presets merge into one extension set. Literal file arguments pass the post-filters; directory arguments are walked. -C sets both after and before context. The walk is an explicit-stack depth-first scan over os.scandir: scandir or stat failures skip the entry silently; dot-entries are skipped unless --hidden; symlinks are skipped unless -L/--follow, and when following, (device, inode) pairs are remembered to break cycles; directories named in --exclude-dir or IGNORED_DIRS are pruned; directories that would place children beyond --max-depth are not descended; ignore rules prune files and directories before yielding unless --no-ignore. Post-filters per candidate: the lowercased suffix must belong to the extension set when one is set; the size must not exceed --max-filesize (unreadable files are dropped); when include globs are set at least one must match the full path or base name; exclude globs must match neither. Path arguments that are neither file nor directory are silently skipped.
+
+Ignore files: per directory load .gitignore then .ignore (UTF-8, undecodable bytes replaced), cached per directory. Skip blank lines and comments (optional indent then hash). A backslash before a leading hash or bang escapes it. A leading bang negates; a trailing slash restricts the rule to directories; a leading slash anchors it. Glob conversion: single star matches within one path segment, double star matches anything, a double star followed by a slash makes the whole prefix optional, question mark matches one non-slash character, bracket classes convert with bang as negation, an unterminated bracket stays literal, everything else is escaped. Rules match by searching the candidate path relative to the rule directory; unanchored rules get an implicit any-prefix and all rules get an implicit optional trailing-slash-and-rest suffix; invalid patterns are dropped. Matching: every (ancestor directory, relative suffix) pair is tested; within one level later matches override earlier ones; directory-only rules never match files; paths outside the walk root are never ignored.
+
+Matching core: regex mode compiles with MULTILINE always, plus IGNORECASE with -i and DOTALL with --multiline. Fixed-string mode scans case-folded text for non-overlapping occurrences; an empty needle never matches. Line mode: spans per line; -v inverts the per-line verdict and clears spans; --max-count stops after the limit per file. Multiline mode (regex with --multiline and not inverted) runs the regex over the whole file: zero-length matches are skipped, each match maps to the range of lines it touches via binary search over line-start offsets, touched lines get clipped spans (a touched line with no visible span gets a whole-line span), and --max-count counts distinct touched lines. Only-matching emits one row per span (one row per accepted line when inverted) carrying the span text or its replacement and a full-row highlight.
+
+Replacement (preview only, never writes files): line mode with a regex expands the template per match, supporting numbered and named backreferences, falling back to the literal template when the template is invalid; fixed mode substitutes literally, or via a case-insensitive substitution whose replacement is taken literally; multiline mode substitutes the literal template text. Highlight spans are recomputed after replacement.
+
+worker(job) is a module-level pure function over a payload dict (path, cwd, regex, fixed, ignore_case, invert, before, after, max_count, multiline, encoding, replace, only_matching) so it can be pickled for the pool. It displays the path relative to cwd when possible; a per-file compile failure yields an error result with an invalid-regex message; binary files (dh.is_binary) are skipped silently; the file is read whole with the chosen encoding, undecodable bytes replaced and newlines untranslated; OSError becomes an error result carrying the strerror; other processing failures become error results and never abort the run.
+
+Concurrency: with --workers <= 1 workers run sequentially in file order; otherwise all jobs are submitted to a ProcessPoolExecutor of that many workers and results are consumed in completion order (streaming, unsorted). A worker crash surfaces as an error result with the pseudo-path <worker>.
+
+Emission: -l prints matching paths only; --files-without-match also prints zero-match files as plain paths; -c prints one path:count line per searched file, never colored; --json prints one object per match line with keys path, line, col (1-based column of the first span) and text, unicode preserved, color disabled. Default rendering: when heading is on (the default when colored) print the file path once in its palette color, then two-space indented lines; otherwise prefix each line with the palette-colored path and a separator, colon for matches and dash for context. Line numbers print by default, in green when colored. Match highlights insert bold blue before each span and reset after; contiguous groups are separated by a -- line. Per-path palette color is picked by the stable hash of the parent directory. Color decision: never or always directly; auto requires writing to stdout, an isatty stdout and no NO_COLOR; heading defaults to the color decision when not given. --out-file redirects all output (opened for writing UTF-8 with untranslated newlines, closed at the end) and stderr then notes the results file; this works for --files too.
+
+Modes and exit: --files lists the candidate files relative to cwd (sorted by path string when --sort path) and exits 0. --sort path also sorts before searching. --quiet suppresses all output and runs jobs with max-count 1, no context and no replacement; the pool short-circuits by cancelling remaining futures on the first match; exit 0 on any match else 1. An empty candidate set prints a no-files message on stderr (suppressed by --no-messages), exit 1. A missing pattern prints a usage hint on stderr, exit 2; an invalid regex prints Invalid regex plus the reason, exit 2; an unknown type preset prints its ValueError message, exit 2. Ctrl-C prints a cancelled note, exit 130. --stats prints to stderr: the number of files searched, files matched, total matches, elapsed seconds to two decimals, plus an error count when any. Final exit is 0 when any file matched else 1.
+
+## Constraints
+
+Keep the shebang and future-annotations import. Keep the fastwalk walk_files import at module level for API compatibility even though the built-in stack-DFS walker is the specified strategy. Third parties exactly dh, fastwalk and loguru as used above; the rest is stdlib (argparse, bisect, fnmatch, json, os, pathlib, re, sys, time, typing, dataclasses, collections.abc, and concurrent.futures imported lazily inside main and the quiet search). Keep worker picklable; read each file whole once; keep collection separate from the streaming search.
 """
 
 from __future__ import annotations

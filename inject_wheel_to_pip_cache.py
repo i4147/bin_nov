@@ -1,4 +1,17 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement inject_wheel_to_pip_cache.py, a CLI tool that copies a wheel into pip's cache directory in the hashed-layout location pip expects, alongside a JSON metadata sidecar.
+
+## Interface
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`; stdlib email (policy, parser.Parser), hashlib, json, pathlib, shutil, subprocess; zipfile and sys may be imported locally.
+
+Functions:
+- `extract_wheel_metadata(wheel_path: Path) -> dict` — open the wheel as a zip, find the first name ending .dist-info/METADATA (raise ValueError `No METADATA found in wheel <path>` when absent), parse it with email Parser using compat32 policy. Return a dict with fixed keys: url as file:// plus absolute path, filename, size from stat, sha224 hex digest of the wheel bytes, origin "manual_cache"; plus, for each of the metadata fields Name, Version, Summary, Home-page, Author, License, Requires-Python, Requires-Dist present with a truthy value, add key = field lowercased with hyphens replaced by underscores (e.g. requires_dist).
+- `add_wheel_to_pip_cache(wheel_path: Path) -> None` — get the cache root via `pip cache dir`; compute sha224 of the wheel bytes; create <cache>/wheels/<h[:2]>/<h[2:4]>/<h>/ with parents; copy2 the wheel there under its own name; write the metadata dict as <wheel name>.json with indent 2; print `Wheel cached at: <path>` and `Metadata cached at: <path>`.
+
+## Behavior
+CLI (main guard): import sys locally; require exactly one argument, else print `Usage: python add_wheel_to_cache.py <path/to/wheel.whl>` and exit 1; verify the path exists, else print `Error: Wheel file <path> does not exist` and exit 1; then add_wheel_to_pip_cache. Requires pip on PATH.
+"""
+
 from __future__ import annotations
 from email import policy
 from email.parser import Parser

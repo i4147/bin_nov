@@ -1,23 +1,61 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Multi-threaded 7-Zip compression/decompression tool.
+"""PROMPT: Implement a Termux CLI tool that compresses and decompresses the files and folders of the current directory with 7-Zip (py7zr) at maximum LZMA2 settings, using a parallel worker pool, and deletes originals only when space is actually saved.
 
-Generate a Python script that compresses and decompresses files and
-folders using py7zr with maximum LZMA2 compression settings (preset 9,
-256MB dictionary, solid, header compression, 4MB blocks).
-Use multiprocessing.Pool with 8 workers for parallel chunk
-compression.
-Provide a CLI with -c/--compress (default) and -d/--decompress modes.
-Chunk large files via mmap at 512KB (CHUNK_SIZE), compress small files
-in memory, and compress folders recursively.
-Only compress files >= 1KB that are not already compressed (.7z, .xz,
-.gz, .bz2, .br, .zst, .zip, .rar).
-Skip compression when no space is saved.
-Use loguru for logging, pathlib for paths, and full type annotations
-with docstrings.
-Include a fsz() helper for human-readable file sizes.
-Use a temporary directory under the system temp path named py7zr_temp.
+## Goal
+Operates solely on the current working directory. Compression mode packs every eligible top-level file into a sibling name-with-.7z archive and every top-level directory into a sibling directory.7z archive; decompression mode extracts every top-level .7z archive to a same-named file or directory and removes the archive. Progress and totals are printed to stdout; status messages go through loguru. Exit status is 0 normally and 1 on interrupt or unexpected error.
 
+## Interface
+Constants:
+- MAX_WORKERS = 8, multiprocessing pool size
+- CHUNK_SIZE = 524288, threshold between in-memory and chunked compression
+- SMALL_FILE_THRESHOLD = 32768, chunk granularity used by chunked compression
+- TEMP_DIR = Path(tempfile.gettempdir()) / "py7zr_temp"
+- SEVENZ_SETTINGS: dict with filters [{"id": py7zr.FILTER_LZMA2, "preset": 9}], dictionary_size 256 MiB, solid True, header_compression True, block_size 4 MiB
+- COMPRESSED_EXTENSIONS: (".7z", ".xz", ".gz", ".bz2", ".br", ".zst", ".zip", ".rar")
+- _RGLIB_SKIP_DIRS: set of directory names pruned by rglob (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle)
+
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursive scandir-based glob that never follows symlinks, prunes skip_dirs (default _RGLIB_SKIP_DIRS); patterns containing a slash delegate to Path.rglob; returns every entry (files and directories) whose name matches the fnmatch pattern.
+- fsz(size: float) -> str: human-readable size, two decimals, units B through PB.
+- should_compress(path: Path) -> bool
+- get_files(directory: Path, mode: str = "compress") -> list[Path]: mode "compress" yields sorted eligible files, "decompress" yields sorted top-level .7z files; symlinks never included.
+- get_dirs(directory: Path) -> list[Path]: sorted non-symlink subdirectories.
+- decompress_file(path: Path) -> bool (unreferenced utility, see Known Issues).
+- compress_in_memory(infile: Path, outfile: Path) -> bool
+- compress_chunk(data: bytes, chunk_id: int, temp_dir: Path) -> Path (pool worker, module-level picklable).
+- compress_chunked(in_path: Path, out_path: Path, file_size: int) -> bool
+- async compress_folder_async(folder_path: Path, output_path: Path) -> bool
+- compress_file(path: Path) -> tuple[bool, int, int]
+- async process_compress() -> None; async process_decompress() -> None; async main_async(mode: str = "compress") -> None
+- _build_parser() -> argparse.ArgumentParser; main() -> None
+
+CLI contract (prog name is the script name, RawDescriptionHelpFormatter with an epilog listing examples and the 7-Zip settings): mutually exclusive group with -c/--compress (store_true; compression is the default when neither flag is given) and -d/--decompress (store_true). No positionals; all work targets the current directory.
+
+## Behavior & Invariants
+Eligibility (should_compress): a regular non-symlink file whose suffix is not in COMPRESSED_EXTENSIONS and whose size is at least 1024 bytes; any OSError or PermissionError means not compressible.
+
+Every archive is created with LZMA2 preset 9 filters, a 256 MiB dictionary, solid mode and header compression (block_size is recorded in SEVENZ_SETTINGS but not passed to SevenZipFile).
+
+In-memory path (files smaller than CHUNK_SIZE): the whole file is read; an empty file fails. A named temporary file with a .7z suffix receives the archive (arcname is the bare file name); the archive bytes are then written to the destination and the temporary file is always removed. OSError, MemoryError and py7zr.Bad7zFile are caught, logged and return False.
+
+Chunked path (files CHUNK_SIZE or larger): a per-file work directory TEMP_DIR/compress_<stem> is created. The file is memory-mapped read-only and split into ceil(file_size / SMALL_FILE_THRESHOLD) chunks; every chunk is submitted with apply_async to a lazily created shared multiprocessing.Pool of MAX_WORKERS processes. The worker writes chunk_NNNNNN.bin (six-digit zero-padded id) into the work directory, compresses it to chunk_NNNNNN.7z (arcname the bare chunk name) and removes the .bin file. Results are collected in submission order; any chunk failure is logged and fails the whole file. The final destination archive then contains every chunk archive as an entry named chunk_NNNNNN.7z. The work directory is removed on every outcome. Note the chunk slice size is SMALL_FILE_THRESHOLD (32 KiB), not CHUNK_SIZE.
+
+Folder path: compression runs in the default asyncio executor via writeall(folder, arcname=folder name). A missing output is a failure. The original size is the sum of rglob(folder, "*") regular file sizes. When the archive is smaller than the source tree, the folder is deleted recursively and the saved percentage is printed; otherwise a "did not save space" warning is logged and the archive is deleted. Any exception deletes a partially written archive and returns False.
+
+compress_file: destination is the source name with its suffix kept and .7z appended (foo.txt becomes foo.txt.7z). An existing destination skips the file with a message. A zero-size file is skipped. After success: a zero-byte archive is deleted and counted as failure; an archive not smaller than the source is deleted with a "no space saved" warning; otherwise the source file is deleted and (True, original, compressed) is returned. Every failure returns (False, 0, 0). OSError, PermissionError and py7zr.Bad7zFile are caught and logged.
+
+Compression pass: creates TEMP_DIR, prints a fixed settings banner (format, filter, dictionary, solid, header compression, block size, workers, chunk size), compresses each subdirectory first with a per-directory success or error log, then each eligible file behind an [i/n] progress line, and prints totals (original, compressed, saved bytes and percent) when at least one file succeeded, else a "no files were successfully compressed" error.
+
+Decompression pass: for each sorted top-level .7z, if the target name already exists the archive is skipped with a warning; otherwise extractall into the target, measure its size (single file or recursive rglob sum), print progress and delete the archive. Totals are printed when at least one archive succeeded, else an error.
+
+main: maps the flags to a mode (decompress only when -d is given), runs the asyncio entry, turns KeyboardInterrupt and unexpected exceptions into exit status 1 with a log line, and always shuts the pool down (close, join, reset to None).
+
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, asyncio, fnmatch, mmap, multiprocessing.Pool, os, pathlib, shutil, sys, tempfile, typing (Any, Final). Third-party: py7zr (SevenZipFile read/write/extractall/writeall, Bad7zFile, FILTER_LZMA2) and loguru (logger imported inside every function that logs; default stderr sink). Pool workers must be top-level picklable functions; loguru imports stay inside functions so pool workers never trigger logging setup at import time.
+
+## Known Issues
+- decompress_file is implemented but never called; the decompression pass does its own inline extraction. Specify it as a working utility (open the archive, extract into a temp dir, move the extracted entry named like the destination into place, print and unlink) or omit it; it must not participate in the main flow.
+- The narrative claims 512 KiB chunks, but chunked compression slices at SMALL_FILE_THRESHOLD (32 KiB); CHUNK_SIZE only selects between in-memory and chunked modes. Keep the implemented behavior.
 """
 
 from __future__ import annotations

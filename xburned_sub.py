@@ -1,4 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement an OCR pipeline that extracts burned-in subtitles from a video: sample frames, OCR the bottom subtitle band with tesseract in parallel, merge repeated lines, and write an SRT file.
+
+## Goal
+Input: a video file (Termux, OpenCV with ffmpeg backend). Output: a SubRip .srt with timestamps derived from the video's native fps; default OCR language "fas" (Persian). Library-style API plus a thin argv-based CLI.
+
+## Interface
+- _ocr_worker(frame_data: tuple, ocr_config: str) -> tuple[float, str]: input is (timestamp, BGR ndarray); grayscale, OTSU binary threshold, pytesseract.image_to_string(binary, config=ocr_config).strip(); prints the text; any exception returns the timestamp with an empty text.
+- _frames_are_similar(a, b, threshold=0.97) -> bool: resize both frames to 64x32, absdiff, similarity = 1 - diff.sum() / (diff.size * 255); similar when at or above the threshold.
+- extract_frames(video_path: str, sample_fps=2.0, subtitle_top_ratio=0.75) -> list[(timestamp, region)]: cv2.VideoCapture; unopenable raises OSError "Cannot open video: {path}"; native fps from CAP_PROP_FPS with a 25.0 fallback when zero; sample every max(1, int(native_fps / sample_fps)) frames; region = the frame rows from int(height * subtitle_top_ratio) down (the bottom band), copied; a region is kept only when it is the first or dissimilar from the previously kept one; timestamp = frame_index / native_fps; prints the running frame count as progress; releases the capture.
+- _merge_subtitles(subtitles: list[dict], gap_threshold=1.0) -> list[dict]: dicts with start, end and text keys; consecutive entries with identical text and a start within gap_threshold of the current end extend it; others are flushed in order; empty input returns an empty list.
+- extract_burned_subs_ocr(video_path: str, output_srt_path: str, lang="fas", sample_fps=2.0, workers: int | None = None) -> None: workers defaults to max(1, cpu_count - 1); OCR config "--oem 3 --psm 6 -l {lang}"; a multiprocessing Pool maps _ocr_worker over frames; spans are (t, t + 1/sample_fps) for nonempty texts, sorted by start, then merged; the SRT is written UTF-8 as index line, "HH:MM:SS,mmm --> HH:MM:SS,mmm", text line, blank line. Prints stage banners [1/3], [2/3], [3/3] and "Done.".
+- format_time(seconds: float) -> str: two-digit hours, minutes and seconds, three-digit milliseconds, comma before milliseconds.
+CLI (no argparse): with fewer than 2 argv entries print "Usage: python xburned_sub.py <video> [output.srt] [sample_fps] [workers]" and exit 1; output defaults to "extracted_subs.srt", sample fps to 2.0, workers to 4; language is not CLI-selectable.
+
+## Known Issues
+- format_time scaled the fractional second by 400, producing milliseconds outside the SRT 000-999 range; fixed behavior scales by 1000.
+- The workers argument was ignored (the pool was hard-coded to 4 processes); fixed behavior sizes the pool from workers.
+- The usage string contained HTML-escaped angle brackets; fixed behavior prints plain angle brackets.
+
+## Constraints
+ Top-level imports: functools.partial, sys, numpy (np.ndarray annotations only). cv2, pytesseract and multiprocessing are imported lazily inside functions. Third-party contracts as used: cv2 (VideoCapture, CAP_PROP_FPS, cvtColor, threshold with THRESH_BINARY plus THRESH_OTSU, resize, absdiff), pytesseract.image_to_string, numpy arrays.
+- Entry: the main guard parses sys.argv and calls extract_burned_subs_ocr.
+"""
+
 from __future__ import annotations
 from functools import partial
 import sys

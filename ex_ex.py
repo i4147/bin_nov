@@ -1,4 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement ex_ex.py, a tree-sitter based Termux script that harvests Python top-level docstring-style nodes and writes them into per-folder output files.
+
+## Goal
+Walk the current directory for .py files, parse each with tree-sitter, collect the source text of every top-level node whose node type is in the module set VALID = {"function_docstrings", "class_docstrings"}, and write the collected snippets grouped by containing folder into output/{folder}/imports.py. On completion print a completion line reporting the number of folders processed. The driver runs at import time: there is no main guard or main() function.
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None): recursive fnmatch matcher built on os.scandir; returns a list of Path; never follows or returns symlinks; silently ignores unreadable directories (OSError); does not descend into names in the skip-dir set (default _RGLIB_SKIP_DIRS: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); entries inside skipped dirs still match if their name fits the pattern; patterns containing a slash delegate to pathlib root.rglob(pattern).
+- extract_file(src: bytes, tree: Tree) -> list[str]: returns the decoded source slice (start byte to end byte) of each child of the tree root whose type is in VALID.
+- Module-level setup: a Parser configured with the Python language, OUT_DIR = Path("output") created with exist_ok, and the VALID set.
+
+## Behavior and Invariants
+Language loading: try tspack.get_language("python"); on ImportError or LookupError fall back to Language(tree_sitter_python.language()). Driver: for each rglob(Path(), "*.py") match, skip files with any path component starting with a dot or a component equal to site-packages, and skip files inside OUT_DIR. Read bytes, parse, extract; when snippets exist, group them under the file's parent directory made relative to "." joining per-file snippet lists with newlines. Output: for each folder with content, write output/{folder}/imports.py with the folder's snippets joined by a blank line, creating parent directories as needed. Unreadable source files propagate their exception.
+
+## Constraints
+; from __future__ import annotations. Stdlib: collections (defaultdict), fnmatch (fnmatchcase), os, pathlib. Third-party: tree_sitter (Language, Parser, Tree; parser.language assignment), tree_sitter_python (language() -> language capsule), and tspack as the preferred language pack.
+
+## Spec Gaps
+With the standard tree-sitter-python grammar the node type names in VALID do not occur as top-level children, so extraction may legitimately yield nothing; keep the VALID-based filter as specified and treat unknown node types as non-matches.
+"""
+
 from __future__ import annotations
 from collections import defaultdict
 from fnmatch import fnmatchcase

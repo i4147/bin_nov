@@ -1,23 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Convert, inspect or dump pickle files. The to-json subcommand serialises the payload (bytes as base64, the non-JSON types as strings), inspect describes the structure and the types with a --max-repr preview and to-raw writes a bytes payload verbatim.
+"""PROMPT: Implement a pickle utility CLI with to-json, inspect and to-raw subcommands that warns before every unpickle and serializes payloads to JSON, structural descriptions or raw bytes.
 
-Usage:
-    pkl_tool {to-json,inspect,to-raw} FILE.pkl [-o OUT] [--stdout]
+## Interface
+- JSON_NATIVE = (str, int, float, bool, type(None)).
+- warn_unpickle(path: Path) -> None: stderr "warning: unpickling {path} executes embedded code - trusted files only!". load_pickle(path) -> object: warn, then pickle.load of the file opened in binary mode.
+- serialize(obj) -> JSON-safe object: native types pass through; dict -> keys via stringify_key with recursive values; list and tuple -> list; set and frozenset -> {"__type__": type name, "items": [recursive items]}; bytes and bytearray -> {"__type__": "bytes", "base64": payload, "length": n}; datetime, date and time -> {"__type__": type name, "iso": isoformat()}; pathlib.Path -> {"__type__": "Path", "value": str}; decimal.Decimal -> {"__type__": "Decimal", "value": str}; objects with __dict__ -> {"__type__": type name, "attrs": {str(k): recursive value}}; anything else -> {"__type__": type name, "repr": repr(obj)}.
+- stringify_key(key) -> str: str as-is; int, float, bool and None via json.dumps; otherwise "{type name}:{key!r}".
+- describe(obj, depth=0, max_depth=2) -> str: dict -> "dict(len={n}, keys={first five keys!r})"; list, tuple, set, frozenset -> "{type name}(len={n})"; bytes and bytearray -> "bytes(len={n})"; str -> "str(len={n})"; otherwise the type name (depth and max_depth accepted but unused).
+- cmd_to_json(args) -> int; cmd_inspect(args) -> int; cmd_to_raw(args) -> int; build_parser() -> argparse.ArgumentParser; main(argv: Sequence of str or None = None) -> int.
 
-Positional arguments:
-    files ... file
+## CLI contract
+description "Pickle -> JSON / inspect / raw (trusted files only!)."; subparsers dest command REQUIRED. to-json ("Convert .pkl to .json"): positional files nargs "+" type=Path; -o/--output type=Path default None ("Single-file output"); -i/--indent int default 2; -s/--stdout store_true. inspect ("Describe a pickle's payload"): positional file type=Path; -m/--max-repr int default 500. to-raw ("Write a bytes payload verbatim"): positional file type=Path; -o/--output default None ("Default: the input name with .raw suffix"); -f/--force-repr store_true ("Non-bytes: write repr() as text"). Each subcommand sets handler; main returns int(handler(args)).
 
-Subcommands:
-    to-json Convert .pkl to .json inspect Describe a pickle's payload to-raw Write a bytes payload verbatim
+## Behavior & Invariants
+- to-json: the first load failure prints "failed: {path}: {exc}" to stderr and returns 1, skipping remaining files; output is json.dumps indent=args.indent ensure_ascii False plus one newline; --stdout prints it verbatim, otherwise the destination is --output when exactly one input file and -o was given, else the input path with its suffix replaced by .json, written via dh.atomic_write with encoding utf-8, printing "{path} -> {dest}".
+- inspect prints four lines: "file:   {file} ({size} bytes on disk)", "type:   {module}.{qualname}", "shape:  {describe(obj)}", "repr:   {text}" with the repr truncated past max-repr into "... [truncated, {n} chars total]".
+- to-raw: bytes payloads written verbatim via dh.atomic_write without an encoding, printing "Wrote {n} raw byte(s) to {dest}"; --force-repr writes repr(obj) utf-8 printing "Wrote repr to {dest}"; otherwise stderr "Payload is {describe(obj)}, not bytes. Use inspect/to-json, or --force-repr." and return 1.
 
-Options:
-    -o, --output Single-file output --indent --stdout --max-repr --force-repr Non-bytes: write repr() as text
-
-Examples:
-    $ pkl_tool inspect model.pkl Unpickling executes code; only open files you trust.
-
+## Constraints
+Stdlib: argparse, base64, collections.abc.Sequence, datetime (imported as dt), decimal.Decimal, json, pathlib, pickle, sys, typing. Third-party: dh.atomic_write (bytes without encoding, text with an encoding keyword). Shebang + from __future__ import annotations.
 """
 
 from __future__ import annotations

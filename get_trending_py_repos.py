@@ -1,4 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement get_trending_py_repos.py, a scraper that fetches GitHub's trending Python repositories for daily, weekly, and monthly windows and saves per-timeframe CSV and JSON snapshots.
+
+## Interface
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`; stdlib csv, dataclasses (asdict, dataclass), json, pathlib. Third-party bs4 (BeautifulSoup) and requests are imported locally inside the fetch function.
+
+Constants: `BASE_URL` = "https://github.com/trending/python"; `TIMEFRAMES` = ["daily", "weekly", "monthly"]; `OUTPUT_DIR` = Path("trending_repos").
+
+Dataclass `Repo` with string fields in order: name, url, description, stars, language, timeframe.
+
+Functions:
+- `fetch_trending(timeframe: str) -> list[Repo]` — GET `<BASE_URL>?since=<timeframe>` with timeout 10 and raise_for_status; parse with BeautifulSoup html.parser selecting article.Box-row entries. Per article: name from the h2 text stripped of newlines and spaces; url = https://github.com plus the h2 anchor href; description from the first p tag or empty; language from the span with itemprop programmingLanguage or empty; stars from the anchor whose href ends with stargazers or the string 0.
+- `save_csv(repos: list[Repo], path: Path) -> None` — DictWriter with fieldnames taken from the Repo annotations order, header plus one asdict row per repo, opened with newline disabled and UTF-8.
+- `save_json(repos: list[Repo], path: Path) -> None` — write json.dumps of the asdict list with indent 2, UTF-8.
+- `main() -> None` — create OUTPUT_DIR with exist_ok; for each timeframe fetch and extend a running list, saving python_trending_<timeframe>.csv and .json; finally print `Saved <N> repos to <resolved OUTPUT_DIR>`.
+
+## Behavior
+Entry: under main guard `raise SystemExit(main())`.
+"""
+
 from __future__ import annotations
 import csv
 from dataclasses import asdict, dataclass

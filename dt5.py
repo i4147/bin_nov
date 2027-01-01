@@ -1,25 +1,51 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-translate_chunks.py — Robust multi-backend text-file translator for
-Termux.
+"""PROMPT: Implement a Termux CLI named translate_chunks that translates a text file chunk-by-chunk through pluggable fallback translation backends, saving resumable state atomically to JSON.
 
-Reads a text file, splits into word-boundary-preserving chunks,
-translates via pluggable backends (deep_translator, deepl, translate,
-googletrans, etc.), resumes from saved state, and writes JSON output
-with atomic saves.
+## Goal
+Translate a UTF-8 text file into a target language on Termux/Android. Inputs: a text file path plus ISO-639-1 source/target codes. Outputs: a JSON state file (chunk list, per-chunk translations, backend used, per-chunk failures, completion timestamp) plus a companion JSONL of failed chunks with timestamps. Runs are resumable: rerunning with the same output skips already-translated chunks. Built for long files (2500-char default chunks) and flaky networks (per-backend exponential-backoff retries, multi-backend fallback).
 
-Features: - 2500-char chunks with word-boundary preservation -
-Multiple translation backends with fallback order - Retry logic (3
-attempts, exponential backoff) - Thread-safe concurrent translation
-(≤2 workers) - Resume from existing JSON, skip translated chunks -
-Atomic writes (temp → rename every 10 chunks) - Failed chunks logged
-to separate file - Graceful Ctrl+C handling - Full debug logging to
-file, errors to stderr - Identity-translation detection (triggers
-retry)
+## Interface
+Constants: DEFAULT_BACKEND_ORDER = deepl, deep_translator, translate, translators_bing, googletrans, pygoogletranslation (fallback priority); BACKEND_FACTORIES maps backend names to factories (the six above plus boto3, optional, not in the default order); LANGUAGE_CODES maps each backend to backend-specific codes for en, es, fr, de, it, pt, ru, zh, ja, ko, ar — zh is zh-CN for deep_translator/googletrans, zh-Hans for translators_bing, plain zh for deepl/translate; unknown codes pass through.
 
-Platform: Termux (Android 7, armv8l 32-bit), Python 3.12 Author:
-Coding Coach Date: 2026-09-23
+Functions:
+- setup_logging(debug_log: Path, error_stderr: bool = True) -> None: reset loguru; DEBUG file sink (50 MB rotation, retention 3) plus an ERROR stderr sink unless error_stderr is false.
+- map_language_code(backend: str, code: str) -> str: ValueError for unknown backend.
+- smart_chunk_text(text: str, chunk_size: int = 2500) -> list[str]
+- is_identity_translation(original: str, translated: str, threshold: float = 0.98) -> bool
+- atomic_write_json(path: Path, payload: dict) -> None
+- load_state(path: Path) -> Optional[TranslationState]; save_state(path: Path, state: TranslationState) -> None
+- append_failed_chunk(path: Path, index: int, text: str, error: str) -> None
+- retry_with_backoff(fn: Callable[[], str], attempts: int = 3, base_delay: float = 1.0, max_delay: float = 15.0) -> str
+- run_translation(input_path: Path, output_path: Path, source_lang: str, target_lang: str, backend_order: Optional[list[str]] = None, chunk_size: int = 2500, max_workers: int = 2, save_every: int = 10) -> TranslationState
+- parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace; main(argv: Optional[list[str]] = None) -> int
 
+Classes:
+- TranslationState dataclass: source_file, source_lang, target_lang: str; chunks: list[str]; translations, failed, backend_used: dict[int, str]; completed_at: Optional[float]. to_json stringifies the int-keyed dicts; from_json coerces keys back to int, defaulting missing keys.
+- TranslatorEngine(source_lang: str, target_lang: str, backend_order: Optional[list[str]] = None, attempts_per_backend: int = 3); translate_chunk(text) -> tuple[str, str] (translation, backend name).
+- GracefulShutdown context manager: SIGINT/SIGTERM handlers set a threading.Event once (warning logged, notice printed to stderr); previous handlers restored on exit; SIGTERM registration failures tolerated.
+
+Backend factories (source, target -> one-argument callable): _make_deep_translator (GoogleTranslator), _make_deepl (deepl.Translator; requires DEEPL_API_KEY env var, ValueError when unset), _make_translate (Translator with from_lang/to_lang), _make_translators_bing (translators.translate_text, service bing), _make_googletrans and _make_pygoogletranslation (lock-guarded shared instance, reads result text key), _make_boto3 (AWS Translate client, us-east-1, codes via the deep_translator table).
+
+CLI (prog translate_chunks): positional input (Path); -o/--output Path (default: input name with .translations.json appended); -s/--source default en; -t/--target required; --backends comma-separated order override; --chunk-size int 2500; --workers int 2 clamped to 1 through 2; --save-every int 10 (minimum 1); --debug-log Path (default: output name with .debug.log appended); --quiet store_true (no stderr sink); --list-backends store_true (print default order then non-default backends, exit 0). Exit codes: 0 no failures; 1 unhandled exception; 2 missing input; 3 no backends or all failed; 4 finished with failures. Final lines print translated/total/failed counts, output path, and the failures file when failures exist.
+
+## Behavior & Invariants
+- Chunking: empty or whitespace-only text yields no chunks; cut near chunk_size preferring the last space boundary; strip chunks and drop empties; scan position always advances.
+- Identity detection: None, empty, or equal-after-strip results are identity. A stripped-length difference over max(4, 5 percent of the original length) is not identity; otherwise identity when the difflib SequenceMatcher ratio reaches the threshold. Identity results are rejected so the next backend runs.
+- retry_with_backoff: up to attempts calls, sleeping min(max_delay, base_delay times 2 to the attempt-1 power) between attempts, catching Exception, re-raising the last exception at the end.
+- Fallback: translate_chunk walks backends in order, each wrapped in retry; None or identity records an error string and continues; total failure raises RuntimeError with per-backend errors joined by a vertical bar.
+- Engine construction: unknown names warn and skip; factory ImportError or ValueError marks the backend unavailable; zero usable backends raises RuntimeError listing installable packages.
+- State: load_state returns None for missing, corrupt, or unreadable files (warning). run_translation raises FileNotFoundError for a missing input; resuming a different language pair warns and adopts the requested pair; a fresh state reads the input as UTF-8 replacing undecodable bytes, chunks, and saves at once.
+- Concurrency: ThreadPoolExecutor of at most 2 workers, one job per pending chunk; a lock guards state mutation; success stores translation and backend and clears prior failure, failure stores the error and appends a JSONL record (index, text, error, unix timestamp); save every save_every completions or on shutdown signal; queued jobs check a stop event and return a cancelled marker without network calls; a final save always happens, including interrupt and exception paths.
+- Completion: zero pending sets completed_at if unset and saves; a clean run sets completed_at and saves.
+- Atomicity: write a sibling temp file, create parents, flush and best-effort fsync, then replace the destination; readers never see partial JSON.
+
+## Constraints
+- ; module-level stdlib only: argparse, dataclasses, difflib, functools, json, os, pathlib, signal, sys, threading, time, typing.
+- Third-party packages (deep_translator, deepl, translate, translators, googletrans, pygoogletranslation, boto3, loguru) are imported lazily inside the functions using them, so any installed subset works; loguru is the logging facade; stdout is reserved for the final summary and the list-backends listing.
+- Network-bound hot path: trivial CPU work, memory proportional to input size.
+
+## Known Issues
+The original imported googletrans, pygoogletranslation, and translate at module top level, crashing at import when any is absent, and wrapped bare pass statements in dead try/except-ImportError blocks. Corrected design: import every optional backend inside its factory, raising ImportError with a pip-install hint when missing.
 """
 
 import argparse

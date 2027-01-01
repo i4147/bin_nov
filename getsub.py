@@ -1,4 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a subtitle downloader that searches OpenSubtitles and YIFY for English SRT subtitles matching a movie or series query and saves the first hit locally.
+
+## Goal
+getsub "query words" joins all command-line arguments into one query, queries two public APIs over HTTPS, takes the first English subtitle content found, derives a file name from the query, and writes the subtitle as a .srt file. Network access is required; built as a Termux CLI script.
+
+## Interface
+- class SubtitleDownloader with methods: __init__(self); search_opensubtitles(self, query); download_from_opensubtitles(self, sub_info); search_yify_subtitles(self, query); download_srt_from_url(self, url); download_subtitles(self, query); save_subtitle(self, content, filename).
+- __init__ creates a requests.Session with a desktop browser User-Agent string: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36.
+- search_opensubtitles: underscores and dots in the query become spaces; GET https://rest.opensubtitles.com/api/v1/subtitles with params query, languages=en, type=all; on HTTP 200 return the first entry whose attributes.language is en as a dict with keys id, title, url, files; otherwise None. Every failure (network, JSON, missing keys) prints an error line and returns None.
+- download_from_opensubtitles: scan sub_info files for a file_name ending .srt that has a url; GET it and return response.text on HTTP 200; otherwise None.
+- search_yify_subtitles: GET https://yts.mx/api/v2/list_movies.json with query_term (URL-quoted via urllib.parse.quote) and limit=1; take the first movie id, GET movie_details.json with movie_id and with_images=false; return the url of the first subtitle with lang english; otherwise None.
+- download_srt_from_url: GET the url; on HTTP 200 accept the text when it looks like SRT or WebVTT — it must contain a first cue consisting of the number 1, a newline, and a timestamp starting 00:00:, or the marker WEBVTT; a Content-Type of application/zip prints a fallback message and returns None; otherwise the text is returned as-is; non-200 responses and errors return None.
+- download_subtitles(query) -> (content | None, source | None): tries OpenSubtitles, then YIFY, printing a progress line before each; save_subtitle(content, filename) -> bool: strip characters outside word chars, spaces and hyphens, collapse runs of hyphens and spaces to single underscores, append .srt when missing, write UTF-8, print a success line; False on empty content or write failure.
+- main(): with fewer than two argv entries print a usage block and exit 1; otherwise join argv[1:] with spaces as the query; on success print the source, derive the file name from the query (spaces and dots become underscores) and save; on failure print a failure line plus tip lines (use the exact name, format show_name_season_episode, example breaking_bad_s01e01, remove special characters).
+
+## Constraints
+Shebang line: #!/data/data/com.termux/files/usr/bin/env python. Must include from __future__ import annotations. Stdlib: re, sys, urllib.parse (quote). Third-party: requests, imported inside SubtitleDownloader.__init__.
+"""
+
 from __future__ import annotations
 import re
 import sys

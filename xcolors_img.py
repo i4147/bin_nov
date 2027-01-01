@@ -1,12 +1,20 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Count colors in an image and print them as RGB/hex.
+"""PROMPT: Implement xcolors_img.py, a Termux CLI tool that counts the colors of an image and prints them as RGB and hex.
 
-Converts the image to RGB, tallies pixel frequencies with a Counter
-and prints the most common colors; --brief (default) and the mutually
-exclusive options control the output.
+## Goal
+Load an image, convert it to RGB, tally pixel color frequencies, and print either the top 5 colors (default) or every unique color. Optionally save all unique hex colors to a text file. Missing image files print an error and return without a nonzero exit.
 
+## Interface
+- rgb_to_hex(rgb: Sequence) -> str: returns a hash-prefixed lowercase hex string of the first three components, two digits each.
+- get_colors(image_path: str) -> tuple: (list of ((r, g, b), count) pairs ordered most common first, total pixel count). Pillow is imported inside; Image.open as a context manager, convert("RGB"), getdata() flattened into a Counter.most_common() list.
+- main() -> None. argparse: description "Extract RGB and Hex color values from an image."; positional "image" (help "Path to the input image"); mutually exclusive group: -b/--brief store_true with default True (help "Print only the top 5 most frequent colors (default)") and -f/--full store_true (help "Print a full report of all unique colors"); -s/--save with nargs "?" and const "colors.txt" (help "Save all colors to a text file in hex format (default: colors.txt)"), default None. Entry: raise SystemExit(main()) under the main guard.
+
+## Behavior and Invariants
+If the image path is not an existing regular file, print "Error: File '{image}' not found." and return (exit code stays 0). Full mode: header "Full Color Report ({unique} unique colors across {total} pixels)", a 55-dash rule, then one line per color: RGB tuple left-padded to width 16, hex, count left-padded to width 8, and a two-decimal percentage of total pixels. Brief mode (default when no flag, or with -b): header "Top 5 Most Frequent Colors:", a 45-dash rule, and the same line format for the first five colors without the count field. Save mode: when -s is present (value or bare const), write one hex color per line for every unique color in frequency order to the given file and print a blank line followed by "Saved {n} unique hex colors to '{path}'.". A zero-pixel image would divide by zero in percentage math; normal images always have pixels.
+
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, collections (Counter), collections.abc, os, typing. Third-party PIL, imported lazily inside get_colors.
 """
 
 from __future__ import annotations

@@ -1,55 +1,46 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-pdf_pages_to_txt.py — Extract each PDF page into its own .txt file.
+"""PROMPT: Implement a Termux CLI that extracts every page of each PDF into its own text file, with five swappable PDF-library backends, parallel chunk processing, per-page naming templates and pdfminer layout tuning.
 
-Merged from: pdftotxt.py, perpage.py, pp_fitz.py, pp_pdfminer.py,
-pp_pdfminer2.py, pp_plumber.py, pp_pymupdf.py, pp_pypdf.py,
-pp_pypdf2.py, ppminer.py
+## Goal
 
-Third-party dependencies (install whichever backend you use; all
-optional):
+For each input PDF (files and/or directories, default: current directory), write one text file per page into an output directory named after the PDF stem (default location: beside the PDF; a base output directory may be given, and each PDF then gets a subdirectory named by its stem). Five extraction backends: pdfminer (default), plumber (pdfplumber), fitz (PyMuPDF), pypdf and pypdf2 (PyPDF2). Third-party libraries are lazy-imported inside worker functions so that only the backend actually selected must be installed. Built for Termux/Android batch use.
 
-pdfplumber (backend: plumber) PyMuPDF (backend: fitz) -> import name:
-fitz pypdf (backend: pypdf) PyPDF2 (backend: pypdf2) pdfminer.six
-(backend: pdfminer)
+## Interface
 
-No third-party code is imported at module load: backends are
-lazy-imported inside worker functions so the script runs with only the
-backend you use.
+- _BACKENDS maps each backend name to its worker function; _THREAD_BACKENDS is the set of backend names safe for threads, exactly fitz and plumber.
+- Every backend worker has the shape _extract_X(pdf_path: str, page_indices: Sequence[int], opts: dict) -> list[tuple[int, str]]: it opens the PDF, extracts text for each 0-based index, and returns pairs of 1-based page numbers and text; a per-page exception prints an error to stderr and yields empty text for that page; missing text becomes the empty string.
+- _extract_chunk(pdf_path: str, page_indices: Sequence[int], backend: str, opts: dict) dispatches to _BACKENDS[backend].
+- _page_count(pdf_path: str, backend: str, password: str = "") -> int: page count via the chosen backend; ValueError for an unknown backend.
+- _collect_pdfs(inputs: Sequence[str], recursive: bool = True) -> list[Path]: default inputs ["."]; plain files kept only with a lowercase .pdf suffix; directories scanned with rglob when recursive, otherwise a single-level sorted glob; warnings to stderr for missing paths and non-PDF files; dedup by resolved path in encounter order; returns resolved paths.
+- _build_out_dir(pdf: Path, args: argparse.Namespace) -> Path: output_dir plus stem when set, else the PDF's parent plus stem.
+- _format_name(template: str, stem: str, page: int, total: int) -> str: template.format with placeholders {stem}, {page}, {total} and {w}, where w = max(3, len(str(total))).
+- _build_opts(args) -> dict: keys sort, password (or empty string), no_laparams, line_overlap, char_margin, line_margin, word_margin, boxes_flow, detect_vertical, all_texts.
+- process_pdf(pdf: Path, args: argparse.Namespace) -> int: number of page files written.
+- build_parser() -> argparse.ArgumentParser: prog pdf_pages_to_txt.py; the epilog is the module docstring text after the "Original script equivalents" heading.
+- main(argv: Sequence[str] | None = None) -> int.
 
-Usage examples -------------- # default backend (pdfminer), parallel,
-all PDFs in cwd: python pdf_pages_to_txt.py
+CLI: positional inputs nargs="*"; -b/--backend choices sorted backend names, default pdfminer; -o/--output-dir; -w/--workers int default 4; -P/--parallel choices auto, thread, process, none, default auto (auto means thread for fitz and plumber, process for the rest); --name-template default page_{page:0{w}d}.txt with placeholders {stem} {page} {total} {w}; -e/--encoding default utf-8; --skip-existing store_true; --no-recursive store_true; --sort store_true (fitz only); --password default None (pdfminer only); -m/--maxpages int default 0 (0 means all); -p/--page-numbers int nargs="+" default None (1-based page numbers); --no-laparams store_true; pdfminer LAParams knobs --line-overlap 0.5, --char-margin 2.0, --line-margin 0.5, --word-margin 0.1, --boxes-flow 0.5, plus --detect-vertical and --all-texts store_true flags. Exit codes: 0 after processing (even when individual PDFs error), 1 when no PDFs are found, and the argparse default 2 when workers < 1 (parser.error).
 
-# single PDF via PyMuPDF with 8 threads, sorted text: python
-pdf_pages_to_txt.py -b fitz --sort -P thread -w 8 book.pdf
+## Behavior and Invariants
 
-# every PDF under ./input, skipping pages already extracted: python
-pdf_pages_to_txt.py -b plumber --skip-existing ./input
+- Page selection: --page-numbers values are 1-based and silently clamped to the actual page count; otherwise all pages are selected; --maxpages truncates the front of the selection; an empty selection prints a message and returns 0.
+- The output directory is created with parents; with --skip-existing, already-present page files are counted and reported before extraction and excluded from work.
+- Chunking: when the number of pages is at most the worker count, each page is its own chunk; otherwise pages are split into equal ceiling-sized chunks across workers. Chunk results are merged and each page file is written exactly once, in ascending page-number order.
+- Parallelism: parallel mode none, a single chunk, or workers = 1 runs serially in-process; thread mode uses ThreadPoolExecutor and process mode ProcessPoolExecutor with max_workers = workers (minimum 1). An executor failure prints an error and still writes whatever results were collected; with no results it returns 0.
+- Backend specifics: fitz uses page.get_text("text", sort=True) with --sort else page.get_text(), and always closes the document; pdfminer calls extract_text per single page with an LAParams built only when layout analysis is not disabled, always passing detect_vertical and all_texts and the numeric knobs, with the password defaulting to the empty string; plumber uses the pdfplumber.open context manager; pypdf and pypdf2 use PdfReader over a binary file handle.
+- Per-page extraction failures degrade to empty text for that page and never abort the PDF.
+- Progress output: per PDF, a header "Processing {name} ({selected}/{total} pages) -> {dir}", an existing-file skip count, and "Wrote N page file(s)"; main prints "Found N PDF file(s) to process.", a numbered "[i/N] name" line per PDF, and a final "Done. Total page files written: N". Zero-page PDFs are skipped with a message; an unopenable PDF prints an error and contributes 0.
 
-# pypdf2 backend with per-page files named `<stem>_0001.txt`: python
-pdf_pages_to_txt.py -b pypdf2 --name-template
-'{stem}_{page:0{w}d}.txt' a.pdf
+## Known Issues
 
-# pdfminer with detailed LAParams tweaks: python pdf_pages_to_txt.py
--b pdfminer --char-margin 1.5 --line-margin 0.3 --detect-vertical
-b.pdf
+The documented promise that the script "runs with only the backend you use" is broken in the reference implementation: _page_count imports all five PDF libraries up front, so opening any PDF raises ImportError unless every backend is installed (surfacing as "Error opening PDF ..."). The correct intended behavior is that _page_count lazy-imports only the library needed for the selected backend, inside each backend branch.
 
-Original script equivalents --------------------------- pdftotxt.py ->
-python pdf_pages_to_txt.py -b plumber --name-template
-'{stem}_{page:0{w}d}.txt' <pdf> perpage.py -> python
-pdf_pages_to_txt.py -b pypdf2 --name-template
-'{stem}_{page:0{w}d}.txt' <pdf> pp_fitz.py -> python
-pdf_pages_to_txt.py -b fitz -P thread -w 8 <pdf...> pp_pdfminer.py ->
-python pdf_pages_to_txt.py -b pdfminer -P process -w 8 <pdf>
-pp_pdfminer2.py -> python pdf_pages_to_txt.py -b pdfminer
---char-margin 2.0 ... <pdf...> pp_plumber.py -> python
-pdf_pages_to_txt.py -b plumber -P thread -w 8 <pdf...> pp_pymupdf.py
--> python pdf_pages_to_txt.py -b fitz --sort -P thread -w 8 <pdf...>
-pp_pypdf.py -> python pdf_pages_to_txt.py -b pypdf -P process -w 8
-<pdf> pp_pypdf2.py -> python pdf_pages_to_txt.py -b pypdf2 -P process
--w 8 <pdf> ppminer.py -> python pdf_pages_to_txt.py -b pdfminer -P
-process -w 8 <pdf|dir...>
+## Constraints
 
+
+- Stdlib: argparse, fnmatch, os, pathlib, sys, typing; concurrent.futures imported inside process_pdf.
+- Third-party exactly (each lazy-imported inside the functions that use it, contracts as used): pdfplumber.open(path) context manager with .pages[idx].extract_text(); fitz.open(path), doc[idx].get_text(), doc.close(), len(doc); pypdf.PdfReader(fh).pages[i].extract_text(); PyPDF2.PdfReader likewise; pdfminer.high_level.extract_text(path, page_numbers=[i], password=..., laparams=...) plus pdfminer.layout.LAParams; pdfminer.pdfpage.PDFPage.get_pages(fh, password=...).
+- Keep the _BACKENDS dispatch table, the thread-versus-process backend split, and per-page error isolation.
 """
 
 from __future__ import annotations

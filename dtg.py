@@ -1,4 +1,52 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement an in-place translator for Python comments, docstrings, and print-call string literals with pluggable backends, batched threaded translation, AST-validated rewrites, and a JSON resume state file.
+
+## Goal
+
+Walk Python files, translate their comments, docstrings, and the string literals inside print(...) calls to English, and rewrite the files only when the result still parses. Progress is recorded in a state file so reruns skip finished files.
+
+## Interface
+
+Constants: _RGLIB_SKIP_DIRS standard heavy-directory skip set; STRING_RE matching a string literal token (optional r/u/f/b/R/U/F/B prefix letters, triple or single quotes) capturing prefix, quote, and payload; COMMENT_RE capturing the hash run, following whitespace, and comment text; STATE_FILE = Path(".translation_state.json") in the current directory.
+
+class TargetFinder(ast.NodeVisitor): collects the 1-based line numbers of string constants appearing anywhere inside print(...) calls and of module, class, function, and async-function docstrings; methods __init__, visit_Call, visit_FunctionDef, visit_AsyncFunctionDef, visit_ClassDef, visit_Module, _add_docstring.
+
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]
+- get_translator_func(backend_name) -> callable taking text and returning translated text
+- safe_translate(text, translate_func, retries=3)
+- batch_translate(items, translate_func) -> None
+- apply_replacements(source_code, replacements) -> str
+- process_file(filepath, translate_func) -> bool
+- load_state() -> dict
+- save_state(state) -> None
+- main() -> None
+
+CLI: inputs nargs="*" default ["."] (files or directories to process); -b/--backend choices deep_translator, googletrans, translate, translators, default deep_translator. Entry under the main guard exits with main()'s result (None, so status 0).
+
+Backends (translate to English, auto-detect source): deep_translator -> GoogleTranslator(source="auto", target="en").translate; googletrans -> Translator().translate(text, dest="en").text; translate -> Translator(to_lang="en").translate; translators -> ts.translate_text(text, translator="google", to_language="en"). A missing backend package prints an error and an install hint naming the dash-spelled package, then sys.exit(1).
+
+## Behavior & Invariants
+
+File collection: .py files taken directly, directories walked for *.py with the shared helper; paths resolved, deduplicated, sorted. No files -> print "No Python files found to process."
+
+Per-file pipeline: UnicodeDecodeError -> print "  -> Skipping (not UTF-8 readable)" and return False; SyntaxError -> print "  -> Skipping (Original file has syntax errors)" and return False. Targets: every COMMENT token (content after the hashes via COMMENT_RE) and every STRING token whose start line is a finder line (payload via STRING_RE); prefix, spacing, and quote style are preserved around the translated content. No items -> success with no changes.
+
+Translation: items are processed in batches of 4 through a ThreadPoolExecutor with 4 workers, results written back in batch order into each item's translated_content, with a 1 second pause between batches. safe_translate: whitespace-only text returns unchanged; up to 3 attempts sleeping 2, 4, then 6 seconds after failures; an empty result or exhausted retries return the original text.
+
+Rewrite: replacements carry token start/end row and column plus rebuilt text (comments keep hash run and space; strings keep prefix and quote style). They are applied descending by row then column: single-line spans splice in place; multi-line spans splice the first-line head plus last-line tail and blank the middle lines. The rebuilt source must pass ast.parse before writing; on SyntaxError print "  -> Validation failed after translation: {e}. Reverting changes." and leave the file untouched; success prints "  -> Successfully translated and updated." Files whose translations all equal the originals are not rewritten.
+
+State: load_state returns {"processed_files": [...]} parsed from STATE_FILE or a fresh dict; save_state writes JSON indented by 2. main prints "Initializing {backend}...", then "Found {n} file(s). Beginning batch translation..."; each already-processed file prints "[{name}] - Skipping (Already processed)"; each processed file prints "[{name}] - Processing..." and, only when process_file returns True, is appended to processed_files and the state saved immediately. Ends with "All tasks completed!".
+
+## Constraints
+
+No from __future__ import annotations in this module. . Stdlib: argparse, ast, fnmatch, io.BytesIO, json, os, pathlib, re, sys, time, tokenize; concurrent.futures imported lazily. Third parties: deep_translator, googletrans, translate, translators — network-backed translators; every call must be failure-tolerant (safe_translate), never crashing the run.
+
+## Known Issues
+
+The original imports googletrans.Translator and translate.Translator under the same name, so the second shadows the first and the googletrans backend calls the wrong class with an unsupported dest argument. Import them under distinct names so each backend uses its own library as specified above.
+"""
+
 import argparse
 import ast
 from fnmatch import fnmatchcase

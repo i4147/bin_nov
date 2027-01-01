@@ -1,20 +1,44 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Turn the module docstrings of a source tree into prompt files. Extracts the module docstring of every Python file with ast, reformats it into 80-column prose without its LiveDoc: line and writes one .txt per module into the prompt directory, optionally also a modules.json index; --remove strips the docstring from the source file instead.
+"""PROMPT: Implement a docstring harvesting tool that turns each Python module's docstring into an 80-column prompt text file, optionally builds a JSON index, and optionally strips the docstring from the source files.
 
-Usage:
-    xm [--root DIR] [--out-dir DIR] [-j] [-r]
+## Goal
 
-Options:
-    -j, --json Additionally write a single aggregated modules.json. -r, --remove Remove the module docstring from each source .py file in place. --root Directory to scan recursively (default: cwd). --out-dir
+Scan a directory tree for .py files, extract each module docstring, clean it (dropping trailing LiveDoc link lines), rewrap it to 80 columns, and write one .txt per module into an output directory; optionally aggregate a modules.json; --remove also deletes the docstring from each source file in place. Termux CLI; heavy parallelism via InterpreterPoolExecutor, which requires Python 3.14 or newer.
 
-Examples:
-    $ xm --root src --out-dir prompts -j
+## Interface
 
-Command-line script:
-    run python xm.py or the xm command.
+Constants: OUTPUT_DIR = Path.home() / "isaac" / "may" / "q1" / "prompts"; MAX_LINE = 80; LIVEDOC_RE, a compiled pattern matching an entire line consisting of "LiveDoc:" followed by whitespace and an http or https URL with nothing else; JSON_INDEX_NAME = "modules.json".
 
+Functions:
+- rglob(root, pattern="*", skip_dirs=None): the standard scandir walk (fnmatchcase on names, never follows symlinks, prunes the standard VCS, cache, venv and IDE skip set).
+- strip_quotes(doc: str) -> str: strip whitespace; when the result both starts and ends with one of the quote wrappers triple-double, triple-single, double, single (checked in that order) and is longer than twice the wrapper, peel that wrapper once; strip again.
+- extract_module_docstring(path: Path) -> str | None: read utf-8 (None on decode or OS error), ast.parse (None on SyntaxError), ast.get_docstring(clean=False); None when empty; otherwise strip_quotes of it.
+- strip_trailing_livedoc(doc: str) -> str: when the doc has at least two lines and the second-to-last stripped line is "---" and the last stripped line matches LIVEDOC_RE, drop both; return the newline-joined, right-stripped remainder.
+- split_sentences(text: str) -> list[str]: collapse all whitespace runs to single spaces; split where sentence punctuation (period, exclamation mark, question mark) is followed by whitespace and an uppercase letter; strip and drop empty parts.
+- format_docstring(doc: str, width: int = MAX_LINE) -> str: wrap each sentence with textwrap.wrap using break_long_words=False and break_on_hyphens=False; a sentence that wraps to nothing becomes one empty line; join with newlines.
+- unique_path(path: Path) -> Path: return the path when it does not exist; else probe stem_N suffix for N = 1, 2, ... until free.
+- remove_module_docstring(path: Path) -> bool: parse; only when the first statement is a bare string constant expression, delete its source lines (1-based lineno through end_lineno) and atomically rewrite the file (a file left empty becomes "pass"); True when removed, False on read or parse failure or a non-docstring first statement.
+- process_one(py_file: Path, out_dir: Path, remove: bool) -> tuple[Path, Path | None, dict[str, str] | None, bool]: extract and clean the docstring; when present write the formatted text plus a trailing newline to out_dir / f"{stem}.txt" through unique_path and build the JSON entry {filename: single-line collapsed doc}; when remove, strip the source docstring; return (file, out_path or None, entry or None, removed).
+- process(root: Path, out_dir: Path, json_out: bool, remove: bool, workers: int = MAX_WORKERS) -> None
+- main() -> None
+
+CLI (parser description is the module docstring): -j/--json store_true; -r/--remove store_true; -R/--root type Path default current directory; -o/--out-dir type Path default OUTPUT_DIR. main resolves the root and calls process with workers set to MAX_WORKERS. Entry raises SystemExit(main()).
+
+## Behavior and Invariants
+
+- process exits with an error message when the interpreter is older than Python 3.14 (sys.exit with a message), because it uses concurrent.futures.InterpreterPoolExecutor.
+- out_dir is created with parents and exist_ok. Files are the sorted rglob of *.py under the root; an empty tree returns quietly.
+- Each file runs in a subinterpreter and results are collected with as_completed. Failures print "[!] {filename}: {exc!r}" and never abort the batch; successes print "[+] {filename} -> {out_name}"; removals print "[-] removed module docstring from {filename}".
+- With --json and at least one entry, write modules.json (through unique_path) into out_dir: a JSON list of single-key objects ordered by sorted source path, indent 2, ensure_ascii=False, plus a trailing newline; then print "[+] wrote modules.json ({n} entries)".
+- Every file write (prompt files, source rewrites, the index) goes through dh.atomic_write.
+- Same-stem collisions in out_dir are impossible thanks to unique_path suffixing.
+
+## Constraints
+
+
+- Stdlib: argparse, ast, fnmatch, json, os, pathlib, re, sys, textwrap; concurrent.futures imported inside process.
+- External dh as used: MAX_WORKERS (int, executor size) and atomic_write(path, text, encoding="utf-8") for crash-safe replacement.
 """
 
 from __future__ import annotations

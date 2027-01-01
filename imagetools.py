@@ -1,28 +1,49 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-imgtool.py — Unified image / HTML conversion toolkit.
+"""PROMPT: Implement imgtool, a Termux CLI that converts images between formats with Pillow or OpenCV, extracts GIF frames to JPEGs, inverts image colors in place, and renders HTML to PNG via WeasyPrint, with parallel workers and per-file logging.
 
-This single script merges the behaviour of 13 small scripts into one
-CLI with subcommands.
-Every original script's behaviour is reachable.
+## Goal
+prog imgtool; subcommands to-jpg (alias jpg), to-png (png), gif-to-jpg (gif), invert, html-to-png (html). Inputs are files, directories, or (html-to-png only) inline HTML strings; default input is the current directory. Outputs are JPEG/PNG files written next to each source or into an output directory. Designed for Android/Termux with feature-detected optional dependencies. Exit codes: 0 success or nothing to do, 1 when any file failed, 2 when no subcommand was given, 130 on Ctrl-C.
 
-Subcommand mapping ------------------ avif2jpg.py -> python imgtool.py
-to-jpg avif_images --output jpg_images --ext .avif .aviff heif2jpg.py
--> python imgtool.py to-jpg --ext .heif .heic png2jpg.py -> python
-imgtool.py to-jpg --ext .png --delete-source [paths ...] pngtojpg.py
--> python imgtool.py to-jpg --ext .png --delete-source to_jpg.py ->
-python imgtool.py to-jpg --delete-source [paths ...] tojpg.py ->
-python imgtool.py to-jpg FILE --delete-source svg2png.py -> python
-imgtool.py to-png --ext .svg to_png.py -> python imgtool.py to-png
---delete-source topng.py -> python imgtool.py to-png FILE
---delete-source gif2jpg.py -> python imgtool.py gif-to-jpg neg.py ->
-python imgtool.py invert DIR [--dry-run] [-w N] htm2png.py -> python
-imgtool.py html-to-png --method cairosvg html2png.py -> python
-imgtool.py html-to-png --method pdf2image DIR OUT
+## Interface
+Feature flags (set by guarded imports): _HAS_PIL, _HAS_NUMPY, _HAS_CV2, _HAS_CAIROSVG, _HAS_WEASYPRINT, _HAS_PDF2IMAGE, _HAS_HEIF; when pillow_heif imports, register its HEIF opener so Pillow can read .heic/.avif.
 
-Dependencies ------------ Required : Pillow Optional : numpy,
-opencv-python, pillow-heif, cairosvg, weasyprint, pdf2image, joblib
+Constants: DEFAULT_EXCLUDE_DIRS frozenset (.git, .hg, .svn, dist, build, __pycache__, .venv, venv, env, node_modules, .idea, .vscode); JPG_INPUT_EXTS (png, bmp, tiff, tif, webp, ico, jpeg, jpg, avif, aviff, heif, heic, ppm, pgm); PNG_INPUT_EXTS (jpg, jpeg, bmp, tif, tiff, webp, gif, ppm, pgm, svg, ico); INVERT_EXTS (jpg, jpeg, png, bmp, tiff, tif, webp, gif).
 
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: scandir walk, skips symlinks and heavy dirs (VCS, caches, venvs, node_modules, build/dist/target, IDE dirs); slashed patterns delegate to Path.rglob; unreadable dirs yield nothing.
+- setup_logging(verbose: bool = False) -> None: loguru stdout sink, DEBUG when verbose else INFO.
+- find_files(roots: Sequence[Path], extensions: Optional[Iterable[str]] = None, recursive: bool = True, exclude_dirs: frozenset[str] = DEFAULT_EXCLUDE_DIRS) -> list[Path]: files pass through the extension filter, directories are walked recursively or one level, any path component in exclude_dirs is skipped, dedupe by resolved path, return sorted.
+- dir_size(path: Path) -> int; human_size(n: int) -> str (signed, B through PB, two decimals).
+- flatten_to_rgb(im: Image.Image, bg=(255, 255, 255)) -> Image.Image: RGBA/LA/P-with-transparency composited over the background color; other non-RGB modes converted; RGB returned unchanged.
+- save_jpeg(src: Path, dst: Path, quality: int = 95, backend: str = "auto") -> None
+- save_png(src: Path, dst: Path, backend: str = "auto", preserve_alpha: bool = False) -> None
+- _run_parallel(worker, tasks: list, workers: int) -> list: serial when workers == 1, else ProcessPoolExecutor with as_completed, worker exceptions logged and skipped.
+- cmd_to_jpg, cmd_to_png, cmd_gif_to_jpg, cmd_invert, cmd_html_to_png(args: argparse.Namespace) -> int
+- build_parser() -> argparse.ArgumentParser; main(argv: Optional[Sequence[str]] = None) -> int
+
+CLI: every conversion subcommand (to-jpg, to-png, gif-to-jpg, invert) shares: positional paths (nargs *), -r/--recursive (store_true, default True) with --no-recursive (store_false into recursive), -o/--output (None = alongside the source), --overwrite (store_true), -w/--workers (int, 0 = CPU count, 1 = sequential), -v/--verbose. to-jpg adds --ext (nargs *, default JPG_INPUT_EXTS), --quality (int, 95), --backend (auto|cv2|pil), --delete-source (store_true). to-png adds --ext (default PNG_INPUT_EXTS), --backend, --delete-source, --preserve-alpha (store_true). gif-to-jpg adds --quality (90), --dup-mean (float, 8.0), --dup-frac (float, 0.005), --keep-duplicates (store_false into drop_dupes, default True). invert adds --ext (default INVERT_EXTS) and --dry-run (store_true). html-to-png has its own parser: paths (nargs *, HTML files, directories, or inline HTML strings), -o/--output (default current directory), --method (cairosvg|pdf2image, default pdf2image), --width (int, None, cairosvg only), --dpi (int, 150), --scale (float, 2.0), -v/--verbose.
+
+## Behavior & Invariants
+Conversion backends: save_jpeg tries cv2 first when backend is auto or cv2 and cv2 is importable, reading unchanged; 4-channel images are alpha-composited over white before writing with the JPEG quality flag; a cv2 write failure falls through to Pillow unless backend was explicitly cv2, which raises IOError; without Pillow, JPEG output raises RuntimeError. save_png routes .svg input to cairosvg (RuntimeError when missing); otherwise the same cv2 path applies, flattening alpha onto white unless preserve_alpha; the Pillow path keeps alpha when preserve_alpha (unusual modes converted to RGBA) or flattens to RGB, then saves PNG.
+
+Conversion commands (to-jpg, to-png): collect files via find_files with the command's extension set; empty set of matches warns and exits 0. Inputs already in the target format (.jpg/.jpeg for to-jpg, .png for to-png) are skipped. Destination is output_dir/stem.ext or same-directory suffix replacement; existing destinations are skipped unless --overwrite. When nothing remains, log Nothing to do and exit 0. Tasks run through the process pool; each worker converts and optionally deletes the source, reporting failures as (path, False, message) — including the case where the output was written but the source could not be deleted. Summary logs succeeded/failed counts; exit 0 only when nothing failed.
+
+GIF extraction: requires Pillow and numpy (RuntimeError otherwise). Frames are rendered onto a white RGB canvas honoring GIF disposal methods: disposal 3 restores the previous canvas, disposal 2 resets to white, otherwise the canvas accumulates; non-animated images yield a single frame. Consecutive near-duplicate frames (same shape, mean absolute diff below --dup-mean, and fraction of pixels differing by more than 10 below --dup-frac) are dropped; --keep-duplicates is accepted but the dedup is unconditional (known issue). Unreadable files log an error and yield the frames collected so far. Output names: a single frame becomes stem.jpg, multiple frames stem_frameN.jpg with N zero-padded to the frame-count width; existing outputs are skipped per frame unless --overwrite; the GIF is never modified. A GIF counts as succeeded when frames were extracted, even if all frames were skipped as existing.
+
+Invert: open each image, convert anything not RGB or L to RGB, apply point-wise 255 - value, and save in place (JPEG quality 95 optimize flags where applicable); --dry-run only logs would-invert lines; missing Pillow is a per-file failure.
+
+HTML rendering: requires weasyprint (missing module exits 1 with an install hint). Inputs starting with an angle bracket after stripping leading whitespace are treated as inline HTML strings, directories contribute their sorted, non-recursive *.html files, everything else is a file path. Output name stem.png, with inline strings named inline.png, written to --output or the current directory; the stem of a string input that is not inline is its path stem. Rendering converts HTML to PDF bytes via WeasyPrint, then either rasterizes with cairosvg (output width and scale honored) or with pdf2image at the given DPI, vertically stacking multiple pages on a white canvas into one PNG; per-input failures are logged and counted.
+
+main resolves no subcommand to help plus exit 2, normalizes workers <= 0 to the CPU count (minimum 1), configures logging, and maps Ctrl-C to exit 130.
+
+## Constraints
+
+- Stdlib: argparse, fnmatch, os, pathlib, sys, typing, concurrent.futures (imported in helpers).
+- Third-party, feature-detected: Pillow (required for image work; its absence yields per-file RuntimeErrors), numpy (GIF frames), opencv-python cv2 (preferred JPEG/PNG backend), pillow-heif (HEIF/AVIF opener registration), cairosvg (SVG and cairosvg HTML path), weasyprint (HTML to PDF), pdf2image (PDF to images), loguru (logging, imported in helpers).
+- Keep: process-pool conversion with per-task result tuples, white-background alpha flattening in both backends, GIF disposal-aware canvas rendering, and in-place invert semantics.
+
+## Known Issues
+- --keep-duplicates on gif-to-jpg is dead: the parsed drop_dupes flag is never passed to the workers, so near-duplicate frames are always dropped. Correct behavior: honor the flag by disabling deduplication when it is given.
 """
 
 from __future__ import annotations

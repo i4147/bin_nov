@@ -1,14 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Extract the Python fenced code blocks of Markdown files into ex01.py-style files. Reads the .md files given on the command line (or all of them in the current directory), matches the `python / `py fences and writes each block to a numbered script next to them.
+"""PROMPT: Implement xfenced.py, a Termux CLI script that extracts Python fenced code blocks from Markdown files and writes each block to a numbered exNN.py script in the current directory.
 
-Usage:
-    xfenced [markdown files ...]
+## Interface
+- Module constant CODE_BLOCK_RE: a compiled regex in DOTALL and MULTILINE mode matching an opening fence line that starts with three backticks followed by python or py, capturing the block text up to a closing fence line of three backticks with optional trailing spaces or tabs.
+- def extract_blocks(text: str) -> list[str]: return the captured block bodies in document order.
+- def markdown_files(argv: list[str]) -> list[Path]: when argv has more than one entry, treat argv[1:] as the file paths; otherwise return all *.md files of the current directory, sorted.
+- def main() -> None.
 
-Examples:
-    $ xfenced tutorial.md Runs as a script (python xfenced.py) in the directory it should act on; the module can also be imported.
+## Behavior and invariants
+For each markdown file: skip non-files with the message "skip (not a file): PATH". Read each file as UTF-8, extract its blocks, and write block number i (a global 1-based counter shared across all input files, zero-padded to two digits) to exNN.py in the current working directory via dh.atomic_write (atomic temp-file-then-replace), never overwriting an earlier exNN.py of this run. Print "MDNAME  ->  EXNN.py" per block (two spaces around the arrow) and finish with an empty line followed by "Done. Extracted N Python code block(s).".
 
+## Constraints
+Shebang "#!/data/data/com.termux/files/usr/bin/env python"; from __future__ import annotations. Stdlib only (pathlib, re, sys, typing) plus dh.atomic_write.
+
+## Spec Gaps
+Whether an existing exNN.py on disk should be preserved is unspecified; within one run the counter guarantees uniqueness.
 """
 
 from __future__ import annotations

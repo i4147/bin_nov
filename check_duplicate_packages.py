@@ -1,14 +1,33 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Report Python packages installed both system-wide and in the user site directory. Scans every site-packages directory known to :mod:`site`, matches packages by name across the system and user locations and prints the version of each copy, flagging version mismatches. Scanning of the two sets runs in parallel threads.
+"""PROMPT: Implement a diagnostic that reports Python packages installed in both the system site-packages directories and the user site directory, printing each copy's location and version and flagging version mismatches, with the two scans running in parallel threads.
 
-Usage:
-    check_duplicate_packages
+## Goal
+Enumerate every site-packages directory known to the site module, split system vs user locations, discover packages in each (regular packages, dist-info/egg-info metadata directories, top-level .py modules), intersect by name, and print a report including versions parsed from package metadata. Runs as a script or an importable module; no CLI options.
 
-Examples:
-    $ check_duplicate_packages Runs as a script (python check_duplicate_packages.py) in the directory it should act on; the module can also be imported.
+## Interface
+- get_site_directories() -> tuple[list[pathlib.Path], list[pathlib.Path]]: (system dirs, user dirs).
+- scan_directory_for_packages(directory: pathlib.Path) -> dict[str, pathlib.Path]
+- find_duplicate_packages(system_packages: dict[str, pathlib.Path], user_packages: dict[str, pathlib.Path]) -> dict[str, tuple[pathlib.Path, pathlib.Path]]
+- process_system_directories(system_dirs: list[pathlib.Path]) -> dict[str, pathlib.Path]; process_user_directories(user_dirs: list[pathlib.Path]) -> dict[str, pathlib.Path]
+- analyze_package_versions(package_name: str, system_location: pathlib.Path, user_location: pathlib.Path) -> dict[str, str] with keys "system_version"/"user_version", default "unknown"
+- main() -> None
 
+## Behavior & Invariants
+- Site discovery: system candidates are site.getsitepackages() minus the user site path; the user location is site.getusersitepackages(), included only when it exists.
+- Package detection per directory entry: a subdirectory containing __init__.py maps its directory name to the path; a directory whose suffix is .dist-info or .egg-info maps the name part before the first hyphen; a top-level file with the .py suffix maps its stem. PermissionError prints "Warning: Permission denied accessing {directory}" to stderr; any other scan error prints "Warning: Error scanning {directory}: {e}".
+- Each side runs its directory scans in a ThreadPoolExecutor with one worker per directory (minimum 1); per-directory results merge as futures complete; a future failure prints "Error processing {directory}: {e}" to stderr and is otherwise ignored.
+- Duplicates are the intersection of the two name maps, emitted in sorted name order.
+- main: prints "Python Package Duplicate Checker" over a 40-dash rule, both directory lists ("System site directories:" then "User site directory:"), then "Scanning for packages...". The two side scans run concurrently in a ThreadPoolExecutor(max_workers=2). With no user site directory it prints "No user site-packages directory found." and returns. A "Results:" block reports "  System packages found: {n}", "  User packages found: {n}", "  Duplicate packages: {n}". Each duplicate prints an empty line, the literal line "📦 {pkg_name}", "   System:  {path}" plus an indented "            Version: {v}" when known, "   User:    {path}" likewise, and "   ⚠️  Version mismatch!" when both versions are known and differ. With no duplicates it prints "✅ No duplicate packages found." A closing advisory block explains the shadowing risk and suggests removing user copies of system-wide packages, ending with a 40-dash rule.
+- Version lookup: for a .dist-info/.egg-info location, read METADATA then PKG-INFO and take the first line starting with "Version:" (text after the colon, stripped). Otherwise search the entry's parent directory (or the file's parent for a module) for "{name}-*.dist-info" then "{name}-*.egg-info", take the first hit, and read METADATA then PKG-INFO the same way. Every failure is swallowed into "unknown".
+- Site enumeration failure prints "Error getting site directories: {e}" to stderr and exits 1.
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations required.
+- Stdlib only: pathlib, site, sys, typing; concurrent.futures imported at point of use.
+
+## Known Issues
+The original scanner contained an unreachable branch that re-checked whether a plain file was also a directory for dist-info/egg-info suffixes; the fixed behavior implements only the three live detection rules above.
 """
 
 from __future__ import annotations

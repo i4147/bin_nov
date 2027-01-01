@@ -1,4 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement collect_files.py, a stdlib-only Termux script that gathers all files of one extension scattered under the current directory into a single folder named after that extension.
+
+## Goal
+Given an extension, create (if needed) a directory ./extension under the current working directory and copy every matching file from the whole tree into it, renaming on collision with a numeric suffix. CLI: exactly one argument, the extension (lowercased, leading dots stripped); wrong argument count prints "Usage: python collect_files.py <extension>" and exits 1.
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None): recursive fnmatch matcher built on os.scandir; returns a list of Path; never follows or returns symlinks; silently ignores unreadable directories (OSError); does not descend into names in the skip-dir set (default _RGLIB_SKIP_DIRS: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); entries inside skipped dirs still match if their name fits the pattern; patterns containing a slash delegate to pathlib root.rglob(pattern).
+- unique_destination_path(dest_dir: Path, filename: str) -> Path: returns dest_dir/filename when free; otherwise stem_1suffix, stem_2suffix, incrementing until a free name is found.
+- collect_files_by_extension(extension: str) -> None. Entry under the main guard performs the usage check and calls it with the normalized extension.
+
+## Behavior and Invariants
+The destination directory is cwd/extension, created with parents as needed. Matching uses rglob(cwd, "*.{extension}") with the pattern built from the sanitized extension; matching is case-sensitive fnmatch, so uppercase-extension files do not match. For each match that is a regular file and lies outside the destination directory (destination never among its parents): compute a unique destination name and shutil.copy2 it, printing "Copied: {source} -> {destination}"; per-file failures of any kind print "Error copying {path}: {error}" and do not stop the loop. Files already inside the destination directory are never re-copied. Finally print a blank line, "Finished collecting files.", and "Total files copied: {n}" where n counts successful copies only.
+
+## Constraints
+; from __future__ import annotations. Stdlib only: fnmatch (fnmatchcase), os, pathlib, shutil, sys.
+"""
+
 from __future__ import annotations
 from fnmatch import fnmatchcase
 import os

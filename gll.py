@@ -1,4 +1,16 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement gll.py, a stdlib-only CLI that saves a line range of a text file to a new file named after the range.
+
+## Interface
+- def main() -> int: returns the exit code; wrapped in raise SystemExit(main()).
+
+## Behavior and invariants
+Usage: ARGV0 FILENAME START [END]. Fewer than 3 arguments: print a short description plus the line "Usage: ARGV0 <filename> <start_line> [end_line]" to stderr, return 1. START and optional END parse as ints; ValueError prints "Error: start_line and end_line must be integers." to stderr, return 1. END defaults to -1, meaning through end of file. Validation: START >= 1 and, unless END is -1, END >= START; violations print "Invalid range: start must be >=1 and end >= start." to stderr, return 1. The input must exist as a file, else "Error: Cannot open input file." to stderr, return 1. Output name: START followed by the input suffix when END is -1, otherwise START underscore END followed by the suffix. Open the input as UTF-8 with errors replaced and the output as UTF-8; copy lines numbered START through END inclusive (1-based), stopping the scan once past END. OSError while writing prints "Error: Cannot create output file." to stderr, return 1. Success prints "Saved to OUTNAME" and returns 0.
+
+## Constraints
+Shebang "#!/data/data/com.termux/files/usr/bin/env python"; from __future__ import annotations; stdlib pathlib, sys only.
+"""
+
 from __future__ import annotations
 from pathlib import Path
 import sys

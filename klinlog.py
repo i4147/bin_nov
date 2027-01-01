@@ -1,4 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a log-file cleaner for Termux: recursively find *.log files under the current directory and strip terminal escape noise (ANSI colors, control characters) from them in place.
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None): standard scandir recursive matcher (fnmatchcase patterns, never follows symlinks, skips _RGLIB_SKIP_DIRS, ignores unreadable dirs, slash patterns delegate to pathlib rglob).
+- LOG_EXT = ".log". PATTERNS: an ordered list of raw regex pattern strings removing, in sequence: the caret-notation escape-bracket prefix; ANSI CSI color sequences made of digits, capital letters and semicolons inside brackets; short bracket-digit-letter sequences; bare bracketed digit, capital and semicolon runs; the caret-M carriage-return notation; the two-character charset selectors open-paren-B and open-paren-0; escape-prefixed CSI sequences; escape followed by an open paren and a letter; carriage-return characters; and the shift control bytes 0x0f and 0x0e. Compose these patterns from that description.
+- clean_line(line: str) -> str: apply every PATTERNS substitution in order, then collapse runs of two or more spaces into one.
+- clean_file(path: Path) -> None; main() -> None.
+
+## Behavior & Invariants
+Collect rglob(cwd, "*.log"). None found: "No .log files found." and return. Otherwise print "Found N log file(s). Cleaning..." then per file: read utf-8 with errors=ignore, clean every line, rewrite the same path utf-8, print a check-marked "Cleaned: <path>"; any exception prints an X-marked "Error processing <path>: <e>" and continues. End with "Done. Processed N file(s).".
+
+## Constraints
+; from __future__ import annotations; stdlib only: fnmatch, os, pathlib, re.
+"""
+
 from __future__ import annotations
 from fnmatch import fnmatchcase
 import os

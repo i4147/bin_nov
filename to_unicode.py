@@ -1,4 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement to_unicode.py, a Termux script that turns literal backslash-x hex escape text inside a file into real characters, in place.
+
+## Goal
+Read a file, decode it, replace every occurrence of a literal escape sequence (a backslash character, the letter x, then exactly two hex digits) with the character that hex value encodes, and rewrite the file as UTF-8.
+
+## Interface
+- convert_to_readable(filename: str) -> None: all work wrapped in error handling; FileNotFoundError prints "Error: File '{filename}' not found."; any other failure prints "An error occurred: {e}". Neither exits nonzero.
+- "__main__": with the wrong argument count print "Usage: python convert_script.py <filename>" and exit 0; with one argument convert it.
+- ; from __future__ import annotations; stdlib pathlib, re, sys.
+
+## Behavior
+- Read bytes, then decode as UTF-8 ignoring undecodable bytes.
+- Regex-substitute the escape pattern with a callback returning chr(int(hex digits, 16)); when that raises ValueError, keep the original matched text unchanged.
+- Write the converted text back to the same path as UTF-8.
+
+## Known Issues
+The source pattern writes the escape with a single backslash before the x, which Python re rejects at compile time as an incomplete escape, so every call raises and the file is never modified. The correct pattern must match a literal backslash character followed by x and two hex digits (the backslash itself has to be escaped in the pattern). Also the inner latin-1 fallback was unreachable because the UTF-8 decode used errors="ignore"; one UTF-8/ignore decode is the correct behavior.
+"""
+
 from __future__ import annotations
 from pathlib import Path
 import re

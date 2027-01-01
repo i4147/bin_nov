@@ -1,20 +1,41 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Copy the installed packages into a wheel-like directory structure. Finds the packages of the active environment (or of the local scan, --skip-scan), copies their files plus the dist-info metadata into ~/tmp/repack and reports the packages it could not find.
+"""PROMPT: Implement a package repacker that finds installed Python packages (local scan or active environment), copies their files plus dist-info metadata into wheel-like directory trees under an output base, and reports progress and failures.
 
-Usage:
-    repacopy [-o OUTDIR] [-v] [--skip-scan]
+## Goal
+Given the active environment (via -s/--skip-scan) or site-packages/dist-packages directories discovered under the current working directory, copy every package that has a *.dist-info/RECORD into `<output>/<env>/<name>-<version>-<tags>/` structures resembling unpacked wheels, so packages can be archived or reinstalled offline. Default output base ~/tmp/repack. CLI: `repacopy [--output OUT] [-v] [-s]`. `main() -> int` returns 0 on success, 1 on fatal error or when no site-packages directories are found; entry `raise SystemExit(main())`.
 
-Options:
-    --output, -o Output directory (default: ~/tmp/repack) --verbose, -v Enable verbose output --skip-scan Skip local scan and use current active environment only
+## Interface
+Module constant `_RGLIB_SKIP_DIRS`: the standard heavy-dir skip set (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle).
 
-Examples:
-    $ repacopy -o ~/tmp/repack
+Function `rglob(root, pattern="*", skip_dirs=None)` — os.scandir-based recursive walker matching fnmatch patterns, skipping symlinks (never followed) and skip_dirs (default the constant above); unscannable dirs ignored; slashed patterns delegate to pathlib rglob; returns a list of Paths.
 
-Command-line script:
-    run python repacopy.py or the repacopy command.
+Class `PackageRepacker`:
+- `__init__(self, output_base: str = "~/tmp/repack") -> None` — expanduser the base, mkdir parents, keep `found_site_packages: list[Path]` (initially empty).
+- `find_site_packages_dirs() -> list[Path]` — scan Path.cwd() (list with a single entry): for each venv marker name (.venv, venv, env, virtualenv) found via rglob, probe the conventional interpreter layouts (lib/python*/site-packages via glob, lib/site-packages, Lib/site-packages); then rglob for any directory named site-packages, then dist-packages. Dedupe, sort, store in found_site_packages and return. Permission/OSError during scanning is logged at debug level and scanning continues.
+- `get_package_info_from_dist_info(dist_info_dir: Path) -> dict` — returns {"name": first hyphen-separated token of the dist-info directory name, "version": last token of the stem (before METADATA parsing) else None, "requires_python": None, "dependencies": []}; then parses METADATA line by line, overriding version from "Version:", setting "requires_python" from "Requires-Python:", appending each "Requires-Dist:" value to dependencies; unreadable metadata logs a WARNING and keeps whatever was parsed.
+- `create_wheel_structure(package_name, metadata, files, site_packages_path, base_output_dir, original_dist_info_dir, is_pure_python) -> Path | None` — version defaults to "0.0.0" when metadata lacks one. Pure-python packages get tags py3/none/any and Root-Is-Purelib true; packages containing .so files get tags from packaging.tags.sys_tags() (first tag's interpreter/abi/platform) and Root-Is-Purelib false, with a fallback to CPython version-derived tags when packaging is unavailable. Creates wheel_dir named per wheel naming rules, a dist-info subdirectory `name-version.dist-info`, copies each RECORD-relative file: entries containing ".dist-info" go to dist-info/<basename>, everything else to wheel_dir/<relative path> (parent dirs created; missing sources logged as WARNING). Writes a WHEEL file (Wheel-Version 1.0, Generator auto-repacker 1.0, Root-Is-Purelib, Tag). Copies the original METADATA when present, else writes a minimal Metadata-Version 2.1 stub with Name and Version; copies the original RECORD, or warns when absent. Returns wheel_dir.
+- `copy_package_files(dist_info_dir: Path, site_packages_path: Path, output_dir: Path) -> bool` — requires RECORD (else warn and False); get metadata; empty name -> warn and False; read RECORD comma-separated first field per line, skipping the .dist-info/RECORD entry itself, marking non-pure on any .so entry, keeping only existing paths; no files -> warn and False; build the wheel structure; success prints and returns True. Any exception is logged with traceback and returns False.
+- `copy_all_packages() -> None` — for each found site-packages dir: choose output subdir name "local_env" unless the path indicates a virtualenv (contains venv/env), in which case use the environment directory name two levels above site-packages; mkdir it; glob *.dist-info and copy each via copy_package_files, counting successes; print per-dir and total counts and the final output base.
 
+CLI: `--output/-o` default "~/tmp/repack"; `--verbose/-v` store_true (accepted; verbose logging switch); `-s/--skip-scan` store_true — use site.getsitepackages() plus site.getusersitepackages() (existing paths only) instead of scanning the cwd. No site-packages found: log ERROR, exit 1. Fatal exceptions: log with traceback, exit 1.
+
+## Behavior and Invariants
+- The scan never follows symlinks and skips heavy directories, so it stays fast on large trees.
+- A package is only repacked if its dist-info contains a RECORD and at least one RECORD-listed file exists on disk.
+- Packages with C extensions are tagged platform-specific; pure-python ones are tagged py3-none-any.
+- Per-package failures never abort the run; every dist-info is attempted, counts are reported.
+- Output mirrors RECORD-relative paths exactly (the wheel root corresponds to site-packages).
+
+## Constraints
+- Stdlib: argparse, fnmatch (fnmatchcase), os, pathlib, platform, shutil (copy2), site, sys, typing.
+- Third-party: loguru — logger imported inside methods, default sink/level (no custom configuration); debug/warning/error/exception calls as described. packaging — only packaging.tags.sys_tags(), used for non-pure tags, wrapped so that missing packaging falls back to computed CPython tags. Describe both as pinned deps.
+- Style: shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`; module docstring with usage and examples.
+
+## Known Issues
+- The original built wheel directory names with stray spaces before each hyphen and a trailing space (invalid wheel names), and the non-pure fallback platform tag contained stray spaces. The fixed behavior specified above uses the standard wheel naming: name with hyphens replaced by underscores, then hyphen-joined version, python tag, abi tag, platform tag with no extra whitespace.
+- Several progress prints passed printf-style placeholders plus arguments to print (which does not interpolate); the intended behavior is fully formatted messages with actual values.
+- The venv environment name derivation should resolve to the venv directory itself (e.g. ".venv"), not an intermediate "lib" directory; implementers must derive the environment name from the site-packages path so the output subdir identifies the environment.
 """
 
 from __future__ import annotations

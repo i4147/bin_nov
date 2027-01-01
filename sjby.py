@@ -1,14 +1,20 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Rewrite a JSON object with its keys sorted by length. Loads the file, sorts the items by key length (or by the length of the value list with -v), re-serialises with two-space indentation and writes it back after a round-trip validation.
+"""PROMPT: Rewrite a JSON object file with its keys sorted, by key length by default or by value-list length with -v.
 
-Usage:
-    sjby [-v] FILE.json
+## Interface
+No argparse; sys.argv is parsed manually. An optional first argument -v selects the sort key; the next argument is the JSON file path. With no file argument exit 1.
+def main() -> None. dh.atomic_write(path, text, encoding=...) performs a safe atomic overwrite. typing imports (TYPE_CHECKING, Any, Callable) are retained for the key-function annotation.
 
-Examples:
-    $ sjby words.json Runs as a script (python sjby.py) in the directory it should act on; the module can also be imported.
+## Behavior
+- Load the file as UTF-8 JSON; it must be an object (json.loads errors propagate uncaught).
+- Default sort: by len(key). With -v: by len(value) when the value is a list, otherwise 0, so all non-list values tie and keep their insertion order (stable sort).
+- Rebuild a dict from the sorted items and serialize with json.dumps(ensure_ascii=False, indent=2).
+- Round-trip validation: json.loads on the serialized text must succeed before anything is written.
+- Write back atomically in UTF-8. Exit 0 on success; missing file or invalid JSON surfaces as an unhandled exception (non-zero exit).
 
+## Constraints
+; from __future__ import annotations; stdlib json, pathlib, sys, typing; dh.atomic_write only. The module keeps a short docstring describing the behavior and usage (sjby [-v] FILE.json).
 """
 
 from __future__ import annotations

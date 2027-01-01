@@ -1,11 +1,22 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Compress each non-hidden subdirectory as `<name>.tar.br` and each
-regular file as `<name>.br` in the current directory: build tar
-archives in memory, Brotli-compress with quality 11 in chunks of 64
-KiB, run both job types through `multiprocessing.pool.starmap` on a
-fixed pool of 8 workers, and log with loguru.
+"""PROMPT: Brotli-compress each visible subdirectory (tarred) and each regular file in the current directory.
 
+## Goal
+In the cwd: every non-hidden subdirectory becomes {name}.tar.br (a tar of the directory built in memory with arcname equal to the directory name) and every regular file (excluding *.br outputs and the script file itself) becomes {name}.br; streams are Brotli-compressed at quality 11 in 64 KiB chunks; jobs run on a multiprocessing pool of 8 workers via imap_unordered with loguru logging and a final success/failure count.
+
+## Interface
+- compress_stream(input_stream: BinaryIO, output_file_path: Path) -> None: lazily imports brotli; uses brotli.Compressor(quality=11); repeatedly reads CHUNK_SIZE bytes, writes compressor.process(chunk), then writes compressor.finish().
+- process_directory(dir_path: Path) -> tuple[Path, bool, str | None]: tar into io.BytesIO (tarfile mode "w"), compress to {name}.tar.br; returns (path, True, None) or (path, False, "Failed to archive directory {name}: {e}").
+- process_file(file_path: Path) -> tuple[Path, bool, str | None]: compresses raw bytes to {name}.br; error string "Failed to compress file {name}: {e}".
+- _dispatch(job: tuple[Path, bool]) -> tuple[Path, bool, str | None]: routes on the is_dir flag.
+- main() -> None.
+Constants (Final ints): MAX_WORKERS = 8, BROTLI_QUALITY = 11, CHUNK_SIZE = 65536.
+
+## Behavior
+loguru logs (brace formatting): "🚀 Found {d} subdirs to TAR+BR, and {f} files to BR.", a quality banner, per-job "✅ Compressed: {name}" or logger.error "❌ {error}", and "🎉 Done. {ok} succeeded, {bad} failed.". Nothing to do → "No files or subdirectories found to compress." and return. Pool and loguru import lazily inside main.
+
+## Constraints
+ required; NO annotations future import. Stdlib: io, pathlib, typing, tarfile, multiprocessing.pool. Third-party: brotli (streaming Compressor with process/finish), loguru (logger.info/logger.error).
 """
 
 import io

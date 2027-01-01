@@ -1,13 +1,37 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Generate a Python script that in-place preprocesses all supported
-images under the current working directory using OpenCV (or Pillow
-fallback), runs OCR with pytesseract, writes .txt sidecar files, and
-processes images concurrently with a fixed multiprocessing.Pool of 8
-workers using apply_async, logging progress via loguru, using pathlib
-for all path operations, and including full type annotations and
-docstrings throughout.
+"""PROMPT: Implement an in-place image preprocessor that enhances every supported image under the current directory with OpenCV (or a Pillow fallback), OCRs each with tesseract into a .txt sidecar, and runs the work across a pool of 8 processes with loguru progress logging.
 
+## Goal
+
+Starting from the current working directory (captured at import time), find every image with a supported extension, preprocess it for OCR (grayscale, upscale, denoise, contrast, threshold, deskew), overwrite the original image file with the processed version, and write the OCR text next to it as a .txt sidecar. Destructive by design: main warns loudly, requires ENTER to proceed, and creates no backups.
+
+## Interface
+
+Constants: SUPPORTED_EXT = {".jpg", ".jpeg", ".png", ".tiff", ".bmp", ".webp"}; BASE_DIR = Path.cwd() at import time; POOL_SIZE = 8; HAS_CV2, True when cv2 imports successfully, otherwise False with PIL's Image, ImageEnhance and ImageFilter imported as the fallback stack (PIL is never loaded when cv2 is available); ImageType = Union[np.ndarray, PIL image].
+
+Functions:
+- rglob(root, pattern="*", skip_dirs=None): the standard scandir walk (fnmatchcase on names, never follows symlinks, prunes the standard VCS, cache, venv and IDE skip set).
+- deskew(image: np.ndarray) -> np.ndarray: the cv2 path; coordinates of pixels above 0; return unchanged when empty; angle from cv2.minAreaRect normalized (below -45 becomes -(90 + angle), otherwise negated); rotate about the image center with warpAffine, INTER_CUBIC, BORDER_REPLICATE. Without cv2 the image is returned as-is.
+- preprocess_image_cv2(img_path: Path) -> np.ndarray | None: imread (None on failure), grayscale, 2x cubic upscale, fastNlMeansDenoising with strength 30, template 7, search 21, CLAHE clip 2.5 on an 8x8 grid, adaptive gaussian binary threshold block 31 offset 2, morphological open with a 1x1 kernel, then deskew.
+- preprocess_image_pillow(img_path: Path) -> PIL image | None: open, convert to L, 2x bicubic resize, median filter size 3, contrast enhancement 2.0, point threshold (above 128 becomes 255, else 0), sharpen; any exception returns None.
+- preprocess_image(img_path: Path) -> ImageType | None: dispatch on HAS_CV2.
+- should_skip(path: Path) -> bool: True when the lowercased suffix is not in SUPPORTED_EXT.
+- save_processed_image(img: ImageType, img_path: Path) -> None: an ndarray with cv2 goes to cv2.imwrite; a PIL image without cv2 goes to its save method; anything else raises ValueError "Unsupported image format".
+- process_single_image(image_path: Path) -> dict[str, Any]: keys path (string), success (initially False), error (None), size_before, size_after. Stat the file, preprocess; on None record error "Failed to process image"; otherwise save over the original path, OCR via pytesseract.image_to_string(processed, config="--oem 1 --psm 6"), write the text to a .txt sidecar with the same stem in utf-8, record the post-write size and success True. All exceptions land in error and never propagate.
+- get_image_files() -> list[Path]: rglob(BASE_DIR, "*") keeping regular files whose suffix is supported.
+- process() -> None; main() -> None.
+
+## Behavior and Invariants
+
+- process: when cv2 is missing, loguru warns that the Pillow fallback is limited. No images prints "No images found to process." and returns. Otherwise print the image count, the worker count and a processing banner. A multiprocessing.Pool of POOL_SIZE workers receives apply_async per path; results are fetched in submission order; each file prints a success or failure glyph, a [done/total] counter and the path relative to BASE_DIR; result errors are logged through loguru warning, while get() exceptions count as errors and log through loguru error. The pool is closed and joined in a finally block. The summary prints totals for processed, errors and total images, and when anything succeeded the size totals in MB with two decimals and the size reduction percentage with one decimal.
+- main: three loguru warnings (in-place modification, no backups, ENTER to continue), then input(); on KeyboardInterrupt print "Cancelled by user." and exit 0; otherwise run process().
+- Entry: raise SystemExit(main()) under the main guard.
+
+## Constraints
+
+
+- Stdlib: fnmatch, os, pathlib, sys, typing; multiprocessing and loguru imported inside the functions that use them.
+- Third-party as used: cv2 (optional, import guarded; imread, imwrite, cvtColor, resize, fastNlMeansDenoising, createCLAHE, adaptiveThreshold, morphologyEx, minAreaRect, getRotationMatrix2D, warpAffine), numpy, pytesseract.image_to_string, loguru (logger.warning, logger.error), and PIL Image, ImageEnhance, ImageFilter for the fallback path only.
 """
 
 from __future__ import annotations

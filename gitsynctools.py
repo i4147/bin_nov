@@ -1,4 +1,55 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a single-file Termux CLI that merges git commit, push, and fork-aware sync workflows into one argparse tool, using GitPython for local git operations and PyGithub for remote creation, forking, and token-authenticated pushes.
+
+## Goal
+A Termux/Android command-line program (Termux python shebang) run as `python gitsynctools.py COMMAND ...` that automates committing and pushing working trees to GitHub. It replaces several legacy one-off scripts; the module docstring documents, for each legacy script, the equivalent modern invocation (bare auto-commit; black-formatted push copying a global gitignore; auto-commit staging starred files only; pushes with message prefixes and required remotes; fork creation and fork-based push; and a pull-then-push sync to a fork). Inputs: CLI flags plus the git repository located at or above `--repo`. Effects: index/history changes, optional per-file black formatting, optional .gitignore provisioning, remote creation/retargeting, and status lines on stdout/stderr. Exit codes: 0 success, 1 operational failure (via sys.exit), 2 when no subcommand matched.
+
+## Interface
+`from __future__ import annotations` is required. Module-level functions, exact signatures:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursive fnmatch glob built on os.scandir; skips symlinked entries and directory names in skip_dirs; patterns containing "/" delegate to pathlib rglob; unreadable directories contribute nothing.
+- load_env() -> None: if Path.home()/.env exists, load it via dotenv.load_dotenv (dotenv imported inside the function).
+- token_names(raw: str) -> list[str]: comma split, strip, drop empties.
+- get_token(names: Sequence[str]) -> Optional[str]: first non-empty env var value, else None.
+- open_repo(path: Path, search_parent: bool, init_if_missing: bool) -> Repo: open with search_parent_directories=search_parent; InvalidGitRepositoryError -> Repo.init(path) with a success print when init_if_missing, else print "Error: Not a git repository." to stderr and sys.exit(1).
+- repo_root(repo: Repo) -> Path: working_tree_dir or ".".
+- ensure_gitignore(repo: Repo, mode: str, source: Path, dest: Path) -> None.
+- find_python_files(root: Path) -> list[Path]: union of *.py files and extensionless files whose first line is a shebang containing "python" (read utf-8, errors ignored); sorted, deduplicated.
+- run_cmd(cmd: Sequence[str]) -> bool: subprocess.check_call; on CalledProcessError/FileNotFoundError print "Command failed: <cmd>: <exc>" to stderr and return False.
+- format_black(repo: Repo, black_cmd: str) -> bool.
+- current_message(args: argparse.Namespace) -> str: args.message, else f"{message_prefix}{timestamp}" with format %Y-%m-%d %H:%M:%S.
+- active_branch(repo: Repo, branch: Optional[str]) -> str: override or repo.active_branch.name; TypeError (detached HEAD) -> stderr message and sys.exit(1).
+- stage_and_commit(repo: Repo, message: str, add_mode: str) -> Optional[str]: commit hexsha on success, None when nothing to commit.
+- parse_github_url(url: str) -> Optional[tuple[str, str]]: matches https URLs (optional user@, optional .git) and git@github.com:owner/repo(.git); returns (owner, name) or None.
+- build_token_url(url: str, username: str, token: str, fmt: str) -> str.
+- github_login(token: str, override: Optional[str]) -> str: override or Github(token).get_user().login.
+- create_repo(token: str, name: str, description: Optional[str], private: bool, auto_init: bool, reuse_existing: bool) -> str: returns clone_url.
+- fork_repo(token: str, owner: str, name: str) -> str: returns fork clone_url.
+- sanitize_repo_name(name: str) -> str: non [word, dash, dot] chars become "-", lowercased.
+- ensure_remote(repo: Repo, args: argparse.Namespace, token: Optional[str], github_user: Optional[str]) -> bool.
+- ensure_fork_remote(repo: Repo, upstream_owner: str, upstream_name: str, token: str, github_user: Optional[str], fork_remote_name: str, origin_remote_name: str) -> str.
+- push_remote(repo: Repo, remote_name: str, branch: str, token_auth: str, token: Optional[str], github_user: Optional[str], token_url_format: str, set_upstream: bool) -> None.
+- cmd_commit(args) -> int, cmd_push(args) -> int, cmd_sync(args) -> int, build_parser() -> argparse.ArgumentParser, main() -> int.
+Entry point: `if __name__ == "__main__": raise SystemExit(main())`.
+
+CLI contract: default prog name, description "Merged git commit/push/sync tool"; subparsers dest "command", required. Subcommands commit, push, sync share add_common flags: --repo (Path, default .), --search-parent (BooleanOptionalAction, default True), --init-if-missing (store_true), --remote-name (default origin), --branch (default None), --message (default None), --message-prefix (default empty), --add-mode choices all|star (default all), --gitignore-mode choices none|copy|symlink (default none), --gitignore-source (Path, default Path.home()/.gitignore), --gitignore-dest (Path, default .gitignore), --format-black (store_true), --black-cmd (default black), --token-env-vars (default GITHUB_TOKEN,GH_TOKEN,GIT_TOKEN), --github-user (default None), --create-repo (store_true), --fork-origin (store_true), --push-to-fork (BooleanOptionalAction, default False, but True for sync), --fork-remote-name (default fork), --private (store_true), --auto-init (BooleanOptionalAction, default False), --description (default None), --reuse-existing-repo (BooleanOptionalAction, default True), --token-auth choices none|temporary|persistent (default none), --fork-token-auth same choices (default persistent), --token-url-format choices user|oauth2 (default user), --set-upstream (BooleanOptionalAction, default False), --push-if-no-changes (BooleanOptionalAction, default True), --fail-if-no-changes (store_true), --require-remote (store_true). sync adds --commit (store_true) and --allow-dirty (store_true). Keep a `_RGLIB_SKIP_DIRS` set of heavy directory names (.git, __pycache__, node_modules, venvs, caches, build, dist, target, IDE dirs, and similar).
+
+## Behavior and Invariants
+- gitignore provisioning is idempotent: mode none is a no-op; relative dest resolves against repo root; if dest exists print "<dest> already exists." and stop; missing source prints and skips; copy mode uses shutil.copy, symlink mode uses Path.symlink_to.
+- black formatting: no Python files -> print "No Python files found." and return True (success); otherwise print a header, print "-> <path>" per file, and run the black command sequentially, returning False at the first failure; callers then sys.exit(1).
+- stage_and_commit: add-mode all runs `git add --all`; star mode stages via the index API with the glob argument "*". Commit via `git commit -m`. Success prints the message and the first 7 chars of the hexsha and returns it. GitCommandError whose text contains "nothing to commit" or "no changes" prints "No changes to commit." and returns None; any other commit error prints to stderr and sys.exit(1).
+- build_token_url: a URL already containing an @github.com credential segment is returned unchanged; otherwise auth is "oauth2:TOKEN" or "USER:TOKEN"; https://github.com/ URLs get the credential injected after https://; git@ URLs are first converted to https form. Unknown shapes pass through unchanged.
+- create_repo honors reuse_existing: an existing repo of that name is reused (clone_url returned) instead of erroring. fork_repo reuses an own fork when present; otherwise forks upstream owner/name.
+- ensure_remote: if the target remote already exists, only --fork-origin with token and github_user can retarget it (fork when origin owner differs from the user case-insensitively; set_url; return True); otherwise returns False. If absent and --create-repo: token required (else stderr + exit 1), repo named after sanitized repo-root directory name, remote created, return True.
+- ensure_fork_remote: if upstream owner equals the login (case-insensitive) return the origin remote name; otherwise create or update the fork remote and return its name.
+- push_remote: a missing remote prints "Remote '<name>' not configured. Skipping push." to stderr and returns normally (no exit). With token_auth temporary or persistent plus token and username, the remote URL is rewritten for auth; push uses --set-upstream when requested else remote.push with refspec "branch:branch"; success prints a confirmation. Push failure prints the error, adds an authentication hint when the text contains 403 or 401, and raises SystemExit(1). With temporary auth the original URL is always restored afterward (including on failure); persistent auth keeps the credentialed URL.
+- commit command: load_env, open repo, gitignore, optional black, stage_and_commit, print "Done.", return 0.
+- push command: token is required when create_repo, fork_origin, push_to_fork, or non-none token_auth is requested ("GITHUB_TOKEN not found." + exit 1). After an empty commit: --fail-if-no-changes exits 1; otherwise without --no-push-if-no-changes returns 0. github_login is attempted when token and any GitHub feature is requested; its failure exits 1 only when create_repo or fork_origin. When push_to_fork and token: parse origin; if its owner differs from the login, push through ensure_fork_remote instead. If the chosen push remote does not exist, warn that changes are committed locally only; --require-remote then exits 1, else return 0. Effective --set-upstream is true when requested or when the remote was just created/retargeted. Auth mode is fork_token_auth when pushing to the fork remote, else token_auth. Success prints a completion line.
+- sync command: token mandatory. Optional --commit runs stage_and_commit; --branch checks out first. The named remote must exist (exit 1). Fetch; set tracking to remote refs of the branch when unset (failures swallowed); pull. Detached HEAD exits 1. Unparseable remote URL exits 1. If remote owner equals the user: refuse to push with uncommitted changes (is_dirty including untracked) unless --allow-dirty, then push to the same remote; otherwise --no-push-to-fork prints an explanation and returns 0, while push_to_fork pushes through the fork remote with fork_token_auth. Print "Successfully synced." and return 0.
+
+## Constraints
+Stdlib only besides: GitPython (import git: Repo, GitCommandError, InvalidGitRepositoryError), python-dotenv and PyGithub imported lazily inside functions (dotenv.load_dotenv; github.Github, github.GithubException). Required shebang `#!/data/data/com.termux/files/usr/bin/env python` and `from __future__ import annotations`. Keep rglob as a scandir walker with the skip table and symlink skipping (do not swap for os.walk); keep black sequential per file; never persist temporary token URLs; all operational failures print to stderr and exit 1 rather than raising.
+"""
+
 from __future__ import annotations
 
 

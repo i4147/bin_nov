@@ -1,39 +1,50 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Normalise and reflow text files.
+"""PROMPT: Implement a five-subcommand text-file sanitizer CLI that removes control and zero-width characters, normalizes lines, collapses exotic whitespace, and rewraps paragraphs to a 120-character maximum with punctuation-aware breaks.
 
-Subcommands:
+## Goal
+Termux CLI (prog "texttools") that edits a single text file in place via five subcommands, each taking one positional filename: clean (drop control characters), normalize-lines (slug-style line normalization), norm-white (replace exotic spaces, remove zero-width characters), reformat-text (sentence-split and rewrap paragraphs, keeping a .bak backup), and reformatext (word-wrap variant with comma-preferring breaks, also keeping a .bak backup). All writes go through the dh atomic_write helper so files are never left half-written.
 
-    clean:
-        removes the zero-width and exotic space characters
+## Interface
+Constants:
+- MAX_LEN = 120.
+- BREAK_PUNCTS = [",", ";", ":", "?"].
+- WS_PATTERN: matches U+00A0, U+2000 through U+200F, U+2028, U+2029, U+202F, U+205F, U+3000, and U+FEFF.
+- ZW_PATTERN: matches U+200B through U+200D and U+FEFF.
+- SENT_PATTERN: matches runs of characters without "." or "!" terminated by "." or "!" (multiline + dotall flags), used by reformat-text.
+- PARA_SPLIT: matches a blank-line paragraph break (a newline, optional whitespace, newline).
+- SENT_SPLIT: splits after ".", "?", or "!" followed by whitespace, with negative lookbehinds that avoid splitting inside abbreviations like single-letter initials or letter-dot-letter-dot patterns; used by reformatext.
 
-    normalize-lines:
-        trims and normalises each line
+Functions (each cmd_* takes argparse.Namespace and returns int):
+- _clean_file(filename: Path) -> None and cmd_clean: read as UTF-8; keep every character whose Unicode category does not start with "C", except that newline, carriage return, and tab are always kept; write back atomically and print "Successfully cleaned: <path>"; missing file prints "Error: The file '<path>' was not found."; any other failure prints "An error occurred: <e>". cmd_clean always returns 0.
+- _normalize_line(line: str) -> str: NFKC normalize; drop non-printable characters; drop all punctuation-category characters (category starting with P); casefold; join whitespace-separated tokens with underscores.
+- _normalize_file_in_place(path: Path) -> None: read with newline preservation, apply _normalize_line to every line (trailing newline stripped first, one newline appended), write atomically with trailing_newline=False (exact content, no added final newline).
+- cmd_normalize_lines: missing file prints "Error: not a file: <path>" to stderr, return 1; UnicodeDecodeError prints "Error: <path> is not valid UTF-8." to stderr, return 1; success 0.
+- _normalize_white_space(input_path: Path) -> None: read UTF-8 ignoring errors, WS_PATTERN matches become a single space, ZW_PATTERN matches are deleted, atomic write.
+- cmd_norm_white: missing file prints "Error: file '<path>' does not exist." to stderr, return 1; success 0 (no stdout message).
+- _split_sentences(text: str) -> list[str]: SENT_PATTERN findall, stripped, empties dropped.
+- _break_long_sentence(sentence: str, max_len: int = MAX_LEN) -> list[str]: repeatedly cut sentences longer than max_len at the rightmost BREAK_PUNCTS character found in the leading max_len window (or at exactly max_len when no break character exists), stripping each part; the final remainder is appended when nonempty.
+- _restructure_paragraph(paragraph: str) -> str: sentences split then long-broken, joined with newlines.
+- _restructure_file(path: Path) -> None: first write a backup at "<name><suffix>.bak" containing the original text (errors ignored on read), then split the stripped text into paragraphs with PARA_SPLIT, restructure each, join paragraphs with blank lines, and append a final newline; writes are atomic.
+- cmd_reformat_text: missing file prints "Error: file '<path>' does not exist." (stdout, not stderr), return 1; success 0.
+- _restructure_text_file(path: Path) -> None: missing file prints "Error: File not found at <path>" and returns; read UTF-8 (read errors print "Error reading file <path>: <e>" and return); write the .bak backup and print "Backup created at: <bak>" (backup failure prints "Error creating backup file <bak>: <e>" and aborts); split content on literal double-newline paragraphs; empty paragraphs stay as empty lines; split sentences with SENT_SPLIT and greedy word-wrap to MAX_LEN where a line that would overflow first tries to break after the last word ending with a comma (keeping that comma word on the current line and carrying the rest over), otherwise breaks before the new word; join everything with newlines, atomic write, print "File successfully restructured: <path>" or "Error writing to file <path>: <e>".
+- cmd_reformatext: always returns 0, even when the file is missing.
+- build_parser() -> argparse.ArgumentParser; main(argv: Sequence[str] | None = None) -> int: parser with prog "texttools", REQUIRED subcommand (dest "command"); each of clean, normalize-lines, norm-white, reformat-text, reformatext takes positional filename and binds its cmd function; main returns int(args.func(args)); KeyboardInterrupt prints "Operation cancelled by user" (preceded by a blank line) and returns 130. __main__ guard: raise SystemExit(main()).
 
-    norm-white:
-        collapses the whitespace and
+## Behavior & Invariants
+- Every subcommand operates destructively in place on the given file; reformat-text and reformatext always create the .bak backup BEFORE modifying the file, and the backup step failing prevents modification.
+- normalize-lines is intentionally aggressive (punctuation removal, casefolding, underscore joining); keep that behavior.
+- Exit codes: 0 on success or handled clean errors, 1 for file-missing/decode errors in normalize-lines and norm-white, 1 for missing file in reformat-text, 130 on Ctrl-C. clean and reformatext mask their failures as 0.
+- All file writes must be atomic (temp plus rename via dh.atomic_write).
 
-    reformat-text/:
+## Constraints
+- Shebang exactly: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations required.
+- Third-party dep: dh (device-side helper exporting atomic_write(path, data, encoding="utf-8", trailing_newline=True) performing temp-file-and-rename; the trailing_newline=False form must reproduce content byte-for-byte without appending a newline).
+- Stdlib: argparse, pathlib, re, sys, typing, unicodedata.
+- The two reflow variants must remain separate implementations as specified: reformat-text uses regex sentence splitting with break-punctuation cutting; reformatext uses the lookbehind sentence splitter with word-accumulation wrapping and comma-preferring overflow handling. The comma-break carry-over logic (remainder plus the pending word continue on the next line) must match the described algorithm exactly.
 
-    reformatext:
-        rewraps the paragraphs to the configured maximum line length, splitting the long sentences at punctuation.
-
-Usage:
-    texttools {clean,normalize-lines,norm-white,reformat-text,reformatext} FILE
-
-Positional arguments:
-    filename
-
-Subcommands:
-    clean normalize-lines norm-white reformat-text reformatext
-
-Examples:
-    $ texttools reformat-text notes.txt
-
-Command-line script:
-    run python texttools.py or the texttools command.
-
+## Spec Gaps
+- norm-white and reformat-text print no success message in the original; success is silent apart from the return code. Preserve that.
 """
 
 from __future__ import annotations

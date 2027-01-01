@@ -1,12 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-diff_viewer.py - Save the diff between HEAD~N and HEAD as a .diff
-file, then browse it in a colored, paged terminal viewer.
+"""PROMPT: Implement a Git diff viewer that saves the diff between HEAD~N and HEAD as a .diff file and optionally browses it in a colored, searchable curses pager.
 
-Requires: pygit2 (pure Python bindings to libgit2; no `git` binary is
-invoked).
+## Goal
+Termux CLI (python diff-viewer.py [N] [options]) on pygit2 only, never shelling out to git. It diffs HEAD against N first-parent commits back, writes the patch to a .diff file by default, and can list changed paths, print a diffstat, or open a full-screen pager with search. Exit 0 on success; setup failures exit 1 via the parser.
 
+## Interface
+prog "diff_viewer.py", version "2.0.0" (action version printing "{prog} {version}"), RawDescriptionHelpFormatter, epilog listing examples and viewer keys (PgUp/PgDn page, Up/Down line, g/G top/bottom, slash search, n/N next/previous match, q/Esc quit).
+Positional n nargs "?" type positive_int default 1 metavar N. Flags: -r/--repo Path default Path.cwd() (path inside the repository); -o/--output Path (default "{new short sha}_vs_{base label}.diff" in the CWD); -U/--context type non_negative_int default 3 metavar LINES; -b/--brief, -s/--stat, -n/--no-save, -N/--no-pager, -O/--no-color, all store_true; -v/--version.
+Types: positive_int/non_negative_int raise argparse.ArgumentTypeError with "expected a whole number, got {value!r}", "N must be 1 or greater", "value must be 0 or greater".
+Constants: PAIR_ADD/DEL/HUNK/HEADER = 1..4; HEADER_PREFIXES is the tuple diff --git, "index ", "--- ", "+++ ", new file, deleted file, similarity, "rename ", "copy ", old mode, new mode, Binary files; KIND_TO_PAIR maps add, del, hunk, header to those pairs.
+Functions: positive_int(value: str) -> int; non_negative_int(value: str) -> int; open_repo(path: Path) -> pygit2.Repository; resolve_base(head: pygit2.Commit, n: int); head_diff(repo: pygit2.Repository, n: int, context: int) -> tuple; save_patch(patch: str, path: Path) -> None; brief_report(diff: pygit2.Diff, repo: pygit2.Repository) -> list[str]; stat_report(diff: pygit2.Diff, use_color: bool) -> str; classify(line: str) -> str; init_colors() -> bool; prompt(stdscr: Any, text: str) -> str; viewer(stdscr: Any, lines: list[str], use_color: bool) -> None; main(argv: list[str] | None = None) -> int.
+
+## Behavior and Invariants
+open_repo uses pygit2.discover_repository (searches upward); none found raises pygit2.GitError "no git repository found at or above {path}".
+resolve_base walks first parents N times; returning None means before the first commit; stepping past the root raises GitError "HEAD~{n} is beyond the start of history (at most {step} step(s) back are possible)".
+head_diff: an unresolvable HEAD raises GitError "cannot resolve HEAD: {cause}"; a None base diffs HEAD's tree against an empty tree, base label "empty"; otherwise the base commit's tree and short id are used; the diff is created with context_lines, returning (head commit, base label, diff).
+main: GitError during setup exits via parser.exit(1, "error: {exc}" plus a newline). patch is diff.patch or "". Unless -n, save the patch to the output path (parents created, UTF-8 with errors=replace) and print "saved diff to {resolved path}" before brief, stat, and viewer modes. -b prints one line per delta: "R {old} -> {new}", "D {old}", else the status letter plus the new path, all relative to the CWD; none means "no changes between HEAD~{n} and HEAD". -s prints diff.stats.format(GIT_DIFF_STATS_FULL, 80) or the no-changes line; use_color is accepted but the diffstat is never ANSI-colored. The viewer runs only when stdout is a TTY, -N unset, neither -b nor -s; an empty patch prints the no-changes line instead. Returns 0 after successful setup.
+classify order: header prefixes first, then @@ hunks, then + adds, then - deletions, else context.
+curses viewer: hidden cursor (failure ignored); colors only when supported, default colors with black background fallback; green adds, red deletions, cyan hunks, yellow bold headers; -O disables color entirely. Lines render truncated to width minus one. Status bar on the last line in reverse video: " {top+1}-{end}/{total}  q quit  / search  n/N next/prev" plus "{k}/{m} '{query}'" or "no match '{query}'". Keys: q/Q/Escape quit; arrow and page keys scroll; g/G jump top/bottom; slash prompts on the last line (echo on, input decoded with errors=replace), gathering case-sensitive substring matches, jumping so the match sits about a third of a page down; n/N cycle matches; resize and unknown keys just redraw. Scroll stays clamped.
+The viewer gets the patch with tabs expanded to four spaces, split into lines.
+
+## Constraints
+Stdlib: argparse, curses, functools, os, pathlib, sys, typing. Third-party: pygit2 (discover_repository, Repository, head peeling to Commit and Tree, TreeBuilder for the empty tree, diff with context_lines, stats.format, deltas with status_char and paths, GitError). Shebang and annotations future import required.
 """
 
 from __future__ import annotations

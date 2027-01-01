@@ -1,4 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement jg.py, a destructive maintenance script that finds Git repositories under the current directory and wipes every file and subdirectory inside each repository folder except the .git directory itself, then lists what remains in the cwd.
+
+## Interface
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`; stdlib fnmatch (fnmatchcase), os, pathlib, shutil.
+
+Provide the shared rglob helper:
+- Constant `_RGLIB_SKIP_DIRS`: set of skipped directory names: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle.
+- `rglob(root, pattern="*", skip_dirs=None)` — recursive matcher built on os.scandir replacing Path.rglob: fnmatch-case name matching; symlinks are never followed or yielded; recursion skips directories in skip_dirs (default the constant above); unreadable directories are silently ignored; patterns containing a slash delegate to Path.rglob; returns a list of Paths.
+
+Functions:
+- `process_dir(pardir: Path) -> bool` — return False immediately when pardir lacks a .git child. Otherwise, for each direct child of pardir: directories other than .git are removed with shutil.rmtree, files are unlinked; .git itself is always preserved. Return True.
+- `find_targets(cwd: Path) -> None` — walk with rglob(cwd, "*") and for every directory named .git call process_dir on its parent (so nested repositories are handled too).
+
+## Behavior
+Under the main guard only: run find_targets over Path.cwd(), then print each direct child of the cwd as a path relative to it. The tool performs permanent deletion and must not prompt; the .git directories are deliberately left in place. Entry: no callable entry function beyond the guard body.
+"""
+
 from __future__ import annotations
 from fnmatch import fnmatchcase
 import os

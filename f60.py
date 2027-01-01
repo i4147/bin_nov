@@ -1,8 +1,20 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-List entries whose timestamps fall before (or within) a recent time
-window.
+"""PROMPT: List files and folders by change time relative to a recent-time cutoff window.
 
+## Goal
+From the current directory, list entries whose ctime is at or before a cutoff (now minus minutes times 60); with -m additionally include entries whose mtime is at or after the cutoff (modified inside the window). Results sort ascending by ctime; no matches print nothing; the exit code is always 0.
+
+## Interface
+- parse_args(argv: list[str] | None = None) -> argparse.Namespace: description "List files and folders by their change time relative to a cutoff.", RawDescriptionHelpFormatter, an epilog of usage examples. Positional minutes nargs="?" type=float default 60.0 (help "window size in minutes (default: 60)"); -r/--recursive store_true; -m/--include-modified store_true. Negative minutes → parser.error("minutes must be zero or positive").
+- iter_paths(root: Path, recursive: bool) -> Iterator[Path]: non-recursive yields the os.scandir entries of root; recursive walks with os.walk pruning the ".git" directory name in place, yielding every directory and file.
+- collect(root: Path, cutoff: float, recursive: bool, include_modified: bool) -> list[tuple[float, Path]]: skips entries named ".git" and symlinks; stat failures (OSError) are skipped silently; keeps st_ctime <= cutoff, or with -m also st_mtime >= cutoff; sorted ascending by ctime.
+- main(argv: list[str] | None = None) -> int: root is the cwd.
+
+## Output shape
+Each row: relative path left-justified to max(MIN_NAME_WIDTH=20, longest name), one space, then the ctime formatted with TIME_FMT "%Y/%m/%d-%H:%M:%S". Bright-cyan name and bright-yellow stamp only when sys.stdout.isatty(); constants CYAN, YELLOW, RESET, SKIP_NAME = ".git".
+
+## Constraints
+ with the annotations future import; stdlib: argparse, datetime, operator, os, pathlib, sys, time, typing.
 """
 
 from __future__ import annotations

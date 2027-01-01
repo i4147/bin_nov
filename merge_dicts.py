@@ -1,21 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-merge_dicts.py
+"""PROMPT: Implement a JSON dictionary converter and merger for word-translation files that normalizes and deduplicates translations, sorts output by word, and refuses to overwrite existing output targets.
 
-Convert or merge word/translation JSON files.
+## Goal
+Three modes: one input without -o rewrites that file in place; one input with -o converts into a new file; two or more inputs merge into -o (default merged.json). Input JSON is an object mapping words to either a translation string or a list of translations; output is always {"word": [translation, ...]} sorted by word. Result lines go to stderr; exit 0 on success.
 
-Modes: * one input file, no -o -> rewrite that file *in place* in the list format: {"word": ["translation1", "translation2", ...]} * one input file, with -o -> convert into the given (non-existing) file * two+ files -> merge into the given -o file (default: merged.json, must not exist)
+## Interface
+- _CHAR_MAP translation table and normalize(text: str) -> str comparison key: map the Arabic yeh and alef maksura to the Persian yeh, the Arabic kaf to the Persian kaf, turn the zero-width non-joiner into a space for comparison only, drop RLM/LRM marks, Arabic diacritics, and the superscript alef; collapse whitespace runs to single spaces and strip; casefold.
+- load_translations(path: Path) -> dict[str, list[str]]: JSON object required (ValueError "{path}: top-level JSON value must be an object"); string values become single-item lists; list values keep only string items; any other value type raises ValueError "{path}: value for key {key!r} must be a string or list of strings".
+- merge(*dicts) -> dict[str, list[str]]: concatenate translations per word in first-seen order, drop translations whose normalized key is empty or already seen (keep the first occurrence), return a dict sorted by casefolded key.
+- check_target_available(target: Path) -> None: raise SystemExit "error: refusing to overwrite existing file: {t}" plus an indented hint line when the target exists.
+- write_json_atomic(path: Path, data: dict, *, indent: int = 2, ensure_ascii: bool = False) -> None: dh.atomic_write with format="json", passing indent and ensure_ascii through.
+- main(argv: list[str] | None = None) -> int.
 
-Input files may use either shape: {"word": "translation"} # single string {"word": ["translation1", ...]} # list of strings
+CLI: positional files (nargs +, type Path); -o/--output Path default None; -i/--indent int default 2; -e/--ensure-ascii store_true.
 
-Rules (all modes): * All translations for a word are combined. * Duplicates are removed. * "Similar" translations (differing only by case, whitespace, or Arabic/Persian character variants) are treated as duplicates and collapsed to the first-seen form. * Output is sorted by key for reproducibility.
+## Behavior & Invariants
+- Single-file mode: missing input -> parser.error "input file not found: {src}". Without -o the in-place rewrite is the only permitted overwrite; with -o the target must not exist. Stderr message "Converted {src} -> {target}: {words} words ({pairs} translations)" where the in-place target is shown as "{src} (in place)".
+- Merge mode: output defaults to merged.json and must not exist; additionally refuse with SystemExit "error: output file {o} is also an input file" when the resolved output equals any input file. Stderr message "Wrote {n} words ({pairs} translations) from {k} files to {out}".
+- The same word across files merges into one combined, deduplicated translation list; word counts and translation totals in messages come from the merged result.
 
-Overwrite policy: * Any file named via -o (or the default "merged.json") must NOT already exist. The script refuses with an error instead of silently clobbering. * The only exception is single-file mode *without* -o, which is by definition an in-place rewrite of the input file.
-
-Usage:
-    python merge_dicts.py dictionary.json # convert in place python merge_dicts.py dictionary.json -o new.json # convert to new file python merge_dicts.py a.json b.json -o merged.json # merge to new file
-
+## Constraints
+Stdlib argparse, json, pathlib, re, sys, typing. External dh.atomic_write (crash-safe write with JSON formatting).  and from __future__ import annotations required. Entrypoint raises SystemExit(main()).
 """
 
 from __future__ import annotations

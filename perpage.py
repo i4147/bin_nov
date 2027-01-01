@@ -1,16 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Split PDFs into per-page PDFs, or extract per-page text to .txt files
-with --text.
+"""PROMPT: Implement a PDF splitter that writes one PDF (or, with --text, one UTF-8 text file) per page using pypdf, processing files with a fixed 8-worker multiprocessing pool selectable by four pool methods.
 
-Regenerate this script: parse positional inputs plus -t/--text and
---pool-method, resolve PDF files from files/directories (or CWD when
-empty) with pathlib, default output dir to ./output, then for each PDF
-either write <stem>_<padded>.pdf per page via pypdf or write
-<stem>_<padded>.txt per page when --text is set; run across files
-with a fixed 8-worker multiprocessing Pool selected by --pool-method
-(map, starmap, imap_unordered, apply_async) and log with loguru.
+## Goal
+Inputs are PDF files and/or directories (default: scan the current directory recursively for *.pdf). Outputs land in -o (default ./output, created). Page filenames zero-pad the page number to the width of the total page count: "{stem}_{padded}.pdf" when splitting (each output holds exactly one page) or "{stem}_{padded}.txt" for per-page extracted text (empty string when a page has no text). Per-file results log "{pdf}: processed {n} pages" and the run ends logging "Processing complete. Output files in: {dir}". The CLI always exits 0; "No PDF files found." is a loguru warning when nothing matched.
 
+## Interface
+- Constants: POOL_WORKERS = 8; POOL_METHODS = ("map", "starmap", "imap_unordered", "apply_async"); DEFAULT_OUTPUT_DIR = "output"; type aliases SplitTask = tuple[Path, Path, bool] (pdf, output dir, text mode) and SplitResult = tuple[Path, int].
+- _RGLIB_SKIP_DIRS standard skip set; rglob(root, pattern="*", skip_dirs=None) scandir-based recursive matcher (no symlink following, prune skip_dirs, swallow OSError, delegate slashed patterns).
+- split_pdf_by_page(pdf_path: Path, output_dir: Path) -> int: pypdf PdfReader plus a PdfWriter per page written to an open binary file; returns the page count.
+- extract_text_by_page(pdf_path: Path, output_dir: Path) -> int: page.extract_text() or an empty string, written UTF-8; returns the page count.
+- _process_pdf(task: SplitTask) -> SplitResult: dispatch by text mode; any exception logs the loguru error "Error processing {pdf}: {exc}" and yields (pdf, 0).
+- _process_pdf_tuple(item: tuple[SplitTask]) -> SplitResult: single-element adapter used by map-style pools.
+- _run_pool(tasks: Sequence[SplitTask], method: str) -> list[SplitResult]: multiprocessing.pool.Pool with POOL_WORKERS; map and imap_unordered wrap tasks in one-element tuples for the adapter, starmap and apply_async call _process_pdf directly; imap_unordered is materialized with list; an unknown method raises ValueError.
+- collect_pdfs(input_paths: Sequence[str]) -> list[Path]: empty input -> rglob of the current directory for *.pdf files; otherwise each input contributes itself when it is a .pdf file (case-insensitive suffix) or, when a directory, its recursive *.pdf files.
+- process_pdfs(input_paths: Sequence[str] | None, output_dir: Path | None, pool_method: str, text_mode: bool) -> int: resolves the default output dir, collects, warns when empty, runs the pool, logs per-file counts, returns len(results).
+- parse_args() -> argparse.Namespace (parser description is the module docstring); main() -> int (always 0).
+
+CLI: positional paths (nargs "*"); -o/--output-dir default None; -t/--text store_true; --pool-method choices POOL_METHODS default "map".
+
+## Behavior & Invariants
+- pypdf and loguru imports are lazy (inside functions).
+- A file that fails contributes zero pages but does not abort the run.
+
+## Constraints
+Stdlib argparse, collections.abc, fnmatch, os, pathlib, typing, plus multiprocessing.pool and pypdf/loguru lazily. Third-party pypdf and loguru. Shebang and from __future__ import annotations required. Entrypoint raises SystemExit(main()).
 """
 
 from __future__ import annotations

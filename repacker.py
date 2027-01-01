@@ -1,6 +1,39 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
 
+"""PROMPT: Implement a wheel repacking CLI that turns installed site-packages distributions back into pip-installable .whl archives, in parallel, with scripts and data files routed into the wheel's .data tree.
+
+## Goal
+Given a site-packages directory (default: the current directory), enumerate installed packages by scanning *.dist-info folders, read the WHEEL tag, select packages (all, by name prefix, pure only, or non-pure only), and repack each into OUTPUT/NAME-VERSION-TAG.whl (default output dir ~/tmp/whl) using RECORD as the authoritative file list. RECORD is regenerated; .pyc, .pyo and signature files are dropped; bin and prefix data files land in .data/scripts and .data/data so pip restores them to the right places. Termux context: the default layout is PREFIX/lib/pythonX.Y/site-packages.
+
+## Interface
+- PackageInfo frozen dataclass: dist_info_dir Path, name str, version str, tag str.
+- normalize_name(name: str) -> str: PEP 427 escaping, every run of characters outside word chars, digits and dots becomes an underscore.
+- read_wheel_tag(wheel_file: Path) -> Optional[str]: the first Tag line of the WHEEL file validated against a three-segment pattern (segments of word and dot characters separated by dashes); missing or unreadable file, or malformed tag, returns None with a logged warning for malformed content.
+- is_pure_python(tag) -> bool: exactly three dash-separated parts with abi none and platform any.
+- find_packages(site_packages: Path) -> list[PackageInfo]: sorted *.dist-info directories; the stem splits on the last dash into name and version; unparseable or tagless entries are skipped with logged warnings or errors.
+- parse_record(record_path) -> list of (path, hash, size) tuples: CSV rows padded to three fields; render_record(entries) -> CSV text with newline line endings.
+- repack_package(site_packages, prefix, pkg, out_dir) -> Optional[Path]: builds the wheel or returns None on any failure with all errors logged.
+- build_parser() (prog "repacker.py") and main(argv=None) -> int.
+- CLI: -a/--all store_true; positional prefix (nargs "?", default None), a case-insensitive name prefix; -p/--pure and -n/--none-pure in a mutually exclusive group; -o/--output type Path default Path.home()/tmp/whl; -j/--jobs int default dh.MAX_WORKERS; -s/--site-packages type Path default None meaning the current directory.
+- Exit codes: 0 on success including when no packages matched; 1 for an invalid site directory, output-directory creation failure, or any package failure.
+
+## Behavior & Invariants
+- Validation: combining -a with a prefix is a parser error; providing none of -a, a prefix, -p or -n is a parser error. The site directory is abspath-normalized (symlinks not resolved) and must be a directory, else log an error and exit 1. The prefix is three parent levels above site-packages; warn when its bin directory is missing (scripts then never match). The output directory is expanduser and resolve, then created with parents.
+- Selection: the prefix filter (lowercased startswith) applies unless -a; -p keeps pure tags; -n keeps non-pure tags (evaluated as an else branch, so -p wins when both are somehow set). No matches logs a warning and exits 0 after listing.
+- Per-package packing rules: parse RECORD; skip the RECORD row itself, .pyc and .pyo files, and .jws and .p7s signature files; normalize separators and join with site-packages using normpath without resolving symlinks; classify each path: inside site-packages is a lib entry with the relative posix arcname; under the prefix bin directory is a scripts entry with the .data/scripts prefix; under the prefix otherwise is a data entry with the .data/data prefix; anything outside the prefix is warned and skipped. Files missing on disk are warned as missing and skipped. A package with nothing left to add fails. The wheel's RECORD contains every kept (arcname, hash, size) row plus its own path with empty hash and size appended last.
+- Compression is ZIP_DEFLATED when zlib imports, else ZIP_STORED. On any zip write failure the partial wheel is deleted and None is returned with a logged error.
+- Each success logs a summary with lib, script and data counts plus skipped and missing counts.
+- Parallelism: ProcessPoolExecutor with max_workers from -j; one submitted task per package, results collected with as_completed; unexpected exceptions are logged and counted as failures; a final warning lists failed package names and the exit code is 1, otherwise a success line and 0.
+- loguru logging throughout; the loguru and concurrent.futures imports are function-local.
+
+## Constraints
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`.
+- Stdlib: argparse, contextlib, csv, dataclasses, io, os, pathlib, re, sys, typing, zipfile, zlib behind a guarded import.
+- External dh: MAX_WORKERS, an int equal to the CPU count, as the default for -j. loguru logger as used. concurrent.futures imported in main.
+- Keep the RECORD-driven approach (never invent file lists), the three-way path classification, and the process pool with as_completed accounting.
+"""
+
 from __future__ import annotations
 import argparse
 import contextlib

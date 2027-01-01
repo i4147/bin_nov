@@ -1,4 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a stdlib-only CLI that reconstructs modular structure from a directory of flattened files by clustering Python files with weighted label propagation over an import graph, copying each cluster and its data files into per-module folders, and emitting a JSON dependency report.
+
+## Goal
+
+Termux/Android CLI. Inputs: --root (default "."), a directory containing flattened .py files and data files; --clusters N (default 5); --output (default "reconstructed"). The tool never modifies or moves originals: it copies files into output/module_01 .. module_NN and writes output/dependency_report.json. Files with no discoverable owner land in output/_unassigned_data.
+
+## Interface
+
+Constants: DATA_EXTENSIONS, a set covering .json, .csv, .tsv, .txt, .yaml, .yml, .xml, .sql, .db, .sqlite, .ini, .cfg, .toml, .html, .htm, .css, .js, .md, .png, .jpg, .jpeg, .gif, .svg, .pdf, .pkl, .pickle, .npy, .npz, .parquet, .xlsx, .xls, .zip, .bin, .dat, .env, .pem, .crt, .ttf, .woff; IGNORE_DIRS {"__pycache__", ".git", ".venv", "venv", "reconstructed", "node_modules"}.
+
+Functions: rglob(root, pattern="*", skip_dirs=None) — scandir-based recursive matcher that never follows symlinks, skips the heavy-directory table, and delegates slashed patterns to pathlib rglob. discover_files(root) -> ({stem: path}, [data paths]): paths whose any part is in IGNORE_DIRS are skipped; .py files are keyed by stem (later duplicates overwrite earlier ones); other files match DATA_EXTENSIONS case-insensitively. parse_python(path) -> (imports set, references set): parse with ast (SyntaxError, UnicodeDecodeError or OSError yields two empty sets); ast.Import contributes full dotted names; ast.ImportFrom contributes the module and module.name members (bare member names when the import is relative); the first constant string argument of importlib.import_module(...) or __import__(...) counts as an import; any string constant containing a slash (either separator) or whose suffix matches DATA_EXTENSIONS becomes a reference. build_dependency_graph(root, python_files, data_files) -> (graph, data_owners, parsed): graph maps module to module to float; each resolved import adds a symmetric 3.0 edge (a full dotted name stripped of leading dots is resolved by trying progressively shorter dotted prefixes against the module stems; self-edges are skipped); afterwards each pair gains 0.5 per shared neighbor; data_owners maps data file to module to weight with exact basename matches (lowercased) worth 5.0 and, when the reference name is longer than 4 characters and contained in the data basename, 1.0. cluster_modules(graph, files, count=5) -> {module: label 0..count-1}: seeds are the top-count files by summed edge weight; up to 50 rounds of weighted label propagation over files ordered by degree (seeds fixed; a file takes the highest-scoring label, tie-broken toward the label with fewest members; disconnected files join the smallest cluster); empty input yields {}. assign_data_files(data_files, data_owners, labels, python_files) -> {label or -1: [data files]} by each file's strongest owner. create_report(output, python_files, graph, parsed, labels, data_owners): writes dependency_report.json with indent 4 containing four sections: clusters (module_NN to list of "stem.py"), python_dependencies (per module: sorted imports, sorted connected_files, sorted data_references), unresolved_imports (imports whose full form and first component match no module stem), and data_dependencies (data basename to {module: weight}). reconstruct(root, output, cluster_count) orchestrates and prints progress. CLI lives in the __main__ block: --root, --clusters int, --output; parser.error (exit 2) when the root is not a directory, when output equals root, or when output lies inside root.
+
+## Behavior & Invariants
+
+- Every cluster folder module_01 through module_NN is created even when empty. Python files are copied with shutil.copy2 under their own names; data files are copied only when the destination name does not already exist; data files with no owners go to _unassigned_data.
+- Because "reconstructed" is in IGNORE_DIRS, re-running with the default output never re-ingests its own results.
+- Console output: found counts for Python and data files, per-folder listings (PY and DATA lines), an unassigned count, and a completion banner with the resolved output and report paths plus a note that originals were untouched.
+
+## Constraints
+
+Stdlib only: argparse, ast, collections, fnmatch, json, os, pathlib, re, shutil. No third-party dependencies and no future import. Preserve the weight constants (3.0 direct edge, 0.5 shared neighbor, 5.0 exact and 1.0 substring data ownership), the deterministic degree-based seeding, and JSON indent 4.
+"""
+
 import argparse
 import ast
 from collections import defaultdict

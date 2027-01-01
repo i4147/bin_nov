@@ -1,12 +1,37 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Recursively convert images to .jpg, deleting originals on success.
+"""PROMPT: Implement a Termux CLI tool that recursively converts image files to JPEG in place, deleting originals on success, using the best available imaging backend and optional jpegoptim post-optimization.
 
-Backend preference: cv2 -> skimage -> Pillow (first that is
-importable).
-JPGs are additionally optimized with jpegoptim (~70 quality) when
-available.
+## Goal
+Given a root directory (default: current directory), find every image file below it (skipping junk/venv/build directories and symlinks), convert each non-JPEG image to a sibling .jpg at quality 75, re-optimize it with jpegoptim at quality 70 when that binary exists, delete the original after a successful conversion, and print a live per-file report plus a final summary of counts and space freed. Typical context: cleaning photo/screenshot folders on Android/Termux where opencv-python, scikit-image, or Pillow may or may not be installed.
 
+## Interface
+- Constants: SKIP_DIRS (frozenset: .git .hg .svn node_modules __pycache__ .venv venv env .env .tox .mypy_cache .pytest_cache .ruff_cache .cache dist build .egg-info .idea .vscode site-packages .ipynb_checkpoints); IMAGE_EXTS (frozenset of lowercase extensions: .png .bmp .gif .tif .tiff .webp .ico .ppm .pgm .pbm .pnm .jp2 .j2k .jfif .jpe .jpeg .jpg .heic .heif); JPG_EXTS (frozenset: .jpg .jpeg .jpe .jfif); INTERMEDIATE_QUALITY = 75; JPEGOPTIM_QUALITY = 70; BACKEND (module global, default "pillow", set per worker by init_worker).
+- detect_backend() -> str: name of the first importable backend among cv2, skimage, pillow; none available -> SystemExit("No imaging backend available. Install opencv-python, scikit-image, or pillow.").
+- init_worker(backend: str) -> None: set the BACKEND global (used as pool initializer).
+- walk_images(root: str): generator yielding Path objects for every matching image below root.
+- _pil_to_rgb(im): convert a PIL image to RGB, compositing RGBA/LA/palette-with-transparency over a white background.
+- _load_save_cv2(src: Path, dst: Path) -> None; _load_save_skimage(src: Path, dst: Path) -> None; _load_save_pillow(src: Path, dst: Path) -> None: backend converters writing JPEG at INTERMEDIATE_QUALITY.
+- load_save(src: Path, dst: Path) -> None: dispatch on BACKEND.
+- optimize_jpg(path: Path) -> bool: run jpegoptim on the file; True only on return code 0.
+- convert_one(src_path_str: str) -> tuple[str, int, int, str, str]: (path, original bytes, new bytes, status in ok/skip/error, message).
+- main() -> None. CLI: no argparse; optional argv[1] is the root, default ".".
+
+## Behavior & Invariants
+- Walker: stack-based os.scandir traversal; symlink entries are never yielded or descended; directory names in SKIP_DIRS are pruned; unreadable directories and entries are silently skipped; extension matching is case-insensitive.
+- convert_one skip rules (status skip): extension already in JPG_EXTS (message "already jpg"); the .jpg sibling produced by with_suffix(".jpg") already exists (message "target exists"). A stat failure yields status error with the OSError text.
+- Conversion flow: the backend writes the JPEG, jpegoptim runs best-effort (its return value is ignored), the new size is read from the written file, and the original is unlinked only afterward. Unlink failure -> status error "unlink: ..." with no data loss (JPEG kept). Any conversion exception -> the partial destination is deleted and status error carries str(exception).
+- cv2 backend: imread with IMREAD_UNCHANGED (None -> ValueError); uint16 data is shifted down to uint8, floats scaled by 255 and clipped; 4-channel images are alpha-composited over white; imwrite failure -> ValueError. skimage backend: arrays are converted through PIL (4-channel via _pil_to_rgb, 3-channel as RGB, 2-D as grayscale); other shapes -> ValueError. Pillow backend: Image.open plus an explicit load(), then _pil_to_rgb and save.
+- optimize_jpg command: jpegoptim --quiet --strip-all -m 70 on the path, capture_output, timeout 60 seconds; FileNotFoundError and TimeoutExpired -> False.
+- main: prints header lines "Backend:   {backend}", "jpegoptim: yes" or "jpegoptim: no (optimization skipped)", "Root:      {resolved root}", then a blank line; runs a multiprocessing.Pool with initializer=init_worker and initargs=(backend,), consuming imap_unordered over the walker; each result prints flushed as "[OK]   {path}  {orig}B -> {new}B ({tag})", "[SKIP] {path}: {msg}", or "[ERR]  {path}: {msg}", where tag is "saved X.X%" when smaller or "grew X.X%" when larger. Final block: "Total: {n}  converted: {ok}  skipped: {s}  errors: {e}" followed by a space-delta line in bytes/KiB/MiB ("Space freed:", "Space OCCUPIED MORE:", or "Space change:        0 bytes", labels aligned).
+- Empty or nonexistent root: the walker yields nothing and totals are zero.
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python. No __future__ import.
+- Stdlib: os, pathlib, shutil, subprocess, sys; multiprocessing imported inside main only.
+- Third-party (all lazy imports inside functions): cv2 and numpy (cv2 backend), skimage.io (skimage backend), PIL.Image (pillow backend and shared compositing). Nothing imaging-related is imported at module import time.
+
+## Known Issues
+The original detect_backend returned backend names without actually importing anything, so it always reported cv2 and workers without opencv crashed at conversion time. The required behavior is real import attempts in the order cv2, skimage, pillow, returning the first that succeeds.
 """
 
 import os

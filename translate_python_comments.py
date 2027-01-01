@@ -1,8 +1,47 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Translate detectable non-English Python comments and strings.
+"""PROMPT: Implement a Termux CLI translator that finds non-English comments and string literals in Python files, translates the detected chunks to English through an HTTP translation service, and rewrites the files in place only when the translated source still parses as valid Python.
 
+## Goal
+The tool walks the given Python files or directories (defaulting to a recursive scan of the current directory), tokenizes each file to locate comments and string payloads that probably contain non-English text, splits long payloads into size-limited chunks, translates the chunks concurrently with a global rate limit, and applies the translations back at exact character offsets. It targets Termux/Android use where network translation is the only option. Every rewritten file is re-validated before writing; a dry-run mode validates and reports without writing. Inputs are Python sources; outputs are either rewritten files (atomic writes) or a change report.
+
+## Interface
+Module constants: DEFAULT_CHUNK_SIZE 2500, DEFAULT_DELAY 1.5, DEFAULT_TIMEOUT 60.0, MAX_RETRIES 5; _NON_LATIN_RE matching any non-ASCII character (including Cyrillic, Arabic, Devanagari, kana, CJK, and Hangul ranges); _NON_ENGLISH_WORDS, a frozen set of space-delimited common Spanish, German, French, Portuguese, and Arabic function words used as markers; _RGLIB_SKIP_DIRS, the standard skip set of VCS, cache, virtualenv, and tooling directories.
+
+Dataclasses (frozen, slots): TextEdit(start: int, end: int, replacement: str); TranslationJob(text: str, start: int, end: int).
+
+Functions:
+- rglob(root, pattern="*", skip_dirs=None): scandir-based recursive matcher that never follows symlinks, skips skip_dirs, matches names with fnmatchcase, and delegates slash-containing patterns to pathlib.
+- parse_arguments() -> argparse.Namespace: description "Translate detectable non-English Python comments and strings."; positional paths (nargs *, type Path); -b/--backend choices google, libretranslate, default google; -l/--libre-url default http://127.0.0.1:5000/translate; -c/--chunk-size int default 2500; -d/--delay float default 1.5 (seconds, global minimum between requests); -t/--timeout float default 60; -e/--encoding default utf-8; -D/--dry-run store_true.
+- discover_python_files(inputs: list[Path]) -> list[Path]: default root is the current directory; missing paths raise FileNotFoundError; directories contribute every resolved .py file found by rglob; file inputs contribute only when their suffix is .py (otherwise silently ignored); anything else raises OSError; the result is a sorted list of unique resolved paths.
+- contains_probable_non_english(text: str) -> bool: blank text is False; any non-ASCII match is True; otherwise a casefolded, space-padded search for any marker word.
+- split_text(text: str, limit: int) -> list[tuple[int, int, str]]: ValueError when limit <= 0; greedy chunks of at most limit characters that prefer breaking at the last space or newline inside the window when that keeps progress; empty pieces skipped; tuples carry absolute start and end offsets.
+- position_to_offset(line_offsets: list[int], row: int, column: int) -> int.
+- token_payload_bounds(token_text: str, token_start: int) -> tuple[int, int] | None: given a full string token, locate the payload between the prefix letters (r, u, b, f, any case and combination) and its quotes, covering triple-quoted and single-quoted forms, handling a missing closing quote by treating the payload as running to the token end; None when no quote form matches or the payload would be inverted.
+- extract_jobs(source: str, chunk_size: int) -> list[TranslationJob]: build per-line offsets, then walk tokenize tokens; COMMENT tokens contribute the text after the hash marker, STRING tokens contribute the payload inside the quotes; f-string and bytes tokens are skipped with a logged warning naming the line; each detected region is split by split_text and becomes chunk jobs carrying absolute source offsets.
+- acquire_rate_slot() -> None: loop that claims the next slot under a shared lock when the monotonic clock has passed the recorded next-request time (recording now plus the configured delay), otherwise sleeps outside the lock for at most a quarter second.
+- http_json_request(request: Request, timeout: float) -> object: urlopen, read, UTF-8 decode, json.loads.
+- translate_google(text: str, timeout: float) -> str: GET translate.googleapis.com/translate_a/single with client gtx, source auto, target en, dt t, and the text query-encoded; User-Agent python-translation-script/1.0; the response must be a list whose first element is a list of segment lists whose first items are strings, joined into the translation; a malformed or empty result raises ValueError.
+- translate_libretranslate(text: str, url: str, timeout: float) -> str: POST JSON with q, source auto, target en, format text, JSON content and accept headers and the same User-Agent; the response must be a dict with a nonempty string translatedText, else ValueError.
+- translate_with_retry(text: str) -> str: up to MAX_RETRIES attempts, each taking a rate slot first, dispatching on the configured backend, catching HTTPError, URLError, TimeoutError, OSError, and ValueError, logging a warning and sleeping min(60.0, 2 raised to the attempt index times max(delay, 1.0)) between attempts; exhaustion raises RuntimeError naming the attempt count and last error.
+- worker_initializer(backend: str, libre_url: str, timeout: float, delay: float, next_request: Synchronized[float], rate_lock: LockType) -> None: installs those values into per-process globals.
+- translate_job(job: TranslationJob) -> tuple[TranslationJob, str].
+- apply_translations(source: str, results: list[tuple[TranslationJob, str]]) -> str: edits sorted by descending start; any overlap (an edit ending after the previously applied start), negative start, or end before start raises ValueError with an overlap message; splicing proceeds from the end of the file backwards.
+- validate_python(source: str, path: Path) -> None: ast.parse then compile; SyntaxError is re-raised with the path and error in the message.
+- process_file(path: Path, pool: Pool, encoding: str, dry_run: bool, chunk_size: int) -> bool: read with the encoding, extract jobs (none means log and return False), submit translate_job for each chunk asynchronously, collect results, apply translations, validate, return False when unchanged, and in dry-run only log the validated change; otherwise write atomically and return True.
+- main() -> int: validate chunk_size > 0, delay >= 0, timeout > 0 (ValueError otherwise); discover files (none logs a warning and returns 0); create a multiprocessing Manager holding a shared float starting at 0.0 and a shared lock; run a Pool of MAX_WORKERS processes initialized with the worker settings; process files sequentially through that pool, counting changed and failed (per-file exceptions logged with traceback); shut the manager down in a finally block; return 1 when any file failed, else 0.
+
+CLI behavior: entry guarded with KeyboardInterrupt translating to exit 130 after logging "Interrupted by user", and any other fatal exception logged with traceback and exit 1; success exit 0; argparse usage errors exit 2.
+
+## Behavior and Invariants
+- Detection is conservative: only comments and plain (non-f, non-bytes) string payloads that contain non-ASCII characters or known non-English marker words are candidates; code semantics are never altered because edits are confined to token payloads.
+- Translations apply at absolute character offsets computed from token positions, so multi-line payloads and unicode are handled exactly; overlapping edits are impossible by construction and rejected defensively.
+- Rate limiting is global across all workers via the shared manager value and lock; every request, including retries, consumes a slot.
+- A failed chunk translation fails only its file; remaining files continue to be processed and the final exit code reflects any failure.
+- Files are only written when the fully translated source passes both parse and compile validation.
+
+## Constraints
+Stdlib: argparse, ast, dataclasses, fnmatch, json, multiprocessing (manager, pool, shared value and lock types), os, pathlib, re, time, tokenize, typing, urllib.error, urllib.parse, urllib.request. External as used: dh providing MAX_WORKERS (the pool process count) and atomic_write(path, content, encoding) performing a safe write of the translated source; loguru logger for all diagnostics.  and from __future__ import annotations required. Keep the scandir walker with its skip table, the tokenize-based extraction, the process pool with the shared rate limiter, and the write-only-if-valid guarantee.
 """
 
 from __future__ import annotations

@@ -1,8 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Recursively transliterate Persian filenames/directories.
+"""PROMPT: Implement a dry-run-by-default CLI that recursively renames files and directories carrying Persian characters to safe ASCII names.
 
+## Goal
+Recursively transliterate Persian filenames and directory names under the given paths (default "."): Persian and Arabic letters become Latin equivalents, digits become ASCII digits, diacritics vanish, and every resulting name contains only ASCII letters, digits, dot, underscore and hyphen. -w performs real renames; otherwise only "old -> new" lines are printed.
+
+## Interface
+- PERSIAN_MAP: Persian and Arabic letter forms mapped to Latin digraphs or letters (alef variants to "a", the beh family across b/p/t/s/j/ch/h/kh/d/z/r/zh/sh, qaf and ghaf to "gh", kaf variants to "k", heh variants to "h", yeh variants to "y", hamza forms to "o" or empty); Persian digits U+06F0-U+06F9 and Arabic-Indic digits U+0660-U+0669 mapped to "0"-"9"; Arabic diacritics U+064B-U+0652 and superscript alef U+0670 mapped to ""; zero-width non-joiner U+200C to "_"; zero-width joiner U+200D to ""; space to "_".
+- SAFE_CHARS: everything outside ASCII letters, digits, dot, underscore and hyphen becomes "_". MULTIPLE_UNDERSCORES: underscore runs collapse to one.
+- transliterate(text: str) -> str: scans left to right; the lam-alef ligature (two characters) maps to "la" before single-character mapping; mapped characters come from PERSIAN_MAP; ASCII alphanumerics and ._- pass through; any other character is NFKD-normalized and stripped to ASCII, falling back to "_" when nothing remains; finally unsafe runs become "_", underscore runs collapse, leading/trailing ._- and spaces are stripped, and an empty result becomes "file".
+- unique_path(path: Path, reserved: set[Path]) -> Path: returns path when it is neither reserved nor existing; otherwise stem_{n}suffix for n = 1, 2, ... until free.
+- collect_entries(root: Path) -> list[Path]: rglob "*" sorted by descending path-part count, i.e. deepest entries first so children rename before their parents.
+- rename_tree(root: Path, dry_run: bool) -> None: for each entry, files become transliterate(stem) plus the original suffix, directories transliterate the whole name; unchanged names skip; the destination is chosen via unique_path against a running reserved set so planned renames never collide; prints "{entry} -> {destination}"; unless dry_run, renames with Path.rename, failures print "FAILED: {entry}: {exc}" and release the reservation.
+- parse_args() -> argparse.Namespace: description "Recursively transliterate Persian filenames/directories."; positional paths, nargs="*", type=Path ("files/directories to process; defaults to current directory"); -w / --write, store_true ("actually rename files/directories; default is dry-run").
+- main() -> None: roots default to [Path()]; each expanduser; missing prints "NOT FOUND: {root}" and continues; a file root is renamed as transliterate(stem) plus suffix (skipped when unchanged, printed always, renamed only with -w, failures "FAILED: {root}: {exc}", uniqueness checked against the filesystem with an empty reserved set); a directory root goes through rename_tree(root, dry_run=not args.write). Entry: raise SystemExit(main()).
+
+## Behavior & Invariants
+- File suffixes (the last dot segment) are never transliterated; directory names are transliterated whole.
+- Dry-run reserves planned destinations so the reported plan is collision-free; real renames propagate failures without aborting the walk.
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursive fnmatch over entry names below root returning Paths for files and directories; skips symlinks; prunes the default _RGLIB_SKIP_DIRS set (VCS, caches, venvs, node_modules, build/dist/target, IDE dirs); unreadable directories yield nothing; slashed patterns delegate to pathlib.Path.rglob.
+
+## Constraints
+- ; from __future__ import annotations; stdlib only (argparse, fnmatch, os, pathlib, re, typing, unicodedata).
 """
 
 from __future__ import annotations

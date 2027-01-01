@@ -1,4 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a parallel Vim script comment stripper that parses .vim files with tree-sitter, removes comment nodes and whole comment-only lines, rewrites files in place atomically, and prints progress plus a summary.
+
+## Goal
+
+Given file or directory arguments (default: the current directory), find .vim files, strip comments using the tree-sitter-vim grammar, and overwrite files in place via a temp file plus rename, preserving permissions. A fixed pool of 8 worker processes does the work; per-file progress and a final summary print to stdout. No argparse: arguments come straight from sys.argv.
+
+## Interface
+
+- PathLike = str | Path.
+- @dataclass ProcessResult with fields path: Path; success: bool; comments_removed: int = 0; error_message: str = ""; processing_time: float = 0.0.
+- class VimCommentRemover with __init__(self); _is_comment_node(self, node: tree_sitter.Node) -> bool; _get_comment_ranges(self, root_node: Node) -> list[tuple[int, int]]; remove_comments(self, content: bytes) -> tuple[bytes, int].
+- rglob(root, pattern="*", skip_dirs=None): the standard scandir walk (fnmatchcase on names, never follows symlinks, prunes VCS, cache, venv and IDE directories).
+- collect_vim_files(inputs: list[str]) -> list[Path]
+- process_file(path: Path) -> ProcessResult
+- process_files_parallel(files: list[Path], num_workers: int = 8) -> list[ProcessResult]
+- print_summary(results: list[ProcessResult], total_files: int, start_time: float)
+- main()
+
+## Behavior and Invariants
+
+- Parser setup: build a tree_sitter Parser for vim; try tspack.get_language("vim") first and fall back to Language(tree_sitter_vim.language()) when that raises ImportError or LookupError; assign through parser.language.
+- Comment ranges: depth-first walk of the tree; a node of type "comment" contributes its (start_byte, end_byte) and is not descended into; ranges come in document order.
+- Removal: splice out each range. When everything between the start of the comment's line and the comment is whitespace, also remove through the end of that line including its newline (end of file: remove to EOF); otherwise remove exactly the comment span. Count each removed comment. Afterwards collapse every run of three consecutive newlines down to two, repeatedly, so no triple blank line remains. A file with no comment nodes is returned unchanged with count 0.
+- Collection: file arguments must end in .vim (else "Warning: {path} is not a .vim file, skipping"); directories are rglobbed for *.vim; missing paths print "Warning: {path} does not exist, skipping"; an empty argument list defaults to ["."]. Results are deduplicated by resolved path, first-seen order preserved.
+- Per file: build a fresh remover, read the bytes, strip comments; when the count is above zero write the content to a sibling temp file (original name plus a .tmp suffix), chmod it to the original file's mode, then os.replace it over the original; when zero, leave the file untouched. Any exception yields success=False with error_message=str(e). Elapsed time (time.perf_counter) is recorded either way.
+- Parallel: multiprocessing.Pool(num_workers) with apply_async per file; each result is fetched with get(timeout=30). Success with removals prints "{path}: removed {n} comments ({t:.3f}s)" prefixed by a check-mark glyph; success without removals prints "{path}: no comments found ({t:.3f}s)" prefixed by a bullet glyph; failure prints "{path}: ERROR - {message}" prefixed by a cross glyph. Every 10 completions print "Progress: {n}/{total} files processed". On mp.TimeoutError print a 30-second timeout notice and append a failure ProcessResult with path Path("unknown") and error_message "Timeout exceeded 30 seconds".
+- Summary: a banner of 60 equals signs, the word SUMMARY, another banner, then total files processed, successful, failed, files with comments, files without comments, total comments removed, total processing time in seconds with two decimals, and, when any file succeeded, the average time per successful file with three decimals.
+- main prints "Collecting .vim files...", the discovered count, "Using 8 worker processes" and a blank line, runs the pool, then prints the summary. Entry: mp.freeze_support() followed by raise SystemExit(main()); main returns None so the exit code is 0.
+
+## Constraints
+
+- ; no __future__ import.
+- Stdlib: dataclasses, fnmatch, multiprocessing, os, pathlib, sys, time.
+- Third-party as used: tree_sitter (Language, Node, Parser; the parser.language property setter; parser.parse(bytes) returning a tree whose root_node carries byte offsets), tree_sitter_vim (a callable language()), tspack.get_language(name) returning a language object or raising ImportError/LookupError.
+"""
+
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
 import multiprocessing as mp

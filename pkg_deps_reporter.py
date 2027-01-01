@@ -1,23 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Report the dependencies of the installed packages by reading their METADATA. Parses the Requires-Dist lines of a package's dist-info (-d sets the site-packages root) or of every installed package with -a, and prints or writes the dependency report (-w).
+"""PROMPT: Implement a dependency reporter that parses installed-package METADATA files under a site-packages root and prints or saves a formatted dependency report.
 
-Usage:
-    pkg_deps_reporter [package] [-a] [-w report.txt] [-d DIR]
+## Goal
+Read dist-info METADATA files to extract Name, Version and Requires-Dist lines, for one target package (positional argument) or for every package found (-a), under a root directory (-d, default "."). Print a report to stdout; optionally save it to a file (-w, default name dependency_report.txt).
 
-Positional arguments:
-    package Name of the specific target package to analyze.
+## Interface
+CLI: positional package (nargs "?"); -a/--all (store_true); -w/--write (nargs "?", const "dependency_report.txt" — None when omitted, the const when given bare); -d/--directory default ".". When neither a package nor -a is given, parser.error with "You must either specify a target package name or pass the -a/--all flag."
+Helper rglob plus _RGLIB_SKIP_DIRS: standard scandir-based recursive fnmatch walk (symlinks skipped, prune set applied, OSError silent, patterns containing a slash delegate to Path.rglob).
+Functions:
+- parse_metadata_dependencies(metadata_path: Path) -> dict with keys name, version, dependencies
+- find_package_metadata(target_pkg: str, root_dir: Path) -> Path | None
+- generate_report(pkgs_data: list[dict]) -> str
+- main() -> None
 
-Options:
-    -a, --all Process and report dependencies for all installed packages in the tree. -w, --write Save report to a file. Defaults to 'dependency_report.txt' if no filename given. -d, --directory Root path of the site-packages directory to parse (Defaults to current folder '.').
+## Behavior & Invariants
+- parse_metadata_dependencies: defaults name "Unknown", version "Unknown", dependencies empty list. Case-insensitive anchored regexes for "Name:", "Version:" and "Requires-Dist:" capture the remainder of the line stripped. Scanning STOPS at the first blank line, so only the header block is parsed. Any exception prints "Error parsing metadata file {path}: {e}" to stderr and returns whatever was gathered so far.
+- find_package_metadata: normalize the target and each METADATA parent directory name (lowercase, hyphens to underscores); a parent starting with "{target}-" matches; the first match wins; otherwise None.
+- generate_report: a 60-character equals banner, the title "PYTHON PACKAGE DEPENDENCY DIAGNOSTIC REPORT", another 60-character banner; packages sorted by lowercase name; each block is the boxed-goods emoji (U+1F4E6) followed by " Package: {name} (v{version})", then "  └── Dependencies:" with one "      ├── {dep}" line per dependency sorted alphabetically, or "  └── Dependencies: None" when empty; a blank line and closing banner at the end.
+- main: with -a print "Scanning target directory '{root}' for all package distributions..." to stderr and collect every METADATA under the resolved root; none found prints "No METADATA layout fields found in this directory tree." to stderr and exits 1. Without -a, locate the target's METADATA; missing prints "Error: Could not find METADATA for package '{p}' in '{root}'." to stderr and exits 1. Print the report to stdout. With -w write it via dh.atomic_write (UTF-8) and print "[✓] Diagnostic report safely written out to: {resolved path}" to stderr; IOError prints "[✗] Failed to write report file: {e}" to stderr. Exit 0 on the success paths.
 
-Examples:
-    $ pkg_deps_reporter requests -w deps.txt
-
-Command-line script:
-    run python pkg_deps_reporter.py or the pkg_deps_reporter command.
-
+## Constraints
+Shebang; from __future__ import annotations; stdlib argparse, fnmatch, os, pathlib, re, sys, typing; dh.atomic_write(path, text, encoding=...) as the only external helper (atomic file write for text content).
 """
 
 from __future__ import annotations

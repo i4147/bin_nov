@@ -1,23 +1,41 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Duplicate File Finder and Remover
+"""PROMPT: Implement a Termux duplicate-file finder and remover that scans the current directory recursively, groups files by size, confirms candidates with xxhash quick and full hashes in a multiprocessing pool, deduplicates hardlinks by inode, and deletes duplicates according to a keep policy with a dry-run mode.
 
-Generate a Python script that scans a directory (recursively by
-default) for duplicate files by content, using a multi-phase approach
-(size grouping -> quick hash -> full hash) with
-multiprocessing.Pool.apply_async for parallelism.
-The script should: - Skip .git directories, symlinks (by default), and
-files smaller than --min-size. - Use xxhash.xxh64 for hashing (quick
-hash reads head/tail, full hash reads entire file). - Deduplicate
-hardlinks (same inode/device) by only reporting one representative per
-inode. - Choose which duplicate to keep via --keep
-{first,oldest,newest} (default oldest). - Support --dry-run to only
-list what would be deleted. - Use loguru for all logging output. - Use
-pathlib exclusively for path operations. - Include full type
-annotations and docstrings on all functions and module-level
-constants. - Delete duplicates via Path.unlink() and print(a summary
-including bytes freed.)
+## Goal
+Find files with identical content under the current working directory and delete all but one representative of each duplicate set. Detection is a four-phase pipeline: group by size, quick hash (head and tail of the file), full hash (entire file), then inode-aware selection. Hashing runs in a process pool; deletion supports a dry-run that only lists what would go. Zero-size files are skipped by default; .git directories and symlinks (unless requested) are never scanned.
 
+## Interface
+Constants (part of the contract): DEFAULT_BLOCK: int = 32768 (legacy, currently unused by the pipeline); QUICK_READ: int = 4096 (bytes per quick-hash head/tail read); CHUNK_SIZE: int = 65536 (full-hash read chunk); POOL_WORKERS: int = 8 (process pool size).
+
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive fnmatch walker; skips symlinks and a heavy-dir set (.git, caches, venvs, node_modules, site-packages, dist, build, target, IDE dirs, .gradle); slash patterns delegate to Path.rglob; unreadable directories are skipped.
+- file_stat_key(p: Path) -> tuple[int, int] | None: (st_ino, st_dev) from stat, None on OSError.
+- quick_hash(path: Path, n: int = QUICK_READ) -> str: xxhash xxh64 over the first n bytes; when the file is larger than 2n also the last n bytes (seek to size minus n); when the size is between n and 2n the remainder after the head; files of n bytes or less hash only the head. Any OSError during stat/read raises OSError("quick_hash error {path}: {e}") chained from the original. xxhash is imported lazily inside the function.
+- full_hash(path: Path) -> tuple[str, Path]: returns ("", path) immediately for zero-size files and when stat fails or reading raises OSError; otherwise the xxh64 hexdigest over the whole file read in CHUNK_SIZE chunks plus the path.
+- iter_files(root: Path, recursive: bool, follow_symlinks: bool, min_size: int) -> Iterator[Path]: rglob(root, "*") when recursive else root.iterdir(); skips any path containing a ".git" part, non-files, symlinks when not following them, and files whose stat size is below min_size (stat errors skip the file).
+- choose_keep(files: list[Path], policy: str = "oldest") -> Path: an empty list raises ValueError("Empty file list"); "first" keeps the lexicographically smallest path string; "oldest" the smallest mtime; "newest" the largest mtime; any other policy value falls back to lexicographic first.
+- main() -> None.
+CLI: argparse, prog default, description "Find and delete duplicate files by content." Flags: -r/--recursive (store_true, default True, help "Search directories recursively (default: True)."); -n/--dry-run (store_true, default False); --follow-symlinks (store_true, default False); --min-size int default 1 ("Minimum file size (bytes) to consider. Default 1 (skip zero-size)."); -k/--keep choices first, oldest, newest, default "oldest". No positionals: the scan root is always the current working directory. Entry raises SystemExit(main()).
+
+External contracts: xxhash.xxh64 (streaming xxHash64, hexdigest() returns the hash string), imported lazily; loguru logger for warnings and delete-failure errors, imported lazily in main; multiprocessing.Pool.apply_async for parallel hashing, imported lazily in main.
+
+## Behavior and Invariants
+- Phase 1 (size grouping): print "Phase 1: Scanning files and grouping by size...", iterate iter_files over cwd with the flags, group paths by st_size (stat failures skip the file), count the scanned total. Only sizes with more than one file are candidates. No candidates: print "Scanned {n} files. No potential duplicates found." and exit 0. Otherwise print "Phase 1 complete: {k} files in {g} size-groups to examine."
+- Phase 2 (quick hash): print "Phase 2: Quick hash comparison..."; submit quick_hash for every candidate file to a Pool of POOL_WORKERS workers via apply_async, then collect: group by (size, hash); any per-file failure (worker exception) logs a loguru warning "Skipping {path}: {e}" and drops the file. Groups still holding more than one file proceed. None proceed: print "No duplicates found after quick hash comparison." and exit 0; else print "Phase 2 complete: {k} files in {g} groups need full hash."
+- Phase 3 (full hash): print "Phase 3: Full hash comparison..."; per remaining file compute the inode key in the parent process and submit full_hash to a fresh Pool; group by hexdigest, ignoring empty hashes (the zero-size/unreadable sentinel); failures logged as in phase 2.
+- Phase 4 (selection and deletion): print "Phase 4: Processing results...". For each digest group with at least two entries: bucket paths by inode key (None buckets together, representing stat failures); one representative per bucket, chosen as the lexicographically smallest path; if at least two representatives remain, choose_keep with the --keep policy picks the survivor and every other representative is queued for deletion. Hardlinked copies therefore never delete each other. Nothing queued: print "No duplicate files found." and exit 0.
+- Reporting: a blank line, then "Found {n} duplicate files to delete." and either "DRY RUN - Files that would be deleted:" or "Files to be deleted:", followed by each path relative to cwd (absolute when it is not under cwd). Dry run ends with "Dry-run complete. {n} files would be deleted." and deletes nothing.
+- Deletion: for each queued path, stat its size, Path.unlink() it, count it and its bytes as freed, and print "Deleted: {rel} ({size:,} bytes)"; OSError counts as failed and logs loguru error "Failed: {rel} - {e}". Final summary block under "Summary:": files scanned, duplicates found, successfully deleted, failed to delete (only when nonzero), and space freed as "{bytes:,} bytes ({mb:.2f} MB)" (only when nonzero). Failures never abort the run.
+- The scan is always recursive: the -r flag is accepted but the default is True and no flag can disable recursion (see Known Issues).
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python. Include from __future__ import annotations.
+- Stdlib: argparse, collections (defaultdict), collections.abc, fnmatch, os, pathlib; multiprocessing, loguru and xxhash imported lazily inside main / hashing functions. Third-party: xxhash (xxh64) and loguru, exactly those.
+- Keep: the multi-phase narrowing pipeline (size, then quick hash, then full hash), the two separate pools with apply_async, inode deduplication before applying the keep policy, and pathlib-exclusive path handling with type annotations throughout.
+
+## Known Issues
+- The original defines -r/--recursive with action store_true but default True, which makes the flag a no-op: recursive scanning is always on and non-recursive mode is unreachable. Intended behavior per the module docstring is recursive-by-default; implement recursion as unconditional and keep -r accepted for compatibility (documented as having no effect), or equivalently treat any future --no-recursive addition as a separate feature.
+- DEFAULT_BLOCK is defined but never used; keep it as a legacy constant or omit it, but the pipeline constants that matter are QUICK_READ, CHUNK_SIZE and POOL_WORKERS.
 """
 
 from __future__ import annotations

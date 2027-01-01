@@ -1,8 +1,44 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Batch-clean filenames recursively by stripping numbering patterns, with dry-run and undo.
+"""PROMPT: Implement a Termux batch filename cleaner that recursively strips numbering patterns (trailing underscores, parenthesized counters) from file stems, with plan/confirm/execute flow, conflict strategies, a JSON undo log, and parallel planning.
 
+## Goal
+Renames files whose stems contain numbering junk (for example song_01.mp3, photo(3).png, "  spaced name .txt") to clean forms, walking a directory tree with depth control and directory exclusions. Supports dry-run planning, interactive confirmation, three conflict policies, Unicode folding, sanitizing, case folding, and reversible renames via a timestamped JSON log that an --undo mode replays in reverse. Typical use on Android/Termux storage trees.
+
+## Interface
+Constants: DEFAULT_RULES is an ordered list of (regex, replacement) pairs: underscore plus one or more digits removed, a parenthesized digit group removed, runs of spaces replaced by a single underscore. Compiled helpers: collapse runs of underscores to one, collapse runs of dashes to one, and a sanitize class covering angle brackets, colon, double quote, both slashes, backslash, pipe, question mark, asterisk, and control bytes 0x00 through 0x1F. dh exports used: MAX_WORKERS (worker count for the planning pool), SKIP_DIRS (default exclusion set), atomic_write (for the log).
+
+Dataclasses (slots):
+- CleanConfig fields with defaults: rules (fresh copy of DEFAULT_RULES), trailing_only False, collapse_sep True, strip_sep True, case "preserve", ascii_fold False, sanitize False, empty_fallback "unnamed", fix_double_ext True, extensions None (None means all files), exclude_dirs (set of SKIP_DIRS), include_hidden False, recursive True, max_depth None, on_conflict "suffix", workers None, dry_run False, log_path None.
+- RenameResult: source: Path, target: Path | None, status: str, reason: str = "".
+- ConflictError(Exception).
+
+Functions:
+- _clean_stem(stem: str, cfg: CleanConfig) -> str: applies each rule via re.sub (anchored to the stem end when trailing_only), then optional separator collapsing, optional stripping of leading/trailing underscore-dash-dot, optional NFKD ASCII folding, optional lower/upper casing, optional sanitize (replace bad characters with underscore, then rstrip dot and space), and substitutes empty_fallback when the result is empty.
+- _compute_target(path: Path, cfg: CleanConfig) -> Path: cleans the stem, keeps the original suffix; with fix_double_ext, when the cleaned stem already ends with that suffix (case-insensitive, stem longer than the suffix) the duplicate is cut so file.jpg.jpg cannot form; returns with_name(stem + suffix).
+- _matches(p: Path, cfg: CleanConfig) -> bool: rejects dotfiles unless include_hidden; when extensions is a set the lowercased suffix must belong to it.
+- walk_files(root: Path, cfg: CleanConfig) -> list[Path]: resolved root; recursive os.scandir walk tracking depth (depth beyond max_depth stops), skipping symlinks, pruning exclude_dirs names, honoring recursive, collecting matching files; unreadable directories are silently skipped.
+- _clean_worker(args: tuple[Path, CleanConfig]) -> tuple[Path, Path]: top-level picklable planner worker.
+- build_plan(files: list[Path], cfg: CleanConfig) -> list[tuple[Path, Path]]: with workers 1 or fewer than 100 files plans inline, otherwise a multiprocessing.Pool.map over (file, cfg) pairs; drops identity proposals; iterates sources in sorted order resolving conflicts (see behavior); raises ConflictError under the error policy.
+- execute_plan(plan: list[tuple[Path, Path]], cfg: CleanConfig) -> list[RenameResult]: dry-run yields "planned" results without touching disk; real execution ordered so targets that are themselves sources are staged through temp names; appends to the JSON undo log when configured.
+- plan_renames(root: Path, cfg: CleanConfig) -> list[tuple[Path, Path]]: walk plus plan.
+- clean_filenames(root: Optional[Path] = None, cfg: Optional[CleanConfig] = None) -> list[RenameResult]: library entry defaulting to cwd and CleanConfig().
+- undo_renames(log_path: Path) -> list[RenameResult]: missing or corrupt log yields an empty list; replays entries last-to-first, renames last-to-first inside each entry, only when the new name exists and the old does not ("renamed" with reason "undo", else "skipped" with "not-undoable").
+- _normalize_exts(raw: str) -> set[str]: comma-split, trimmed, lowercased, leading dot enforced.
+- _print_summary(results: list[RenameResult]) -> None: one line of space-separated "status: count" tokens, then errors to stderr as "  ERROR: SOURCE -> TARGET  (reason)".
+- cli(argv: Optional[list[str]] = None) -> int.
+
+CLI: prog "cleaner", description "Clean filenames recursively." Positional root (nargs="?", default "."). Flags: -d/--dry-run; -n/--no-recursive (store_false into recursive); -m/--max-depth (int); -e/--ext (comma-separated extensions); -E/--exclude (append, repeatable); -i/--include-hidden; -o/--on-conflict (choices suffix, skip, error; default suffix); -l/--lower; -u/--upper; -c/--collapse; -N/--no-strip (store_false into strip_sep); -s/--sanitize; -a/--ascii; -t/--trailing-only; -O/--no-double-ext-fix (store_false into fix_double_ext); --yes/-y; -L/--log (rename log path, enables undo); -U/--undo (undo from log). Exit codes: 0 success (including undo and dry-run), 1 when the user declines confirmation, 2 for a bad root directory or a ConflictError.
+
+## Behavior & Invariants
+- Conflict policy per proposed target: suffix appends _1, _2 before the extension until free; skip drops the pair from the plan; error raises ConflictError("target exists: PATH"). A target that only exists because another planned rename will vacate it is allowed.
+- Execution ordering: renames whose targets are not themselves plan sources run first, so chained/swap renames succeed; when the direct target exists the source is moved to a hidden temp name .__cleantmp_ plus a uuid hex and the original suffix in the same directory, moved onto the target in a second pass, and restored back on failure; per-rename OSError becomes an "error" result, never an exception.
+- The undo log: when log_path is set and any rename happened, the existing JSON list is loaded (a fresh list on absence), an entry {"timestamp": epoch, "renames": [{"old": path, "new": path}...]} is appended, and the file is rewritten via dh.atomic_write with indent 2; log failures are swallowed.
+- CLI flow: --undo short-circuits to undo_renames plus summary (exit 0); non-directory root prints "Not a directory: X" to stderr and exits 2; an empty plan prints "No files to rename."; dry-run prints each "  src -> dst" pair then "[dry-run] N file(s) would be renamed."; without --yes the pairs are printed and confirmation "Rename N file(s)? [y/N] " is read (EOF counts as decline; "Cancelled." and exit 1 unless y/yes); then execution and summary with exit 0.
+- -E/--exclude replaces the default exclusion set entirely (it does not merge with SKIP_DIRS); the planning pool uses MAX_WORKERS.
+
+## Constraints
+Stdlib: argparse, contextlib, dataclasses, json, os, pathlib, re, sys, time, typing, unicodedata, uuid; multiprocessing.Pool imported lazily in build_plan. Third-party: dh only (MAX_WORKERS, SKIP_DIRS, atomic_write as described). from __future__ import annotations required. Shebang: #!/data/data/com.termux/files/usr/bin/env python. Keep the two-phase plan/execute design, sorted deterministic planning, the temp-name staging for target-collision chains, and slots dataclasses. Entry point under a __main__ guard calling sys.exit(cli()).
 """
 
 from __future__ import annotations

@@ -1,4 +1,30 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement dupefinder, a duplicate-file scanner that prunes candidates by size, partial hash and full hash across a process pool, then reports or deletes duplicate groups.
+
+## Goal
+Termux dedup tool: scan the given paths (default: the current directory) recursively, find files with identical content via staged hashing, print groups with the kept file and reclaimable space, and delete duplicates only in write mode.
+
+## Interface
+Constants: CHUNK_SIZE 1048576 (1 MiB); PARTIAL_SIZE 65536 (64 KiB); DIGEST_BYTES 16; SKIP_DIRS frozenset of prune names (.git, .hg, .svn, .bzr, node_modules, bower_components, .venv, venv, env, .env, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .cache, .gradle, .idea, .vscode, dist, build, target, .next, .nuxt, Library, AppData, .Trash, .Trashes, $RECYCLE.BIN, System Volume Information).
+
+- human_size(n: int) -> str: binary units B, KiB, MiB, GiB, TiB, PiB; whole bytes print as "<n> B", larger values with two decimals.
+- walk_files(roots: Iterable[Path]) -> Iterator[Path]: file roots yield themselves; directory roots are walked with os.walk (followlinks False) pruning SKIP_DIRS and symlinked subdirectories in place; symlinks are never yielded; OSError is tolerated everywhere.
+- _hash_worker(task: tuple[str, int | None]) -> tuple[str, str, int, str | None]: blake2b with digest_size 16 over at most limit bytes read in CHUNK_SIZE chunks (limit None reads everything); returns (path, hexdigest, bytes read, None) or (path, "", 0, error string) on OSError.
+- find_duplicates(roots: list[Path], workers: int, min_size: int, log) -> list[list[Path]]: stat every walked file (OSError skips); deduplicate hardlinks by (st_dev, st_ino); bucket by size, dropping sizes below min_size and singleton buckets; a first mp.Pool pass (imap_unordered, chunksize 32) partial-hashes candidates to group by (size, partial digest); a second pass (chunksize 1) full-hashes the still-ambiguous files; returns groups of more than one path. Progress goes through the log callback.
+- main(argv: list[str] | None = None) -> int. Guard: main() under a try catching KeyboardInterrupt, printing "Interrupted." on stderr and exiting 130.
+
+CLI: prog "dupefinder"; description about finding and optionally deleting duplicate files. paths (nargs "*", type Path, default [Path(".")]). -w/--write store_true ("Delete the duplicates (default: dry run)"). -j/--workers int default os.cpu_count() or 1. -m/--min-size int default 1 ("Ignore files smaller than this many bytes (default: 1)"). -q/--quiet store_true ("Suppress progress messages").
+
+## Behavior & Invariants
+A missing path prints "error: path does not exist: <p>" on stderr and exits 2. Progress messages go to stderr unless -q (scan counts, candidate counts per hashing stage). An empty result prints "No duplicates found." and exits 0. Group paths are sorted; the first is KEEP; dry run prints "REMOVE <p>" for the rest; write mode unlinks each, printing "REMOVED <p>" and accumulating reclaimed bytes, or "FAILED <p> (<exc>)" on stderr. Header "=== DRY-RUN|APPLY: G group(s), R redundant file(s), S reclaimable ===" with human sizes; the final line reads "Removed N file(s), reclaimed X." or a dry-run hint telling the user to re-run with the delete flag. Exit 0.
+
+## Known Issues
+The original dry-run summary told users to re-run with "-a/--apply", a flag that does not exist; the actual delete flag is -w/--write, so the fixed message must reference -w.
+
+## Constraints
+; from __future__ import annotations. Stdlib only: argparse, collections, hashlib, os, pathlib, sys, typing, multiprocessing.
+"""
+
 from __future__ import annotations
 import argparse
 from collections import defaultdict

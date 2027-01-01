@@ -1,24 +1,42 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Scan .tar.gz / .whl / .zip archives under the current directory
-(recursively) and report (or, with -a/--apply, move) "empty" /
-"useless" ones into ./empty/ .
+"""PROMPT: Implement a Termux CLI tool that recursively scans .tar.gz, .whl and .zip Python package archives under the current directory, flags useless/empty ones by a battery of heuristics, and prints a dry-run report or (with -w) moves them into ./empty/.
 
-By default this is a DRY RUN: it prints what would be moved but
-changes nothing.
-Pass -a / --apply to actually move the archives.
+## Goal
+Find broken or content-free package archives sitting in a downloads/workspace directory on Android/Termux. Default mode is a DRY RUN: it reports what would move. With -w/--write it actually moves flagged archives into ./empty/ (creating it), using collision-free destination names. Analysis happens in a process pool; archives are never extracted to disk (member content is read in memory only).
 
-Heuristics that flag an archive as useless: * invalid archive – cannot
-be opened / truncated / not a tarball/zip * no files – archive
-contains only dirs / symlinks * no .py files – nothing that could be a
-real package * only setup.py – a lone setup.py with no code next to it
-* all non-setup .py empty – every real .py file is 0 bytes /
-whitespace * only metadata – README/LICENSE/PKG-INFO/pyproject.toml …
-only * only compiled files – .pyc / __pycache__, no source * only
-docs/tests/examples – no production code shipped * imports-only – .py
-files parse but contain just imports, docstrings or `pass` * too small
-– total uncompressed size below a threshold
+## Interface
+Constants (part of the contract): WORKERS = 4 (pool size); MIN_ARCHIVE_BYTES = 300 (total uncompressed size threshold); TARGET_GLOBS = ("*.tar.gz", "*.whl", "*.zip"); METADATA_NAMES (set of metadata filenames such as PKG-INFO, METADATA, setup.cfg, pyproject.toml, setup.py, MANIFEST.in, requirements.txt, LICENSE variants, README variants, CHANGELOG/CHANGES variants, AUTHORS, NOTICE, TODO, RECORD, WHEEL, .gitignore, .gitattributes); NON_CODE_PREFIXES (tuple: docs/, doc/, examples/, example/, tests/, test/, testing/, benchmarks/, benchmark/).
 
+Functions and classes:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive fnmatch walker; skips symlinks and a heavy-dir set (.git, caches, venvs, node_modules, site-packages, dist, build, target, IDE dirs, .gradle); slash-containing patterns delegate to Path.rglob; unreadable dirs are skipped.
+- class _Member: archive member facade with attributes name (str, always "/"-separated) and size (int, uncompressed) and method read() -> bytes (a None from the underlying reader becomes empty bytes).
+- class Archive(path: Path): context manager; kind is "tar" for names ending .tar.gz (opened r:gz) and "zip" for .zip/.whl (ZipFile); any other suffix raises ValueError. files() yields _Member objects for regular-file tar members and non-directory zip entries only, so directory and symlink entries never reach the checks.
+- Check functions, each taking the member list and returning a reason string or None: no files at all ("no files in archive"); no .py members ("no .py files"); exactly one .py and it is setup.py ("only setup.py"); non-setup .py files all whitespace-only ("all non-setup .py files are empty"); only metadata files or empty .py files ("only metadata files"); no .py but everything is .pyc/.pyo/inside __pycache__ ("only compiled Python files"); everything under a docs/tests prefix or a top-level metadata name ("only docs/tests/examples"); all non-empty non-setup .py files trivial ("all .py files contain only imports/docstrings"); total size under threshold ("archive content too small ({total} bytes)").
+- _py_is_trivial(src: str) -> bool: AST-parse the source; True when every top-level statement is an import, a pass, or a string-literal expression (docstring); a SyntaxError makes it False (non-trivial).
+- analyze(path: Path) -> tuple[Path, str | None]: run checks in the fixed order above; the first non-None reason wins; an archive that cannot be opened/read (tar errors, bad zip, OSError, EOFError, ValueError) yields the reason "invalid archive ({exception type name})". analyze must be importable/picklable for multiprocessing (top-level function; tarfile/zipfile imported lazily inside).
+- _split_archive_name(name: str) -> (stem, suffix): treats ".tar.gz" as one compound suffix, else uses Path.stem/suffix.
+- _unique_dest(directory: Path, name: str) -> Path: directory/name if free, else stem.1suffix, stem.2suffix, ... incrementing until free.
+- parse_args(), main().
+
+CLI: argparse, prog default, single flag -w/--write (action store_true) meaning "actually move the archives (default is dry-run)". No positionals; scan root is always the current directory. Entry raises SystemExit(main()).
+
+## Behavior and Invariants
+- Target selection: union of the three target globs over rglob(cwd), deduplicated via a set, sorted, keeping only regular files, and excluding any path under ./empty/ (so re-runs do not re-scan moved archives).
+- If write mode, ./empty/ is created up front (exist_ok). Startup banner: "[APPLY]" or "[DRY-RUN]" plus "scanning {n} archive(s) with 4 workers" and a blank line.
+- Analysis runs in a multiprocessing Pool of WORKERS with imap_unordered and chunksize 1; results are processed in completion order, so output ordering is nondeterministic.
+- For each flagged archive: dry-run prints "WOULD MOVE  [{reason}]  {relative path}" and touches nothing. Write mode computes a unique destination in ./empty/, moves with shutil.move; on OSError prints "! failed to move {rel}: {e}" and continues; success prints "MOVED  [{reason}]  {rel}  ->  empty/{dest.name}". Unflagged archives print nothing.
+- Final summary after a blank line: write mode "Moved {moved} of {total} archives into {empty_dir}"; dry run "Dry run: {matched} of {total} archives would be moved. Re-run with -w / --write to do it."
+- Edge cases: no archives -> banner with 0 and just the summary; zero-byte or truncated archives are reported as invalid, not moved into a crash; corrupt tar inside a .zip-named file is caught by the archive-type dispatch; member reads use lazy single reads so checks that short-circuit skip work; checks that inspect content tolerate empty members by skipping them.
+- Empty archives (dirs/symlinks only) surface as "no files in archive" because non-regular members are filtered before the checks.
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python. No from __future__ import annotations (this module does not use it).
+- Stdlib only: argparse, ast, fnmatch, os, pathlib, shutil, tarfile, zipfile, multiprocessing. tarfile/zipfile are imported lazily inside the Archive context manager and analyze; multiprocessing is imported lazily inside main. Keep this lazy-import layout (keeps worker startup cheap and avoids importing archive machinery when scanning nothing).
+- Keep the member-facade design (name/size/read closure) rather than passing raw archive handles to checks; keep checks as a fixed ordered tuple so reason priority is stable.
+- Move with shutil.move and collision-free unique destinations; never overwrite an existing file in ./empty/.
+
+## Known Issues
+- The module docstring and the dry-run summary text originally referred to a flag "-a/--apply" that does not exist; the real flag is "-w/--write". Implement -w/--write and make the dry-run summary tell users to re-run with -w / --write.
 """
 
 import argparse

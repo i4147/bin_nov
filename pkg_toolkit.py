@@ -1,37 +1,46 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-pkg_toolkit.py — merged toolkit for Debian/Termux package and
-/system/bin inspection.
+"""PROMPT: Implement pkg_toolkit.py, a Termux/Debian package-inspection CLI with eleven subcommands for matching files against /system/bin, auditing dpkg packages for missing files, copying package files, finding orphans, ranking installed sizes, rebuilding .deb files, suggesting removals, saving package lists, scanning apt download sizes, and sorting a package CSV.
 
-Usage:
-    python pkg_toolkit.py <subcommand> [options]
+## Goal
 
-Subcommands:
-    check-system-bin Scan /system/bin and move same-name matching
-    files from CWD. missing-files Audit installed dpkg packages for
-    missing files. copy-pkg-files Copy files belonging to one dpkg/rpm
-    package. orphan-libs-debian Find orphan-ish Debian libraries from
-    dpkg status. orphan-pkgs-termux Find Termux orphan packages (pkg
-    list-installed/show). list-installed-sizes List installed apt
-    packages by installed size. make-deb Create .deb files from apt
-    cache for installed packages. suggest-removals Suggest unused
-    packages from bash history. save-deb-names Save installed dpkg
-    package names. show-big-packages Scan apt packages by download
-    size. sort-csv Sort a package CSV by Installed-Size.
-    Original mapping: check_system_bin.py -> check-system-bin
-    check_system_missing_files.py -> missing-files --report-style
-    simple --filter-mode parts chk_sys_missing.py -> missing-files
-    --report-style audit --filter-mode substring
-    copy_system_pkg_files.py -> copy-pkg-files PKG deborphan.py ->
-    orphan-libs-debian deborphan2.py -> orphan-pkgs-termux
-    [--interactive] list_pkgs_bysize.py -> list-installed-sizes
-    make_deb.py -> make-deb [--output-dir ...] pkgtoremove.py ->
-    suggest-removals savedebnames.py -> save-deb-names
-    show_big_system_pkgs.py -> show-big-packages sortpkgbysize.py ->
-    sort-csv FILE Third-party packages: make-deb requires python-apt
-    and loguru.
-    All other subcommands use only the Python standard library.
+One merged replacement for eleven ad-hoc Termux/Debian maintenance scripts (the module docstring records the mapping, e.g. check_system_bin.py becomes check-system-bin and deborphan.py becomes orphan-libs-debian). Inputs are command output from dpkg, dpkg-query, apt, rpm, and pkg, local files, and a CSV; outputs are emoji-prefixed terminal tables and progress lines, JSON and text reports, moved or copied files, and .deb archives. Runs under Termux/Android where /system/bin exists and dpkg/apt may or may not be present; every missing-tool case must degrade to a clear message and exit 1 rather than a traceback.
 
+## Interface
+
+ and from __future__ import annotations.
+
+Constants: DEFAULT_CHUNK_SIZE = 8192; DEFAULT_DEB_EXCLUDES = frozenset of 14 names (llvm, clang, libllvm, libclang, rust, cargo, lld, lldb, compiler-rt, libc++, libc++abi, rust-stdlib, rust-analyzer, cargo-c); _SIZE_RE = a compiled case-insensitive size regex matching a number with optional decimal point, then an optional K, M, G, or T unit letter, then an optional B.
+
+Functions (exact signatures): run_cmd(cmd: Sequence[str], *, timeout: Optional[float] = None, check: bool = False) -> subprocess.CompletedProcess; human_size(num: int) -> str; parse_size(text: str) -> int; sha256_file(path: Path, chunk_size: int = DEFAULT_CHUNK_SIZE) -> Optional[str]; ensure_parent(path: Path) -> None; get_dpkg_installed_packages() -> list[str]; is_doc_path(path_str: str, mode: str) -> bool; check_package_missing_full(pkg: str, filter_mode: str, timeout: float) -> dict[str, Any]; get_package_files(pkg: str) -> list[str]; parse_dpkg_status(status_text: str) -> dict[str, dict[str, list[str]]]; load_keep_file(path: Path) -> set[str]; save_keep_file(path: Path, keep: Iterable[str]) -> None; termux_get_installed(pkg_cmd: str) -> set[str]; termux_get_deps(pkg: str, pkg_cmd: str) -> set[str]; analyze_termux_orphans(pkg_cmd: str, keep_file: Path) -> tuple[list[str], set[str]]; _make_deb_one(pkg: str, out_dir_str: str, log_path: str) -> bool; _show_big_worker(pkg: str) -> tuple[str, int, bool]; _save_package_json(path: str, payload: dict[str, Any]) -> bool; one cmd_* handler per subcommand, each taking argparse.Namespace and returning int; build_parser() -> argparse.ArgumentParser; main(argv: Optional[Sequence[str]] = None) -> int.
+
+CLI: prog is the argparse default (script name); subparsers required with dest "command"; each subcommand binds its handler via set_defaults(func=...). Long flags only. check-system-bin: --system-bin (default /system/bin), --work-dir (default .), --output-dir (default matched_system_files), --chunk-size (int, default 8192). missing-files: --report-style (choices simple/audit, default simple), --filter-mode (choices parts/substring/none, default parts), --workers (int, default None), --timeout (float, default 5.0), --output (default None), --missing-txt (default missing.txt). copy-pkg-files: positional package; --dest-root (default ~/tmp/deb). orphan-libs-debian: --status-file (default /var/lib/dpkg/status), --lib-prefix (default lib). orphan-pkgs-termux: --keep-file (default ~/.deborphan-keep), --pkg-cmd (default pkg), --interactive (store_true). list-installed-sizes: no options. make-deb: positional packages (nargs *), --output-dir (default ~/debs), --log (default ~/make_deb.log), --workers (int, default 8), --exclude-exact (default comma-joined sorted DEFAULT_DEB_EXCLUDES), --exclude-substrings (default llvm,clang,rust,cargo). suggest-removals: --history (default ~/.bash_history), --top (int, default 100), --filter-substrings (default python,l8b,static). save-deb-names: --output (default installed.txt). show-big-packages: --threshold-mb (float, default 10.0), --workers (int, default 12), --save-large, --save-all, --save-simple (all default None), --non-interactive (store_true). sort-csv: positional csvfile. Exit codes: 0 success, 1 for failures (missing tool, missing /system/bin, no packages, missing CSV column, any make-deb failure), 2 when no subcommand is given; main returns the handler's int and prints help plus 2 if no func attribute is set.
+
+## Behavior & Invariants
+
+- run_cmd wraps subprocess.run with capture_output and text; timeouts and non-zero exits are handled by callers. human_size: bytes below 1024 as "{n} B", else KB, MB, GB, TB, PB with one decimal. parse_size uses binary multipliers (K 1024 through T 1024 to the fourth) and returns 0 on no match. sha256_file reads in chunk_size blocks and returns None on OSError or PermissionError. ensure_parent creates path.parent unless it is the current directory.
+- check-system-bin: hash every top-level file or symlink of --system-bin into a digest-to-filename map (per-entry PermissionError and OSError are skipped); scan --work-dir top-level files that are not dotfiles; when a digest matches and the local name equals the system name, move the local file into output-dir (resolved against work-dir when relative) with collision renames name_1, name_2 and so on; a digest match with a different name is reported but not moved; print counts, per-file lines, and a summary; exit 1 when /system/bin is absent, else 0.
+- missing-files: list installed packages from dpkg -l rows starting with "ii"; run check_package_missing_full per package in a ProcessPoolExecutor with --workers or the CPU count: dpkg -L under --timeout (timeout or any error becomes a result dict with an "error" key), doc paths classified by is_doc_path are excluded, directories skipped, remaining nonexistent paths counted and listed; print progress every 10 completions; keep results only for packages with missing files. simple style writes a JSON map of package to missing-file list to --output (default missing_files.json) plus --missing-txt with one package name per line; audit style writes a JSON payload with timestamp, total_packages, summary (packages_with_missing, total_missing_files) and the full result dicts to --output (default ~/pkg_audit_report.json). No dpkg packages: message and exit 1.
+- is_doc_path: mode none always False; parts matches adjacent path components "share" followed by man, info, doc, or LICENSES; substring additionally matches share/man, share/info, share/doc as slash-delimited substrings or path suffixes; unknown mode raises ValueError.
+- copy-pkg-files: get_package_files tries dpkg -L then rpm -ql with check=True, falling through on CalledProcessError or FileNotFoundError, then raises SystemExit "Error: could not find package '{pkg}' via dpkg or rpm."; copy each existing regular file with copy2 to dest-root/package plus the path below its anchor, creating parents; warn and skip on PermissionError or OSError; print package, destination, copied count, skipped count; exit 0.
+- orphan-libs-debian: parse_dpkg_status splits the status file into blocks on blank lines, keeps only Status containing "install ok installed", and extracts Depends (comma split, alternatives split on the pipe, name taken before any version parenthesis, characters limited to letters, digits, plus, dot, underscore, colon, hyphen) and Provides (same tokenization). Build a provider map of package names plus Provides, a reverse-dependency map, then print sorted installed packages starting with --lib-prefix that nothing depends on. Missing status file raises SystemExit.
+- orphan-pkgs-termux: termux_get_installed runs pkg list-installed and takes the name before the slash; termux_get_deps runs pkg show and collects Depends and Pre-Depends values (comma split, first whitespace token); a package is orphaned when it is installed, depended on by nobody installed, and absent from the keep file (load_keep_file returns an empty set when the file is missing); print a numbered list and total. --interactive runs a REPL with commands keep X (add to keep set), remove X (discard), list, save (persist via save_keep_file: sorted entries, newline-joined, trailing newline only when non-empty), quit; unknown commands print an error and continue. Exit 0 either way.
+- list-installed-sizes: apt list --installed, skipping the Listing header, name before the slash; apt show each package and take the first Installed-Size value times 1024; sort descending; print a bordered table (Package column 30 wide left-aligned, Size column 20 wide right-aligned) with a TOTAL row via human_size; exit 1 when apt is missing.
+- make-deb: requires python-apt and loguru; when either is unavailable, exit with SystemExit advising apt install python3-apt and pip install loguru. Configure loguru with a stderr INFO sink plus a file INFO sink (format "{time:YYYY-MM-DD HH:mm:ss} - {level} - {message}"). Exclusions: --exclude-exact lowercased names and --exclude-substrings lowercased substrings; explicit packages are processed as given, otherwise every installed non-excluded apt.Cache entry sorted. multiprocessing.Pool of --workers starmaps _make_deb_one: skip with success when {pkg}.deb already exists; append "Package {pkg} not found in apt cache" or "No candidate version for {pkg}" to the log and fail when apt has no candidate; candidate.fetch_binary(dest_dir=output dir) succeeds when the fetched path or the .deb exists, else logs "Fetch returned no file for {pkg}"; any exception appends "Error creating {pkg}.deb: {exc}" and fails. Print a success/failed/total summary; exit 1 when any failed.
+- suggest-removals: dpkg-query -W with format "${binary:Package} ${Installed-Size}" plus a trailing newline (errors print and exit 1); a package counts as used when any --history line matches the escaped package name with word boundaries (missing history file means nothing is used); exclude the fixed build-essential set (build-essential, gcc, make, libc6-dev, pkg-config, libtool, dpkg-dev, autoconf, automake) and --filter-substrings matches; sort by Installed-Size descending and print at most --top lines as "{pkg}: {size/1024:.1f} MB".
+- save-deb-names: dpkg-query -f "${binary:Package}" plus a trailing newline with -W; write stdout verbatim to --output; print and exit 1 when dpkg-query is missing or fails.
+- show-big-packages: threshold bytes = --threshold-mb times 1024 squared; apt list --all-versions (failure prints a hint to run pkg update and exits 1); dedupe names before the slash preserving order; multiprocessing.Pool of --workers imap_unordered with chunksize 10 over _show_big_worker (apt show with a 10 second timeout, Download-Size parsed by parse_size; any failure yields size 0 and no size flag); progress line every 50 results and at the end; classify packages at or above the threshold and count those without size info; print the top 50 by size descending with a running total, then statistics (checked, with size info, below threshold, no size info). Save the large-package payload (metadata: threshold_mb, threshold_bytes, scan_date ISO timestamp, total_packages, packages_above_threshold; packages: name to bytes) via _save_package_json (pretty JSON with sorted keys, errors printed not raised) to --save-large or packages_above_{threshold:g}mb.json. When interactive (stdin is a tty and --non-interactive absent) prompt to save all packages (payload plus all_packages map, default all_packages_sizes.json) and a simple name-to-bytes JSON (default packages_sizes_{threshold:g}mb.json); any explicit --save-all or --save-simple path triggers that save without prompting. Exit 0.
+- sort-csv: read the CSV with csv.DictReader; exit 1 with a message when the Installed-Size column is missing; sort rows by int(Installed-Size or 0) descending and overwrite the file in place preserving fieldnames and column order; confirm on stdout.
+- __main__ guard: multiprocessing.freeze_support() then raise SystemExit(main()).
+
+## Constraints
+
+- Stdlib: argparse, collections, csv, datetime, hashlib, json, multiprocessing, os, pathlib, re, shutil, subprocess, sys, typing, concurrent.futures (imported inside cmd_missing_files).
+- Third-party, imported lazily and used only by make-deb: python-apt (apt.Cache, membership test, cache[pkg].candidate, candidate.fetch_binary(dest_dir=...)) and loguru (logger.remove and logger.add). Every other subcommand is stdlib-only.
+- Keep the design: all package data obtained by shelling out to dpkg, dpkg-query, apt, rpm, and pkg (the apt Python API only inside make-deb), process pools for per-package work (ProcessPoolExecutor for missing-files, multiprocessing.Pool for make-deb and show-big-packages), print-based output with emoji prefixes, and the eleven-subcommand argparse layout with set_defaults(func) dispatch.
+
+## Known Issues
+
+- cmd_make_deb wraps a bare pass in try/except ImportError after the imports have already executed, so the dependency check is dead code; the intended behavior, specified above, is an early SystemExit with the python-apt/loguru install hint when either module is unavailable.
 """
 
 from __future__ import annotations

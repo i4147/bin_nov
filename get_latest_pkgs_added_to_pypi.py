@@ -1,4 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement get_latest_pkgs_added_to_pypi.py, which fetches the PyPI updates RSS feed and saves it as JSON, CSV, or text.
+
+## Goal
+Download https://pypi.org/rss/updates.xml, parse item entries into package dicts, optionally trim to the newest N, and write them to an output file in the chosen format, printing a short summary.
+
+## Interface
+- fetch_pypi_updates() -> list[dict[str, str]]: GET the updates feed with a 30 second timeout; raise_for_status; parse the XML body. Each .//item contributes title, link, description, pub_date, guid (empty string when the element is missing); items whose title is non-empty also get package_name = the first title token and version = the second token or empty. requests.RequestException prints "Error fetching RSS feed: {e}" to stderr and exits 1; ET.ParseError prints "Error parsing XML: {e}" and exits 1.
+- save_to_json(packages, filename): json.dump with indent 2 and ensure_ascii=False; prints "Saved {n} packages to {filename}".
+- save_to_csv(packages, filename): an empty list prints "No packages to save" to stderr and writes nothing; otherwise csv.DictWriter with fieldnames from the first record's keys, header plus rows, newline="" and UTF-8; the same saved line.
+- save_to_text(packages, filename): header "PyPI Latest Package Updates", "Fetched at: {isoformat now}", an equals rule, then numbered blocks with Version, Published, Link, Description using .get defaults Unknown and N/A; the same saved line.
+- main(): argparse described below. Entry raise SystemExit(main()).
+
+Argparse: description "Fetch latest package updates from PyPI RSS feed"; -o/--output default pypi_updates.json; -f/--format choices json, csv, txt, default json; -n/--num-packages type int, default None.
+
+## Behavior & Invariants
+- Flow: print "Fetching latest packages from PyPI..."; fetch; -n trims packages to the first N when set; the output filename is the -o value without its final extension plus the format's extension (json/csv/txt); dispatch to the matching saver; then "Summary:" with "  Total packages fetched: {n}" and, when packages exist, "  Latest package: {name} v{version}" and "  Latest update time: {pub_date}" from the first record.
+- requests and xml.etree.ElementTree are imported inside fetch_pypi_updates.
+
+## Spec Gaps
+- CSV rows may lack package_name and version when an item has no title, while the header comes from the first record; DictWriter semantics apply (missing keys filled, extra keys an error), so the first record is expected to be representative.
+
+## Constraints
+ Stdlib: argparse, csv, datetime, json, sys, xml.etree.ElementTree. Third-party: requests only. No dh.
+"""
+
 from __future__ import annotations
 import argparse
 import csv

@@ -1,17 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Split a combined Lua plugin spec file into individual files.
+"""PROMPT: Implement splitlua.py, a Termux CLI that splits a combined Lua plugin spec file into individual .lua files.
 
-Each section is delimited by a top-level comment line of the form: --
-<filename>.lua
+## Goal
+A combined file is divided into sections, each introduced by a top-level comment line of the form two dashes, optional space, a name token ending in .lua. Each section's body is written to its own file named after the header; the header comment itself is dropped.
 
-The content of each section is written to a file named after that
-header (e.g.
-`-- Comment.lua` -> `Comment.lua`).
+## Interface
+- split_file(input_path: str, output_dir: str | None = None) -> list[str]: with no output_dir, sections land beside the input file; creates the output directory; returns the list of written paths.
+- main() -> None; entry under the main guard via raise SystemExit(main()).
+Module constants: HEADER_RE matches a line consisting only of two dashes, at least one space, and a token ending in .lua; HEADER_RE_FALLBACK matches a line of two dashes, at least one space, and any single token.
 
-Usage:
-    python split_lua.py <input_file> [output_dir]
+## Behavior & Invariants
+- A fallback header (token without .lua) only starts a section when the token ends with .lua or when the next non-blank line starts with "return" or an opening brace; indented or inner comments never count as headers.
+- A section name lacking the .lua suffix gets it appended.
+- Each section body has leading and trailing blank lines stripped while interior lines and formatting are preserved; the written content always ends with a newline.
+- Output file names are the section stem plus .lua; existing files are overwritten.
+- The input is read as UTF-8; lines keep their original endings.
+- main(): with fewer than two argv entries print "Usage: <argv0> <input_file> [output_dir]" to stderr and exit 1; an optional second argument is the output directory; each written path is printed on its own line.
 
+## Constraints
+Termux shebang; from __future__ import annotations; stdlib only (os, re, sys).
 """
 
 from __future__ import annotations

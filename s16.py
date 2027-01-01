@@ -1,4 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement s16.py, a Termux CLI that splits large text files into numbered chunks below a size limit.
+
+## Goal
+Split text files into parts of at most CHUNKSIZE characters, breaking at newlines or whitespace when possible, writing sibling files named "<stem>_<zero-padded index><suffix>". Previously generated parts are never re-split.
+
+## Interface
+Constants: CHUNKSIZE = 15850.
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive fnmatch walk; never follows symlinks; skips the fixed set of VCS/cache/venv/node_modules/build dirs; slashed patterns delegate to Path.rglob.
+- split_at_boundary(text: str, max_size: int) -> tuple[str, str]: the whole text and an empty remainder when it fits; else split just after the last newline found within the first max_size plus one characters (when that position is positive); else after the last whitespace character within max_size (scanning backwards); else a hard cut at exactly max_size.
+- process_file(path: Path) -> None; get_files(path: Path) -> list[Path]; main() -> int; entry under the main guard via raise SystemExit(main()).
+
+## Behavior & Invariants
+- process_file reads the file as UTF-8; an empty file is left alone. It first counts the chunks to compute the zero-pad width (the digit count of the last index, at least 3), then writes each chunk via with_stem to "<stem>_<index><suffix>" with UTF-8 text. Any exception prints "An error occurred during file splitting: <error>" once for the file.
+- get_files returns walked files whose stem does not end with an underscore plus three digits (parts _000 through _999), so outputs are excluded on re-runs.
+- main(): argv paths are used as given (files appended directly, directories expanded through get_files); with no arguments the current directory is expanded; a single file is processed directly then the process exits 0; multiple files are processed through dh.mpf_map(process_file, files) (multiprocessing map); the function returns 0.
+
+## Constraints
+Termux shebang; from __future__ import annotations; stdlib (fnmatch, os, pathlib, sys) plus dh.mpf_map (applies a function over an iterable in parallel worker processes).
+"""
+
 from __future__ import annotations
 from fnmatch import fnmatchcase
 import os

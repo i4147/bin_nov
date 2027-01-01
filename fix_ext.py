@@ -1,23 +1,37 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Detect and fix the file extensions that do not match the MIME type. Uses libmagic for each file, maps the MIME type to the expected suffix (falling back to the shebang), renames the mismatches in parallel and can ask before each -i rename.
+"""PROMPT: Implement a Termux CLI that finds files whose extension does not match their real content type — detected with the libmagic-backed file command, falling back to shebang inspection — and renames the mismatches in parallel with collision-safe target names.
 
-Usage:
-    fixext [directory] [-i] [--no-color]
+## Goal
+A Termux/Android command-line program that scans a directory tree (default: current directory), determines each file's true MIME type via `file --brief --mime-type`, maps that MIME type to the expected suffix (falling back to shebang analysis for scripts), and renames files whose current suffix disagrees. Results are printed with ANSI colors (extension in cyan, proposed name in green) and a per-file rename status, ending with a "Summary: N file(s) renamed" line. The tool never modifies file contents, only names.
 
-Positional arguments:
-    directory Directory to scan (default: current directory)
+## Interface
+`from __future__ import annotations` required. Public API:
+- Color class: Final int constants for the standard ANSI SGR codes — foregrounds BLACK..WHITE (30..37) and LIGHT_* variants (90..97), backgrounds ON_BLACK..ON_WHITE (40..47), attributes RESET=0, BOLD, DIM, ITALIC, UNDERLINE, BLINK, REVERSE, CONCEALED, STRIKETHROUGH; classmethod _build_code(cls, text: str, fg: int | None = None, bg: int | None = None, attrs: list[int] | None = None) -> str wrapping text in an escape sequence built from the joined codes plus a full reset (empty codes return text unchanged); classmethods disable() and enable() toggling a class-level flag, and can_colorize() -> bool which returns False when NO_COLOR or ANSI_COLORS_DISABLED is set, True when FORCE_COLOR is set, otherwise whether stdout is a tty.
+- colored(text: str, fg: int | None = None, bg: int | None = None, attrs: list[int] | None = None) -> str: thin wrapper over Color._build_code.
+- MIME_TO_EXT: Final dict mapping MIME type strings to ordered lists of acceptable extensions where the first entry is the canonical replacement suffix. Coverage must span: documents (application/pdf -> .pdf; msword -> .doc; the OOXML and OpenDocument families -> .docx/.odt/.odp/.ods/.xls/.xlsx/.ppt/.pptx; rtf; postscript -> .ps/.eps), archives and disk images (zip -> .zip/.zipx; rar; 7z; tar; gzip -> .gz/.tar.gz/.tgz; bzip2; xz; zstandard; cpio; iso; dmg), executables and packages (x-msdownload -> .exe/.dll/.com; mach-o; elf; apk; deb; rpm; AppImage; java -> .class/.jar; python bytecode -> .pyc/.pyo; msdos -> .bat/.cmd), fonts (ttf, otf, woff, woff2, eot, pcf), data formats (json -> .json; jsonlines -> .jsonl/.ndjson; xml for application/xml and text/xml; yaml -> .yaml/.yml; toml; ini -> .ini/.cfg/.conf; csv; tsv), audio (mp3, m4a, aac, aiff, wav, ogg, flac, midi, plus tracker formats mod/s3m/xm/it), video (mp4 -> .mp4/.m4v; mpeg; avi; matroska -> .mkv/.mka/.mks; webm; mov; wmv; flv; h264/h265 variants), images (jpeg -> .jpg/.jpeg/.jpe; png; gif; svg; tiff -> .tiff/.tif; webp; avif; heic/heif; ico; bmp; psd; camera raw formats cr2/crw/nef/nrw/arw/srf/raf/raw/rw2/orf/pef/srw/3fr/x3f/dng), code and text (text/plain -> .txt; html -> .html/.htm; markdown -> .md/.markdown; rst; python -> .py/.pyw; the usual C/C++/Java/C-sharp/Go/Rust/Ruby/PHP/JS/TS/Perl/shell/Tcl/Lua/R/SQL/Objective-C/Swift/Kotlin/Scala/Groovy/Clojure/Elm/Erlang/Haskell/Lisp/Scheme/asm/LaTeX/Fortran/Pascal/VB/diff/log/calendar/vcard text types), models (stl/obj/gltf/glb/dae/vrml/x3d), sqlite -> .db/.sqlite/.sqlite3, and application/octet-stream -> .bin/.o.
+- SKIP_EXT: Final set {".css", ".js", ".ts", ".jsx", ".tsx"} — suffixes never flagged (web files are excluded to avoid false positives). SKIP_MIME_TYPES: Final set {"text/plain", "application/octet-stream"} — MIME types never flagged.
+- @dataclass(slots=True) MimeResult(mime_type: str | None, error: str | None = None); @dataclass(slots=True) MismatchResult(path: Path, current_ext: str, detected_mime: str, expected_exts: list[str], new_path: Path | None = None, error: str | None = None).
+- fix_by_shebang(path: Path) -> str | None: binary files (dh.is_binary) and unreadable files yield None; the first line must start with the shebang marker; matching keywords in the shebang map to .sh (bash or sh), .zsh, .fish, .py (python), .pl (perl), .rb (ruby), .js (node), .lua, checked in that order; otherwise None.
+- get_file_mime(path: Path) -> MimeResult: runs the file command via dh.runcmd(["file", "--brief", "--mime-type", str(path)], timeout=5); exit 127 -> error "file command not found"; nonzero exit -> error from stderr or "file command failed with code N"; empty output -> error "No MIME type detected"; any exception -> error "Exception: ...".
+- safe_rename(old_path: Path, new_path: Path) -> bool: if the target exists a non-colliding sibling is obtained via dh.unique_path, then rename; OSError returns False.
+- detect_mismatch(base_dir: Path, path: Path) -> MismatchResult | None.
+- process_file_worker(args: tuple[Path, Path]) -> MismatchResult | None: skips empty files (stat failure also skips) then calls detect_mismatch; top-level so it is picklable.
+- scan_directory(directory: str) -> list[MismatchResult]; print_results(mismatches: list[MismatchResult], confirm: bool = False) -> int; build_arg_parser() -> argparse.ArgumentParser; main() -> int.
+CLI contract: description "Detect and fix file extension mismatches by analyzing MIME types" with RawDescriptionHelpFormatter and an examples epilog; positional directory (nargs ?, default ".", help "Directory to scan (default: current directory)"); -i/--interactive (store_true) confirmation before renaming; -n/--no-color (store_true) disable colored output. Entry: raise SystemExit(main()).
 
-Options:
-    -i, --interactive Interactive confirmation before renaming --no-color Disable colored output
+## Behavior and Invariants
+Detection precedence: the shebang rule runs first — a script whose suffix disagrees with its shebang interpreter is a mismatch with detected_mime "text/x-shellscript" when the target extension is .sh and "text/x-python" otherwise, expected list containing only the shebang extension. Otherwise the MIME rule applies: files with a suffix in SKIP_EXT are skipped entirely; MIME errors, missing MIME, or a MIME in SKIP_MIME_TYPES produce no match; the current suffix is compared case-insensitively against every expected extension and any match suppresses the report; a mismatch proposes the canonical (first) expected extension lowercased. The proposed target is computed at detection time via dh.unique_path (never overwrites an existing sibling).
+Scanning (scan_directory): resolve the directory; nonexistent or non-directory input logs an error and yields an empty list. Walk recursively with Path.walk, pruning dh.SKIP_DIRS in place and skipping symlinks. With no files, log a warning "No files found" and return empty. Otherwise print "Found {n:,} files, analyzing with {dh.MAX_WORKERS} workers..." and process every file in a multiprocessing.Pool of MAX_WORKERS processes using apply_async per task, collecting results in submission order; every 100 completions log a debug progress line; individual worker exceptions are logged as "Worker error: ..." and skipped without aborting; finish by printing "Processed: {completed:,}/{len(files):,}".
+Renaming and reporting (print_results): with no mismatches, log a success line "No file extension mismatches found!" and return 0. Otherwise log a warning header with the count, then for each mismatch sorted by path string: a relative display path (relative to CWD when possible), the arrow line "  {rel} -> {new name}" and "    MIME: {mime}" and "    Expected ext: {first expected}" with colored fields, followed by a success "Renamed" or failure "Failed to rename" log from safe_rename and a blank line. Count successful renames, print the summary line, and return the count; failures never abort the loop.
+Color handling: colored output is enabled unless -n is given or Color.can_colorize() is false; a small cyan banner box is printed before scanning. main() returns 0 on every completed run (error counting is informational; only per-file and worker failures are logged).
+All long-running work is parallel: detection uses the worker pool; renaming happens serially in the reporting phase.
 
-Examples:
-    $ fixext ~/Downloads -i
+## Constraints
+Stdlib: argparse, dataclasses, os, pathlib, sys, typing, multiprocessing (imported where used). External dh helpers as used: MAX_WORKERS (worker count), SKIP_DIRS (walk prune table), is_binary(path) -> bool, runcmd(cmd: list[str], timeout=...) -> (rc, stdout, stderr) with a five second timeout for the file command, unique_path(path) -> Path returning a non-colliding sibling path. The file(1) binary must exist on PATH (libmagic provider). Required shebang `#!/data/data/com.termux/files/usr/bin/env python` and `from __future__ import annotations`. Keep the MIME table as the single source of truth with first-entry-canonical semantics, the shebang-before-MIME precedence, and pool-based detection.
 
-Command-line script:
-    run python fixext.py or the fixext command.
-
+## Known Issues
+The source accepts -i/--interactive and forwards it to print_results as confirm, but never consults it, so no confirmation prompt occurs. The corrected contract: when confirm is true, print an interactive yes/no prompt before each rename and skip (without renaming) on decline, counting only approved renames. Additionally, the final return expression in main is degenerate (always 0); the specified exit contract is simply 0 for any completed run.
 """
 
 from __future__ import annotations

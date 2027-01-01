@@ -1,23 +1,39 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Detect and replace the deprecated pkg_resources usage. Rewrites the common calls (get_distribution version/entry points, resource_filename, require ...) to importlib.metadata/importlib.resources, reports the generic leftovers, and with -a applies the rewrite in a pool.
+"""PROMPT: Implement a Termux CLI that finds deprecated pkg_resources usage in Python files, reports it with line numbers and the importlib/packaging imports needed to migrate, and optionally (-a) rewrites the common calls to their modern equivalents in place via a process pool.
 
-Usage:
-    pkgres [-a] [paths ...]
+## Goal
+Migrate code off pkg_resources: report mode lists every pkg_resources import and call per file with line numbers and suggests which modules to import (importlib.metadata, importlib.resources, packaging.version, packaging.requirements); autofix mode removes the pkg_resources import lines, rewrites the well-known call patterns, inserts the needed new import statements after the shebang/docstring, and writes the file back atomically. Files are scanned in parallel.
 
-Positional arguments:
-    paths ... Python files or directories to process
+## Interface
+Module-level constants (part of the contract):
+- REPLACEMENTS: ordered list of tuples (compiled regex, replacement template, needs_importlib_metadata, needs_importlib_resources) covering: get_distribution(x).version -> importlib.metadata.version(x); get_distribution(x) -> importlib.metadata.distribution(x); resource_string(pkg, res) -> importlib.resources.files(pkg).joinpath(res).read_bytes(); resource_text(pkg, res) -> importlib.resources.files(pkg).joinpath(res).read_text(encoding with utf-8); resource_filename(pkg, res) -> str(importlib.resources.files(pkg).joinpath(res)); resource_stream(pkg, res) -> importlib.resources.files(pkg).joinpath(res).open in binary mode; require(x) -> packaging.requirements.Requirement(x); parse_version( -> packaging.version.Version(; iter_entry_points( -> importlib.metadata.entry_points(; DistributionNotFound -> importlib.metadata.PackageNotFoundError. Each regex tolerates whitespace inside the call parentheses and uses backreferences to keep the original arguments.
+- IMPORT_RE: multiline regex matching whole import lines of the forms "import pkg_resources" and "from pkg_resources import ...", capturing the indentation, the statement, the imported names, and any trailing comment, so autofix can delete the line without touching surrounding code.
+- GENERIC_USAGE_RE: matches any "pkg_resources.{identifier}" attribute access, used to catch calls outside the known list.
 
-Options:
-    -a, --autofix Autofix pkg_resources usage
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive fnmatch walker; skips symlinks and a heavy-dir set (.git, caches, venvs, node_modules, site-packages, dist, build, target, IDE dirs, .gradle); slash patterns delegate to Path.rglob; unreadable dirs skipped.
+- collect_python_files(paths: list[str]) -> list[Path]: for each path string, a regular file with .py suffix is taken as-is; a directory contributes every rglob "*.py" hit whose path parts avoid the dh SKIP_DIRS set; the result is a sorted, deduplicated list.
+- scan_file(path: Path) -> dict[str, Any]: unreadable (OSError or UnicodeDecodeError) returns {"file": path, "error": str, "found": False}. Otherwise: record whether the file has a pkg_resources import; walk the file line by line (1-based) collecting usages: import lines (kind "import"), matches of any REPLACEMENTS pattern (kind "usage"), and GENERIC_USAGE matches not already recorded at the same line (kind "generic"). When an import or any usage exists, derive imports_needed by scanning the lines for the migrated keywords: resource_filename/resource_string/resource_text/resource_stream imply importlib.resources; get_distribution/iter_entry_points/DistributionNotFound imply importlib.metadata; parse_version implies packaging.version; require implies packaging.requirements. Returns {"file": path, "found": bool, "usages": [{"pattern", "line", "kind"}...], "imports_needed": sorted list}.
+- autofix_file(path: Path) -> dict[str, Any]: unreadable returns {"file": path, "error": str, "fixed": False}. Delete all pkg_resources import lines via IMPORT_RE. Apply every REPLACEMENTS pattern found in the remaining content, tracking required imports from the tuple flags and from markers inside the replacement text (importlib.metadata, importlib.resources, packaging.version, packaging.requirements). If any imports are needed, build lines "import {module}" (sorted, one per line) and insert them immediately after the shebang line and/or the module docstring (a docstring delimited by three consecutive double-quote characters), or prepend them when neither exists. When content changed, write with dh.atomic_write and return {"file": path, "fixed": True, "imports_added": sorted imports}; write failure returns {"file": path, "error": "Write failed: {e}", "fixed": False}; unchanged content returns {"file": path, "fixed": False, "reason": "No changes needed"}.
+- main(argv: list[str] | None = None) -> int.
+CLI: argparse, prog default, description "Detect and autofix deprecated pkg_resources usage." Positional paths nargs="*" ("Python files or directories to process", defaulting to the current directory when empty); -a/--autofix store_true. Entry raises SystemExit(main()).
 
-Examples:
-    $ pkgres -a src/
+External contracts (dh device-side helper lib): MAX_WORKERS (int, process pool size), SKIP_DIRS (set of directory names used to filter walk results), atomic_write(path, text, encoding=...) (temp file plus rename).
 
-Command-line script:
-    run python pkgres.py or the pkgres command.
+## Behavior and Invariants
+- Startup: with no .py files found print "No .py files found." and return 0; otherwise print "Found {n} file(s) | Mode: AUTOFIX or REPORT" plus a blank line.
+- Both modes use a multiprocessing Pool of MAX_WORKERS workers with pool.map over the worker functions (top-level and picklable).
+- Report mode: for each result, an error prints an error-cross glyph line "{file}: {error}"; a file with findings prints a warning glyph line "{file}", then one "    Line {n}: {pattern}" per usage in discovery order, then "    Imports: {comma-separated sorted imports}" and a blank line; clean files print nothing. Summary: "Found pkg_resources in {k}/{n} file(s)"; when k > 0 additionally print "Run with -a to autofix."
+- Autofix mode: an error prints the cross-glyph line; a fixed file prints a check glyph line "{file} | Added: {comma-separated imports}" and is counted; files with reason "No changes needed" stay silent (any other reason prints as "- {file}: {reason}"). Summary: "Fixed {k}/{n} file(s)".
+- Rewrites are pure text substitutions; the arguments inside the original call are preserved verbatim into the replacement (backreferences), and replacement order means the more specific get_distribution().version pattern is applied before the generic get_distribution() pattern.
+- Autogenerated import insertion must not corrupt files: it anchors after an optional shebang line and an optional module docstring and leaves the rest untouched; unchanged files are never rewritten.
+- Error handling: Ctrl+C prints a blank line and "Interrupted by user." and returns 1; any other exception prints "Error: {e}" and returns 1; normal completion returns 0. One bad file never aborts the pool run.
 
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python. Include from __future__ import annotations.
+- Stdlib: argparse, fnmatch, os, pathlib, re, typing; multiprocessing.Pool imported lazily in main. Third-party: dh only (MAX_WORKERS, SKIP_DIRS, atomic_write) imported at module top.
+- Keep: regex-based detection and rewriting (no AST), the ordered REPLACEMENTS table as the single source of truth for both detection and fixing, the scandir rglob with skip tables, atomic in-place writes, and the parallel pool processing.
 """
 
 from __future__ import annotations

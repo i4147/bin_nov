@@ -1,18 +1,45 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Universal archive / compression detector, decompressor, and extractor.
+"""PROMPT: Implement trydecomp.py, a universal archive and compression-format detector that sniffs magic bytes, identifies the format through layered probes, and extracts the payload into the current working directory with path-traversal protection.
 
-Pipeline: STAGE 1 Magic-byte sniff (fast hint — no decoding) STAGE 2
-libarchive catch-all (covers ~40 archive formats) STAGE 3 Individual
-decompressors (fallback for raw streams)
+## Goal
 
-Extraction: Any format that is successfully recognized in any stage is
-registered, and if at least one was recognized the input is extracted
-to the CWD with zip-slip / tar-slip protection.
+A Termux CLI that takes one file of unknown format and answers: what is this, and can it be unpacked? It prints a staged analysis (magic sniff, container probes, raw-stream decoder attempts) and, when at least one probe recognizes the input, extracts everything into the CWD. Input: a single filename passed as argv[1]. Output: human-readable progress and result lines on stdout plus extracted files/directories in the CWD. Exit code 0 when the format was recognized, 2 when nothing was recognized, 1 for usage errors.
 
-Usage:
-    python this_script.py <filename>
+## Interface
 
+CLI contract: exactly one argument is accepted. With an argument count other than 2 (program name plus filename) print "Usage: <basename-of-script> <filename>" and return exit code 1. Otherwise run process() on the filename and return 0 if it recognized something, 2 otherwise. Entry point is sys.exit(main(sys.argv)). There is no argparse; parsing is manual.
+
+Public API:
+
+- Detection: frozen-shape dataclass with fields name (str), kind (str: "archive", "stream", "serialized", or "unknown"), mime (str, default "application/octet-stream"), confidence (str, default "medium"; expected values "high", "medium", "low").
+- sniff_magic(data: bytes) -> Detection: matches data against a fixed magic table of (signature, offset, Detection) triples. A signature matches when data has at least offset + len(signature) bytes and the slice equals the signature. The first matching "high" confidence entry wins and stops the scan; otherwise a lower-confidence match is kept as a fallback candidate (a later high-confidence match replaces a stored low/medium one). The table must cover, at minimum: zip variants (PK 03 04 normal, PK 05 06 empty, PK 07 08 split; all "archive", mime application/zip), 7z (37 7A BC AF 27 1C), rar4 (Rar! 1A 07 00) and rar5 (Rar! 1A 07 01 00), cab (MSCF), ace (**ACE**), ar/deb (!<arch> followed by newline), rpm (ED AB EE DB), cpio in newc/crc/odc forms (070701, 070702, 070707), xar (xar!), tar (ustar at offset 257), iso9660 (CD001 at offset 0x8001), and the stream formats gzip (1F 8B), compress .Z (1F 9D), bzip2 (BZh), xz (FD 37 7A 58 5A 00), zstd (28 B5 2F FD), lz4 frame (04 22 4D 18) and lz4 legacy (02 21 4C 18, medium confidence), bzip3 (BZ3v1), framed snappy (FF 06 00 00 sNaPpY), plus pickle protocol 4 and 5 headers (80 04, 80 05) as low-confidence "serialized" entries. Each carries a sensible mime type. No match returns Detection("unknown", "unknown", "application/octet-stream", "low").
+- _register(name: str, extractor: Callable[[Path], None]) -> None: appends (name, extractor) to a module-level recognition list that accumulates every successful probe of the current run.
+- _safe_member_path(base: Path, member: str) -> Path | None: resolves base/member and requires the result to stay inside the resolved base; returns None on ValueError or OSError. This is the zip-slip/tar-slip guard used by every extractor.
+- try_* probe functions, each taking a filename string and returning bool: try_libarchive, try_tarfile, try_zipfile, try_py7zr, try_rarfile, try_acefile, try_cabarchive, try_pycdlib, try_pickle(data: bytes). On success each registers its extractor and prints a success line with the entry/file count and first member name; on failure (including a missing optional dependency, an empty archive, or a raised exception) it prints a failure line and returns False. tarfile and zipfile are gated by their is_tarfile/is_zipfile predicates first; rarfile by is_rarfile; pycdlib counts root children via list_children(iso_path="/") skipping "." and ".." and always closes the PyCdlib handle in a finally block; pickle additionally prints an explicit unsafe-on-untrusted-input warning and only runs when the data starts with pickle protocol 4 or 5 bytes, the letter "c", or "(".
+- Decompressor machinery: _build_decompressors() -> dict[str, Callable[[bytes], bytes]] returns an ordered mapping always containing the stdlib decoders zlib, raw-deflate (zlib with wbits -15), bz2, gzip, lzma, and, when the corresponding optional package is installed, brotli, zstandard (ZstdDecompressor().decompress), cramjam variants (framed and raw snappy, lz4 frame and block, cramjam zstd, brotli, bzip2), pylzma raw, ppmd7 raw (tries Ppmd7Decoder parameter pairs order 6 with 16 MiB memory, 8 with 32 MiB, 16 with 64 MiB against a 64 MiB output limit, raising ValueError when none match), bzip3, and lzo (decompress with a false flag and an output bound of twenty times the input length). _hint_boost_order(methods, hint) reorders the mapping so any decoder whose name contains the hint's alias substring (gzip, bz2, lzma, zstandard, lz4, snappy, bzip3) is tried first; unknown or non-boostable hints (compress .Z, pickles) leave the order untouched.
+- try_stream_decompressors(data: bytes, hint: Detection) -> bool: walks every decoder in boosted order, printing "Trying <name>" then a success or failure line. A decode counts as successful only when output is non-empty and shorter than ten times the input length (suspicious-ratio guard against decoders "succeeding" on noise); every decoder is attempted regardless of earlier results, and each success registers a stream extractor carrying the decoded bytes.
+- Extraction functions (each takes the source Path and writes into Path.cwd(), skipping members whose safe-path check fails with a "SKIP (unsafe path)" line): extract_tar and extract_zip extract member by member; extract_rar likewise via rarfile; extract_7z warns listing up to three unsafe names (with an ellipsis when more) but then extracts all members; extract_ace and extract_cab write each file after creating parent directories; extract_iso recursively walks the ISO tree, strips ISO version suffixes of the form ";N" from names, and streams file contents via the pycdlib file handle; extract_libarchive iterates entries, creating directories for isdir entries and copying blocks otherwise; extract_stream(name, blob, src_name) writes the decoded bytes to CWD/src_name with the format's canonical suffix removed when src_name ends with it (.gz, .bz2, .xz, .br, .zst, .sz for snappy, .lz4, .bz3, .lzo, .zz for zlib and raw-deflate), otherwise to src_name + ".out"; extract_pickle unpickles again and writes repr(obj) as UTF-8 text to src.name + ".repr.txt".
+- process(filename: str) -> bool and run_extraction(src: Path) -> None as described under Behavior; main(argv: list[str]) -> int implements the CLI contract above.
+
+## Behavior & Invariants
+
+- Three-stage pipeline. Stage 1: read the whole file into bytes (missing file prints an error and returns False; any other read error likewise), print the byte size and the sniff result. Stage 2 (containers): when the hint kind is "archive" or "unknown", run libarchive first as the catch-all (about forty formats), then tarfile, zipfile, py7zr, rarfile, acefile, cabarchive, pycdlib; a "stream" hint skips Stage 2 with an explanatory line (a raw stream is not a container), and a "serialized" hint skips it too. Stage 3 (raw streams): always run try_stream_decompressors with the hint used only to reorder decoders; additionally run try_pickle only when the hint kind is "serialized".
+- Recognition accumulates in the module-level list, cleared at the start of each process() call. If at least one probe succeeded, print a success banner and run extraction: each registered extractor runs in registration order inside its own try/except so one failing extractor prints an ERROR line but the rest still run; the list is cleared afterwards. If nothing was recognized, print a failure banner and skip extraction.
+- Every probe prints its own progress ("Trying ...") and outcome ("SUCCESS"/"FAILED"/"SKIP" lines) with trailing blank lines, so the transcript is self-explanatory; no logging library is used, all output is print to stdout.
+- Extraction target is always the current working directory; member paths that resolve outside it are skipped, never rewritten.
+- Optional dependencies are all guarded with try/except ImportError at import time and must degrade gracefully: a missing package only disables its probes/decoders, never crashes the tool. Optional packages: brotli, zstandard, py7zr, cramjam, pylzma, rarfile, libarchive (the libarchive-c binding), pycdlib, cabarchive, acefile, pyppmd, bz3, lzo. libarchive's absence additionally prints a SKIP line from try_libarchive.
+
+## Constraints
+
+- ; module starts with from __future__ import annotations.
+- Stdlib modules: bz2, dataclasses, gzip, lzma, pathlib, pickle, sys, typing (Callable), zlib; tarfile and zipfile imported locally inside the functions that use them.
+- No argparse, no logging framework, no network. All third-party imports are optional and individually guarded; the tool must run correctly on a bare stdlib environment (losing coverage of non-stdlib formats but not crashing).
+- Keep the probe-then-extract architecture: probes only detect and register, extraction happens once, after all probes, so recognition never writes to disk by itself.
+
+## Spec Gaps
+
+- cramjam, pylzma, pyppmd, bz3, and lzo API shapes are described from observed use; exact keyword behavior of those packages (for example lzo's bound semantics) is external.
+- The archive_format attribute consulted on libarchive entries is accessed defensively via getattr and may be absent; the display then shows a placeholder.
 """
 
 from __future__ import annotations

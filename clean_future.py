@@ -1,12 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Remove every from __future__ import ... statement from Python files.
+"""PROMPT: Implement a batch utility that strips every from __future__ import statement from Python files, in parallel when worthwhile, reporting per-file byte savings.
 
-Performance model ----------------- * from __future__ import ... always contains the bytes __future__, so a byte-substring test skips untouched files *before* decoding or parsing. On a clean tree this is the only per-file cost. * Files that pass the byte test are parsed with :mod:`ast` (not a regex), so every syntactic form is handled: single name, comma list, parenthesised / multi-line list, trailing comments, aliases. * Work is farmed out to a :class:`concurrent.futures.ProcessPoolExecutor`; each worker handles a batch of paths end-to-end.
+## Goal
+Target Python 3.10+. The tool walks the given roots (default: current directory) for Python files, removes all __future__ import statements with AST precision, rewrites only changed files atomically, and prints a per-file savings report plus a final count line.
 
-Requires Python 3.10+.
+## Interface
+- strip_future_imports(text: str) -> str: parse with ast; collect every ast.ImportFrom whose module equals __future__ together with its full line span (end_lineno falling back to lineno); delete those source lines; additionally drop leading blank lines, but only when the original first line was non-blank; raise SyntaxError for invalid Python; return the text unchanged when nothing matched. Removal is by AST line numbers, so every syntactic form (single name, comma list, parenthesized or multi-line list, aliases, trailing comments) is handled.
+- _process_one(path_str: str) -> tuple[str, int, int, str | None]: returns (path, before bytes, after bytes, error or None); before == after exactly when the file was untouched; errors never leave partial writes.
+- _process_batch(paths: list[str]) -> list of per-file results.
+- _iter_results(paths: list[str], workers: int) -> Iterator of per-file results in walk order: sequential below _PARALLEL_THRESHOLD files or when workers <= 1; otherwise a ProcessPoolExecutor over batches of size max(8, ceiling of len divided by workers times 4), with at most one worker per batch, using ex.map so output order is preserved.
+- main(argv: Sequence[str]) -> int: roots from argv[1:] else the current directory; paths from dh.get_pyfiles; iterate with workers 8; print skip lines to stderr and change lines to stdout; always return 0. Entry: sys.exit(main(sys.argv)).
+- Constants: _FAST_MARKER = the byte string __future__; _PARALLEL_THRESHOLD = 100.
+- dh helpers (device-side lib, not in this repo): get_pyfiles(root) yields Python source paths under root recursively; atomic_write(path, text) replaces file content atomically (temporary file plus rename).
 
+## Behavior & Invariants
+- Fast path: when the byte marker is absent the file is skipped before any decoding or parsing, reported as unchanged with equal sizes.
+- Decode with UTF-8 plus BOM stripping (utf-8-sig). Failures are reported as skip lines with the prefixes read:, decode:, parse: or write: followed by the exception text, printed to stderr as "skip   {path}: {message}".
+- Changed files print the path, four spaces, and the removed byte count wrapped in ANSI color 38;5;10 with a trailing reset (ESC is byte 0x1B).
+- The final line is "scanned {N} python files, modified {M}"; with no files it is "scanned 0 python files, modified 0".
+
+## Constraints
+Shebang line: #!/data/data/com.termux/files/usr/bin/env python. Must include from __future__ import annotations. Stdlib: ast, pathlib, sys, typing; concurrent.futures imported lazily inside _iter_results. Third-party: dh, only get_pyfiles and atomic_write as specified.
 """
 
 from __future__ import annotations

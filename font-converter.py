@@ -1,12 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Convert font files in the current directory to WOFF, WOFF2, or TTF.
+"""PROMPT: Convert font files in the current directory to WOFF, WOFF2, or TTF.
 
-Usage:
-    python fontconv.py -t woff python fontconv.py -t woff2 --keep
-    python fontconv.py -t ttf
+## Goal
+Collect .otf/.ttf/.woff/.woff2 files under the cwd (excluding files already in the target format), convert each with fontTools (CFF-based fonts are rebuilt as TrueType when the target is ttf), save beside the source, and delete the source unless -k; multiple files are processed in parallel through dh.mpf.
 
+## Interface
+Constants: CWD = Path.cwd(); SOURCE_EXTS = [".otf", ".ttf", ".woff", ".woff2"]; TARGETS = ["woff", "woff2", "ttf"].
+- outlines_to_truetype(font: TTFont) -> None: lazily imports fontTools.pens.ttGlyphPen.TTGlyphPen; redraws every glyph from the glyph set as quadratic TrueType outlines, deletes the "CFF ", "CFF2" and "VORG" tables, creates fresh loca and glyf tables preserving glyph order and glyphs, builds a version-1.0 maxp (numGlyphs set, maxZones 1, the remaining max fields zero), and sets the sfntVersion to the TrueType four-byte tag (NUL, 0x01, NUL, NUL).
+- convert(path: Path, target: str, keep: bool) -> None: output path = source with the new suffix; when it exists and is non-empty, dh.unique_path provides a free sibling; opens TTFont(path); for target "ttf" converts CFF/CFF2 fonts via outlines_to_truetype and clears the flavor; otherwise sets flavor to the target; font.save(out_path). Any exception prints dh.cprint("error converting {name}") and keeps the source. Success prints "{src} converted to {out}."; without keep the source is unlinked (OSError → cprint "could not remove {name}").
+- main() -> int.
+
+## CLI contract
+description "Convert .otf/.ttf/.woff/.woff2 files in the current directory."; -t/--target required with choices TARGETS, help "output format: woff, woff2, or ttf"; -k/--keep store_true. Files come from dh.get_files(CWD, ext=SOURCE_EXTS) filtered to a suffix different from the target; none → cprint("no font files found to convert") and return 1; a single file converts inline, otherwise mpf(worker, files) runs convert with bound target and keep in parallel. Return 0.
+
+## Constraints
+ with the annotations future import; stdlib: argparse, functools, pathlib. External dh: cprint(msg, optional color kwarg) prints a styled message; get_files(path, ext) lists matching files; mpf maps a worker over items in parallel; unique_path(path) returns a non-existent numbered variant. Third-party: fontTools.ttLib (TTFont, newTable).
 """
 
 from __future__ import annotations

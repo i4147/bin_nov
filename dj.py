@@ -1,4 +1,33 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a repository-hygiene cleaner that recursively deletes known metadata, license and junk file names under the current directory while skipping .git and var, supporting -e (empty files) and -r (remove) modes.
+
+## Goal
+Termux cleanup tool: walk the current directory, remove (or, with -e, truncate) files whose lowercase names exactly match a blocklist of packaging metadata, license, changelog, readme-adjacent and editor-junk names, plus dist-info licenses directories; print each removal and a final count.
+
+## Interface
+Constants: _RGLIB_SKIP_DIRS (skip-name set); EMPTY_MODE and REMOVE_MODE booleans computed as membership of "-e" and "-r" in raw sys.argv (no argparse); SKIP_DIRS = {".git", "var"}; REMOVABLE_EXTENSIONS = {".txt", ".md"}; JUNK_EXTENSIONS = {".tmp", ".bak", ".log", ".pyc"}.
+
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: the shared scandir-based recursive walk (symlinks skipped, skip dirs pruned, unreadable dirs ignored).
+- empty_it(path: Path) -> None: truncates the file to an empty utf-8 text file; OSError prints "Error emptying <path>: <e>" on stderr.
+- remove_it(path: Path) -> None: shutil.rmtree for directories, unlink otherwise; OSError prints "Error removing <path>: <e>" on stderr.
+- should_skip(path: Path) -> bool: any SKIP_DIRS name appears in the path parts.
+- has_multiple_suffixes(path: Path) -> bool: the name carries more than one suffix.
+- main() -> None. Guard: raise SystemExit(main()); main returns 0.
+
+## Behavior & Invariants
+Every path from rglob(cwd, "*") is checked after should_skip; messages use the path relative to the cwd. A regular file whose lowercase name is in the fixed blocklist is handled (counted, then "<rel_path> removed" printed). The blocklist is a large fixed set of lowercase names covering: license text files (mit.txt, iscp-like iscsi variants excluded, bsd-2-clause.txt, gpl-2.0-only.txt, gpl-3.0-or-later.txt, isc.txt, ncsa.txt, ofl-1.1.txt, cc-by-sa-4.0.txt, llvm-exception.txt, gcc-exception-3.1.txt, unlicense, license-apache, license-mit, license-third-party), copying variants (copying, copying.md/.rst/.txt, copying.gpl*, copying.lgpl*, copying.mit, copying.mpl, copying.0bsd, copying.0mit, copying.bsd*, copying_ccbysa3, copying_lgpl), license/licence variants (license, license.md/.rst/.txt, licence, licence.md/.rst, license.apache*, license.bsd, license_numpy.txt, license_scipy.txt, icon_license.md, licenses, licenses.md/.txt), copyright variants (copyright, copyright.txt/.html/.debian/.1, copyright-*.pdf/.mom), changelog/changes/news variants (changelog, changelog.md/.rst/.txt/.1/.debian, changes, changes.md/.rst/.txt, news, news.md/.rst/.txt/.html/.debian), author and contributors variants, citation variants, code_of_conduct and contributing variants, thanks variants, notice variants, third-party notices variants (several spellings), release-notes*, security.md, readme.debian, history.rst, history.deb822, description.rst, metadata.json, namespace_packages.txt, pbr.json, .reqcache.json, .pyformat_cache.json, simz.json, .gitkeep, .dirinfo, .ds_store, .travis.yml, toplevel.txt, importz.txt, installer, requested, zip-safe, lisense, acknowledgements, cpl1.o.txt, copyrightnotice.txt.
+Any directory named licenses (lowercase) whose parent name contains "dist-info" is removed and counted (printed as the bare relative path). When the count is positive, a blank line followed by "<N> item(s) removed" is printed. Exit 0.
+
+## Known Issues
+The original computed EMPTY_MODE and REMOVE_MODE and defined empty_it, REMOVABLE_EXTENSIONS, JUNK_EXTENSIONS and has_multiple_suffixes but never used them: every matched item was deleted regardless of flags. Fixed behavior: the default and -r remove matched items; -e empties matched files instead of deleting them (directories are still removed).
+
+## Spec Gaps
+The full blocklist contains roughly 170 names; the categories and representative members above capture its shape, but exact membership of the remaining spelling variants was not fully enumerated in this spec.
+
+## Constraints
+; from __future__ import annotations. Stdlib only: fnmatch, os, pathlib, shutil, sys.
+"""
+
 from __future__ import annotations
 from fnmatch import fnmatchcase
 import os

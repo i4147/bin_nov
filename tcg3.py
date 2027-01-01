@@ -1,4 +1,32 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Termux utility that writes the clipboard content to a named script file, prepending the right Termux shebang, chmodding it executable, and creating an extension-less symlink when run from a known script directory.
+
+## Interface
+Constants:
+- TERMUX_SHEBANGS: mapping "python" -> "#!/data/data/com.termux/files/usr/bin/python", "bash" -> "#!/data/data/com.termux/files/usr/bin/bash", "sh" -> "#!/data/data/com.termux/files/usr/bin/sh".
+- SCRIPT_DIRS: the set of Path.home()/"bin", Path.home()/"bashbin", and Path.home()/".local"/"bin".
+
+Functions:
+- get_clipboard_content() -> str
+- detect_script_type(content: str) -> str
+- get_shebang_from_filename(filename: str) -> str | None (returns a type NAME such as "python", not a shebang string)
+- replace_shebang(content: str, script_type: str) -> str
+- create_symlink(script_path: Path) -> None
+- main() -> None
+
+## Behavior & Invariants
+- get_clipboard_content runs termux-clipboard-get with captured output; subprocess.CalledProcessError prints "Failed to read clipboard: <e>" to stderr and exits 1; FileNotFoundError prints "Error: termux-clipboard-get not found" to stderr and exits 1.
+- detect_script_type: blank content returns "unknown"; when the first line is a shebang containing "python" (case-insensitive) the result is "python", or containing "bash" or "sh" the result is "bash"; otherwise the first 500 characters (lowercased) are scored against two indicator lists: python indicators import-space, from-space, def-space, class-space, if __name__, print(, self., __init__, async def, await-space; bash indicators echo-space, cd-space, export-space, if [, if [[, then, elif, fi, done, while-space, for-space, case-space, esac, dollar-paren, dollar-brace, a backtick, and bin/bash plus bin/sh shebang mentions; a strictly higher score wins and ties go to "bash".
+- get_shebang_from_filename: suffix .py or .pyw returns "python"; suffixes .sh, .bash, .rb, .pl, .js, .go, .rs return "bash"; anything else returns None.
+- replace_shebang: removes one or TWO consecutive leading shebang lines, inserts the python or bash Termux shebang (any other type falls back to bash), joins with newlines, and guarantees the result ends with exactly one newline.
+- create_symlink: acts only when the path has a suffix; it links <stem> (extension stripped) in the same directory to the script, printing a confirmation; an existing symlink prints an info message; an existing non-symlink prints a warning; OSError prints a warning to stderr.
+- main: requires exactly one argument, otherwise prints a usage line and two example invocations to stderr and exits 1. When the current working directory is in SCRIPT_DIRS (script-dir mode): an empty clipboard prints a warning and uses a bare newline as content, with a shebang inferred from the filename suffix (fallback "bash") prepended; a non-empty clipboard gets its shebang from the filename suffix when possible, else detection from the content, then replace_shebang. The file is written with the message "Created: <path>"; a write OSError prints to stderr and exits 1. In script-dir mode the file is also chmodded 0o755 with a confirmation message, then create_symlink runs. Finally, when the content is non-empty and its first line is a shebang, it is printed after a blank line.
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Stdlib only: pathlib, subprocess, sys. No argparse; no third-party modules.
+"""
+
 from __future__ import annotations
 from pathlib import Path
 import subprocess

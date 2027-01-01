@@ -1,54 +1,38 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Collect, flatten and move files and directories.
+"""PROMPT: Implement a Termux file-organization CLI with six subcommands that collect files by extension, move subdirectories, flatten a tree, relocate tests out of site-packages (with an undo log), gather binary files, and send files to a destination with dedup and rename-on-clash options.
 
-Subcommands:
+## Goal
 
-    collect:
-        gathers every
+A Swiss-army mover for Android/Termux: every transfer goes through one helper that respects a dry-run mode, creates destination parents, resolves name clashes by generating <name>_N alternatives, and prints exactly what it did.
 
-    *.EXT:
-        into one folder
+## Interface
 
-    move-subdirs:
-        moves the top-level directories
+Constants: `DEFAULT_TESTS_OUT = Path.home() / "tmp" / "tests"`; `DEFAULT_MOVE_LOG = Path.home() / "tmp" / "moved_files.json"`; `DEFAULT_EXCLUDED_PKGS = ("numpy", "pandas", "scipy", "numba")`. Functions:
+- `unique_destination(dest: Path) -> Path`: returns dest when free, else the first free `<stem>_<n><suffix>` (n from 1).
+- `do_move(src: Path, dest: Path, copy: bool, dry_run: bool) -> Path`: in dry-run prints "would <copy|move>: <src> -> <dest>" and returns dest untouched; otherwise resolves the real target via unique_destination, makes parents, performs shutil.copytree (dirs) / shutil.copy2 / shutil.move, prints "<verb>: <src> -> <real>", and returns the real path.
+- `is_binary(path: Path) -> bool`: a NUL byte anywhere in the first 8192 bytes (False on OSError).
+- `sha256_of(path: Path) -> str`: streamed in 32 KiB chunks.
+- `site_packages_default() -> Path`: first existing directory among site.getsitepackages() plus the user site dir; falls back to the home .local/lib/python3.12/site-packages path.
+- `is_test_file(path: Path) -> bool`: stem contains "_test" or "test_".
+- `reverse_moves(log_path: Path, dry_run: bool) -> int`: loads the JSON move log (missing file: stderr message and 1); for each original-destination pair whose moved path still exists, moves it back and counts it; prints "Restored <n>/<total> item(s)." and returns 0.
+- Command handlers `cmd_collect`, `cmd_move_subdirs`, `cmd_flatten`, `cmd_move_tests`, `cmd_move_binary`, `cmd_send` (each `-> int`), `build_parser() -> argparse.ArgumentParser`, and `main(argv: Sequence[str] | None = None) -> int` dispatching via `args.handler`.
 
-    flatten:
-        lifts the files out of the subdirectories
+## Behavior and Invariants
 
-    move-tests:
-        pulls the test folders out of
+CLI (prog default; subcommands required; every subcommand has `-n/--dry-run`; dispatch attribute `handler`):
+- `collect <extension> [root] [-t/--to PATH] [-m/--move]`: extension lowercased with any leading dot stripped; default root is cwd; target defaults to `<root>/<ext>`; scans with the scandir-based rglob (`_RGLIB_SKIP_DIRS` pruning, no symlink following) for `*.<ext>`, skipping files that already live inside the target; copies (default) or moves each into the target and prints a total line. Always exit 0.
+- `move-subdirs <source> <dest> [-R/--rename-on-clash]`: both must be existing, distinct directories (else stderr error, exit 1); top-level subdirectories of source move into dest, skipping names already present in dest unless rename-on-clash; prints "Moved: N, skipped: N".
+- `flatten [root] [-r/--recursive] [-e/--rename-on-clash] [-E/--remove-empty]`: recursive mode lifts every file below root (excluding files directly in root); non-recursive lifts files from immediate subdirectories only; existing targets are skipped unless rename-on-clash; with --remove-empty (not in dry-run) attempts deepest-first rmdir of every non-root directory, ignoring failures (only truly empty ones go).
+- `move-tests [-s/--source] [-d/--dir] [-k dirs|files|both] [-o/--out] [-l/--log] [-x/--exclude ...] [-v/--reverse]`: with --reverse it delegates to reverse_moves on the log. Otherwise the source defaults to site_packages_default(); "dirs" collects directories named "tests" under the source excluding any path containing an excluded package name (default list above); "files" collects *.py test files from `--dir` (when kind is exactly "files") or the source; each target moves to `<out>/<path relative to source>` (basename fallback when not under source), and the actual source-to-destination mapping is merged into the JSON log file (preserving prior entries) via `dh.atomic_write(path, json + trailing newline, encoding="utf-8")`; prints "Processed N item(s) -> <out>". "No test dirs/files found." exits 0.
+- `move-binary [root] [-T/--to PATH] [-r/--recursive] [-c/--copy]`: target defaults to `<root>/binary`; recursive scans use rglob, otherwise direct children; files inside the target are excluded; binary files (NUL-byte test) are copied or moved; prints a total line. Always exit 0.
+- `send <files...> -O/--to DEST [-C/--copy] [-D/--dedup] [-N/--rename]`: destination directory is expanded (~) and created; missing source files are skipped with a stderr note and set exit status 1; when the destination file exists and --dedup is on with identical SHA-256, print the identical-file message and keep the source (no error); when it exists without --rename, print a hint naming the --rename option and exit 1; otherwise copy or move through do_move (which applies rename-on-clash naming).
 
-    site-packages:
+Exit codes: 0 unless a subcommand reports an error condition (move-subdirs invalid dirs, move-tests reverse with missing log, send with skipped or conflicting files) — those return 1. Failures of individual shutil operations propagate as exceptions.
 
-    move-binary:
-        collects the binaries (with SHA-256 dedup) and
+## Constraints
 
-    send:
-        copies files to a destination. Every move is logged and
-
-    --reverse:
-        undoes them.
-
-Usage:
-    file_mover_tool {collect,move-subdirs,flatten,move-tests,move-binary,send} [options]
-
-Positional arguments:
-    extension E.g. pdf, whl root source dest files ...
-
-Subcommands:
-    collect Gather *.EXT into one folder move-subdirs Move top-level subdirs SRC -> DST flatten Lift files out of subdirectories move-tests Move tests/ dirs and test files out move-binary Binary files -> binary/ send Send file(s) to a destination dir
-
-Options:
-    --to Default: <root>/<ext>/ --move Move instead of copy (www.py) -n, --dry-run --rename-on-clash -r, --recursive All depths (original: 1 level) --remove-empty --source Default: site-packages --dir Base for --kind files --kind --out ... plus 6 more; run file_mover_tool --help for the full list.
-
-Examples:
-    $ file_mover_tool collect pdf --root ~/docs $ file_mover_tool flatten ~/projects
-
-Command-line script:
-    run python file_mover_tool.py or the file_mover_tool command.
-
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`. Stdlib: argparse, collections.abc, fnmatch, hashlib, json, os, pathlib, shutil, site, sys, typing. Device helpers: `dh.atomic_write(path, text, encoding="utf-8")`; `dh.SKIP_DIRS` is imported but intentionally unused (kept for parity). Keep the single do_move chokepoint for all transfers, the clash-rename scheme, the JSON move log with merge-on-update, and the scandir walker.
 """
 
 from __future__ import annotations

@@ -1,4 +1,47 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement an ImageMagick-style image manipulation CLI (prog magickcv) that chains parse-and-apply operations over one or more input images using Pillow for geometry/color work and OpenCV for blur, sharpen, threshold, and color-space effects.
+
+## Goal
+
+Single-shot converter on Termux/Android: read image files (including multi-frame GIF/WebP/TIFF), apply a sequence of ImageMagick-compatible operations in a fixed order, and save one output file. Also supports an identify mode, multi-input append/montage modes, and compositing an overlay image onto the result.
+
+## Interface
+
+CLI: prog `magickcv`, plain ArgumentParser (no custom formatter). Positionals: inputs (nargs "*") then output (nargs "?"). Flag set (all hyphen-prefixed, store_true unless noted): -identify; -resize, -thumbnail, -sample, -scale (each takes a geometry string); -crop; -extent; -rotate (float); -flip, -flop, -transpose, -transverse, -strip; -background (color, default transparent black), -fill (default white), -stroke (default opaque black), -strokewidth (int default 0); -gravity (default `center`); -filter (choices nearest|box|bilinear|hamming|bicubic|lanczos, default lanczos); -blur, -gaussian-blur (dest gaussian_blur), -sharpen (each radius x sigma); -unsharp (nargs +, floats); -median (int); -despeckle; -edge (float); -emboss; -normalize; -equalize; -contrast-stretch (nargs ?, const `0x0`); -gamma (float); -brightness-contrast (exactly 2 floats); -modulate (comma list); -tint (exactly 2 values); -colorspace (choices gray|grey|rgb|rgba); -grayscale; -negate; -sepia-tone (percent); -threshold (int); -adaptive-threshold (2 floats); -channel; -alpha (choices on|off|remove|set|opaque); -transparent and -transparent-color (color, treated as aliases); -border and -frame (WIDTHxHEIGHT parsed as (width, height)); -bordercolor; -draw (mini-language string); -annotate (2 values: offset plus text); -font; -pointsize (int default 24); -composite (path); -geometry (offset, default (0, 0)); -compose (choices over|multiply|screen|difference|add, default over); -dissolve (percent, default 1.0); -append (vertical) and +append (dest append_horizontal, horizontal); -montage; -tile (size, default 4x0); -quality (0-100); -compression (int); -page (int default 0).
+
+Argument type parsers (raise ArgumentTypeError on bad input): parse_color via ImageColor.getcolor as RGBA 4-tuple; parse_geometry accepts optional width and height around an optional x with trailing flag characters among ! % ^ < > and requires at least one dimension; parse_offset requires two signed integers; parse_crop requires width x height followed by two signed offsets; parse_sigma splits on x with sigma defaulting to radius; parse_point two comma-separated signed ints; parse_size strict width x height; parse_quality clamps to 0-100; parse_percent strips a trailing % and divides by 100 when present.
+
+main() returns 0; validation failures call parser.error (exit 2). Entry: `if __name__ == "__main__": raise SystemExit(main())` and main() reads sys.argv.
+
+Module functions with exact contracts: parse_* as above; pil_to_array (RGBA uint8 numpy array), array_to_pil (2-D as L, 3-channel as RGB, 4-channel as RGBA, always RGBA out); gravity_position(container, item, gravity) -> (x, y) covering the nine compass names case-insensitively, defaulting to center; flatten_alpha(image, background) alpha-composites onto a background canvas and returns RGB; load_image(path, page=0) seeks the requested page for .gif/.webp/.tif/.tiff (EOFError becomes ValueError `page N does not exist in PATH`) and always converts to RGBA; load_frames returns all frames as RGBA; save_image(image, output, quality, background, compression) creates parent dirs and applies per-format defaults: JPEG flatten + quality 92 + optimize, WebP quality 90, PNG compress_level clamped 0-9 only when -compression given, BMP/PPM/PGM flatten; identify(path) prints `path: WxH MODE FORMAT frames=N`; apply_operations(image, args) chains every requested operation; apply_draw implements the rectangle/line/circle draw commands.
+
+## Behavior and Invariants
+
+- Operations apply in this fixed order regardless of flag order on the command line: resizes (resize, thumbnail, sample, scale), crop, extent, rotate, flip/flop/transpose/transverse, border, frame, blur variants, sharpen/unsharp, median, despeckle, edge, emboss, normalize, equalize, contrast-stretch, gamma, brightness-contrast, modulate, tint, colorspace/grayscale, negate, sepia-tone, threshold, adaptive-threshold, channel, transparent-color masking, alpha handling, draw, annotate.
+- Resize semantics: % flag scales by percentage (missing dimension mirrors the given one); ! forces exact size; thumbnail mode fits inside the box preserving aspect; sample mode fits inside using NEAREST; ^ fills the box; plain resize fits inside; < skips when the source is already smaller on both axes, > skips when already larger on both axes; scale always uses NEAREST. All dimension results are at least 1.
+- Border and frame both use ImageOps.expand with -bordercolor or -background. Rotation expands the canvas with BICUBIC and fills with -background. Crop composites the image at negated offsets onto a background-filled canvas of the crop size (safe for out-of-range crops).
+- Blur/sharpen/median/despeckle/edge/emboss/normalize/equalize/gamma/modulate/threshold/adaptive-threshold run through OpenCV on RGBA (or grayscale where noted) arrays: Gaussian kernels are odd-sized from twice the radius plus one; sigma falls back to the radius when zero; unsharp takes radius, sigma, amount, threshold padding missing values with 0 and treats amounts above 2 as percentages (divide by 100); edge runs Canny(50, 150) on a blurred grayscale; equalize works on the L channel of a LAB conversion; modulate multiplies V by brightness/100, S by saturation/100, and rotates H by hue/2 degrees in OpenCV HSV coordinates.
+- Contrast-stretch takes low x high percent strings; percentiles are computed at low*40 and 100 - high*40 over the RGB channels, and when hi <= lo the image is returned unchanged.
+- Tint and sepia-tone blend toward a solid color / sepia matrix result, both amount-clamped to 0-1.
+- Channel extracts r, g, b, or a as a grayscale image (unknown channel raises ValueError); transparent-color zeroes the alpha of pixels matching the RGB; -alpha off/remove flattens onto -background then re-adds an opaque channel, set/opaque force full alpha, and bare `on` is a no-op.
+- Draw supports exactly three commands parsed case-insensitively: `rectangle x1,y1 x2,y2`, `line x1,y1 x2,y2`, `circle cx,cy px,py` (second point defines the radius); line width is at least 1; an unknown command raises ValueError.
+- Annotate takes an offset plus text; text is positioned at the offset shifted by gravity when -gravity is set; a missing or unloadable font file falls back to the Pillow default font; stroke uses -stroke and -strokewidth.
+- Composite loads the overlay, positions it by gravity plus the -geometry offset, and blends: over alpha-composites (with dissolve scaling the overlay alpha); multiply, screen, difference, and add mix per-channel weighted by the overlay alpha times dissolve, and the result alpha is the max of both.
+- Montage builds a columns-by-rows grid; rows grow to fit the image count; each image is LANCZOS-thumbnailized into a cell sized from -extent or the first image's size and centered; append stacks vertically (-append) or horizontally (+append) centered per cell on -background.
+- Identify mode requires at least one input and prints one line per file; normal mode requires at least one input and an output; single-input processing uses the first input, with -composite layering an overlay afterwards.
+
+## Constraints
+
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`.
+- Hard dependencies: numpy and Pillow (Image, ImageColor, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps). cv2 is imported lazily inside each OpenCV-backed function so non-blur operations work without OpenCV installed.
+- Every image is normalized to RGBA on load; operations preserve that. Keep the fixed operation ordering, the odd-kernel clamping, and the format-specific save defaults.
+
+## Known Issues
+
+- The emboss kernel third row in the source is malformed (an indexing typo that raises IndexError at runtime). The correct intended kernel is the standard three-by-three emboss matrix with rows -2 -1 0, -1 1 1, 0 1 2; the result is filter2D output plus 128, clipped to 0-255. Specify that corrected kernel.
+- -strip is accepted for ImageMagick compatibility but performs no metadata stripping; it is a deliberate no-op.
+"""
+
 from __future__ import annotations
 import argparse
 from pathlib import Path

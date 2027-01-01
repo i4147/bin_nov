@@ -1,20 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Browse the module docstrings of a directory in a paged Markdown view. Extracts the docstring of each .py file with ast, renders the documents with rich and pages through them with the space/arrow keys, n/p for the next or previous file and q to quit.
+"""PROMPT: Implement pydocview, a terminal browser that pages through the module docstrings of every .py file in a directory rendered as Markdown.
 
-Usage:
-    dostring_browser [directory]
+## Goal
+Termux reader: scan a directory (default: the current directory) for .py files, extract each module docstring with ast, render it with rich Markdown, and page through the documents one file at a time with single-key or line-based controls.
 
-Positional arguments:
-    directory Directory to scan for .py files (default: current directory)
+## Interface
+- HAVE_READCHAR flag: True when readchar imports cleanly, else False.
+- _key_set(*names) -> set[str]: collects the string values of the named constants on readchar.key (an empty set without readchar).
+- Key sets: NEXT_KEYS (space, j, f, newline, carriage return plus the readchar SPACE, ENTER, PAGE_DOWN, RIGHT, DOWN, TAB constants), PREV_KEYS (b, k plus PAGE_UP, LEFT, UP, BACKSPACE), NEXT_FILE_KEYS (n, "]", ">"), PREV_FILE_KEYS (p, "[", "<"), FIRST_KEYS (g), LAST_KEYS (G), QUIT_KEYS (q, Q, the Ctrl+C and Ctrl+D control characters, Escape).
+- classify(key: str) -> str | None: an empty string means "next_page"; membership in the sets above yields "next_page", "prev_page", "next_file", "prev_file", "first", "last", "quit"; otherwise None.
+- read_action() -> str: with readchar, classify(readkey()) or "" (EOF and Ctrl-C mean "quit"); without, a line-input prompt "  [enter]=next  b=back  n/p=file  q=quit > " whose first typed character is classified (an empty line behaves like Enter; EOF and Ctrl-C mean "quit").
+- @dataclass(slots=True) Document: name: str, docstring: str | None = None, error: str | None = None.
+- extract_docstring(path: Path) -> Document: utf-8 read (UnicodeDecodeError gives error "not a valid UTF-8 text file"; OSError gives the error string); ast.parse (SyntaxError gives "syntax error on line <N>: <msg>"; ValueError gives the message); success stores ast.get_docstring(tree).
+- render_document(console: Console, document: Document, width: int) -> list[str]: header lines "  <name>  " and blank; an error line "(could not read module docstring: <error>)"; a missing or blank docstring line "(this module has no docstring)"; otherwise the docstring printed through rich Markdown captured with console.width temporarily set to width, split into lines.
+- paginate(lines: list[str], height: int) -> list[list[str]]: height clamped to at least 1; fixed-size pages; empty input returns [[]].
+- build_parser() -> argparse.ArgumentParser: prog "pydocview", a description about browsing module docstrings as Markdown, an epilog documenting the controls and the line-based fallback; positional directory (nargs "?", default ".").
+- main() -> int. Guard: raise SystemExit(main()).
 
-Examples:
-    $ dostring_browser ~/bin
+## Behavior & Invariants
+The directory must exist and be a directory (a red error and exit 1; OSError gives an error and exit 1). Files are the sorted non-recursive *.py glob restricted to regular files; none prints a yellow "No .py files found in <resolved path>" and exits 0. Rendered pages cache per (file index, width). Each frame clears the console and prints a status line truncated to width (" <name>  file i/N  page p/P  q=quit"), the current page, then any transient message which is consumed after one frame. Width is the console width (minimum 20); page height is the console height minus 2 (minimum 1). Paging: next on the last page advances to the next file (message "(end of last file)" at the very end); prev on the first page goes to the last page of the previous file ("(start of first file)" at the boundary); next and prev file clamp with "(last file)" and "(first file)" messages; g and G jump to the first or last file. Quit exits 0.
 
-Command-line script:
-    run python dostring_browser.py or the dostring_browser command.
-
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, ast, dataclasses, pathlib, sys, typing. Third-party: rich (Console with size, capture, clear, print; Markdown), readchar (optional: readkey and key constants).
 """
 
 from __future__ import annotations

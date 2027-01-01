@@ -1,4 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement sheb.py, a tool that walks the current directory tree and normalizes Python file shebangs to the Termux interpreter line.
+
+## Goal
+Every Python file found under the cwd gets a shebang of the Termux env python form: files that already start with a shebang have it replaced; Python files lacking one get it inserted; nothing else is touched.
+
+## Interface
+- TARGET_SHEBANG = the string "#!/data/data/com.termux/files/usr/bin/env python" (module constant).
+- is_python_file(path) -> bool: selector for candidate files.
+- process_file(path) -> None: rewrites one file in place.
+- traverse_directory(directory: Path) -> None: recursive driver.
+Script entry: traverse_directory(Path.cwd()) directly under the main guard.
+
+## Behavior and Invariants
+- is_python_file: false for empty files and paths ending in __init__.py; true for .py suffixes; otherwise open as UTF-8 and inspect: a first line that is a shebang mentioning python makes it Python; else the first non-empty, non-comment line starting with import, from, class, or def makes it Python; otherwise false. OSError or UnicodeDecodeError yields false.
+- process_file: open read-write UTF-8; if the first line starts with a shebang, replace it with TARGET_SHEBANG plus a newline, inserting a blank line after it when the following line is non-empty. Without a shebang, insert TARGET_SHEBANG and a blank line at the top only when any line starts with import, from, def, or class. Seek to zero, write back, truncate, and print <relative path> updated.
+- After writing, chmod the file to mode 755 when the bin directory name appears among its path components.
+- traverse_directory: os.walk the tree, skip symlinks, process each file that is_python_file accepts.
+
+## Constraints
+Shebang: Termux env python; from __future__ import annotations first. Stdlib only: os, pathlib. No argparse; operate on the cwd.
+
+## Spec Gaps
+None material; the source contains harmless no-op statements (a discarded Path construction and a duplicated shebang check) that the behavior above intentionally omits.
+"""
+
 from __future__ import annotations
 import os
 from pathlib import Path

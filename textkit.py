@@ -1,45 +1,36 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-textkit.py — Unified text-analysis CLI.
+"""PROMPT: Implement a unified text-analysis CLI with three subcommands — word frequency, per-file character count, and directory-wide unique-character collection — with optional nltk support.
 
-Consolidates the following eight scripts into one runnable toolkit:
-20commonwords.py, 20most.py, charcount.py, collect_chars.py,
-count_chars.py, nmost_repeated_words.py, wcount.py,
-word_freq_counter.py
+## Goal
+Consolidates the classic Termux one-off scripts (word counters, char counters, character collectors) into one argparse CLI with the subparsers words, chars and collect-chars. Default data paths reference Android storage (e.g. /sdcard/data/stopwords). Exit codes: 0 on success (chars on a non-text file also counts as success with no output), 1 when no input files resolve, the requested file is missing, or a RuntimeError occurs; 130 on Ctrl-C.
 
------------------------------------------------------------------------------
-Mapping (original -> equivalent invocation)
------------------------------------------------------------------------------
-20commonwords.py -> python textkit.py words FILE --stopwords-source
-file --stopwords-file /sdcard/data/stopwords --top 50 --min-count 2
---min-length 3
+## External dependency
+nltk is optional and probed at import: try importing nltk plus nltk.corpus.stopwords and nltk.tokenize.word_tokenize, setting _HAS_NLTK. A missing nltk degrades gracefully for stopwords (stderr warning plus an empty set) but --tokenize nltk raises RuntimeError("nltk is not installed; use --tokenize regex|alnum instead"), which main turns into exit 1 with "Error: <exc>". The nltk punkt tokenizer and stopwords corpora are downloaded quietly on first use when absent.
 
-nmost_repeated_words.py -> python textkit.py words FILE -n N
---stopwords-source nltk --tokenize nltk --format table (or --tokenize
-alnum for the regex fallback path)
+## Shared helpers
+- rglob(root, pattern="*", skip_dirs=None): scandir-based recursive walker skipping symlinks and the _RGLIB_SKIP_DIRS heavy-directory set; patterns containing "/" delegate to Path.rglob.
+- is_text_file(path: Path) -> bool: BINARY_EXTS (.bin .exe .dll .so .o .a .zip .tar .gz plus image/audio/video extensions) return False; TEXT_EXTS (broad source/doc/config list including .txt .md .py .js .ts .jsx .tsx .json .yaml .yml .xml .html .css .log .csv .tsv .ini .cfg .conf .properties) return True; SPECIAL_NAMES (makefile, dockerfile, gemfile, procfile, rakefile, guardfile, capfile, thorfile) return True; with no suffix, dotfiles return True, else the first 8192 bytes are read (unreadable or empty returns False) and more than 75 percent must be printable (bytes 32-126 or tab, newline, carriage return); otherwise mimetypes.guess_type decides, accepting "text/" types.
+- iter_text_files(root: Path) -> list[Path]: sorted rglob("*") entries filtered to non-directories, non-symlinks, no path part in SKIP_DIRS (.git, .svn, __pycache__, node_modules, .venv, venv, .env, .egg-info, dist, build, .idea, .vscode, caches, target, out, bin, .gradle), and is_text_file.
+- tokenize(text: str, min_length: int = 3, mode: str = "regex") -> list[str]: lowercase first; "nltk" mode as above keeping only alnum tokens of length >= min_length; "alnum" mode uses runs of ASCII letters and digits; default "regex" mode uses runs of lowercase letters.
+- load_stopwords(source: str, path: Path | None) -> set[str]: "none" returns empty; "nltk" returns the English stopwords (stderr warning plus empty without nltk; corpus auto-downloaded); "file" reads one word per line lowercased, skipping blank lines and lines starting with the hash comment marker; a missing file warns and returns empty.
+- _resolve_files(raw: Sequence[Path]) -> list[Path]: empty input scans the cwd; directories expand via iter_text_files; plain files are kept as-is; missing entries warn to stderr.
+- _worker_word_counts(task: tuple[str, int, str, set[str]]) -> tuple[str, Counter, str | None]: read the file UTF-8 with errors ignored (OSError returns the path, an empty Counter and the error string); tokenize; drop stopwords; return the Counter.
+- _worker_collect_chars(path_str: str) -> set[str]: stream the file in 8192-character reads collecting unique characters; OSError returns an empty set.
+- _write_json(path: Path, counter: Counter, with_metadata: bool) -> None: items sorted by descending count then word; with_metadata wraps as {"metadata": {"total_words", "unique_words", "timestamp" (datetime ISO)}, "word_counts": {...}}; dumped with indent=2 and non-ASCII preserved; prints "Results saved to <path>".
 
-20most.py -> python textkit.py words --per-file --top 30 [FILES...]
-(no args = scan cwd for text files)
+## Subcommand contracts
+words (cmd_words(args) -> int): positional files (nargs="*", type=Path); -n/--top int default 50; --min-count int default 1; --min-length int default 3; --tokenize choices regex/alnum/nltk default regex; --stopwords-source choices none/file/nltk default none; --stopwords-file type Path default Path("/sdcard/data/stopwords"); --per-file store_true; --format choices plain/table/one-line/json default plain; --json type Path default None; --with-metadata store_true; --workers int default 8. No resolvable files prints "No input files found." to stderr and returns 1. Tasks are (path, min_length, mode, stopwords); multiprocessing.Pool(processes=workers) with imap when workers > 1 and more than one task, otherwise sequential; unreadable files warn to stderr. Per-file mode prints the top-N per file (plain and one-line: space-joined words; table: "<path>:" then "  <rank> <word> <count>" lines; json: one compact JSON object mapping the path to its top dict) and, when --json is given, writes an empty counter JSON (see Known Issues). Aggregate mode sums all Counters, writes the --json file first when requested honoring --with-metadata, then emits: most_common(), the min_count filter, truncation to top, then plain ("<word padded to 15> <count>"), table (ranked header with frequency percentages plus total unique and total words), one-line (space-joined), or json (indent=2 dict of the slice).
+chars (cmd_chars(args) -> int): positional file (type=Path); --bytes store_true. A missing file prints "Error: File '<path>' not found." to stderr and returns 1; symlinks and non-text files return 0 silently; otherwise print "Number of characters in '<path>': <n>" (length of the UTF-8 decoded text with errors ignored) and, with --bytes, additionally "char : <n>" and "size : <st_size>" lines.
+collect-chars (cmd_collect_chars(args) -> int): positional directory (nargs="?", type=Path, default Path(".")); -o/--output type Path default Path("chars.txt"); --workers int default 8. Prints the scanned root and the file count ("No text files found!" and return 0 when empty); a Pool(processes=workers) imap accumulates unique characters with a "  Processed: <n> files | Unique chars so far: <m>" line every 100 files (sequential when workers <= 1 or a single file); then check-marked summary lines and a statistics block (total, ASCII, control, whitespace, digits, letters, non-ASCII counts). Characters are ordered by codepoint groups: control characters other than tab/newline/CR first, then printable ASCII 32-126 by codepoint, then everything else by codepoint. The output file has one entry per line: a newline character is written as a backslash followed by n, a carriage return as a backslash followed by r, a tab as a backslash followed by t, a space as the word SPACE, other control characters as a backslash followed by x and two hex digits, anything else verbatim.
 
-wcount.py -> python textkit.py words --json word_count.json [FILES...]
+## CLI plumbing
+build_parser() -> argparse.ArgumentParser: prog "textkit", RawDescriptionHelpFormatter with an examples epilog; subparsers dest "command", required, each subparser wiring set_defaults(func=cmd_*). main(argv: Sequence[str] | None = None) -> int calls int(args.func(args)); KeyboardInterrupt prints "Interrupted." to stderr and returns 130; RuntimeError prints "Error: <exc>" to stderr and returns 1. Guard: raise SystemExit(main()).
 
-word_freq_counter.py -> python textkit.py words --json counter.json
---min-length 1 --with-metadata
+## Constraints
+; from __future__ import annotations; stdlib only plus optional nltk; multiprocessing.Pool with imap for both parallel commands (worker count from --workers, sequential fallback). Keep the streaming character collector, the codepoint-group ordering, and the graceful nltk degradation.
 
-charcount.py -> python textkit.py chars FILE --bytes
-
-count_chars.py -> python textkit.py chars FILE
-
-collect_chars.py -> python textkit.py collect-chars [DIR] -o chars.txt
-
------------------------------------------------------------------------------
-Third-party packages
------------------------------------------------------------------------------
-nltk (optional) — required only for `--tokenize nltk` and
-`--stopwords-source nltk`.
-If missing, the CLI prints a warning and falls back to regex
-tokenization and/or the built-in (empty) stopword set.
-
+## Known Issues
+With words --per-file plus --json, the current design writes an empty word-count JSON because per-file counters are never aggregated; the aggregate mode is the supported JSON path. If the implementer aggregates per-file counters into that JSON instead, that is the correct fix, but writing an empty file preserves compatibility.
 """
 
 from __future__ import annotations

@@ -1,31 +1,49 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-xb_extract.py — unified extractor for shell functions.
+"""PROMPT: Implement a shell-function extractor CLI ("xb_extract") that finds .sh files and extensionless shebang shell scripts under given inputs, splits each into its function definitions using line-based brace matching, and writes every function to its own file under an output directory that mirrors the source layout, with optional multiprocessing.
 
-This module merges the two original scripts into a single pipeline
-with flags that reproduce every behavior of both.
+## Goal
+Inputs are files and/or directories (default: the current directory, recursive). Output: one file per extracted function at <output>/<relative-dir-of-source>/<sanitized-function-name>[.sh], optionally with a bash metadata header and the executable bit. The tool reports how many scripts and functions were found and supports a dry-run listing.
 
-Original-script mapping ----------------------- xbash_functions.py ->
-python xb_extract.py --walker fastwalk --parallel --no-header
---no-chmod xbash_functions2.py -> python xb_extract.py # (all
-defaults)
+## Interface
+CLI: prog "xb_extract", RawDescriptionHelpFormatter, an epilog documenting the merged original behaviors ("xbash_functions.py -> --walker fastwalk --parallel --no-header --no-chmod"; "xbash_functions2.py -> defaults") plus examples.
+- inputs: nargs="*", type=Path — files/directories; default current directory.
+- -o/--output: type=Path, default Path("extracted_functions").
+- --sh-only: only process files with a .sh extension.
+- --no-extension: write function files without the .sh extension.
+- --no-header: omit the "#!/bin/bash" metadata header.
+- --no-chmod: do not make output files executable.
+- --skip-hidden: skip files and directories whose names start with a dot.
+- --dry-run: list scripts that would be processed and exit.
+- --walker: choices (scandir, fastwalk), default scandir.
+- --parallel: use a multiprocessing.Pool; default is sequential.
+- --workers: int, default 8.
+- --max-size: int, default 1000000 — size cap for extensionless-script detection.
+- --use-loguru: use loguru when available; otherwise the print fallback.
+- -v/--verbose: debug level and per-file details.
+main(argv: list[str] | None = None) -> int parses and calls run(args).
 
-Pipeline -------- 1.
-Collect candidate shell scripts (.sh OR shebang scripts, unless
---sh-only is given) from the inputs (files and/or directories).
-2.
-For each script, scan for function definitions of the form: name() {
-... } name { ... } function name { ... } using brace-matching to find
-the closing '}'.
-3.
-Write each function to:
-<output>/<relative-dir-of-source>/<sanitized-name>[.sh]
+Public API: build_parser() -> argparse.ArgumentParser; run(args) -> int; is_shell_script(path: Path, *, include_extensionless: bool = True, max_size: int = DEFAULT_MAX_FILE_SIZE) -> bool; collect_scripts(inputs: Iterable[Path], *, walker: str, include_extensionless: bool, skip_hidden: bool, max_size: int, log) -> Iterator[Path] with collect_scripts_scandir and collect_scripts_fastwalk sharing that keyword contract; extract_functions(path: Path, log) -> Iterator[tuple[str, str]]; write_function(name: str, body: str, source_path: Path, output_dir: Path, *, use_extension: bool, add_header: bool, log) -> Path | None; make_logger(use_loguru: bool, verbose: bool) -> _LoggerProtocol; _process_one(task: tuple[Path, Path, bool, bool, bool, bool]) -> tuple[Path, list[Path]]; _process_scripts(scripts: list[Path], args, log) -> int.
 
-Third-party dependencies ------------------------ Optional: fastwalk
-(only when --walker fastwalk is used) Optional: loguru (only when
---use-loguru is used) Both are guarded with try/except and fall back
-to stdlib behavior.
+Logger: _LoggerProtocol is a typing.Protocol exposing debug/info/warning/error(msg: str, *args); messages use curly-brace placeholders compatible with loguru. _PrintLogger(verbose=False) implements it by printing "[level] text" to stderr (levels debug, info, warn, error; debug suppressed unless verbose; msg.format(*args) applied when arguments are given).
 
+Constants: EXCLUDED_SUFFIXES frozenset {.py, .h, .c, .js, .ts, .hpp, .cpp, .pyx, .jsx, .lua, .tsx, .pl, .am, .pm, .syntax, .so, .rmeta}; SHELL_SHEBANG_TOKENS ("bash", "sh", "dash", "ksh", "zsh", "ash", "shell"); UNSAFE_NAME_RE (any character outside word characters and the hyphen maps to underscore); DEFAULT_MAX_FILE_SIZE = 1_000_000; DEFAULT_WORKERS = 8; DEFAULT_OUTPUT_DIR = Path("extracted_functions"); IS_TERMUX (true when TERMUX_VERSION is set or the PREFIX environment variable contains "com.termux").
+
+## Behavior & Invariants
+Script detection: .sh files always qualify. Other files qualify only when include_extensionless is set, the size is at most max_size (stat failure disqualifies), the first two bytes contain no NUL byte, the first line starts with "#!", and that line lowercased contains one of SHELL_SHEBANG_TOKENS. Explicitly passed files bypass the EXCLUDED_SUFFIXES filter; directory walks skip files carrying those suffixes.
+
+Collection: missing inputs log a warning and are skipped; non-file/non-directory inputs likewise. The scandir walker recurses via os.scandir (PermissionError logs "Permission denied accessing {dir}"; other OSError logs a warning) and yields resolved paths. The fastwalk walker iterates fastwalk.walk_files over each directory, applying the same hidden, suffix, and detection filters. collect_scripts dispatches by walker name and dedupes by resolved path, preserving first-seen order.
+
+Extraction: the file is read as UTF-8 with errors ignored (read failure logs an error and yields nothing). Lines are scanned with a pattern accepting "name() {", "name {", and "function name {" where the identifier starts with a word character and continues with word characters or hyphens. Brace depth starts as the definition line's open-minus-close brace count and accumulates over following lines until it reaches zero; the function body is the joined definition line through the closing line. Unbalanced functions log "Could not find matching closing brace for function '{name}' in {path}" and are dropped. Scanning resumes after each completed block, so braces inside function bodies are consumed. Braces inside strings or comments are counted (line-based heuristic, no shell parsing).
+
+Writing: the safe name replaces every non-word, non-hyphen character with "_". The target directory mirrors the source path relative to the current directory (falling back to the full source path when outside it) and is created with parents. The filename is safe_name plus ".sh" unless --no-extension. The optional header is "#!/bin/bash", "# Function: {name}", "# Extracted from: {source_path}", "# Original file: {source_path.name}", "# Environment: Termux|Standard", then a blank line. The body is written followed by one newline. Write failures log and return None. Unless --no-chmod, the target mode gains 0o111 with OSError suppressed.
+
+Orchestration: make_logger picks loguru (existing handlers removed; a stderr sink at DEBUG when verbose else INFO) or the print logger. run prints "Searching for shell scripts...", then either "No shell scripts found to process." (plus the tip "Tip: Use --sh-only to only process .sh files" when --sh-only is not already active) with exit 0, or "Found N shell script(s) to process." with verbose debug lines for each sorted script. In Termux a banner "Running in Termux environment (workers=N)" is printed first. Dry-run prints "Dry run — would extract to: {output.absolute()}" and exits 0 without writing. The output directory is created with parents (PermissionError logs "Cannot create output directory '{}'. Check permissions." and exits 1). Sequential processing prints "Processing files sequentially..." over sorted scripts; --parallel with more than one script prints "Processing files in parallel with {N} workers..." and uses multiprocessing.Pool(workers) with imap_unordered over per-script task tuples. Each processed script prints "  {path}: extracted N function(s)" when verbose or N > 0. The run ends with "Done! Extracted {total} function(s) to '{output.absolute()}'", exit 0; in Termux the output directory mode gains 0o755 (suppressed). The __main__ guard converts KeyboardInterrupt into "Interrupted by user. Exiting..." on stderr with exit 1.
+
+## Known Issues
+The source imported fastwalk and loguru unconditionally (a top-level "from fastwalk import walk_files" and a loguru import at the top of make_logger), so both documented "optional dependency" fallbacks were dead code and the module crashed without those packages. The fixed contract: loguru is required only when --use-loguru is passed (otherwise _PrintLogger is used), and fastwalk is required only for --walker fastwalk (an ImportError falls back to the scandir walker with an error log). The docstring's "guarded with try/except" promise is the intended behavior.
+
+## Constraints
+Required stdlib: argparse, collections.abc, contextlib, os, pathlib, re, sys, typing, multiprocessing. Third-party exactly: fastwalk (walk_files(root) -> recursive iterable of file paths) and loguru (logger with remove/add and curly-brace formatting). Keep: the line-based brace-depth extractor (no shell parsing), the path-mirroring output layout, Pool with imap_unordered, resolved-path dedup, and the Termux chmod adjustments. Shebang "#!/data/data/com.termux/files/usr/bin/env python"; "from __future__ import annotations"; full type hints.
 """
 
 from __future__ import annotations

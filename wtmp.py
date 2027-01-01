@@ -1,4 +1,20 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement wtmp.py, a watchdog-based Termux watcher that copies archive files into the home tmp folder the moment they appear or change.
+
+## Interface
+- DEST_DIR = pathlib.Path("~/tmp/tgz").expanduser()
+- ALLOWED_EXTENSIONS = (".tar.gz", ".whl", ".tar.xz", ".zip", ".tar.bz2")
+- def copy_if_match(src_path) -> None: copy when the path string ends with any allowed extension.
+- def startup_scan(fpath: str) -> None: os.walk the whole tree and call copy_if_match on every file found.
+- class CopyEventHandler(FileSystemEventHandler) with on_created and on_modified, each calling copy_if_match(event.src_path) for non-directory events.
+
+## Behavior and invariants
+copy_if_match: suffix check on the raw string; mkdir DEST_DIR with parents and exist_ok; the destination is DEST_DIR joined with the basename of the source (overwrites allowed); shutil.copy2; print the source path on success; on any exception print "Failed to copy SRC: MESSAGE" and continue watching. Script: the watch path is sys.argv[1], defaulting to "/data/data/com.termux/files/usr/tmp". Run startup_scan first so pre-existing archives are captured, then schedule a recursive Observer with CopyEventHandler on that path, start it, sleep forever in 1-second steps, stop the observer on KeyboardInterrupt, and join it before exiting.
+
+## Constraints
+Shebang "#!/data/data/com.termux/files/usr/bin/env python"; NO from __future__ import annotations; stdlib os, pathlib, shutil, sys, time; third-party watchdog: Observer from watchdog.observers, FileSystemEventHandler from watchdog.events.
+"""
+
 import os
 import pathlib
 import shutil

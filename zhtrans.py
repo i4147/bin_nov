@@ -1,44 +1,42 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-merged_translate.py — unified Chinese→English translation utility.
+"""PROMPT: Implement merged_translate.py, a Termux CLI with subcommands (chunked, line, walk, whole) translating Chinese text to English via deep_translator's GoogleTranslator, rewriting files in place or producing new files, using multiprocessing pools.
 
-This single file replaces four scripts that overlapped heavily:
+## Goal
+One CLI replaces four overlapping scripts. chunked batches a file's Chinese lines into character-bounded chunks, one API call per chunk, rewriting in place; line translates one line per API call, rewriting in place; walk finds files by extension recursively, translating only lines whose CJK ratio meets a threshold; whole translates an entire file (optionally docstring and comment aware for Python sources) into a new <stem>_eng<suffix> file. Failures degrade to original text, never aborting a batch.
 
-chintrans.py -> python merged_translate.py chunked <input_file>
-transchin.py -> python merged_translate.py line <input_file>
-dtransline_chinese.py -> python merged_translate.py walk [paths ...]
-tchin.py -> python merged_translate.py whole <input_path>
+## Interface
+Constants: _RGLIB_SKIP_DIRS (VCS dirs, __pycache__, caches, venvs, node_modules, site-packages, dist, build, target, IDE dirs, .gradle) for the walker; CHINESE_RE matching CJK ideographs (basic block, extension A, supplementary planes, compatibility ideographs); DEFAULT_EXTENSIONS = (.txt, .md, .py, .js, .html, .css, .json, .xml, .csv).
 
-Common behaviour (line-oriented translation via Google Translate) is
-factored into shared helpers; each subcommand preserves its original
-script's distinctive logic.
+Functions:
+- rglob(root, pattern="*", skip_dirs=None): scandir-based recursive matcher: never follows symlinks, skips skip_dirs names by default, fnmatch on entry names, ignores unreadable directories, pathlib delegation only for slashed patterns.
+- has_chinese(text: str) -> bool; chinese_ratio(text: str) -> float (CJK share after removing whitespace, 0.0 for empty); meets_threshold(text: str, threshold: float) -> bool.
+- build_translator(source: str = "auto", target: str = "en") -> GoogleTranslator.
+- translate_with_retries(translator: GoogleTranslator, text: str, retries: int, retry_delay: float, success_delay: float = 0.0) -> Optional[str]: up to retries attempts; falsy result or exception logs a warning and retries after a fixed retry_delay sleep; success sleeps success_delay first; None after all attempts.
+- chunk_lines(lines: Sequence[str], max_chars: int) -> list[list[str]]: greedy grouping, a line costs len+1; an oversized line forms its own group.
+- read_stripped_lines(path: Path) -> list[str]: utf-8, stripped, blank lines dropped.
+- write_inplace(path: Path, original: Sequence[str], translations: dict) -> None: rewrites the file line by line via translations.get(line, line).
+- Module-level picklable workers, one tuple task each: _worker_chunked_chunk, _worker_single_line, _worker_walk_file (stats dict keys file, total_lines, chinese_lines, translated_lines, errors).
+- _collect_walk_files(paths: Sequence[str], extensions: Sequence[str], excludes: Iterable[str]) -> list[Path]: direct files kept unless resolved-excluded; directories walked per extension pattern, keeping unexcluded files with no dot-prefixed component.
+- _translate_long_text(text, translator, chunk_size) -> str: fixed-size slices translated independently, None becomes empty string, concatenated.
+- _translate_python_source(text, translator, chunk_size) -> str; cmd_chunked, cmd_line, cmd_walk, cmd_whole (Namespace -> int); build_parser() -> argparse.ArgumentParser; main(argv: Optional[Sequence[str]] = None) -> int.
 
-Third-party dependencies (install before running):
+CLI (prog merged_translate.py, subcommands required, dest command). chunked and line share: positional input_file, --workers/-w int 8, --retries int 3, --retry-delay float 0.5, --source auto, --target en; chunked adds --chunk-size int 5000. walk: positional paths (nargs +); --extensions/-e (nargs +, default DEFAULT_EXTENSIONS); --workers/-w int default cpu_count; --exclude/-x (nargs +, default empty); --dry-run/-d store_true; --threshold/-t float 0.3; --retries 3; --retry-delay float 1.5; --success-delay float 0.05; --source auto; --target en. whole: positional input_path; --lang default zh-CN (auto enables detection); --target en; --chunk-size int 4500; --output default None; --code-mode choices auto, on, off default auto. Exit codes: 0 success or nothing to do; 1 missing input or failed final write.
 
-pip install deep-translator loguru
+## Behavior & Invariants
+- chunked: read stripped lines; exit 0 with a message when none; partition into Chinese and non-Chinese lines; group Chinese lines into chunks; a Pool of workers translates each newline-joined chunk; results in submission order, split back per line — fewer translated lines than the chunk means missing originals log an error and stay untranslated; the mapping is written in place in line order, a summary prints translated and unchanged counts. Missing or unreadable input returns 1; empty file returns 0.
+- line: identical read, partition, in-place write flow, but one API call per line; untranslated lines log and keep the original text.
+- walk: collect files, print count, worker count, threshold percentage (ratio times 100); one worker runs serially, else pool.map keeps order. Per file (worker): read utf-8 ignoring errors; split lines keeping ends; a line qualifies when its CJK ratio meets the threshold; qualifying lines preserve leading/trailing whitespace around the translated core, falling back to the original when translation returns None; dry-run reports counts without writing; rewrite only when at least one line qualified; per-file exceptions log and bump the error count, never crashing the batch. A summary prints files processed, Chinese lines, translated lines (unless dry-run), errors.
+- whole: missing input prints to stderr, returns 1; the file reads as utf-8; lang auto detects the source from the first 500 characters via single_detection, falling back to zh-CN on failure; code mode auto enables the Python-aware path only for .py files, on/off force it. Non-code text is translated as fixed slices; Python sources go through the code-aware translator: it tracks triple-quoted docstrings (single-line docstrings translate inner content in place; multi-line docstrings translate each body line and close with the delimiter; unterminated delimiters tolerated), translates inline hash comments as code plus a translated comment after a hash and space, leaving other lines untouched. Output goes to --output or the stem_eng sibling; a completion line prints the pair and path.
+- Concurrency: multiprocessing Pool with apply_async for chunked and line (results in submission order), pool.map for walk; workers and payloads are picklable; each worker builds its own translator. Translation failures and mismatches log and degrade to the original; only missing input and final write failures exit nonzero.
 
-Examples -------- # Translate a single file in place, batching lines
-into ≤5000-char chunks. python merged_translate.py chunked input.txt
+## Constraints
+- ; from __future__ import annotations at top.
+- Stdlib: argparse, fnmatch (fnmatchcase), os, pathlib, re, sys, time, typing, multiprocessing.
+- Third-party: deep_translator imported at module level (GoogleTranslator with source and target keywords, translate(text) -> str or None; single_detection(text) -> language code) — a hard dependency by design. loguru is imported lazily inside logging functions, never at module level.
+- Keep the scandir-based rglob with heavy-directory skip set, the in-place full rewrite from the original line list, and the picklable worker and payload design; the hot path is network-bound so chunk sizing drives throughput.
 
-# Same, but one API call per line, 4 worker processes. python
-merged_translate.py line input.txt --workers 4
-
-# Walk a tree and translate every Chinese line in place (dry-run
-first). python merged_translate.py walk ./docs --dry-run python
-merged_translate.py walk ./docs -e .py .md --workers 8
-
-# Whole-file translation to `input_eng.txt` with auto language
-detection. python merged_translate.py whole input.txt --lang auto
-
-Assumptions / deviations from originals (documented so nothing is
-silent): * tchin.py's chunker had a bug (`range(0, len, 32768)` with
-chunks of 4500); fixed to `range(0, len, chunk_size)`.
-Otherwise long texts silently lost content.
-Controlled via `--chunk-size`. * dtransline_chinese.py printed
-`threshold*40`; corrected to `threshold*100` (purely cosmetic). *
-logging is unified on loguru, which was already a dependency of two of
-the four scripts.
-
+## Known Issues
+The walk --retry-delay help claims the delay is multiplied by the attempt number, but the shared helper sleeps a fixed delay. Corrected: keep the fixed-delay retry (one shared helper), fix the help text; no per-mode backoff.
 """
 
 from __future__ import annotations

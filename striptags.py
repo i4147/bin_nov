@@ -1,14 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Strip selected tags and attributes from HTML with BeautifulSoup. A click CLI that removes the tags by bundle (hs for the headings, metadata, structure ...) or by name, can keep only the href/alt/meta attributes, drops the hidden elements and rewrites the document with normalised whitespace.
+"""PROMPT: Implement an HTML text extractor with a click CLI and a reusable strip_tags function that removes selected tags by name or bundle, drops hidden elements, optionally minifies, and keeps only whitelisted attributes.
 
-Usage:
-    striptags [options] FILE.html
+## Goal
+Parse HTML with BeautifulSoup (html5lib parser, multi_valued_attributes=False), delete tags matching CSS selectors, remove hidden-style elements (head, script, style, [hidden] and similar), replace images with their alt text unless images are kept, render the chosen selector subtrees as text or minimal HTML with normalized whitespace, and print the result. Bundles: hs maps to h1 through h6; metadata to title, meta; structure to header, nav, main, article, section, aside, footer; tables to table, tr, td, th, thead, tbody, tfoot, caption, colgroup, col; lists to ul, ol, li, dl, dd, dt.
 
-Examples:
-    $ striptags page.html --remove hs $ striptags --help Runs as a script (python striptags.py) in the directory it should act on; the module can also be imported.
+## Interface
+Constants: NEWLINE_ELEMENTS (block-level tag names including li, hr, pre, p, div, the headings and similar; a newline is appended after matching rendered elements); DISPLAY_NONE_SELECTORS ([hidden], area, base, basefont, command, datalist, head, input[type=hidden], link, menu[type=context], meta, noembed, noframes, param, rp, script, source, style, track, title); SELF_CLOSING_TAGS (area, base, br, col, command, embed, hr, img, input, keygen, link, meta, param, source, track, wbr); BUNDLES; ATTRS_TO_KEEP = {"a": {"href"}, "img": {"alt"}, "meta": {"name", "value", "property", "content"}}; _whitespace_re = compiled pattern matching one or more whitespace characters.
+Functions:
+- repl(m: re.Match[str]) -> str — a match containing two or more newlines becomes two newlines; exactly one newline becomes one newline; otherwise a single space.
+- tag_with_attributes(node, content: str, all_attrs: bool = False) -> str — renders the opening tag keeping id and class plus the ATTRS_TO_KEEP entry for the tag name (all attributes when all_attrs), each as key="value", then the content, then the closing tag unless the name is self-closing.
+- process_node(node, minify, keep_tags, all_attrs: bool = False) — Comment gives ""; NavigableString gives whitespace-collapsed text when minifying (a lone newline becomes a space) else the string unchanged; a pre element gives its raw text, wrapped with attributes only when pre is kept; other elements give the concatenation of processed children, wrapped with attributes when the element name is in keep_tags.
+- strip_tags(input: str, selectors: Optional[Iterable[str]] = None, *, removes=None, minify: bool = False, remove_blank_lines: bool = False, first: bool = False, keep_tags=None, all_attrs: bool = False) -> str
+- cli(...) — click command.
+CLI: variadic argument selectors; -r/--remove (multiple, selector strings); -i/--input of click type File("rb") default "-"; -m/--minify flag; -t/--keep-tag (multiple); -a/--all-attrs flag; -f/--first flag; a click version option is enabled. Reads bytes, decodes UTF-8, calls strip_tags with remove_blank_lines=minify, echoes the result.
 
+## Behavior & Invariants
+- strip_tags: selectors default to ["html"]; keep_tags are expanded through BUNDLES; every DISPLAY_NONE_SELECTORS match is decomposed unless the element itself is kept or contains a kept tag; img[alt] elements are replaced by their alt text when img is not kept; each selector's matches are rendered in order, appending a newline after NEWLINE_ELEMENTS members and the element tail text; with first, stop after the first match of the first selector that produced one; the joined output is stripped, and blank lines are removed when remove_blank_lines is set.
+
+## Constraints
+Shebang; from __future__ import annotations; stdlib collections.abc, re, typing; third-party click (command, version_option, argument, option, echo, File type) and bs4 (BeautifulSoup inside strip_tags; Comment and NavigableString imported inside process_node).
 """
 
 from __future__ import annotations

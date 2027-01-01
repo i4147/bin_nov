@@ -1,34 +1,34 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-summarizer.py — Unified text summarization CLI.
+"""PROMPT: Implement a unified text summarization CLI with two subcommands (summarize and scores) and three backends: an NLTK frequency summarizer, a simpler NLTK variant, and the sumy library.
 
-Combines three original scripts into one argparse-driven tool with a
-pluggable "backend" concept.
+## Goal
+Summarize a plain-text file into its most relevant sentences, optionally saving the result next to the input; the scores subcommand dumps per-sentence relevance scores sorted descending. Termux CLI; needs the pip packages nltk and sumy plus nltk data (punkt tokenizers, stopwords corpora).
 
-Backends -------- nltk Frequency-based summarizer using NLTK (from
-`summa.py`).
-Supports ratio-based and count-based selection, plus a `scores`
-subcommand to dump per-sentence scores. nltk-simple Frequency-based
-summarizer with the simpler scoring of `sumr_nltk.py` (no frequency
-normalization; denominator counts every token). sumy Wraps the `sumy`
-library's LexRank / LSA / TextRank summarizers (from `sumr.py`).
+## Interface
+Helpers:
+- read_text(path: Path) -> str: utf-8 read.
+- write_text(path: Path, content: str) -> None: mkdir parents, then write utf-8.
+- default_summary_path(input_path: Path) -> Path: sibling file "{stem}_summary.txt".
+- preview(text: str, limit: int = 500) -> str: the text unchanged when within the limit, else the first limit characters plus "...".
+NLTKFrequencySummarizer (frequency-based, pure NLTK):
+- VARIANTS = ("summa", "simple"); __init__(language="english", variant="summa") loads nltk stopwords for the language (unknown variant raises ValueError; missing corpora surface as errors to the caller).
+- summarize_by_ratio(text, ratio=0.3) -> str: empty or non-str input returns ""; ratio outside (0, 1] raises ValueError; keeps max(1, int(sentence_count * ratio)) sentences.
+- summarize_by_count(text, count=3) -> str: count below 1 raises ValueError; returns the whole preprocessed text when it has at most count sentences (the ratio path similarly returns the text when a single sentence remains).
+- get_scores(text) -> dict[str, float]: sentence -> score.
+- Internal pipeline: _preprocess collapses whitespace runs to single spaces; _tokenize_sentences uses nltk sent_tokenize and keeps stripped sentences with more than 2 words; _word_frequencies word-tokenizes lowercased sentences keeping alphanumeric non-stopword tokens in a Counter - variant "summa" normalizes each count by the total kept-token count (when nonzero), variant "simple" keeps raw counts; _score_sentences divides the summed token frequencies by the token count (simple: every token; summa: only relevant tokens; 0.0 when the denominator is zero); _select_top picks the k highest-scoring sentence indices by score descending and returns them re-sorted ascending so output preserves original text order.
+- sumy_summarize(text, count=5, method="lexrank", language="english") -> str: sumy PlaintextParser.from_string with Tokenizer(language), Stemmer(language); method dispatch lexrank/lsa/textrank to the matching summarizer (unknown raises ValueError); stop_words = sumy get_stop_words(language); returns the selected sentences joined by single spaces as strings.
+- cmd_summarize(args) -> int; cmd_scores(args) -> int; build_parser() -> argparse.ArgumentParser; main(argv: Optional[Sequence[str]] = None) -> int; entry raise SystemExit(main()).
+CLI (prog "summarizer.py", RawDescriptionHelpFormatter, epilog = module docstring, required subparsers metavar COMMAND):
+- summarize: input (Path, required); -b/--backend choices nltk|nltk-simple|sumy default nltk; -m/--method choices lexrank|lsa|textrank default lexrank (sumy only); -c/--count int default None; -r/--ratio float default None (nltk only, overrides count); -l/--language default english; -o/--output Path default None; --no-save store_true; -q/--quiet store_true.
+- scores: input (Path, required); -b/--backend choices ("nltk",) default nltk; -l/--language default english; -n/--top int default None.
 
-Third-party packages (must be installed separately)
---------------------------------------------------- pip install nltk
-sumy python -m nltk.downloader punkt stopwords
+## Behavior & Invariants
+summarize backend selection: sumy -> count defaults to 5; nltk-simple -> NLTKFrequencySummarizer variant "simple" with summarize_by_count, count default 5; nltk -> variant "summa": --ratio wins over --count, else --count when given, else ratio 0.3. Saving: unless --no-save the summary is written to --output or the default sibling path and "Summary saved to '{path}'" is printed (suppressed by -q); unless -q, a blank line and preview(summary) are printed. Output sentences always follow original text order.
+scores: variant "summa", get_scores, sorted by score descending, truncated to the -n top when given; each line "Score: {score:.4f} | {first 60 characters of sentence}...".
+main dispatch: summarize or scores handlers; FileNotFoundError prints "Error: file '{input}' not found" to stderr and returns 1; ImportError prints "Error: missing dependency ({exc}). Install with: pip install nltk sumy" and returns 1; any other exception prints "Error: {exc}" and returns 1; success returns 0.
 
-Original -> merged mapping -------------------------- summa.py ->
-summarizer.py summarize <file> -b nltk -r 0.3 --no-save summarizer.py
-summarize <file> -b nltk -c 3 --no-save summarizer.py scores <file> -b
-nltk sumr.py -> summarizer.py summarize <file> -b sumy -c 5 -m lexrank
-sumr_nltk.py -> summarizer.py summarize <file> -b nltk-simple -c 5
-
-Usage examples -------------- python summarizer.py summarize
-article.txt -b nltk -r 0.3 python summarizer.py summarize article.txt
--b nltk -c 3 --no-save python summarizer.py summarize article.txt -b
-nltk-simple -c 5 python summarizer.py summarize article.txt -b sumy -m
-textrank -c 5 python summarizer.py scores article.txt -n 10
-
+## Constraints
+Stdlib: argparse, collections.Counter, pathlib, re, sys, typing. Third-party as used: nltk (nltk.corpus.stopwords.words(language); nltk.tokenize sent_tokenize and word_tokenize - imported inside methods; punkt and stopwords data must exist at runtime); sumy (PlaintextParser, Tokenizer, Stemmer, LexRankSummarizer, LsaSummarizer, TextRankSummarizer, get_stop_words - imported inside sumy_summarize). Keep the lazy imports so --help works without the packages, the two-variant scoring design, and original-order sentence output. Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations required; main guarded.
 """
 
 from __future__ import annotations

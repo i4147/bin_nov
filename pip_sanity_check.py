@@ -1,14 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Check that every installed distribution can still be imported. Imports each package reported by importlib.metadata.distributions() and prints the failures (with the exception) plus a summary of how many packages import cleanly.
+"""PROMPT: Verify that every installed Python distribution can still be imported.
 
-Usage:
-    pip_sanity_check
+## Goal
+Iterate importlib.metadata.distributions() sorted by lowercase name, import each package's top-level module(s), print a green "[OK]" or yellow "[FAIL]" marker per package (with name and version), save healthy pins to requirements.txt and failures to problematic_packages.log, and print a summary block framed by 50 equals signs.
 
-Examples:
-    $ pip_sanity_check Runs as a script (python pip_sanity_check.py) in the directory it should act on; the module can also be imported.
+## Interface
+sanity_check_packages() -> None, the sole public function, run directly under the __main__ guard (no SystemExit). Constants GREEN, YELLOW, RESET: ANSI green/yellow/reset escape strings. External dh: PKG_MAPPING imported as pkg_mapping — a dict mapping distribution name to its canonical importable module name, with a None value meaning "no alias to try".
 
+## Behavior
+Banner: "Python Version: {first whitespace token of sys.version}" and a start message. Per distribution: top_level.txt via dist.read_text; non-empty stripped lines print as "{name}: {module list}"; missing or unreadable → fallback module name = distribution name with dashes replaced by underscores, lowercased. When the distribution name is a pkg_mapping key with a non-None module, a successful import marks the package healthy and skips the rest. Otherwise each top-level module is imported (the import is attempted twice in sequence); the first failure records "{ExceptionType}: {e}" and flags the package. Healthy entries append "{name}=={version}". requirements.txt starts with the comment "# Verified healthy packages" then one pin per line. problematic_packages.log has the header "Package,Version,Error" then "name,version,error" rows, written only when failures exist; each save prints its own confirmation line.
+
+## Constraints
+ with the annotations future import; stdlib: importlib, importlib.metadata, sys; external dh (PKG_MAPPING).
 """
 
 from __future__ import annotations

@@ -1,4 +1,53 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement pydedup, a Termux CLI that finds duplicate top-level Python definitions (functions, classes, constants) across a directory tree and can consolidate one representative per duplicate group into a utils package, optionally patching originals to import from it.
+
+## Goal
+Scan a root directory (--dir, default .) for .py sources, optionally also opening zip/whl and tar archives and compressed single files and treating each embedded .py member as its own source unit. report prints duplicate groups, touching nothing; copy writes one representative per group into utils/funcs.py, utils/classes.py and utils/const.py; move also deletes duplicated definitions from every origin file and inserts matching import lines. Exit codes: 0 success (including no duplicates), 1 fatal error, 130 Ctrl-C, 2 no subcommand.
+
+## Interface
+Dataclasses:
+- Source(origin: str, text: str, path: Optional[Path] = None); path None for archive members.
+- Definition(kind: str, name: str, source: str, content_hash: str, origin: str, lineno: int, end_lineno: int, imports: list[str] = empty, path: Optional[Path] = None); source is the ast.unparse text, content_hash its SHA-256 hexdigest over utf-8.
+
+Constants: PYTHON_SUFFIX ".py"; ARCHIVE_SUFFIXES (.zip .whl .tar .tar.gz .tar.bz2 .tar.xz .tgz .tbz2 .txz); COMPRESSED_SUFFIXES (.gz .bz2 .xz .lzma .zst .br); KIND_ORDER ("func", "class", "const"); KIND_TO_FILE_DEFAULT func to funcs.py, class to classes.py, const to const.py; TYPEVAR_NAMES {TypeVar, NewType, ParamSpec, TypeVarTuple}; SKIP_DIRS {.git, .hg, .svn, __pycache__, .venv, venv, node_modules}.
+
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]
+- iter_sources(root: Path, include_archives: bool = True) -> Iterator[Source]
+- extract_definitions(text: str, origin: str, path: Optional[Path], const_mode: str = "all") -> list[Definition]
+- group_duplicates(defs: Iterable[Definition], min_occurs: int = 2, match_mode: str = "content") -> dict[str, list[Definition]]
+- write_utils(groups: dict[str, list[Definition]], utils_dir: Path, func_file: str, class_file: str, const_file: str, dry_run: bool = False) -> dict[str, Path]
+- patch_originals(groups, utils_dir, root, func_file, class_file, const_file, dry_run: bool = False) -> None
+- cmd_report(args: argparse.Namespace) -> int; cmd_copy and cmd_move likewise
+- build_parser() -> argparse.ArgumentParser; main(argv: Optional[list[str]] = None) -> int
+
+CLI (argparse prog pydedup, required subcommand, dest command); each of report/copy/move carries: --dir (Path, .), --workers (int, max(1, cpu_count()-1)), --min-occurs (int, 2), --match-mode (content|name, content), --const-mode (all|uppercase|literal, all), --no-archives (store_true), --utils-dir (Path, None means root/utils), --func-file (funcs.py), --class-file (classes.py), --const-file (const.py), --log-level (DEBUG|INFO|WARNING|ERROR|CRITICAL, INFO), -v/--verbose (store_true, forces DEBUG), --dry-run (store_true).
+
+## Behavior & Invariants
+Scanning: rglob walks with os.scandir, never follows symlinks, prunes VCS, cache, venv, node_modules, build and IDE dirs, matching names with fnmatchcase (files and directories alike); slashed patterns delegate to Path.rglob; missing or unreadable directories yield nothing, never raise. iter_sources resolves the root, skips root/utils and files whose parent components relative to the root are in SKIP_DIRS, yields in sorted path order; .py files read utf-8 with latin-1 fallback, unreadable files logged and skipped. Unless --no-archives, dispatch on joined lowercase suffixes: zip/whl via zipfile, tar via tarfile any-compression mode, the rest via gzip/bz2/lzma/zstandard/brotli; archive Sources carry origin archivepath::membername and path None. Corrupt archives, unreadable members and missing optional codecs are logged and skipped. A decompressed file is surfaced only if its name contains .py or its text contains def-space or class-space. A missing or non-directory --dir logs an error and proceeds with zero sources.
+
+Extraction: parse with ast (SyntaxError logs a warning, returns empty); top-level nodes only: sync and async defs are kind func, class defs kind class, top-level Assign/AnnAssign targeting plain names (tuple targets expand) are kind const filtered by const-mode — all keeps everything; uppercase keeps all-uppercase names except assignments calling a TYPEVAR_NAMES constructor (bare or dotted), which always pass; literal keeps only literal constants or tuples/lists/sets/dicts of literals. Stored source is ast.unparse of the node (failure logs and skips); end_lineno falls back to lineno. imports lists unparsed top-level import statements whose bound names (asname else name; plain imports match root package or alias) are referenced inside the node, deduplicated in order. Payloads (text, origin, path, const-mode) map through a multiprocessing Pool of --workers processes, chunksize 4, flattened; workers <= 1 runs serially.
+
+Grouping: key is content_hash in content mode, kind::name in name mode; keep groups of at least min_occurs.
+
+utils generation (copy, move): a group's representative is its first member, bucketed by kind in KIND_ORDER. Parse each target, hash its top-level statements; representatives already present by hash are skipped, none remaining means log and skip. Names within one write are unique: collisions log a warning and drop the later one. New or empty targets start with the docstring Auto-generated by pydedup. plus collected imports deduplicated in order; appends to non-empty targets add no imports (existing text rstripped, blank line, sources joined by blank lines, trailing newline). The text must ast.parse cleanly or the file stays untouched. Dry-run only logs. Returns dict kind to written path.
+
+Patching originals (move only, only for kinds written): definitions with path None cannot be patched (logged as skipped). Per real file, delete each duplicated definition by its line range in descending line order so earlier deletions keep later ranges valid; invalid ranges warn and skip. Insert per kind from utils.<file stem> import <sorted unique names> (dotted path = utils dir relative to root, fallback bare utils) after the docstring and existing top-level imports, or at the top if the file does not parse. Final text must ast.parse cleanly or the original stays unchanged. Dry-run only logs.
+
+Report output: groups sorted by descending size, kind, name; print each header kind 'name' - N occurrence(s) between equals-sign rules after a blank line, then one line per occurrence: bracketed 12-char hash prefix, origin, lineno-hyphen-end_lineno; groups whose members differ by hash add a note that contents differ.
+
+Logging: loguru with a colored time-level-message stderr sink at the selected level (verbose forces DEBUG) plus a DEBUG file sink at /data/data/com.termux/files/home/tmp/apps/pydedup.log (5 MB rotation, retention 3). main runs the handler as int(result or 0); unexpected exceptions log with traceback and return 1; KeyboardInterrupt 130; BrokenPipeError 0.
+
+## Constraints
+
+- Stdlib plus loguru (required): argparse, ast, bz2, collections, dataclasses, fnmatch, gzip, hashlib, lzma, os, pathlib, sys, typing, zipfile, tarfile (lazy where used), multiprocessing; zstandard and brotli/brotlicffi optional, feature-detected.
+- Keep the os.scandir walk, ast.unparse hashing, Pool map chunksize 4, line-range patching. Writes are direct write_text, guarded by ast.parse checks on every generated or patched text.
+
+## Known Issues
+- _HAS_LOGURU and its fallback branches are dead: loguru is imported inside every helper, so absence fails before any fallback runs. Treat loguru as a hard dependency; configure both sinks unconditionally.
+- KIND_TO_FILE_DEFAULT is never read (CLI defaults duplicate it); keep it as a documented constant.
+"""
+
 from __future__ import annotations
 import argparse
 import ast

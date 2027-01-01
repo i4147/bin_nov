@@ -1,14 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Report files larger than a threshold, showing paths relative to the
-scan root.
+"""PROMPT: Implement show_big_files.py, a rich-powered report of files larger than a human-readable threshold, sorted by size.
 
-Usage:
-    python big_files.py [THRESHOLD] [ROOT] THRESHOLD examples: 5MB
-    (default), 500k, 1.5GB, 1048576 (plain bytes) ROOT defaults to the
-    current working directory.
+## Goal
+Scan a directory tree, keep files strictly larger than a parsed threshold, and show a rich table of the biggest files first with paths relative to the scan root, plus a transient progress display and match counts.
 
+## Interface
+- console: a rich Console instance.
+- DEFAULT_THRESHOLD = "5MB"; UNITS map: empty/b 1, k/kb 1024, m/mb 1024 squared, g/gb 1024 cubed, t/tb 1024 to the fourth.
+- SIZE_RE: optional whitespace, a decimal number, optional whitespace, optional letters, end.
+- parse_size(text: str) -> int: converts 5MB/500k/1.5GB/plain-bytes strings to bytes (float number times the unit factor, truncated to int); invalid input raises ValueError "Invalid size: {text!r} (examples: 5MB, 500k, 1.5GB)".
+- human_size(num_bytes: int) -> str: a B/KB/MB/GB/TB ladder dividing by 1024; integer B, one decimal elsewhere; TB caps the ladder.
+- iter_files(root): a stack-based generator of regular files; symlinks skipped; OSError-prone directories skipped silently.
+- check_file(args: list[Any]) -> tuple[Path, int] | None: pool worker taking [path, root, threshold]; None on stat failure or when size is not strictly greater than the threshold; else (path relative to root, size).
+- main() -> None; entry raise SystemExit(main()). No argparse: argv[1] is the threshold, argv[2] the root. multiprocessing Pool/cpu_count and rich progress/table are imported inside main.
+
+## Behavior & Invariants
+- An invalid threshold prints the ValueError message in bold red via console and exits 1; a root that is not a directory prints "Not a directory: {root}" in bold red and exits 1; the root is resolved.
+- Progress: a rich Progress with a spinner column, a description column, "{task.completed} files checked", and an elapsed column, transient True; the task description is "Scanning {root}" with total None; a Pool sized cpu_count consumes a generator of argument triples via imap_unordered with chunksize 64; each result increments the scanned count and updates the progress task.
+- Results are sorted by size descending. A rich Table titled "Files larger than {human_size(threshold)}" with columns # (right, dim), Size (right, cyan), Relative path (green, overflow fold), rows numbered from 1. With no hits, print "No files larger than {human} under {root}" in yellow.
+- Closing line: bold "{n} file(s) matched out of {scanned} scanned (root: {root})".
+
+## Known Issues
+- The source annotates check_file as returning tuple[Path,] though it returns a (path, size) pair; the two-tuple contract above is authoritative.
+
+## Constraints
+ Stdlib: pathlib, re, sys, typing, multiprocessing. Third-party: rich (Console, Progress with SpinnerColumn/TextColumn/TimeElapsedColumn, Table). No dh.
 """
 
 from __future__ import annotations

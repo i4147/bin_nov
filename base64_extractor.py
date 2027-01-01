@@ -1,38 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-merge.py — unified base64 / data-URI extractor and converter.
+"""PROMPT: Implement merge.py, a unified Termux CLI with nine subcommands that extracts base64 / data-URI payloads out of text files into real asset files, rewrites the references, and converts files to base64 text.
 
-Consolidates 9 standalone scripts into a single CLI with subcommands.
+## Goal
+Web assets are often inlined as data: URIs in CSS/JS/HTML/notebooks. It scans a root tree (Termux/Android paths), decodes every inline base64 payload, writes it to an assets directory, rewrites references to relative URLs; also converts files or fonts to base64 .txt and produces line reports. Never executes payloads.
 
-Original -> new invocation mapping ----------------------------------
-cleanuri.py -> python merge.py extract-cleanuri --root . ex64.py ->
-python merge.py extract-images --root . f2base64.py -> python merge.py
-ttf-to-base64 --root . file_to_base64.py -> python merge.py
-file-to-base64 <file> ucss.py -> python merge.py extract-css
-<file.css> [...] xbase64_assets.py -> python merge.py extract-assets
---root . xembedded_elements.py -> python merge.py extract-elements
---root . xembedded_elements2.py -> python merge.py extract-html --root
-. xlines_contains_base64.py-> python merge.py list-lines [--root .]
+## Interface
+Module constants: MIME2EXT, ~26 MIME-to-extension mappings (images, fonts, json/js/css/text/html, video/mp4, audio/mpeg, pdf, octet-stream); DEFAULT_SKIP_DIRS, directory names pruned during scans (VCS, caches, venvs, node_modules, build/dist/out/bin/target, plus the tool's own output dirs assets, extracted_images, extracted_base64, _static, output); TEXTY_EXT, text-ish extensions (.css .js .jsx .ts .tsx .html .htm .ipynb .svg .json .txt .md .xml .vue .svelte .astro .mjs .cjs .scss .sass .less); DATA_URI_RE, case-insensitive data-URI matcher capturing mime and payload (base64-alphabet-plus-whitespace charset; optional parameters before the base64 marker); CSS_URL_DATA_RE, quoted url(...) form with optional charset parameter; IMAGE_DATA_RE, image-only form allowing newlines in the payload; _ASSET_PATTERNS, ordered dict of five patterns keyed url, src, href, data_uri, background.
+Functions: guess_extension(mime: str) -> str (MIME2EXT, then mimetypes.guess_extension, then dot+subtype, fallback .bin); hash_bytes(data: bytes, algo: str = "sha256", length: Optional[int] = None) -> str (hashlib.new digest hex, truncated); safe_write_bytes(path: Path, data: bytes) -> None (mkdir parents first); iter_files(root: Path, extensions: Iterable[str], skip_dirs: Iterable[str] = DEFAULT_SKIP_DIRS, follow_symlinks: bool = False) -> Iterator[Path] (extensions lowercased with a leading dot; os.walk pruning skip dirs in place; root may be a single file); read_text_safe(path: Path) -> Optional[str] (utf-8 errors=ignore; stderr warnings; None on failure); detect_mime_from_bytes(blob: bytes) -> (mime, ext, category), each Optional[str]; decode_b64(data: str) -> Optional[bytes] (strip whitespace, pad to a multiple of 4 with equals signs, tolerant decode, None on failure); relurl(target: Path, from_dir: Path) -> str (posix relative path, os.path.relpath fallback); find_asset_hits(text: str, path: Path) -> list[AssetHit]; @dataclass AssetHit with fields path: Path, start: int, end: int, match_type: str, mime: str, data: str, context: str; cmd_extract_cleanuri / cmd_extract_images / cmd_ttf_to_base64 / cmd_file_to_base64 / cmd_extract_css / cmd_extract_assets / cmd_extract_elements / cmd_extract_html / cmd_list_lines (args: argparse.Namespace) -> int; build_parser() -> argparse.ArgumentParser; main(argv: Optional[list[str]] = None) -> int.
+CLI: prog "merge.py", required subcommand (dest "cmd"). Seven scan-style subcommands share --root (default ".") and --dry-run. Flags: extract-cleanuri --out="assets" --extensions* --hash="sha256" --hash-len int 64; extract-images --out="extracted_images" --extensions*; ttf-to-base64 --pattern="*.ttf" --force; file-to-base64 FILE --output --force --dry-run; extract-css files+ --out="_static" --hash --hash-len int 12 --dry-run; extract-assets --out="assets" --extensions* --hash --hash-len int 16 --no-magic --workers int 1; extract-elements --out="extracted_base64" --extensions* --hash --hash-len int 15 --files*; extract-html --out="output" --download-remote --timeout float 10.0 --files*; list-lines --report="b64" --extensions* --files*. Exit codes: 0 success; 2 bad input (missing file; no CSS files); 3 missing extract-html dependencies; 130 on Ctrl-C (stderr "Interrupted.").
 
-Examples -------- # Extract every inline data: URI in .css/.js/.html
-and rewrite them python merge.py extract-cleanuri --root ./site --out
-./site/assets
+## Behavior & Invariants
+Dedup rule everywhere: identical payloads map to identical content-digest filenames; existing targets never rewritten. extract-cleanuri: scans default .css/.js/.html; each unique matched URI (keyed by the --hash digest of its text) becomes <digest-prefix><guessed-ext> in --out; decode failure keeps the original URI with a stderr warning; references rewritten relative to the source file's parent; files changed only when text differs; dry-run prints DRY instead of writing; summary of changed files and unique assets.
+extract-images: only data:image URIs; filename <source-stem>_<sha1 12 chars>.<ext> in --out; dry-run prints DRY; per-file and total counts.
+ttf-to-base64: non-recursive sorted glob of --pattern under --root; writes <stem>.txt next to each font; existing outputs skipped unless --force.
+file-to-base64: expanduser+resolve; missing file -> stderr error rc 2; default output <stem>.txt; existing output without --force prints a hint rc 0.
+extract-css: per input CSS file, url(data:...) payloads decoded, named asset-<digest><ext> in --out (unique per file), rewritten as url('<out-dir-basename>/<name>'); missing or unreadable files skipped with a message.
+extract-assets: pre-creates images/fonts/videos/data subdirectories; hits with payload text under 64 chars ignored; within a file duplicates deduped by md5 of the payload text; magic sniffing (default; --no-magic disables) selects mime/ext/category from decoded bytes, falling back to the declared mime and prefix-derived category; assets land in <out>/<category>/<digest><ext>; replacement by file suffix: .css uses url('...'), .html/.htm use href="..." when the hit context contains href= else src="...", else a quoted URL; applied by exact context substitution; rewrite atomic (write to <name>.<ext>.tmp sibling then os.replace); ProcessPoolExecutor (--workers) when workers>1 and >1 file, per-future exceptions logged, excluded from the processed count; final stats block (scanned, processed, extracted, replaced, output dir).
+extract-elements: DATA_URI_RE over the texty set (or explicit --files); cross-file dedupe by payload digest; flat output dir; count printed.
+extract-html: requires requests and beautifulsoup4; missing -> stderr install hint rc 3. Processes .html/.htm under root (excluding any path with an "output" component) or explicit --files. BeautifulSoup html.parser: style tag contents extracted to text/css assets and swapped for link tags; inline scripts become external script tags; remote http(s) script/img/link URLs downloaded only with --download-remote (timeout honored, failures warn and skip); img data: URIs decoded to files; inline style url("data:...") extracted; inline svg elements saved as .svg and replaced by img tags; font data URIs inside style tags replaced in place. Asset names <stem>_<kind><index><ext>, counter skipping existing files. Rewritten HTML keeps its relative path under --out.
+list-lines: opens --report in APPEND mode; per file, every line containing the base64 marker contributes the payload substring up to the first quote, space, or closing paren; prints "<file name> : <count>" then a blank line plus the payloads.
+All scans prune DEFAULT_SKIP_DIRS and match extensions case-insensitively; unreadable files warn on stderr and are skipped.
 
-# Pull only images out of notebooks and js/html files python merge.py
-extract-images --root ./notebooks --out ./extracted_images
+## Constraints
+Stdlib: argparse, base64, dataclasses, hashlib, mimetypes, os, pathlib, re, sys, typing (json and shutil imported but unused). Third-party, only for extract-html, imported inside it: bs4.BeautifulSoup (parser "html.parser") and requests.get(url, timeout=...). ; from __future__ import annotations; __main__ raises SystemExit(main()). Regexes compiled once at module scope; extraction streams per file.
 
-# Big-boy extraction with magic-byte MIME detection and concurrency
-python merge.py extract-assets --root ./src --out ./assets --workers 8
-
-# Convert a font to base64 text python merge.py ttf-to-base64 --root
-./fonts
-
-# Report every line containing `base64,` python merge.py list-lines
---root ./build --report b64_report.txt
-
-Third-party packages required only for `extract-html`: requests,
-beautifulsoup4
-
+## Known Issues
+extract-cleanuri had a dead inner helper referencing a nonexistent match.string_dir attribute behind an unreachable branch; only the working per-file closure is specified. extract-html guarded a pass statement for ImportError after the imports executed, so missing dependencies raised instead of returning rc 3; a dependency check must print the install hint to stderr and return 3.
 """
 
 from __future__ import annotations

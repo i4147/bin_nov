@@ -1,36 +1,64 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-pydevkit.py - Unified Python/Rust project scaffolding & packaging
-toolkit.
+"""PROMPT: Implement pydevkit.py, a stdlib-only Termux CLI that scaffolds Python projects and scripts, generates setup.py from pyproject.toml, directories, or wheels, converts Cargo.lock to Cargo.toml, and bootstraps dev environments.
 
-Merges the behaviour of the following original scripts:
+## Goal
 
-create_cargo_toml.py -> pydevkit cargo-toml [-i Cargo.lock] [-o
-Cargo.toml] create_setuppy.py -> pydevkit make-setup --from pyproject
---style simple generate_setuppy.py -> pydevkit make-setup --from
-pyproject --style detailed new2old.py -> pydevkit make-setup --from
-pyproject --style detailed --with-cfg mk_setup.py -> pydevkit
-make-setup --from dir <project_dir> mksetup.py -> pydevkit make-setup
---from wheel <wheel.whl> mksetuppy.py -> pydevkit make-setup --from
-pyproject --style runtime init_project.py -> pydevkit init <name>
---style setuptools-src [--simple-cli] initproj.py -> pydevkit init
-<name> --style hatchling-typer pyproj2.py -> pydevkit init <name>
---style setuptools-cfg pnew.py -> pydevkit new-script <path> py_dev.py
--> pydevkit dev [path]
+Single-file Termux CLI (shebang runs the Termux python) merging legacy helper scripts into subcommands: init (scaffold), make-setup (setup.py from pyproject, dir, or wheel), cargo-toml (Cargo.lock to Cargo.toml), dev (dev environment), new-script (script template). Pure stdlib; TOML via tomllib (Python 3.11+) with tomli fallback, and when neither exists the TOML paths fail with a clear message while cargo-toml (regex-based) and new-script still work. Plain print() output: progress to stdout, errors to stderr prefixed "error: ". Every command function returns an int consumed by main().
 
-Third-party packages: none required.
-`tomllib` (3.11+) or `tomli` is used to read TOML; if neither is
-available the TOML-reading subcommands will fail, but `cargo-toml`
-(regex based) and `new-script` still work.
+## Interface
 
-Usage examples -------------- python pydevkit.py init mylib --style
-hatchling-typer --simple-cli python pydevkit.py make-setup --from
-pyproject . --style detailed --force python pydevkit.py make-setup
---from dir ./myproj python pydevkit.py make-setup --from wheel
-./dist/myproj-0.1.0-py3-none-any.whl python pydevkit.py cargo-toml -i
-Cargo.lock -o Cargo.toml python pydevkit.py dev . python pydevkit.py
-new-script ./myscript.py
+Module-level:
+- _RGLIB_SKIP_DIRS and rglob(root, pattern="*", skip_dirs=None) -> list[Path]: skip set (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); scandir-based recursive fnmatch walk; symlinked entries and skip-list dirs skipped; slashed patterns delegate to Path.rglob; OSError per directory swallowed.
+- die(msg: str, code: int = 1) -> NoReturn: prints "error: {msg}" to stderr and raises SystemExit(code). info(msg: str) -> None: prints to stdout.
+- read_text(path: Path) -> str | None: UTF-8, None on OSError. write_text(path: Path, content: str, *, force: bool = False) -> bool: refuses existing without force (info "warning: {path} exists; use --force to overwrite."), else creates parents and writes plainly with the newline parameter set to a single LF character.
+- load_toml(path: Path) -> dict[str, Any]: dies "TOML support requires Python >=3.11 or the 'tomli' package.", "file not found: {path}", or "invalid TOML in {path}: {exc}".
+- py_repr(value: Any) -> str: pprint.pformat(value, indent=4, width=88, sort_dicts=False); public helper, unused internally.
+- module_from_name(name: str) -> str: dashes and dots become underscores, lowercased. load_user_info() -> dict[str, str]: ~/.myinfo JSON object preferred, else key = value lines with # comments and blanks skipped; keys name, email, github_username; empty dict when missing.
+- Author dataclass(name=None, email=None) with to_string() ("name <email>" when both set, else whichever, else ""). ProjectMeta dataclass fields and defaults: name="", version="0.0.0", description="", readme_content="", readme_content_type="text/plain", readme_file=None, requires_python="", license_text="", license_file=None, authors/maintainers/keywords/classifiers lists, urls/scripts/gui_scripts dicts, entry_points dict of dicts, dependencies list, optional_dependencies dict of lists, build_backend="", build_requires list, tool dict.
+- parse_cargo_lock(text: str) -> dict with version (int, default 3) and packages; _parse_lock_pkg_v2(chunk) and _parse_lock_pkg_v1(chunk) -> dict | None; render_cargo_toml(packages, *, root_name=None, root_version="0.1.0") -> str.
+- extract_pep621_meta(pyproject, root) -> ProjectMeta (raises ValueError "[project] must be a table" on a non-dict) and extract_poetry_meta(pyproject, root) -> ProjectMeta (raises ValueError "[tool.poetry] missing or malformed").
+- parse_setup_cfg(path) -> ConfigParser (interpolation disabled, "=" the only delimiter); ValueError on configparser errors; a missing file yields an empty parser.
+- render_package_finder(package_name: str | None) -> str; render_setup_py_simple(meta, root) -> str; render_setup_py_detailed(meta, root, *, cfg=None, with_cfg=False) -> str; render_setup_py_runtime(meta) -> str; _detect_ext_backend(meta) -> str; detect_entry_points(project_dir, package_name) -> list[dict[str, str]]; parse_requirements(project_dir) -> list[str]; render_setup_py_for_dir(project_dir, package_name) -> str; _read_wheel_metadata(root) -> dict (RuntimeError "no .dist-info directory found"); _read_wheel_entry_points(root) -> dict[str, list[str]]; _find_extensions(root) -> list[str]; render_setup_py_from_wheel(meta, ext_modules, entry_points) -> str.
+- scaffold_setuptools_src(args: argparse.Namespace, target: Path), scaffold_hatchling_typer(args, target), scaffold_setuptools_cfg(args, target) -> None (they take the namespace, not a config object).
+- cmd_init(args) -> int; cmd_make_setup(args) -> int; cmd_cargo_toml(args) -> int; cmd_dev(args) -> int; cmd_new_script(args) -> int.
+- build_parser() -> argparse.ArgumentParser; main(argv: Sequence[str] | None = None) -> int.
 
+CLI contract: prog "pydevkit", RawDescriptionHelpFormatter, epilog mapping legacy scripts (create_cargo_toml.py to cargo-toml; create_setuppy, generate_setuppy, new2old, mksetuppy to make-setup style variants; mk_setup and mksetup to make-setup --from dir/wheel; init_project, initproj, pyproj2 to init styles; pnew to new-script; py_dev to dev). Subparsers dest command, required:
+- init: name positional; --style choices setuptools-src, hatchling-typer, setuptools-cfg, default setuptools-src; --version default "0.1.0" (plain option, not a version action); --description default ""; --author, --email, --url default None; --requires-python default ">=3.11"; --simple-cli store_true; --force store_true.
+- make-setup: --from {pyproject, dir, wheel} dest source default pyproject; path positional nargs "?" default "."; --style choices simple, detailed, runtime, default detailed; --with-cfg store_true; --package default None; --output-dir default None; --force store_true; --preview store_true.
+- cargo-toml: -i/--input default "Cargo.lock"; -o/--output default "Cargo.toml"; --root-name default None; --root-version default "0.1.0"; --preview store_true.
+- dev: path positional nargs "?" default "."; --install-hooks store_true.
+- new-script: path positional required; --force store_true.
+Exit codes: 0 success; 1 die() or refused overwrite; argparse usage errors exit 2.
+
+## Behavior & Invariants
+
+- main dispatches to args.func and returns its int; SystemExit passes through; FileNotFoundError, FileExistsError, ValueError, KeyError, RuntimeError and OSError raised in command code become die(str(exc)) (stderr message, exit 1).
+- PEP 621 extraction: readme as dict (content-type honored; file or text) or string (suffix mapping: markdown family text/markdown, .rst text/x-rst, else text/plain; content best-effort, empty on failure); license as text, file (read when text absent), or plain string; authors and maintainers from dicts or "Name <email>" strings; scripts, gui-scripts, entry-points groups, dependencies, optional-dependencies, keywords, classifiers, urls, requires-python, build-backend and build requires captured; the tool table retained. Poetry extraction: the python dependency key becomes requires_python and is dropped; string specs append the constraint (bare name for "*"); dict specs yield name[extras]version skipping "*"; build_backend "poetry.core.masonry.api" with build_requires ["poetry-core"]; homepage maps to urls Homepage.
+- make-setup --from pyproject: path resolved, used directly when a file, else pyproject.toml appended; missing dies "pyproject.toml not found at {path}"; metadata from [project] else [tool.poetry] else die "pyproject.toml has neither [project] nor [tool.poetry]". Style simple: docstring noting the original backend and "Generated by pydevkit.py.", a read_text helper, a finder probing {package}/ then src/{package}/ (find_packages with include filters) else empty packages, setup() kwargs only when non-empty (name, version, description, joined author names and emails, long_description from file or inline content with type, license, python_requires, keywords, classifiers, project_urls, install_requires, extras_require, merged entry_points, packages and package_dir). Style detailed: backend detection (setuptools when tool.setuptools.ext-modules exists; else scikit-build, meson, cmake by lowercase substring over backend plus requires; else none), header with ROOT, read_text, long_description, an ext_modules list of Extension(name, sources) for setuptools, kwargs with maintainers, license or license_files, url from the first urls value, include_package_data=True, find_packages where from setup.cfg [options.packages.find] with --with-cfg. Style runtime: a static shim loading pyproject.toml and dispatching to setuptools (both variants), flit (flit_core.buildapi, flit.buildapi), poetry (poetry.core.masonry.api, poetry.masonry.api); unknown backend prints "Unsupported build backend: {backend}" to stderr and returns 1. Written to root/setup.py via write_text(force); refusal returns 1; success prints "Created {out}". --preview has no effect in this branch.
+- make-setup --from dir: target must be a directory; package is --package or the dir name with dashes replaced. Entry points: package __main__.py gives script {package} with function main; package cli.py gives main when it defines def main( or imports click, cli when it defines def cli(, else main, with script {package}-cli when __main__.py exists, else {package}; root-level files only as fallback. Requirements from the first of requirements.txt, requirements.in, Pipfile (blank, #, leading-dash lines skipped; Pipfile contributes names left of =). README.md enables a long_description block. Fixed placeholders: author Your Name, version 0.1.0, python_requires >=3.6, three standard classifiers. --preview prints content after the file is created.
+- make-setup --from wheel: target must be an existing .whl file; extract to mkdtemp(prefix="pydevkit-wheel-"); metadata from the single *.dist-info/METADATA via email.parser.Parser (name, version, summary, Requires-Dist list), its RuntimeError becoming die(); entry_points.txt parsed section-wise; extensions are .so/.pyd/.dll files as dotted module paths; output dir defaults to output/{meta name} under cwd; existing output without force dies; copytree with dirs_exist_ok, then write setup.py and a minimal setuptools build-system pyproject.toml. Reports "Generated setup.py for {name} in {out_dir}" plus "binary extensions detected" versus "pure Python package".
+- cargo-toml: missing input dies "{src} not found"; zero packages dies "no packages found in lock file"; prints "Parsing {src}..." and "Found N packages (lock file vM)". Parsing: lock version from a top-level version = N line (default 3); split on [[package]] boundaries; v2 chunks collect name, version, source and the quoted dependency strings of a possibly multi-line dependencies list; v1 chunks collect "name version" pairs; chunks without name or version are skipped. Rendering: [package] with name from root_name, else the first package, else "generated-project"; version root_version; edition 2021; [dependencies]: when the first package declares deps, sorted deps resolve to locked versions or {dep} = "*" with a trailing comment that the version was not found in the lock file, else every package except the first as name = "version". The output is overwritten unconditionally (no force check); --preview prints "Preview:", a dashed separator, and the rendered text after writing.
+- init: target = Path(name); existing without --force dies "directory '{target}' already exists (use --force)"; created with parents; unknown style dies "unknown style: {style}". setuptools-src: pyproject template (setuptools>=68 build-system; [project] name/version/one-entry authors with optional email/requires-python/empty dependencies; optional description line; optional Homepage urls; optional [project.scripts] {name} = {module}:main; packages.find where ["src"]), README "# {name}", short .gitignore, empty LICENSE, src/{module}/__init__.py with __version__, optional __main__.py (greeting main returning 0 behind a __main__ guard), tests package with a version-assert test. hatchling-typer: hatchling template (dynamic version from src/{module}/__init__.py, typer plus rich deps, dev extras, scripts {name} and {name}-admin to cli:app/admin:app, black config), README with usage, cli.py (typer hello and version commands with rich printing, commands carrying docstrings), admin.py (a setup command), a CliRunner hello test. setuptools-cfg: one-line setuptools shim setup.py, setup.cfg (metadata name/version plus optional author, author_email, url; options py_modules {name} and python_requires >=3.11; console_scripts {name} = {name}:main), minimal pyproject (setuptools>=69 plus [project.scripts]), README, top-level {name}.py whose main prints a greeting and whose __main__ calls main() directly. Success prints "Project '{name}' initialized in {target}".
+- dev: create the dir when missing ("Created project directory: {path}"); banner lines around "Python Development Environment Setup"; layout src, tests (with __init__.py and conftest.py), docs, scripts, .github/workflows (with ci.yml), __init__.py in file-less dirs. pyproject from the dev template (setuptools build-system, src discovery, dev extras with pyright, debugpy, pynvim, ruff/black/isort/mypy/pytest config) only when absent; requirements.txt touched; requirements-dev.txt always from DEV_PACKAGES (ruff, black, isort, mypy, pytest, pytest-cov, pre-commit); extended .gitignore only when absent. --install-hooks writes the pinned pre-commit config (pre-commit-hooks v4.5.0, ruff v0.3.7, black 24.2.0, isort 5.13.2) and runs pre-commit install with check=True; any Exception becomes a warning line, never fatal. Closes with "Setup complete. Next steps:" (cd, venv activation, editable dev install).
+- new-script: refuse existing without force ("{target} exists (use --force)"); write the script template (python3 shebang, process_file stub, collect_files rglobbing *.py from the cwd when no args else expanding files and dirs, main returns 0); chmod adds execute bits (mode bitwise-or 0o111); print "{target.name} created.".
+
+## Constraints
+
+- Shebang and from __future__ import annotations required. Stdlib-only: argparse, configparser, dataclasses, email.parser, fnmatch, importlib, json, os, pathlib, pprint, re, shutil, subprocess, sys, tempfile, textwrap, typing (Any, Iterable, Sequence); zipfile imported lazily inside make-setup; tomllib with tomli fallback and graceful degradation.
+- No third-party runtime dependencies: no rich, no loguru, no dh; writes are plain (not atomic) and always create parent directories.
+- Keep the scandir walk with the skip table, wheel extraction through a temp dir, and template constants as module-level strings rendered with str.format.
+
+## Known Issues
+
+- The original uses textwrap.dedent at import time (dev gitignore, pre-commit config, runtime shim, parser epilog) without importing textwrap, crashing with a NameError on import. The fixed implementation imports textwrap.
+- In --from wheel the temp extraction directory was never removed and extraction ran outside the guarded block, leaking temp dirs. Correct behavior: do all wheel work inside try/finally and always remove the temp dir recursively, ignoring errors.
+- render_setup_py_detailed embedded README_FILE = ROOT / None when no readme file existed, making the generated setup.py raise TypeError at import. Correct behavior: use an empty-string repr when readme_file is absent and derive long_description from the readme file only when present, else from inline readme content.
+- --preview is a no-op for make-setup --from pyproject (only --from dir prints). Keep accepting the flag and document that it affects only the dir source.
+
+## Spec Gaps
+
+- Templates are specified structurally (sections, keys, ordering, placeholders); byte-identical template text is not required as long as generated files parse and carry every listed element.
 """
 
 from __future__ import annotations

@@ -1,10 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Read package names from x11.txt, run `dpkg-query --listfiles <pkg>`
-for each, filter out directories (dpkg marks dirs with a trailing
-'/'), deduplicate, and write a flat sorted unique file list to
-x11_files.txt.
+"""PROMPT: Implement a dpkg file-list collector: read package names from a text file, run dpkg-query --listfiles for each, and write one sorted, deduplicated list of owned files.
 
+## Interface
+- Module-level constants evaluated at import: INPUT_FILE = Path(sys.argv[1].strip()), so the first CLI argument is consumed at import time; OUTPUT_FILE = Path("list.txt").
+- list_pkg_files(pkg: str) -> tuple[list[str], int, str]: run ["dpkg-query", "--listfiles", <pkg>] captured and text; return the stdout lines, the returncode and the stripped stderr.
+- main() -> int: returns 1 when the input file is missing ("Error: <path> not found" to stderr) or when no valid package lines remain ("Error: no packages found in <path>" to stderr); 0 on full success; 2 when any package query failed.
+
+## Behavior & Invariants
+Package parsing: splitlines, strip, drop empty lines and lines starting with #, dedupe preserving order. Progress goes to stderr: "[i/N] <pkg>: FAILED (<err>)" for a nonzero returncode, with the package recorded as missing, or "[i/N] <pkg>: +K new files" otherwise. File collection: skip blank entries and entries ending with a trailing slash, which is how dpkg marks directories; count only first-seen paths. Write OUTPUT_FILE utf-8 with every unique file path sorted, one per line with a newline. Final stderr summary "Wrote list.txt: <n> unique files from <m> packages." followed, when failures occurred, by "Packages with errors (<k>):" and "  - <pkg>" bullets.
+
+## Known Issues
+The module docstring claims the output is x11_files.txt but the implemented constant writes list.txt; list.txt is the contract. Importing the module without a CLI argument raises IndexError by design of the import-time constant; running as a script always passes one.
+
+## Constraints
+ (no future import in this module); stdlib only: pathlib, subprocess, sys; requires the dpkg-query binary on PATH.
 """
 
 from pathlib import Path

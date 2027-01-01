@@ -1,4 +1,17 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement fasort.py, a CLI utility that sorts a plain-text list of Persian words in place using proper Persian alphabetical order.
+
+## Interface
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`, stdlib sys only.
+
+Functions:
+- `persian_sort_key(word)` — returns a tuple of integer ranks, one per character. Internally: a normalization map folding variants to canonical letters (alef variants collapse to alef; teh marbuta and heh to heh; Arabic yeh and yeh-hamza to Farsi yeh; space maps to itself); an explicit custom order of the 32 canonical letters (alef, be, pe, te, sade-letters sequence through gaf, lam, mim, nun, vav, he, yeh) where rank is the index; characters absent from the custom order rank as len(custom_order). Unrecognized input characters pass through normalization unchanged then rank at the end.
+- `sort_persian_dict(path)` — read the file as UTF-8, strip trailing newline characters from each line, sort with key (persian_sort_key(word), word) so equal ranks fall back to raw string order, rewrite the file as UTF-8 with one word per line each terminated by a newline, and print `Successfully sorted <N> words in '<path>'`. On FileNotFoundError print `Error: File '<path>' not found.` and exit 1; on any other exception print `Error: <e>` and exit 1.
+
+## Behavior
+Script mode: require exactly one argument, else print `Usage: python persian_sort.py <filename>` and exit 1; then sort_persian_dict with that path. The file is fully replaced; original line endings are normalized to newline.
+"""
+
 from __future__ import annotations
 import sys
 

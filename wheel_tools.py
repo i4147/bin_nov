@@ -1,75 +1,53 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-wheel_tools.py ==============
+"""PROMPT: Implement a Termux CLI toolkit that inspects, validates, and cleans Python wheel files through one argparse CLI with seven subcommands (check, entry-points, pypi, prune, strip, validate, size).
 
-Unified command-line toolkit for inspecting, validating and cleaning
-Python wheel files (*.whl).
+## Goal
 
-Subcommands -----------
+A unified replacement for seven small one-off scripts, runnable on Termux/Android. Input is a directory tree (or explicit file list) of wheel archives and loose .so files; output is console reports (plain text or JSON) plus optional filesystem actions (moving bad wheels, deleting redundant ones, stripping binaries). Typical invocation: `python wheel_tools.py check ./wheels --dry-run`.
 
-check Recursively scan a directory for wheels that dump importable
-files (.py/.pyc/.pyd/.so/.dll) directly into the
-root of site-packages.
-Such wheels are moved into a "suspicious" folder.
+## Interface
 
-entry-points List wheels that contain an entry_points.txt file
-(which declares console scripts, GUI scripts, or plugin entry points).
+CLI: prog `wheel_tools.py`, RawDescriptionHelpFormatter, epilog mapping the seven original script names to subcommands; `--help` lists metavar {check,entry-points,pypi,prune,strip,validate,size}. No subcommand: print help, exit 2. main() first prints a hard-coded usage-examples block (print_usage), then parses. KeyboardInterrupt anywhere in main: print `Interrupted.` to stderr, exit 130. Entry point: `if __name__ == "__main__": raise SystemExit(main())`.
 
-pypi Query the PyPI JSON API for one or more package names.
-Requires the third-party requests package.
+Module functions (all public, re-usable):
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursive fnmatch walk on os.scandir; never follows symlinks (files or dirs); skips directory names in the default skip table; patterns containing a slash delegate to Path.rglob.
+- human_size(num_bytes: float) -> str: binary units; under 1024 gives `N B` (integer); otherwise two-decimal KiB/MiB/GiB/TiB, falling through to PiB.
+- run_command(cmd: Sequence[str], show_output: bool = False) -> tuple[int, str, str]: subprocess.run capture_output text; when show_output, echo captured stdout/stderr live to the real streams; return (rc, stdout, stderr).
+- find_wheels(directory: Path, recursive: bool = False, exclude: Optional[Path] = None) -> list[Path]: glob "*.whl" (rglob when recursive), keep only real files, drop any path under `exclude`, return sorted.
+- read_wheel_metadata(whl: Path) -> tuple[Optional[str], Optional[str]]: open as zip, find the first member whose name ends with METADATA, stream-decode its lines, capture the first `Name:` and `Version:` values; return (None, None) if absent or on any error (message `Error reading NAME: exc` to stderr).
+- split_wheel_filename(whl: Path) -> tuple[str, str]: first two dash-separated fields as (distribution, version); fewer than three fields yields (filename, "unknown").
+- parse_metadata_version(value: str): tuple of int(...) over each dot part that isdigit; on any failure returns a one-element tuple wrapping the raw string.
+- Subcommand handlers cmd_check/cmd_entry_points/cmd_pypi/cmd_prune/cmd_strip/cmd_validate/cmd_size(args) -> int, plus build_parser() and print_usage().
 
-prune Delete wheels whose distribution is already installed in the
-current environment at the same or a newer version.
+Subcommand flags:
+- check: [directory positional, default "."]; -d/--dest default `suspicious`; --dry-run store_true.
+- entry-points: [directory, "."]; -v/--verbose, -q/--quiet store_true.
+- pypi: [packages nargs="*"]; --timeout float default 10.0.
+- prune: [directory, "."]; --dry-run.
+- strip: [files nargs="*"]; -d/--directory default "."; --strip-tool default `strip`; --plain store_true.
+- validate: [directory, "."]; -m/--move, -r/--recursive store_true; -d/--dest default `invalid_wheels`.
+- size: -d/--directory type=Path default Path.cwd(); -r; -j/--jobs type=int default multiprocessing.cpu_count() (evaluated at parser build); -v; --json; -s/--sort choices name|size default name.
 
-strip Run the system strip binary over loose .so files
-found on disk to shrink them.
-Requires strip on PATH; uses rich if available for nicer
-progress output.
+Exit codes: 0 success (including "nothing found"), 1 for missing directory (entry-points, size) or no wheels (prune), 2 for missing dependency, not-a-directory, unknown strip tool, or no subcommand.
 
-validate Validate that wheel filenames match PEP 427.
-Requires packaging.
+## Behavior and Invariants
 
-size Report the total *unpacked* size of *.whl files (sum of
-the uncompressed sizes of every archive member).
+- The os.scandir walker skips this exact directory-name set: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle. Symlinked entries are never descended into or returned. An unreadable directory is silently skipped.
+- check: resolve the root, exclude the destination subdir itself from the scan. A wheel is misconfigured when any zip member has no slash in its name, is not a directory entry, and ends with .py, .pyc, .pyd, .so, or .dll. Report offenders, then move (or announce under --dry-run) into root/dest; if the target name exists, use `STEM_duplicate_N.whl` with a running counter. Corrupt zips print `Error: NAME is a corrupt or invalid zip/wheel file.`; other exceptions print `Error processing NAME: exc`; neither aborts the scan. Final line reports how many would move / were moved out of total checked. Always exits 0.
+- entry-points: validate the directory (missing or not a dir: stderr error, exit 1/exit 2 style: missing exits 1, not-a-dir exits 1 with distinct messages). Recursive scan; a wheel has entry points when any zip member name ends with entry_points.txt, reporting the member's parent directory as its dist-info. Print the with-list (name, version, file, dist-info), then the without-list only if not quiet (full paths only with -v, otherwise a hint), then a fixed three-line summary. BadZipFile counts as "without". Exit 0.
+- pypi: exit 2 with an install hint if requests is missing or no package names given. For each name, GET https://pypi.org/pypi/NAME/json with the timeout; a transport error prints `NAME: request failed: exc` and contributes exit 1 (exit codes OR-accumulate across packages). On HTTP 200, take info.version, scan that release's file entries, and for the first entry whose JSON object contains a `pure` key print `NAME: pure=<value>` plus `Has wheels: True/False` ("wheel" appears in packagetype) and stop; otherwise or on non-200 print `NAME: Not found or no pure info` and keep exit 0 for that name.
+- prune: directory must exist as a dir (exit 2). Flat scan only (no recursion). Build a map of installed distributions (lowercased metadata Name to version). For each wheel with readable metadata: compare parse_metadata_version tuples; equal or installed strictly greater means delete (announce first; honor --dry-run by skipping unlink); TypeError during comparison prints a warning to stderr. Exit 0.
+- strip: verify the strip binary with shutil.which (exit 2 if absent). Explicit file arguments win; otherwise recursively collect all files under -d. Targets are files whose name ends in .so or matches the pattern `.so` followed by zero or more dot-digit groups (e.g. libx.so.1.2). Sum sizes before; run strip per file streaming its output; with rich (installed and not --plain) show a progress bar, otherwise print `[i/N] path` lines; afterwards sum surviving sizes and print the new total in both modes. Exit 0, also when nothing matched (`No .so files found.`).
+- validate: exit 2 if packaging is missing or the directory is not a dir. When -m is absent, print the hint `to move wheels with invalid names rerun with -m`. A name is valid only if it matches the wheel-name regex (distribution starts and ends with word-ish chars, then version, python tag starting with a digit, abi tag, platform tag, .whl; case-insensitive) AND the structural check: exactly five dash-separated parts; canonicalized distribution equals the lowercased original; Version(version) parses; the first python-tag character is a digit; the combined tag parses. Without packaging installed the structural check passes unconditionally (regex still applies). Invalid wheels are listed and, with -m, moved into directory/dest with a `STEM_N.whl` duplicate-avoidance suffix (counter is the running invalid count). If none are invalid, print that all N names are valid. Exit 0.
+- size: verify directory (exit 1 with distinct messages for missing / not-a-dir). Find wheels (flat or recursive), exit 0 with `No .whl files found!` when none. Compute each wheel's unpacked size as the sum of every zip member's uncompressed file_size, in a multiprocessing.Pool with max(1, jobs) workers and imap_unordered; per-file failures return (path, 0, message) and become errors: missing file, not-a-file, read failure, or unexpected error. Sort results by wheel name (default) or by size descending. Text output is a 40-dash-framed table: names truncated from the left with an ellipsis prefix to fit 45 characters, sizes right-aligned in a 20-wide column, then a TOTAL row. With -v add a summary block (found, processed, errors, average size or N/A); always list error lines when present. --json emits an object with keys directory, recursive, summary (total_wheels, processed, errors, total_unpacked_size_bytes, total_unpacked_size_formatted), wheels (name, path, size_bytes, size_formatted), and errors (path, error) only when non-empty, indent 2.
 
-Original-script mapping -----------------------
+## Constraints
 
-check_wheels.py -> python wheel_tools.py check [DIR] have_script.py ->
-python wheel_tools.py entry-points [DIR] ispure.py -> python
-wheel_tools.py pypi PKG [PKG ...] mip.py -> python wheel_tools.py
-prune [DIR] strep.py -> python wheel_tools.py strip [FILES ...]
-valwheel.py -> python wheel_tools.py validate [DIR]
-whl_unpacked_size.py -> python wheel_tools.py size [-d DIR]
-
-Optional third-party dependencies ---------------------------------
-
-packaging - used by the validate subcommand requests - used by the
-pypi subcommand rich - used by the strip subcommand (nicer
-progress)
-
-Examples --------
-
-# Find misconfigured wheels that dump into site-packages root python
-wheel_tools.py check ./wheels
-
-# List wheels that declare entry points python wheel_tools.py
-entry-points .
-
-# Query PyPI for a package python wheel_tools.py pypi requests numpy
-
-# Delete wheels whose package is already installed python
-wheel_tools.py prune .
-
-# Strip debug symbols from all .so files under ./native python
-wheel_tools.py strip -d ./native
-
-# Validate every wheel in the current directory python wheel_tools.py
-validate .
-
-# Report unpacked sizes of every wheel in ./wheels recursively python
-wheel_tools.py size -d ./wheels -r -v
-
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations` at top.
+- Stdlib: argparse, fnmatch.fnmatchcase, json, os, pathlib, re, shutil, subprocess, sys, tempfile, textwrap, typing (Dict/List/Optional/Sequence/Tuple). zipfile, importlib.metadata, and multiprocessing.Pool are imported lazily inside the functions that need them; multiprocessing.cpu_count is imported inside build_parser.
+- Third-party, all optional via try/except ImportError with boolean capability flags: packaging (parse_tag, utils.canonicalize_name, version.Version) for validate; requests for pypi; rich (Console, Progress with TextColumn/BarColumn/TaskProgressColumn) for strip. Missing deps degrade to exit-2 errors or plain output, never a traceback.
+- Keep the scandir-based walker (not Path.rglob) as the default traversal; keep per-file exception containment in every zip-touching loop so one bad wheel cannot abort a batch.
 """
 
 from __future__ import annotations

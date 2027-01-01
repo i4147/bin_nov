@@ -1,12 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Extract sentences ending with Persian or English question marks into
-q.txt.
+"""PROMPT: Implement xquestions.py, which harvests question sentences from markdown and text files into q.txt, or rewrites every sentence as a question with -m.
 
-With -m, convert every sentence in the input files into a question
-sentence and save the results to q.txt.
+## Goal
+Scan .md and .txt files under the current directory (recursive, hidden trees excluded), pull out sentences that end in a question mark (Persian ؟ or ASCII ?), dedupe them, and write them one per line to q.txt. With -m every sentence of the corpus is converted into a question instead. Persian text must pass through untouched (UTF-8).
 
+## Interface
+Constants:
+- OUTPUT: Path = Path("q.txt").
+- TEXT_EXT: set of the extensions .txt, .md, .csv, .json, .xml, .html, .htm, .log, .py, .yaml, .yml (declared; collection is limited to .md/.txt, see Behavior).
+- TERMINATORS: the characters period, exclamation mark, question mark, Persian question mark U+061F, and ellipsis U+2026.
+- SENTENCE_PATTERN: a maximal run of characters other than terminators or line breaks, optionally closed by terminator characters.
+- QUESTION_PATTERN: a run of non-terminator, non-newline characters ending with a Persian or ASCII question mark.
+- PERSIAN_PATTERN: any codepoint in U+0600 through U+06FF.
+
+Functions:
+- rglob(root, pattern="*", skip_dirs=None): the shared helper contract.
+- collect_files() -> list[Path]
+- read_text(path: Path) -> str | None
+- extract_questions(text: str) -> list[str]
+- to_question(sentence: str) -> str | None
+- convert_sentences(text: str) -> list[str]
+- main() -> None; entry raise SystemExit(main()).
+
+Argparse: description "Extract question sentences, or convert all sentences to questions (-m)."; -m/--make-questions store_true.
+
+## Behavior & Invariants
+- collect_files: keep only regular entries whose suffix is .md or .txt, with no dot-prefixed path component, excluding a file named q.txt.
+- read_text: UTF-8 read; UnicodeDecodeError or OSError yields None and the file is skipped.
+- extract_questions: every QUESTION_PATTERN match stripped, empties dropped.
+- to_question: strip, then strip trailing terminators, spaces, and tabs; an empty body yields None; append ؟ when the body contains Persian characters, else ?.
+- convert_sentences: to_question over every SENTENCE_PATTERN match, dropping Nones.
+- Results across all files are deduplicated preserving first occurrence (dict.fromkeys), joined with newlines, and written via dh.atomic_write (UTF-8, atomic rename). Final line: "Wrote {n} questions into {OUTPUT}".
+
+## Constraints
+ Stdlib: argparse, fnmatch.fnmatchcase, os, pathlib, re. External dh: atomic_write only. Persian text must survive without encoding loss.
 """
 
 from __future__ import annotations

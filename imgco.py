@@ -1,23 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Convert images to a target format. Chooses the backend (OpenCV, scikit-image, Pillow or ImageMagick), converts each image to --to (jpg by default) at the given quality, keeps or replaces the sources (-k/-f) and runs the conversion in parallel with --dry-run/--list-targets support.
+"""PROMPT: Implement a Termux CLI that batch-converts images to a target format by auto-detecting or forcing one of four backends (OpenCV, scikit-image, Pillow, ImageMagick), converting in parallel with alpha-flattening, quality mapping, collision-safe outputs, keep/force modes and dry-run or listing modes.
 
-Usage:
-    imgco [paths ...] [--to jpg|png|webp] [-q QUALITY] [-r]
+## Goal
+Convert every image under the given files or directories (default current directory) to an output extension (default jpg) at a chosen quality, replacing sources unless told to keep them, and summarize processed, error and skip counts plus disk-space deltas. Works entirely from whatever libraries are installed; absence of all backends is a clean error, not a crash.
 
-Positional arguments:
-    paths ... Files or directories (default: current dir)
+## Interface
+Module state: placeholders cv2, np, ski_io, ski_color and Image, each None until its optional import succeeds, plus _HAS, a dict with keys cv2, skimage, pillow, imagemagick set True when the corresponding import or binary detection succeeds (ImageMagick when a magick or convert executable is on PATH). TARGET_EXTS maps each backend to its writable extension set: cv2 (jpg, jpeg, png, bmp, tiff, tif, webp), skimage (same without webp), pillow (plus gif), imagemagick (plus gif, avif, heic). PRIORITY is the fixed auto-detection order cv2, skimage, pillow, imagemagick.
 
-Options:
-    -b, --backend -o, --to Output format/extension (default: jpg) -q, --quality Quality 1-100 where applicable (default 95) -r, --recursive Recurse into directories -k, --keep Keep original files -f, --force Overwrite existing targets / convert already-matching -e, --ext Extra source extension to include (can repeat) -v, --verbose Print per-file results --dry-run List files that would be processed and exit --list-targets Print available target extensions for selected/auto backend and exit ... plus 1 more; run imgco --help for the full list.
+Functions:
+- detect_backend(preferred: Optional[str] = None) -> str. A preferred name is lowercased and must be a known key and installed, else "none"; automatic mode returns the first installed name in PRIORITY order, else "none".
+- unique_path(path: Path) -> Path. Returns the path when free, otherwise stem_1, stem_2, ... within the same parent.
+- collect_images(paths: Sequence[Path], exts: Sequence[str], recursive: bool) -> list[Path]. Extension set is lowercased and given leading dots; file arguments are included when their suffix matches; directories are walked with os.walk not following symlinks when recursive, otherwise scanned one level deep with os.scandir (symlinks excluded, OSError suppressed); unresolvable or missing entries contribute nothing.
+- _normalize_to(to: str) -> str. Lowercased with leading dots stripped; jpg and jpeg fold to .jpg; tif and tiff fold to .tiff; anything else becomes a dot-prefixed extension.
+- process_cv2(src, dst, quality, to_ext) -> bool. Reads unchanged; a grayscale image passes through; a four-channel image composites its alpha over a white background into three channels; JPEG uses the quality parameter, PNG derives a 0 to 9 compression level as (100 minus quality) integer-divided by 10 clamped, WEBP uses the quality parameter; returns the writer's boolean.
+- process_skimage(src, dst, quality, to_ext) -> bool. Reads via skimage io; four-channel input converts rgba2rgb then scales to 0 to 255 uint8; JPEG passes quality to imsave; returns True after saving, False on a None read.
+- process_pillow(src, dst, quality, to_ext) -> bool. Transparency-aware: RGBA, LA or palette-with-transparency images keep alpha for alpha-capable targets (png, webp, gif, tiff) and otherwise paste onto a white RGB background using the alpha channel as mask; JPEG forces RGB conversion; save kwargs are quality plus optimize for JPEG, quality plus method 4 for WEBP, optimize for PNG; the explicit format name map covers jpg, jpeg, png, bmp, tiff, tif, webp, gif with an uppercased extension fallback.
+- process_imagemagick(src, dst, quality, to_ext) -> bool. Prefers magick over convert; runs src, -background white, -alpha remove, -alpha off, -quality value, dst with 120 second timeout and captured output; CalledProcessError, TimeoutExpired and OSError return False; success requires the destination file to exist.
+- process_file(path, backend, to_ext: str = ".jpg", quality: int = 95, keep: bool = False, force: bool = False) -> tuple[str, Optional[int], Optional[int]]. Returns a message string prefixed ok:, skip: or error: plus the before and after byte sizes (None unless ok). Skips non-files and, without force, files already in the target format. The output path is the source path with the new suffix, or a unique_path variant when it exists and force is off; with force it overwrites. An unusable backend or a backend exception yields an error result; a failed or missing encode deletes any partial output; success deletes the source unless keep is set. The ok message shows both sizes via dh.fsz.
+- parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace.
+- main(argv: Optional[Sequence[str]] = None) -> int.
 
-Examples:
-    $ imgco shots/ --to webp -q 80 -r
+## Behavior & Invariants
+CLI: description "Convert images to a target format (default: jpg)", RawDescriptionHelpFormatter, epilog listing installed backends as a space-joined string or "(none)". Positional paths (nargs star, Path type, default current directory). Flags: -b/--backend choices from PRIORITY, default None meaning auto, metavar NAME; -o/--to default jpg, metavar EXT; -q/--quality int default 95; -r/--recursive; -k/--keep; -f/--force (overwrite existing targets and convert already-matching files); -e/--ext append action adding extra source extensions, repeatable; -v/--verbose; -d/--dry-run; -l/--list-targets; -L/--list-backends. -L prints a yes/no status line per backend in priority order and exits 0. Without an installed backend exit 2 with a specific message (naming the forced backend, or the four candidates when auto). --list-targets prints the backend name and its sorted target set and exits 0. A requested target outside the backend's set exits 2 listing the available targets. Quality clamps to 1 through 100. Source extensions default to webp, bmp, png, tiff, tif, jpeg, jpg, gif, extended by -e values and deduplicated preserving order. Files already in the target format are filtered out unless force. Empty result prints "no images found" and exits 0; dry-run prints the file list plus a count summary and exits 0. Concurrency: dh.MAX_WORKERS jobs (zero means cpu count, floor 1); a single job runs sequentially, otherwise a pool is used (Python 3.14 or later prefers InterpreterPoolExecutor when available, else ProcessPoolExecutor). Results print per file when verbose; otherwise only error messages go to stderr. The summary line reports backend, target extension, processed, errors and skipped counts; a nonzero net size change prints a space change line; when scanning the current directory (no path arguments) the tool compares dh.gsz of the directory before and after and prints the freed amount. Exit code 1 when any conversion errored, else 0.
 
-Command-line script:
-    run python imgco.py or the imgco command.
-
+## Constraints
+Shebang "#!/data/data/com.termux/files/usr/bin/env python" with from __future__ import annotations. Third-party, all optional and guarded: opencv-python (cv2), numpy, scikit-image (color and io), Pillow; ImageMagick used as an external binary. External dh as used: MAX_WORKERS (default parallel jobs, 0 meaning automatic), fsz(value) human-readable byte formatting, gsz(path) total size of a directory tree. Stdlib: argparse, contextlib, os, pathlib, shutil, subprocess, sys, typing; concurrent.futures imported in main. Keep the graceful optional-import design, per-backend alpha flattening rules and the unique-path collision avoidance.
 """
 
 from __future__ import annotations

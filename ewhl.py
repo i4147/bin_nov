@@ -1,4 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Move empty wheel files (dist-info only, no Python code) into a subdirectory.
+
+## Goal
+Check every top-level *.whl in a directory (default "."), classify each as EMPTY (no .py entries and no file entries outside dist-info and __pycache__) or OK, move the empty ones into a destination subdirectory with collision-safe names, and print a summary.
+
+## Interface
+- is_empty_wheel(wheel_path: Path) -> bool: lazily imports zipfile; inspects the namelist; empty means no entry ending ".py" and no entry that is a real file (directory entries end with "/" and do not count) outside the "dist-info/" and "__pycache__/" prefixes and not ending ".dist-info/". zipfile.BadZipFile → "Error: {path} is not a valid zip file", False; any other error → "Error reading {path}: {e}", False.
+- move_empty_wheels(source_dir, dest_dir_name: str = "empty_wheels") -> None: creates {source}/{dest}; globs "*.whl" top-level only; none → "No .whl files found in {source_dir}" and return; prints "Found {n} wheel files to check" then per file "Checking {name}... " without a newline followed by EMPTY or OK; no empties → "No empty wheels found!"; otherwise "Found {n} empty wheel(s)", each moved with shutil.move, destination names "{stem}_{counter}{suffix}" counting from 1 when taken, printing "Moved: {name} -> {dest}/{final name}"; then "Summary:", "  - Empty wheels moved to: {dest}/", "  - Valid wheels remaining: {n}", "  - Total checked: {n}".
+- main() -> None.
+
+## CLI contract
+description "Move empty .whl files (only dist-info, no Python code) to a subdirectory"; positional directory nargs="?" default "."; -d/--dest default "empty_wheels"; -v/--verbose store_true. A nonexistent directory prints "Error: Directory '{d}' does not exist" and returns.
+
+## Constraints
+ with the annotations future import; stdlib only: argparse, pathlib, shutil, zipfile (lazy).
+
+## Known Issues
+-v/--verbose is accepted but has no effect.
+"""
+
 from __future__ import annotations
 import argparse
 from pathlib import Path

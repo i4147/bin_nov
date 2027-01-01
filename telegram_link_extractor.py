@@ -1,21 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Telegram Link Extractor (Merged Utility)
+"""PROMPT: Implement a Telethon CLI that extracts links matching a preset or custom regex from a Telegram channel's messages, printing each hit and optionally appending them to a file.
 
-Third-Party Dependencies: - telethon - python-dotenv
+## Interface
+PATTERN_PRESETS (dict[str, str]) with exactly two presets:
+- "coc": matches Clash of Clans share links, i.e. https://link.clashofclans.com/ followed by one or more alphanumeric characters, question marks, equals signs, ampersands, or underscores.
+- "general": matches http/https URLs, i.e. the scheme followed by one or more of letters, digits, the punctuation run of dollar, hyphen, underscore, at, ampersand, dot, plus, an exclamation mark, asterisk, parentheses, comma, or a percent sign with two hexadecimal digits.
 
-Usage
+Functions:
+- load_credentials(env_path: Path) -> tuple[str | None, str | None]: loads the env file with python-dotenv when it exists, then reads API_ID and API_HASH from the environment.
+- extract_matches(text: str, pattern: str) -> Iterator[str]: yields each re.findall match.
+- run_extractor(args: argparse.Namespace) -> None: an async coroutine performing the whole workflow.
+- build_parser() -> argparse.ArgumentParser.
+- main() -> None: parses args then asyncio.run(run_extractor(args)).
 
-Examples:
-    # 1.
-    Replicate t.me1.py (Clash of Clans links, top 100 messages):
-    python merged.py username_of_the_channel --pattern-preset coc
-    --limit 100 # 2.
-    Replicate telextractor.py (General links, search for 'pdf', save
-    to file): python merged.py https://t.me/pycode_hubb --search pdf
-    --pattern-preset general --output links.txt --phone
-    "+989051708322"
+CLI: positional channel (username, t.me link, or ID); -s/--search (str, default None; server-side text filter); -l/--limit (int, default None; maximum recent messages); -p/--pattern-preset (choices from the PATTERN_PRESETS keys, default "general"); --pattern (str, default None; overrides the preset); -o/--output (Path, default None; file to append links to); --session (str, default "session_name"); --env (str, default "~/.env"); --phone (str, default None); --api-id (str, default None); --api-hash (str, default None).
 
+## Behavior & Invariants
+- Credentials: CLI --api-id/--api-hash take precedence over the env values; when either is still missing after both sources, print "Error: API_ID and API_HASH must be provided via CLI arguments or environment variables." to stderr and exit 1.
+- The regex used is the custom --pattern when given, else PATTERN_PRESETS[pattern-preset].
+- A TelegramClient is built from the session name and credentials; client.start(phone=...) when --phone is given, otherwise an interactive client.start().
+- The entity comes from client.get_entity(channel); the display name falls back to the channel argument when the entity has no title.
+- iter_messages receives limit only when -l was given and search only when -s was given. Messages without text are skipped. Each match prints "Found link [Msg ID <id>]: <link>" and, when -o is set, is appended to that file (one link per line, UTF-8 append mode); the handle is closed in a finally block.
+- The run ends with "Done. Extracted <N> link(s)."; client.disconnect() runs in an outer finally. dotenv and telethon are imported lazily inside functions.
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Stdlib: argparse, asyncio, os, pathlib, re, sys, typing (Iterator). Third-party: telethon (TelegramClient with start, get_entity, iter_messages, disconnect) and python-dotenv (load_dotenv).
 """
 
 from __future__ import annotations

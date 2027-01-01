@@ -1,4 +1,37 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Termux CLI that finds identical and similar Python source files by hashing AST-normalized code and scoring pairwise similarity with a process pool, writing a JSON report and printing a rich progress display.
+
+## Goal
+Scans a directory tree for .py files (size-filtered), normalizes each file's AST (docstrings, type annotations, and bare annotations stripped, then unparsed), groups exact duplicates by SHA-256 of the normalized text, and compares remaining pairs with a composite score (half difflib SequenceMatcher ratio of normalized text, half Jaccard overlap of token sets) to surface pairs at or above a threshold. Output: similarity_report.json plus an optional console summary of the top pairs.
+
+## Interface
+Class FileMetrics: frozen dataclass with path (str, resolved), size (int), exact_hash (str), normalized_code (str), tokens (frozenset of token strings).
+
+Functions and classes:
+- CodeNormalizer(ast.NodeTransformer): drops a leading string-constant docstring from Module, ClassDef, FunctionDef, and AsyncFunctionDef bodies; clears function return annotations and all parameter annotations (positional-only, positional-or-keyword, keyword-only, vararg, kwarg); converts annotated assignments with a value into plain assignments (copying the location) and deletes value-less bare annotations. generic_visit runs before the per-node fixes.
+- get_tokens(source: str) -> frozenset[str]: tokenizes with tokenize.generate_tokens over keepends lines, discarding COMMENT, NL, NEWLINE, ENDMARKER, INDENT, and DEDENT tokens; tokenize failures (TokenError, IndentationError, SyntaxError) fall back to a frozenset of whitespace-split words.
+- normalize_source(source: str) -> tuple[str, frozenset[str]]: removes a leading shebang line, computes tokens, then parses with ast.parse, normalizes, fixes missing locations, and unparses with ast.unparse; unparseable sources (SyntaxError, ValueError, TypeError) keep the original shebang-stripped text.
+- process_file(path_text: str) -> FileMetrics | None: reads UTF-8 with a latin-1 fallback for UnicodeDecodeError, normalizes, hashes the normalized text with SHA-256, records the resolved path and on-disk size; OSError and UnicodeError print "ERROR: Could not process PATH: EXC" to stderr and return None.
+- SimilarityEngine.compute(first: FileMetrics, second: FileMetrics) -> dict: equal exact hashes short-circuit to {"similarity": 100.0, "exact": True, "metrics": {}}; otherwise SequenceMatcher(None, a, b, autojunk=True).ratio() times 100, Jaccard intersection over union times 100 (0.0 for an empty union), composite as their mean, returned as {"similarity": rounded to 2, "exact": False, "metrics": {"sequence": ..., "jaccard": ...}}.
+- fast_rglob(root: Path, pattern: str, skip_dirs: set[str]) -> Iterator[Path]: recursive os.scandir generator; never follows symlinks; prunes skip_dirs directory names; yields files whose names match the pattern with fnmatchcase; per-entry and per-directory OSErrors are skipped silently.
+- parse_args() -> argparse.Namespace; main() -> int.
+
+CLI: description "Find identical and similar Python source files using the AST." with an examples epilog (RawDescriptionHelpFormatter). Flags: -d/--dir (default ".", scan root); -t/--threshold (float, default 70.0, minimum similarity percentage); -o/--output (default similarity_report.json); --min-size (int, default 0); --max-size (int, default 10 MiB, i.e. 10485760); --json-only (store_true, suppresses progress and summary); -e/--exclude (nargs="*", default .git, __pycache__, .venv, venv, node_modules, build, dist); -j/--jobs (int, default None meaning the ProcessPoolExecutor default). parse_args validates with parser.error: threshold must be 0 to 100; min-size cannot be negative; max-size must be at least min-size; jobs must be at least 1 when given. Exit codes: 0 success; 1 for a missing root directory, an unwritable report, and user abort.
+
+## Behavior & Invariants
+- main imports ProcessPoolExecutor and rich (Console, Progress with SpinnerColumn, bold-blue TextColumn, BarColumn, MofNCompleteColumn, TaskProgressColumn, TimeElapsedColumn, TimeRemainingColumn) lazily; progress renders on stderr and is disabled under --json-only.
+- Non-directory root prints "Error: directory not found: ROOT" to stderr and exits 1; "Scanning ROOT..." prints unless json-only.
+- File collection: fast_rglob for the pattern "*.py" with the exclusion set, keeping files whose stat size (skipping stat failures) lies within min-size and max-size inclusive; no matches prints "No matching Python files found." and exits 0.
+- Phase 1 parses/normalizes every file through executor.map with a progress task advancing per result; failed files are dropped from the record list.
+- Phase 2 compares every unordered pair once: identical hashes are skipped (they are already grouped); pairs whose sizes differ by more than half of the larger size are skipped without scoring; otherwise a composite score at or above the threshold produces a pair record (file_a, file_b, similarity, metrics). Each pair advances the comparison progress task.
+- Report structure: metadata (timestamp as YYYY-MM-DD HH:MM:SS, files_processed count, threshold, and the fixed normalization description "ast: docstrings and annotations removed; ast.unparse output"), identical (a mapping of digest to the paths sharing it, only groups larger than one), and similar (pair records sorted by similarity descending). Written as JSON with indent 2 plus a trailing newline to the output path; write failures print "Error: could not write report: EXC" to stderr and exit 1.
+- Console summary (unless json-only): "Report saved to PATH", then when similar pairs exist "Top similar pairs:" listing up to 15 entries as a right-aligned 6.2f percentage, both basenames, separated by a bidirectional arrow.
+- The __main__ guard catches KeyboardInterrupt, prints "Aborted by user." to stderr, and exits 1.
+
+## Constraints
+Stdlib: argparse, ast, collections, dataclasses, difflib, fnmatch, hashlib, json, os, pathlib, sys, time, tokenize, typing; concurrent.futures imported lazily. Third-party: rich (pinned; required at runtime for the progress display). from __future__ import annotations required. Shebang: #!/data/data/com.termux/files/usr/bin/env python. Keep the two-phase pool design (map for parsing, in-process pair loop for comparison), the 50 percent size gate before scoring, and the scandir generator walk. Entry point under a __main__ guard calling SystemExit(main()).
+"""
+
 from __future__ import annotations
 import argparse
 import ast

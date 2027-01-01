@@ -1,8 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-input_size.py - report the size of a GitHub repo, a remote file, or a
-local path.
+"""PROMPT: Implement pygsz.py, a Termux CLI that reports the size of a GitHub repo, a remote file, or a local path.
 
+## Goal
+One target argument: a github.com URL or owner/repo shorthand, any http(s) URL, or a local path. Prints the size and the method used; a JSON flag switches to machine-readable output. GITHUB_TOKEN is loaded from ~/.env or an env-file flag (python-dotenv) to support private repos and higher API rate limits.
+
+## Interface
+Flags: positional target; --json; --timeout SECONDS; --bytes (raw byte count); --verbose; --env-file PATH. Exit status: 0 success, 1 measurement failed, 2 usage error, 130 interrupted. Epilog text lists examples with %(prog)s placeholders plus environment and exit-status notes.
+- SizeError(Exception).__init__(self, message: str, status: int | None = None): carries an optional HTTP status.
+- Result: frozen dataclass with fields (target: str, kind: str, size_bytes: int, method: str, note: str = "").
+- classify(raw: str) -> tuple[str, object]: strips input; empty raises SizeError("empty input"); an existing expanduser-resolved path returns ("local", Path); http(s) URLs whose netloc is github.com with an owner/repo path (optional www prefix, optional .git suffix, query/fragment ignored) and bare owner/repo shorthand classify as GitHub repos; other URLs are remote files.
+
+## Behavior & Invariants
+- Request helper takes method, headers, timeout, and a follow flag; a no-follow opener turns redirect codes 301, 302, 303, 307, 308 into an internal signal carrying the Location header, while HTTP errors raise SizeError("HTTP <code> from <url>", status=code) and URLError/OSError/HTTPException raise SizeError with the reason.
+- URLs are displayed stripped of their query string so signed tokens never reach the terminal.
+- Content-Length headers are trusted only when purely numeric digits.
+- Repo validation: owner is alnum, up to 39 alnum/hyphen chars, starting alnum; repo is 1-100 chars of alnum, dot, hyphen, underscore, never "." or "..".
+- Constants: GITHUB_API (api.github.com), USER_AGENT "input-size/1.0", a 1 MiB read chunk; every request sends USER_AGENT.
+
+## Constraints
+Termux shebang; from __future__ import annotations; stdlib only (argparse, dataclasses, json, os, pathlib, re, stat, sys, typing, urllib) plus python-dotenv.
+
+## Spec Gaps
+The reference source is truncated inside classify, so main(), flag wiring, per-kind size measurement (GitHub API call shape, HEAD/range requests for remote files, tree walk for local paths), and exact print formats are unspecified; implement versions consistent with the documented flags, Result shape, and exit codes.
 """
 
 from __future__ import annotations

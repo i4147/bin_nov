@@ -1,23 +1,48 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-PDF text extraction, split, merge and resource extraction with PyMuPDF. -p writes the per-page text, -s splits the pages into single-page PDFs, -m merges the inputs into merged.pdf and -x extracts the embedded images, fonts and attachments into <stem>/images, fonts and <stem>/attachments; the work runs in parallel.
+"""PROMPT: Implement pdftools, a Termux CLI built on PyMuPDF that extracts per-page text, splits PDFs into single-page PDFs, merges inputs, and extracts embedded images, fonts and attached files, running the per-page work in a process pool.
 
-Usage:
-    pdftools INPUT.pdf [...] [-p] [-s] [-m] [-x] [-o OUTDIR]
+## Goal
+Given one or more PDF files and at least one operation flag, write outputs under a base output directory (default: current directory): per-page text files, one-PDF-per-page splits, a merged PDF, or extracted resources, all in a folder named after the input stem.suited for Android/Termux with PyMuPDF doing the PDF work and parallelism hiding I/O latency.
 
-Positional arguments:
-    inputs ... One or more input PDF files
+## Interface
+CLI (argparse, prog "pdftools"):
+- Positional `inputs` (nargs "+", type Path, metavar "PDF"): one or more input PDFs.
+- `-p` / `--per-page` (store_true): write the text of every page as separate .txt files in <stem>/.
+- `-s` / `--split` (store_true): write one single-page PDF per page in <stem>/.
+- `-m` / `--merge` (store_true): merge all inputs, in the order given, into merged.pdf in the output root.
+- `-x` / `--extract` (store_true): extract images, fonts and attachments into <stem>/images, <stem>/fonts, <stem>/attachments.
+- `-o` / `--output-dir` (type Path, default Path()): base output directory.
+- Validation inside parse_args: if no operation flag is set, parser.error("choose at least one of -p, -s, -m, -x"); if dh.MAX_WORKERS is below 1, parser.error("--jobs must be at least 1").
+- Exit codes: 0 when nothing failed, 1 when any input was skipped or any operation raised.
 
-Options:
-    -p, --per-page Extract the text of every page into separate .txt files in a folder named after the input stem -s, --split Split every input into one PDF per page, in a folder named after the input stem -m, --merge -x, --extract Extract embedded images, fonts and attached files into <stem>/images, fonts and attachments -o, --output-dir Base output directory
+Constants: `MERGED_NAME` = "merged.pdf"; `UNSAFE` = compiled regex matching any run of characters outside A-Z a-z 0-9 . _ - (used to sanitize names).
 
-Examples:
-    $ pdftools book.pdf -p -x
+Functions (signatures fixed):
+- `count_pages(pdf_path: Path) -> int`
+- `extract_one_page(job: tuple[str, int]) -> str`
+- `safe_name(value: str, fallback: str) -> str`: replace UNSAFE matches with "_", strip leading/trailing "." and "_", return the fallback when the result is empty.
+- `is_readable(path: Path) -> bool`
+- `chunked(items: Sequence[int], parts: int) -> list[list[int]]`: split into at most `parts` contiguous chunks using ceil division, minimum chunk size 1.
+- `split_one_page(job: tuple[str, int, str]) -> str`
+- `scan_resources(job: tuple[str, int, int]) -> tuple[list[int], list[int]]`
+- `extract_images(job: tuple[str, list[int], str]) -> int`, `extract_fonts(job: tuple[str, list[int], str]) -> int`, `extract_annotation_files(job: tuple[str, int, int, str]) -> int` (each returns the number of files written)
+- `extract_embedded_files(pdf: Path, target: Path) -> int`
+- `run_per_page(pdf: Path, out_root: Path, pool: ProcessPoolExecutor, jobs: int) -> int`, `run_split(...) -> int`, `run_extract(...) -> dict[str, int]`
+- `merge_pdfs(pdfs: Sequence[Path], target: Path) -> int`
+- `parse_args(argv: Sequence[str] | None) -> argparse.Namespace`, `main(argv: Sequence[str] | None = None) -> int`
 
-Command-line script:
-    run python pdftools.py or the pdftools command.
+Imports: argparse, collections.abc.Sequence, concurrent.futures.ProcessPoolExecutor, pathlib, re, sys, typing.TYPE_CHECKING, dh (MAX_WORKERS, atomic_write). Third-party `pymupdf` imported lazily inside each worker function; used as: pymupdf.open(path) context manager supporting len() and .needs_pass; document.load_page(n); page.get_text("text"); page.annots(types=[pymupdf.PDF_ANNOT_FILE_ATTACHMENT]) with annot.file_info dict and annot.get_file() bytes; document.get_page_images(n, full=True) and get_page_fonts(n, full=True) returning rows whose first item is the xref; document.extract_image(xref) giving a dict with "image" bytes and "ext"; document.extract_font(xref) giving (name, ext, kind, content); empty-document pymupdf.open() with insert_pdf(source, from_page=, to_page=) and save(target, garbage=3, deflate=True); embfile_names(), embfile_info(name) (ufilename/filename keys) and embfile_get(name). dh.atomic_write(path, data, encoding=None) writes a file atomically (bytes by default, text when encoding given).
 
+## Behavior and Invariants
+- Input filtering: each input must exist as a file and pass is_readable (opens with pymupdf, not password-protected, at least one page; any exception means unreadable). Unreadable/missing inputs print "skipped (missing, unreadable, empty or encrypted): <path>" to stderr and set the failure flag; if no usable PDFs remain, exit 1.
+- Parallel model: one ProcessPoolExecutor with MAX_WORKERS workers wraps all per-PDF work; worker tasks take plain-string paths so they pickle. Per-page runs use chunksize max(1, total // (jobs * 4)).
+- Per-page text (-p): create <out>/<stem>/, extract each page's text (trailing form-feed characters stripped), and atomically write "<stem>_page_<N>.txt" with N starting at 1 and zero-padded to the width of the page count; print "<name>: text of N pages -> <folder>".
+- Split (-s): one PDF per page via insert_pdf(from_page=n, to_page=n) saved with garbage=3 and deflate, named like the text files but .pdf; print the split summary line.
+- Extract (-x): first scan pages in parallel (pages split into jobs*2 ranges) to collect image and font xrefs (union across the document, xref 0 discarded, sorted), then extract images ("<stem>/images/image_<xref:06d>.<ext>", ext defaulting to "bin"), fonts ("<stem>/fonts/<sanitized font name>_<xref:06d>.<ext>", skipping empty content or ext "n/a"), plus attachments: annotation file-attachment annots written as "page<NNNN>_<index:02d>_<sanitized filename>" and document-level embedded files written as "embedded_<index:03d>_<sanitized name>" (embedded extraction runs in the parent process). Image/font xref extraction failures are skipped silently. Counts are reported as "images=N, fonts=N, attachments=N" with a summary print per PDF; empty output folders are removed (each subfolder, then the stem folder if it ends up empty).
+- Merge (-m): runs after the per-PDF loop, appending every usable input in order into <output-dir>/merged.pdf, saved with garbage=3 and deflate; prints "merged N files (P pages) -> <target>".
+- Error containment: exceptions during a PDF's operations print "<name>: failed: <error>" to stderr and mark failure but do not stop other PDFs; merge failures print "merge failed: <error>".
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`, stdlib + dh + pymupdf only, main-guard entry raising SystemExit(main()).
 """
 
 from __future__ import annotations

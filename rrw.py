@@ -1,4 +1,22 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement rrw.py, a tool that rewrites source files: .py files are re-emitted through astor (parse to AST, render back to source); other text files are Unicode NFD-normalized in place.
+
+## Interface
+- Module flag BACKUP = False: when true, keep a .bak copy before rewriting.
+- def process_file(path) -> None.
+- def main() -> None; wrapped in raise SystemExit(main()).
+
+## Behavior and invariants
+process_file: binary files (dh.is_binary) are skipped silently. Read the content as UTF-8 ignoring errors; when BACKUP is true, first write a sibling copy named with the suffix plus .bak. For .py files: ast.parse then astor.to_source, then rewrite the file in place, printing a status line where the name sits between brackets prefixed by a highlighted checkmark glyph on success; a parse or render failure prints the same bracketed line with a cross glyph and leaves the file untouched, both paths returning immediately. For any other suffix: NFD-normalize the content and rewrite in place. Every outer exception is swallowed (bare except returning silently), so one bad file never stops the run.
+main: files from argv or dh.get_files(cwd) with no extension filter, processed sequentially.
+
+## Constraints
+Shebang "#!/data/data/com.termux/files/usr/bin/env python"; from __future__ import annotations; stdlib ast, pathlib, sys, unicodedata; dh.get_files and dh.is_binary; third-party astor imported inside process_file.
+
+## Spec Gaps
+The exact ANSI codes for the status glyphs are cosmetic. A dead expression in main (a length-of-argv probe) has no effect and may be omitted.
+"""
+
 from __future__ import annotations
 import ast
 from pathlib import Path

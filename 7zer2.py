@@ -1,4 +1,36 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement 7zer2.py, which compresses each top-level entry of the current directory into a .tar archive (directories) or a .7z archive (files) in parallel, then deletes the originals.
+
+## Goal
+Turn every non-archive top-level directory of cwd into a sibling .tar and every top-level file into a sibling .7z, skipping the script itself, its log, and already-compressed formats; remove sources after success; log everything with loguru.
+
+## Interface
+Constants (bound at import time):
+- BASE_DIR = Path.cwd(); LOG_FILE = BASE_DIR/"compress.log"; SCRIPT_NAME = this file's basename when __file__ exists, else None; MAX_WORKERS = max(1, cpu_count - 1); PREFERRED_METHODS = ["LZMA2", "LZMA", "PPMd"]; BEST_METHOD = choose_best_py7zr_method().
+Functions:
+- setup_logging() -> None: loguru removes all sinks; add a LOG_FILE sink at INFO with format "{time:YYYY-MM-DD HH:mm:ss,SSS} [{level}] {process} {message}" and UTF-8 encoding; add a stderr sink with the same format.
+- choose_best_py7zr_method(): return the first name from PREFERRED_METHODS present as an attribute of py7zr.compressor, used as the filter id; when py7zr.compressor is missing or nothing matches, raise RuntimeError "No supported compression methods found. Tried: LZMA2, LZMA, PPMd".
+- iter_top_level_entries(base_dir): iterdir minus entries named like LOG_FILE or SCRIPT_NAME and minus suffixes .tar, .7z, .br, .gz, .xz, .zip, .whl.
+- dir_to_tar_path(src_dir) -> Path: sibling "{name}.tar"; file_to_7z_path(src_file) -> Path: sibling "{name}.7z".
+- safe_remove_path(path: Path) -> None: unlink files and symlinks with missing_ok; directories are recursively emptied then rmdir'd.
+- create_tar_from_dir(src_dir, tar_path): tarfile.open "w", tar.add(src_dir, arcname=src_dir.name).
+- compress_file_to_7z(src_file, out_path): py7zr.SevenZipFile(out_path, mode="w", filters=[{"id": BEST_METHOD, "preset": 9}]); archive.write(src_file, arcname=src_file.name).
+- TaskResult dataclass: src: str, dst: str, ok: bool, error: str | None = None.
+- process_directory(src_dir: Path) -> TaskResult; process_file(src_file: Path) -> TaskResult.
+- main() -> None; entry: multiprocessing.freeze_support() then raise SystemExit(main()).
+
+## Behavior & Invariants
+- An existing destination is a failure, not an overwrite: raise FileExistsError with a message naming the existing target; the worker catches it, logs via logger.exception, and returns TaskResult(ok=False, error=str(e)).
+- Success path: compress, then safe_remove_path the source, and return ok=True with both paths as strings.
+- main: setup_logging; log the base dir, workers, and best method; split entries into dirs and files; for each non-empty group run mp.Pool(min(MAX_WORKERS, group size)).map with the matching worker; log "Completed. success={n} fail={m}" and per failure "FAILED: {src} -> {dst} | {error}".
+
+## Known Issues
+- The source references an undefined name msg in choose_best_py7zr_method's missing-compressor branch and in both workers' exists checks, and process_file calls an undefined Path(path) before its try block; these would raise NameError. Fixed behavior: proper FileExistsError messages for existing destinations, the RuntimeError message above, and no stray calls.
+
+## Constraints
+ Stdlib: dataclasses, multiprocessing, pathlib, sys, tarfile. Third-party: loguru, py7zr. No dh, no argparse.
+"""
+
 from __future__ import annotations
 from dataclasses import dataclass
 import multiprocessing as mp

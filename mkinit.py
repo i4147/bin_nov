@@ -1,4 +1,33 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a generator that rewrites a package's __init__.py from the modules and subpackages found in a directory, re-exporting public names and emitting an __all__ list.
+
+## Goal
+Given a project directory (default cwd), inspect every valid top-level module and subpackage and produce an __init__.py that imports public classes and functions. Termux dev tool; the file is overwritten idempotently on each run.
+
+## Interface
+- is_valid_module_file(path: Path) -> bool: an existing .py file whose name does not start with "_".
+- is_valid_subpackage(path: Path) -> bool: an existing directory, name not starting with "_", containing __init__.py.
+- parse_module(path: Path) -> ast.Module | None: UTF-8 read then ast.parse; UnicodeDecodeError, OSError or SyntaxError yield None.
+- get_public_functions(tree) -> list[str]: top-level FunctionDef and AsyncFunctionDef names, excluding "_"-prefixed names and "main".
+- get_public_classes(tree) -> list[str]: top-level ClassDef names not "_"-prefixed.
+- has_only_main(tree) -> bool: True when the module defines "main" and no other public top-level function or class (underscore-prefixed definitions and non-def statements are ignored).
+- build_init_content(project_dir: Path) -> str.
+- clean_content(text: str) -> str.
+- create_init_file(project_dir: Path | None = None) -> Path: resolves the directory (default cwd), raises NotADirectoryError when it is not one, writes the file, returns its path.
+
+## Behavior & Invariants
+build_init_content:
+- Modules and subpackages are processed in sorted-name order; __init__.py itself is excluded.
+- Per module with public names (classes first, then functions, deduplicated preserving order): "from .{stem with dashes replaced by underscores} import {names}" and the names appended to the export list. Modules with nothing public: "from . import {stem}" and the stem exported. Subpackages: "from . import {name}" and the name exported.
+- Content layout: the import lines block, then an "__all__ = [" block with one quoted name per line indented four spaces and a closing "]", blocks separated by a blank line, the file ending with a single newline; an empty string when there is nothing to export.
+clean_content: drops exactly the lines starting with "from . import " (bare relative imports); lines like "from .module import name" and everything else are kept. The written file therefore contains the symbol imports plus __all__.
+- create_init_file writes the cleaned content as UTF-8 even when empty.
+
+## Constraints
+ stdlib only: ast, pathlib. No argparse; no third-party deps.
+- Entry: create_init_file() under the main guard (no explicit exit code).
+"""
+
 from __future__ import annotations
 import ast
 from pathlib import Path

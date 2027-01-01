@@ -1,14 +1,20 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Convert reStructuredText files to Markdown. Renders the RST with docutils to HTML and then converts that HTML with html_to_markdown, writing the .md file next to the source and deleting the original. Files are converted in parallel.
+"""PROMPT: Implement rst2md.py, a Termux CLI tool that converts reStructuredText files to Markdown in place: render each .rst file with docutils to HTML, convert that HTML to Markdown, write the result as a sibling .md file, and delete the original .rst only after a successful conversion.
 
-Usage:
-    rst2md [files ...]
+## Interface
+- def rst_to_html(content: str) -> str: render RST text to an HTML body fragment via docutils publish_parts (writer name html, initial_header_level 2, warning_stream None, report_level 5 so warnings stay silent); on any conversion error print the error details and re-raise.
+- def process_file(path: Path) -> None: read the file as UTF-8, run rst_to_html, convert the HTML to Markdown with html_to_markdown.markdownify, atomically write the sibling .md via dh.atomic_write, then unlink the source file.
+- def main() -> None: files come from command-line arguments; with no arguments, dh.get_files on the current directory filtered to .rst. Files are processed in parallel with dh.mpf (runs a callable over a list in a process pool).
 
-Examples:
-    $ rst2md docs/ The original .rst file is removed after a successful conversion.
+## Behavior and invariants
+The output path is always path.with_suffix(".md"), sitting next to the source. The original is removed only after the .md has been written. The docutils and html_to_markdown imports are deferred into the functions that need them.
 
+## Constraints
+Shebang "#!/data/data/com.termux/files/usr/bin/env python"; from __future__ import annotations. Third-party: docutils and html_to_markdown exactly as used above; dh.atomic_write performs a temp-file-then-replace write; dh.get_files(root, ext=[...]) lists matching files recursively. Otherwise stdlib only (pathlib, sys, typing).
+
+## Known Issues
+The buggy version exits with status 1 after converting exactly one file (sys.exit(1) on the single-file path). The fixed behavior processes the single file and exits 0, like the multi-file path.
 """
 
 from __future__ import annotations

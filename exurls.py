@@ -1,4 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Extract and categorize every HTTP(S) link on a web page.
+
+## Goal
+Given a URL (argument or interactive prompt), fetch the page with a browser-like session, collect unique absolute http/https URLs from anchor hrefs and from video/source/iframe src attributes, split them internal vs external by host, write all_links.txt always and internal.txt / external.txt only when non-empty, then print "Total links: {n} (Internal: {i}, External: {e})".
+
+## Interface
+- create_session() -> requests.Session with headers: desktop Chrome 124 User-Agent, standard Accept media types, Accept-Language en-US with fa fallback, gzip/deflate/br encoding, keep-alive connection, Upgrade-Insecure-Requests 1, Cache-Control max-age=0.
+- extract_links(url: str, session: requests.Session) -> sorted list of unique URLs: GET with timeout 30 and redirects allowed; raise_for_status; resp.encoding set to resp.apparent_encoding or "utf-8"; parsed with BeautifulSoup(resp.text, "html.parser") (bs4 imported lazily); hrefs are stripped, with empty, "#" and "javascript:" values dropped; every value urljoin-ed against the page URL; only http/https schemes kept.
+- split_internal_external(base_url, links) -> (internal, external): netloc equality against urlparse(base_url).netloc; input order preserved.
+- save_links(name: str, links) -> None: writes the URLs one per line joined by newlines (utf-8, no trailing newline after the last) and prints "Saved {n} links to {name}".
+- main() -> None.
+
+## CLI and error handling
+description "Extract and save all URLs from a webpage"; positional url nargs="?" ("Target URL"); when absent, prompts with input("Enter URL: ") and strips. The URL must start with http:// or https:// else a stderr error and exit 1. HTTPError status 403 → stderr "Access forbidden (403). The site may be blocking automated access."; any other fetch or parse failure → stderr "Failed to fetch or parse URL: {e}"; both exit 1.
+
+## Constraints
+Shebang and annotations future import. Third-party: requests (Session, exceptions.HTTPError), bs4 (BeautifulSoup, html.parser only). Stdlib: argparse, pathlib, sys, urllib.parse.
+"""
+
 from __future__ import annotations
 import argparse
 from pathlib import Path

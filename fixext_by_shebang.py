@@ -1,4 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Fix script file extensions in the current directory based on shebang interpreters.
+
+## Goal
+For every regular file directly in the cwd (non-recursive), read the first line; when it is a shebang naming a known interpreter, assign the matching extension (.py for python, python3, python2; .sh for bash, sh, zsh, ksh, dash) unless the file already has it, then print a summary. Flags come from manual argv scanning, not argparse.
+
+## Interface
+Constants: SHEBANG_MAP with the interpreter-to-extension pairs above (lookup order python, python3, python2, bash, sh, zsh, ksh, dash); TARGET_EXTENSIONS = {".py", ".sh"}.
+- detect_shebang(path): first line read utf-8 with errors ignored, stripped; must start "#!"; interpreter = the text after "#!" stripped; when "/env " occurs take the text after its last occurrence, else os.path.basename; returns the extension of the first map key contained in the lowercased interpreter, else None; OSError prints "Error reading {path}: {e}" to stdout and returns None.
+- should_rename(path, target_ext) -> bool: the current lowercased extension differs from the target.
+- rename_file(path, target_ext): new name = basename without extension plus the target (files with no extension use the full basename as stem); collisions try "{stem}_{counter}{ext}" counting from 1; a target equal to the path is skipped; os.rename returns the new path; OSError prints "Error renaming {path} to {new}: {e}" and returns None.
+- main(): dry-run when argv contains "--dry-run" or "-n"; verbose when argv contains "--verbose" or "-v".
+
+## Behavior
+Dry-run prints a "*** DRY RUN MODE - No files will be renamed ***" banner. Per file: no recognized shebang → verbose-only "  SKIP: {item} (no recognized shebang)"; already correct → "  SKIP: {item} (already has correct extension)" counted as skipped; dry-run prints "  WOULD RENAME: {item} -> {new}" (collision suffixes not applied); otherwise renames and prints "  RENAMED: {item} -> {new basename}", failures counted as skipped. Summary: "Summary:", "  {Would rename|Renamed}: {n} files", "  Skipped: {n} files".
+
+## Constraints
+ with the annotations future import; stdlib only: os, sys.
+
+## Known Issues
+TARGET_EXTENSIONS is defined but never used.
+"""
+
 from __future__ import annotations
 import os
 import sys

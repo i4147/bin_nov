@@ -1,35 +1,79 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-merged.py — unified Python source cleaner.
+"""PROMPT: Implement a unified Termux source-cleaner CLI (prog "merged.py") that strips comments, docstrings, strings, and unused top-level code from Python (plus some C/C++/shell) files via five subcommands (libcst, ast, regex, unused, jtc), processing files in spawn-multiprocessing pools with per-file error reporting and AST validation before any in-place write.
 
-Merges the behaviour of 11 near-duplicate scripts: aremci.py
-clean_py.py cleanpy2.py cormc.py grmc.py jtc.py jtc2.py pyjtc.py
-rmco.py rmmc.py rrmc.py
+## Goal
 
-Usage:
-    python merged.py <command> [options] [paths...] Commands: libcst
-    Strip comments/docstrings with libcst. ast Strip
-    comments/docstrings using ast + ast.unparse (or astor). regex
-    Regex-based comment/string stripping (multi-language). unused
-    Remove unused functions/classes/variables/imports. jtc Wrapper
-    around the external 'just-the-code' CLI.
-    Original-script -> invocation mapping
-    ------------------------------------- aremci.py -> python
-    merged.py libcst --no-shebang --no-file-comments
-    --no-module-docstring --backup cleanpy2.py -> python merged.py
-    libcst --preserve-module-docstring grmc.py -> python merged.py
-    libcst rrmc.py -> python merged.py libcst cormc.py -> python
-    merged.py ast --unparser ast rmco.py -> python merged.py ast
-    --unparser astor --keep-noqa clean_py.py -> python merged.py
-    unused [--dry-run] pyjtc.py -> python merged.py regex --lang py
-    --inplace rmmc.py -> python merged.py regex --hash-only --inplace
-    jtc.py -> python merged.py jtc --language python jtc2.py -> python
-    merged.py jtc --language auto <single-file> Third-party
-    dependencies (only required by the subcommands that use them): *
-    libcst – required by `libcst` subcommand * astor – required by
-    `ast --unparser=astor` * loguru – optional; falls back to stdlib
-    logging * just-the-code CLI – required by the `jtc` subcommand
+Context: Termux/Android maintenance tool that cleans a corpus of scripts in place. Input: files or directories (default cwd). Output: rewritten files (newlines forced to LF) plus a console report with per-file status lines and totals. Safety invariants: never follow or return symlinks during the walk; skip heavy directories; --dry-run reports without writing; every produced Python payload is re-parsed with ast before it is written; per-file failures are reported and reflected in the exit code instead of aborting the run; the unused command is the only one that backs up (path plus ".bak") before writing.
 
+## Interface
+
+Helpers:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursive fnmatch glob built on os.scandir; never follows or returns symlinks; directories named in skip_dirs (default the built-in heavy-dir set) are not descended; patterns containing a slash delegate to Path.rglob; unreadable directories are silently skipped; both files and directories matching the pattern are returned.
+- _looks_like_python_script(path) -> bool: the first line (read as UTF-8) starts with "#!" and contains "python" case-insensitively; unreadable means False.
+- gather_python_files(paths, excludes=DEFAULT_EXCLUDES, include_shebang_scripts=False) -> list[Path]: resolve each input; a file qualifies when its suffix is .py or, with include_shebang_scripts, it looks like a Python script; directories are walked via rglob for *.py; drop any path having a component (case-insensitive) in excludes; warn (log_warning) for non-existent paths; return a sorted, de-duplicated list.
+- safe_read_text(path) -> tuple[text | None, error | None]: read via tokenize.open so PEP 263 coding cookies are honored; failure yields (None, "read-error: {exc}").
+- write_text_preserving_newlines(path, text, encoding="utf-8"): Path.write_text with newline forced to LF.
+- run_parallel(func, files, workers) -> list[tuple[Path, object]]: spawn-context Pool capped to max(1, min(workers, len(files))); results collected in submission order; a worker exception is logged and surfaces as (path, ("worker-exception", str(exc))). Public helper; the built-in subcommands run their own imap_unordered pools instead.
+- split_leading_comments(src) -> (header, body): header is the maximal prefix of the shebang first line (if present), following blank lines, and comment lines containing a FILE_COMMENT_KEYWORDS marker (coding, encoding, "type:", "fmt:"; case-insensitive); the first other line starts the body; blank lines before any header content are dropped entirely.
+- _extract_kept_comments(src, keep_noqa) -> (kept: dict[int, list[str]], removed_count): tokenize scan of comment tokens; kept when the text contains "type:" or "fmt:" (case-insensitive) or "noqa" (only when keep_noqa); removed_count counts the rest; tokenize errors are swallowed.
+- _reapply_kept_comments(new_src, kept) -> str: reattach each kept comment at its original line number (appended after two spaces on a non-blank line, alone on a blank line, skipped if already present); comments whose line no longer exists are appended at the end of the file; preserve the trailing newline.
+- _attach_parents(tree): assign a parent attribute to every child node (used to identify module-level assignments).
+- log_error(msg) / log_warning(msg): loguru when installed, else print "ERROR: {msg}" / "WARNING: {msg}" to stderr.
+
+Constants: _RGLIB_SKIP_DIRS (VCS dirs, __pycache__, mypy/pytest/ruff caches, tox/nox, venvs incl. env/.env, node_modules, site-packages, dist/build/target, .idea/.vscode/.cache, __pypackages__, .gradle); DEFAULT_WORKERS = 8; DEFAULT_EXCLUDES = frozenset(.git, __pycache__, .ruff_cache, .pytest_cache, .venv, venv, env, .env, node_modules, .tox, build, dist); FILE_COMMENT_KEYWORDS = ("coding", "encoding", "type:", "fmt:").
+
+Result NamedTuples: _LibCSTResult(path, comments_removed, docstrings_removed, error, changed); _ASTResult(path, changed, error, docstrings_removed, comments_removed); _RegexResult(path, changed, error); _UnusedResult(path, info, errors, changed); _JTCResult(path, changed, error).
+
+Transformers:
+- libcst stripper (exists only when libcst imports): transformer with toggles strip_comments, strip_docstrings, preserve_shebang, preserve_file_comments, preserve_module_docstring, binary_check, plus counters; removes comment tokens except preserved ones; removes the leading plain-string statement of module/class/function bodies (a bytes-prefixed literal is not a docstring when the binary guard is on); inserts pass wherever a body would become empty; handles both indented blocks and one-line suites for classes and functions; an emptied module body gets a pass line.
+- _DocstringStripper(ast.NodeTransformer): deletes the leading string-Constant expression from Module/FunctionDef/AsyncFunctionDef/ClassDef bodies (counting them) and appends ast.Pass when a body empties.
+- _regex_strip_text(src, ext, keep_strings) -> str: for c/cpp/h/hpp remove double-slash line comments and slash-star block comments (dot-matches-newline), and unless keep_strings also single-line double- and single-quoted spans; for py remove hash-to-end-of-line comments, triple-double-quote and triple-single-quote blocks (dot-matches-newline), and unless keep_strings single-line quoted spans; for sh remove hash comments and unless keep_strings quoted spans. Deliberately naive (no escape awareness); Python results are validated afterward.
+- unused machinery: a collector that records defined function and class names, module-level simple-name assignment targets, import bindings (asname or name), and every load-context name use; unused sets are definitions minus load-uses (a name referenced anywhere, including a recursive self-call, counts as used); a rewriter that parses again and drops top-level FunctionDef/ClassDef statements with unused names, top-level Assign statements whose simple-name targets are all unused, and Import/ImportFrom statements whose aliases are all unused; mixed cases are kept.
+
+Command functions cmd_libcst, cmd_ast, cmd_regex, cmd_unused, cmd_jtc (each args -> int); per-file workers _libcst_process_file, _ast_process_file, _regex_process_file, _unused_process_file, _jtc_process_file taking picklable job tuples; _add_common_options(p); build_parser() -> ArgumentParser; main(argv=None) -> int.
+
+CLI: prog fixed to "merged.py", description "Unified Python comment/docstring/unused-code cleaner."; a required subcommand (dest "command"):
+- libcst: libcst-based stripping. Common options plus --no-comments, --no-docstrings, --no-shebang (drop the shebang), --no-file-comments (also strip the coding/encoding/type:/fmt: comments), --preserve-module-docstring, --no-binary-guard (treat bytes literals as docstrings too).
+- ast: strip docstrings with ast and re-unparse. Common options plus --unparser {ast, astor} default ast, --no-shebang (do not preserve the shebang), --no-file-comments (do not preserve coding/encoding/type:/fmt: comments), --keep-noqa (also reattach noqa comments).
+- regex: naive multi-language stripping. Common options plus --lang {py, c, cpp, h, hpp, sh, all, auto} default py, --keep-strings, --hash-only (strip hash comments only and collapse blank-line runs).
+- unused: remove unused top-level definitions/variables/imports. Common options only.
+- jtc: delegate to the external just-the-code CLI. Common options plus --language {python, rust, auto} default auto.
+Common options on every subparser: paths (nargs "*", default ["."]), --workers (int, default 8), --exclude (nargs "*", default sorted(DEFAULT_EXCLUDES)), --dry-run (store_true).
+
+Exit codes: 0 on success including "no files found"; 2 when any per-file error occurred or a required third-party is missing; 130 after Ctrl+C (prints "Interrupted." on stderr after a newline); 1 on BrokenPipeError; argparse usage errors exit 2; the unused command always returns 0.
+
+## Behavior & Invariants
+
+Optional dependencies: libcst and astor import guarded behind availability flags. libcst missing: the libcst command prints "Error: 'libcst' is required for this subcommand. pip install libcst" to stderr and returns 2. astor missing with --unparser astor: ast prints "Error: astor not installed. pip install astor" and returns 2, and the per-file worker reports "astor not installed" as that file's error. loguru is optional with the stdlib fallback described above.
+
+File collection: all commands gather with include_shebang_scripts=True except unused (only .py). regex extends the set: --lang all adds *.c, *.cpp, *.h, *.hpp, *.sh under each directory argument; other non-py languages add the corresponding extension glob; auto collects like py; final list sorted and de-duplicated. jtc with --language python gathers like ast; otherwise each file argument is taken directly (any suffix) and each directory contributes its *.py and *.rs files.
+
+Per-file invariants (all commands): empty files are skipped silently; an unchanged result is neither rewritten nor counted as changed; writes go through write_text_preserving_newlines; write failures become the per-file error "write-error: {exc}"; every transformed Python payload is validated with ast.parse before writing (messages: "Result failed AST validation: {exc}", "syntax-error-transformed: {exc}", "invalid result: {exc}" (regex, only for py), "just-the-code produced invalid Python: {exc}"); original files that fail to parse error as "syntax-error-original: {exc}".
+
+libcst: parse with libcst, apply the stripper with the flag mapping above (preserve_shebang = not --no-shebang etc.), and re-prepend the original first line when the shebang should survive but the transformed code lost it. Pool of max(1, min(workers, jobs)) with imap_unordered; per result print "[ERROR] {path}: {msg}" or "[UPDATED] {path} -> {c} comment(s), {d} docstring(s)"; if the pool raises, log "Pool failed ({exc}); falling back to serial." and process serially. Summary block: a 60-dash separator, then "Files scanned", "Files updated" (or "Files would change" under --dry-run), "Comments removed", "Docstrings removed", and "Errors" only when nonzero, colon-aligned. Return 2 if any file errored.
+
+ast: extract the leading header when shebang or file-comment preservation is on; strip docstrings; unparse with the chosen backend (ast.unparse or astor.to_source); prepend the header (ensuring one trailing newline on it); reapply kept comments (noqa only with --keep-noqa); ensure the output ends with a newline; validate; compare and write. comments_removed counts original comment tokens that were not kept. Report "[ERROR] {path}: {msg}" / "[UPDATED] {path} ({d} docstring(s))"; summary lines "Files scanned", "Files updated"/"Files would change", "Docstrings removed", "Comments removed", optional "Errors"; exit 2 on errors.
+
+regex: effective language is --lang, or the file suffix (dot stripped, lowercased) for all/auto; --hash-only strips hash comments and collapses runs of two or more newlines into one, otherwise the stripper table applies; py results validated. Report "[ERROR]"/"[UPDATED] {path}"; summary "Files scanned", "Files changed", optional "Errors"; exit 2 on errors.
+
+unused: collect; a file with nothing unused is untouched (reported only for errors); otherwise rewrite top-level statements, and unless --dry-run copy the file to path + ".bak" with shutil.copy2 and then write. Output: a "=== RESULTS ===" banner; per file with unused items, tag "[DRY-RUN]" or "[UPDATED]", the path, and lines "Unused functions: [...]", "Unused classes: [...]", "Unused variables: [...]", "imports: [binding names]"; per-file errors as "[ERROR] {path}: {msg}" (rewrite failures embed the full traceback). Always exit 0.
+
+jtc: language mapping: python forces "python"; rust or unknown extensions pass no --language; auto passes --language=python only for .py files. Run ["just-the-code", "-s", optional "--language={lang}", path] capturing text output; FileNotFoundError yields the error "'just-the-code' executable not found on PATH"; nonzero exit yields the stripped stderr or "exit code {rc}"; stdout is the new file content, AST-validated for .py, compared to current content, written back unless --dry-run. Report and summary as in regex; exit 2 on errors.
+
+Parallelism: spawn-context multiprocessing Pool sized max(1, min(workers, jobs)) everywhere; libcst/ast/regex/jtc stream results via imap_unordered; unused gathers results before reporting. Job tuples carry only picklables (path plus flags).
+
+## Constraints
+
+- Stdlib used: argparse, ast, fnmatch, io, multiprocessing, os, pathlib, re, shutil, subprocess, sys, tokenize, traceback, typing.
+- Optional third parties, each guarded: libcst (parse/transform/render for the libcst command), astor (alternative unparser), loguru (logging with stdlib fallback), and the external just-the-code executable on PATH (jtc).
+- Keep the design: scandir walk that never follows symlinks, spawn pools, pre-write AST validation, LF-forced in-place writes, .bak backup only for unused.
+- ; from __future__ import annotations; entry point runs mp.freeze_support() then raises SystemExit(main()) under the main guard.
+
+## Known Issues
+
+- split_leading_comments duplicates its last header line into the body when the entire file consists of header material (the loop ends without break and the body slice starts at the final index); the intended behavior is an empty body in that case.
+- The module docstring advertises flags that do not exist in the parser (--backup, --inplace, --no-module-docstring) and maps legacy script names to invocations; the CLI contract above is authoritative.
+- _LANG_EXTS, the libcst matchers import, concurrent.futures, and dataclasses are vestigial imports/definitions and are not required; run_parallel is unused by the subcommands but stays part of the public helper surface.
 """
 
 from __future__ import annotations

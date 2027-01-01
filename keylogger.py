@@ -7,6 +7,97 @@
 # On each "press" of a non-modifier, we log it. On each "release", we clear
 # the key from the held-down set.
 
+"""PROMPT: Implement a Termux terminal key logger that reads raw bytes from its own tty, reconstructs press/release and modifier events pynput-style, and records typed keys as privacy-preserving SQLite aggregates plus an optional owner-only plaintext log.
+
+## Goal
+
+Context: Termux on Android, run from an interactive shell. The tool captures only what the user types into the terminal it runs in (no X server, no system-wide hooks); everything stays local on the device.
+
+Inputs: raw stdin bytes while the terminal is in raw mode: printable characters (possibly multi-byte UTF-8), control bytes, and xterm/vt100 escape sequences.
+
+Outputs (independently toggleable):
+- SQLite database with aggregate key unigram/bigram counts (trigrams optional) bucketed by UTC time, optionally plus exact per-keystroke rows and full down/up event rows.
+- A plaintext append-only log file, one line per logged key, optionally UTC-timestamped.
+- Optional echo of each logged key through the loguru logger.
+
+Privacy posture: every created artifact is owner-only (mode 0o600, re-checked and tightened after writes); the default configuration stores counts and full events but not the exact per-keystroke sequence (that sink is opt-in and labeled less private); when a database already contains sensitive tables the current configuration does not intend to write, the tool warns and tells the user how to drop them.
+
+## Interface
+
+Constants (keep exact names and values): DEFAULT_SEND_LOGS_TO_SQLITE True; DEFAULT_SEND_COUNTS_TO_SQLITE True; DEFAULT_SEND_RAW_EVENTS_TO_SQLITE False; DEFAULT_SEND_TRIGRAM_COUNTS True; DEFAULT_SEND_ALL_EVENTS_TO_SQLITE True; DEFAULT_SEND_LOGS_TO_FILE True; DEFAULT_ECHO_KEYS_TO_STDOUT True; DEFAULT_DEBUG True; DEFAULT_LOG_PHYSICAL_KEYS True; DEFAULT_TIMESTAMP_FILE_LOGS True; DEFAULT_DISTINGUISH_MODIFIER_SIDES True; DEFAULT_BUCKET_MINUTES 1000; DEFAULT_LOG_FILE_NAME "/data/data/com.termux/files/home/tmp/keylogger.txt"; DEFAULT_SQLITE_FILE_NAME "keylogger.db"; DEFAULT_ENABLE_SQLITE_WAL True; OWNER_ONLY_FILE_MODE 0o600; SQLITE_COMMIT_EVERY_N_EVENTS 50; SQLITE_COMMIT_EVERY_SECONDS 5.0; BIGRAM_IDLE_RESET_SECONDS 2.0; MINIMUM_SQLITE_VERSION_FOR_UPSERT (3, 24, 0); LOCKED_IN_GARBAGE_COLLECTION_LIMIT 5; ESCAPE_SEQUENCES (bytes-to-name mapping described below); MODIFIER_KEYS (all alt/cmd/ctrl/shift generic and side variants); IGNORED_KEYS (empty list); REMAP (left/right modifier variants mapped to the generic key); SHIFTED_KEY_EQUIVALENTS (US-layout unshifted-to-shifted symbol pairs for the number row, brackets, semicolon, apostrophe, comma, period, slash, and the backslash-pipe pair); and the six SQL text constants: CREATE TABLE statements for the three WITHOUT ROWID aggregate tables (key_counts_agg, bigram_counts_agg, trigram_counts_agg, each keyed by bucket_utc plus key columns with an INTEGER count), the three UPSERT INSERT statements (INSERT ... ON CONFLICT DO UPDATE SET count = count + 1), and the three frequency view definitions (key_counts, bigram_counts, trigram_counts: total, frequency share, and running cumulative_frequency via a window function).
+
+Key: attribute container whose attributes are the strings "Key.alt" (plus alt_l/alt_r), cmd/cmd_l/cmd_r, ctrl/ctrl_l/ctrl_r, shift/shift_l/shift_r, up, down, left, right, home, end, page_up, page_down, insert, delete, backspace, tab, enter, esc, space, caps_lock, and f1 through f12; each attribute value equals its pynput-style "Key.<name>" string.
+
+KeyCode: value object for a character key. __slots__ is ("char",). __init__(char=None, vk=None) stores only char (vk is accepted and ignored for pynput compatibility). Classmethod from_char(char). __str__ returns repr(char) (quoted). __repr__ returns KeyCode(char=...). Equality compares char against other KeyCode instances only (anything else is unequal); hashable via (class, char).
+
+Config: dataclass with fields defaulting to the DEFAULT_* values: send_counts_to_sqlite, send_raw_events_to_sqlite, send_trigram_counts, send_all_events_to_sqlite, send_logs_to_file, timestamp_file_logs, echo_keys_to_stdout, debug, log_physical_keys, distinguish_modifier_sides (bools), log_file_name and sqlite_file_name (strings), enable_sqlite_wal (bool), bucket_interval_seconds (int, default DEFAULT_BUCKET_MINUTES * 60). Property uses_sqlite -> bool: true when counts, raw-events, or full-events is on. There is deliberately no send_logs_to_sqlite field: the --sqlite master switch only shapes defaults and validation.
+
+Functions:
+- build_parser() -> ArgumentParser
+- parse_args(argv: list[str] | None = None) -> Config; runs the validations below
+- key_is_a_symbol(key) -> bool: True when str(key) does not start with "Key."
+- canonicalize_key(key, distinguish_modifier_sides=False) -> str: applies REMAP unless sides are distinguished
+- canonicalized_modifiers(modifiers_down) -> set of canonicalized modifier strings
+- key_to_str(key) -> str: named keys render as <name>; character keys render as their unquoted character (repr quotes stripped after a latin-1/backslashreplace plus unicode-escape round trip, so control characters and non-latin-1 characters render as escapes or themselves)
+- normalize_ctrl_character(key, modifiers_down): with ctrl held, a single-character key whose code point is 1..26 becomes the corresponding lowercase-letter KeyCode
+- normalize_shifted_key_for_physical_logging(key, modifiers_down): with shift held, letters lowercase and shifted symbol pairs map back to the unshifted key (physical-key mode only)
+- format_logged_key(key, modifiers_down, log_physical_keys, distinguish_modifier_sides=False): canonicalize, ctrl-normalize, optionally shift-normalize, then key_to_str
+- equivalent_shifted_keys(key) -> set[str]: swapcase for letters plus the members of the matching SHIFTED_KEY_EQUIVALENTS pair; empty for multi-character keys
+- bucket_label(dt, interval_seconds=600) -> str: epoch of dt interpreted as UTC, floored to the interval, returned as a naive UTC ISO-8601 string
+- main(argv: list[str] | None = None) -> None: parse_args, build KeyLoggerApp, run
+
+TerminalListener(on_press=None, on_release=None): context manager (enter returns self, exit returns False); join() blocks and captures stdin; methods _emit_key (press then release), _emit_combo (press modifier, press key, release key, release modifier), _read_byte(timeout) -> bytes | None, _decode_utf8(first) -> str, _read_escape_sequence() -> bytes, _loop(), _handle_bytes(first), _handle_escape(seq).
+
+KeyLoggerApp(config) methods: __init__; get_file_mode(path); ensure_owner_only_permissions(path); ensure_sqlite_files_are_owner_only() (database plus -journal, -wal, -shm siblings); open_owner_only_log_file(path); commit_sqlite_if_needed(force=False); note_pending_sqlite_write(); close_sqlite_connection(); reconcile_shift_mismatch(key) -> bool; prepare_sqlite_file(); open_sqlite_connection(); configure_sqlite_journal_mode(); create_sqlite_tables(); sqlite_table_exists(name) -> bool; warn_about_legacy_sensitive_tables(); create_sqlite_views(); finish_sqlite_setup(); setup_sqlite_database(); log(key); record_unigram_count(bucket, key_str); record_bigram_count(bucket, key1, key2); record_trigram_count(bucket, key1, key2, key3); update_ngram_chain(bucket, log_entry, now_monotonic); full_log(key, event); key_down(key); key_up(key); preprocess(key, handler); run().
+
+CLI (no prog override, so prog is the script name; ArgumentDefaultsHelpFormatter): no positionals. Paired toggles, store_true/store_false pairs sharing a dest: --sqlite/--no-sqlite (send_logs_to_sqlite), --counts/--no-counts (send_counts_to_sqlite, parser default None meaning follow the master switch), --raw-events/--no-raw-events (send_raw_events_to_sqlite), --trigrams/--no-trigrams (send_trigram_counts), --file/--no-file (send_logs_to_file), --full-events/--no-full-events (send_all_events_to_sqlite), --file-timestamps/--no-file-timestamps (file_timestamps), --wal/--no-wal (enable_sqlite_wal); parser defaults come from the matching DEFAULT_* constants. One-sided store_true flags, default False: --physical-keys, --modifier-sides, --debug, --stdout. Value flags: --bucket-minutes (int, default 1000), --sqlite-file (default "keylogger.db"), --log-file (default the Termux tmp path). The effective CLI defaults for physical-keys, modifier-sides, debug, and stdout are False even though the corresponding DEFAULT_ constants are True, because parse_args always passes the argparse values.
+
+Exit codes: argparse validation failures exit 2 with a usage message; SystemExit with a message (termios/tty unavailable, or stdin not a TTY) exits 1 printing the message; Ctrl+C stops capture and the process exits 0 (main returns None).
+
+## Behavior & Invariants
+
+Logging setup: on import remove the loguru default handler and add sys.stderr at INFO with format {time:YYYY-MM-DD HH:mm:SS} : {level:<5} : {message}. When config.debug is on, run() re-adds the stderr sink at DEBUG.
+
+Capture loop: join() refuses to run (SystemExit with a clear message) when termios/tty are unavailable or stdin is not a TTY. It saves the termios attributes, sets raw mode, and loops: select() on stdin with a 0.1 second timeout; on data, decode and dispatch. A finally block always restores the saved attributes with TCSADRAIN and writes one newline to stdout (errors swallowed) so the shell prompt stays clean.
+
+Byte decoding: bytes below 0x80 are ASCII; lead bytes of 2-, 3-, or 4-byte UTF-8 sequences collect continuation bytes with a 0.05 second timeout each and decode as UTF-8, falling back to latin-1 on UnicodeDecodeError or invalid lead bytes.
+
+Event synthesis from bytes:
+- Control bytes 0x01 through 0x1a emit the combo ctrl + the corresponding lowercase letter (press modifier, press key, release key, release modifier). Byte 0x03 (Ctrl+C) additionally stops the loop.
+- 0x08 and 0x7f emit backspace; 0x09 tab; 0x0a and 0x0d enter; 0x20 space; anything else emits a character KeyCode for the decoded text.
+- ESC starts sequence reading with 0.05 second timeouts: a lone ESC becomes the esc key; a CSI sequence (ESC, bracket, then bytes until a letter or tilde) is looked up in ESCAPE_SEQUENCES, covering arrows, home/end (H, F, 1~, 7~, 4~, 8~), insert/delete, page up/down, shift+tab (ESC [ Z as tab), and f1 through f12 (SS3 ESC O P/Q/R/S and CSI 11~ through 24~); ESC followed by one printable UTF-8 character emits an Alt+char combo; undecodable or unknown sequences log a debug line and emit nothing.
+
+Logging pipeline (per non-modifier press): modifiers are the currently-down keys filtered to MODIFIER_KEYS, canonicalized per distinguish_modifier_sides, deduplicated preserving order. When physical logging is off, shift is dropped if it is the only modifier and the key is a character key. The log entry is the sorted modifier key_to_str values joined with " + " around format_logged_key of the key. Echo (when enabled) is logger.info of the entry prefixed "key: ".
+
+Counts: the bucket label floors the current aware UTC time to bucket_interval_seconds. Every plain or combo entry records a unigram upsert on (bucket, entry). A bigram (previous entry, current entry) is recorded only when the current entry is plain (contains no " + "), a previous plain entry exists, the monotonic gap is at most BIGRAM_IDLE_RESET_SECONDS (2.0 s), and the bucket matches; trigrams (when enabled) additionally use the retained second-previous plain entry, which is kept only when a bigram was just emitted. Combo entries, idle gaps, and bucket changes reset the chain state. All count writes use the UPSERT statements so duplicates accumulate.
+
+SQLite setup (setup_sqlite_database order): refuse with SystemExit when counts are on and sqlite3.sqlite_version_info is below 3.24.0, advising --no-counts --raw-events as the alternative; touch the database file owner-only if absent; connect with check_same_thread=False; register the connection closer with atexit exactly once; warn about legacy key_log / full_key_log / trigram_counts_agg tables that exist but are not intended by the current config (message includes what each leaks and a DROP TABLE hint); enable WAL via PRAGMA journal_mode when configured (INFO log); create the intended tables IF NOT EXISTS (key_counts_agg and bigram_counts_agg when counts on, trigram_counts_agg additionally when trigrams on, key_log (time_utc, key_code) for raw events, full_key_log (time_utc, key_code, event_type) for full events); drop and recreate the views (the trigram view only when trigrams are on); commit and re-check permissions.
+
+Commit policy: each row write increments a pending counter and checks: commit when pending reaches SQLITE_COMMIT_EVERY_N_EVENTS (50), when SQLITE_COMMIT_EVERY_SECONDS (5.0) have elapsed since the last commit, or when forced (close/atexit). After each commit, re-tighten owner-only permissions on the database and its journal/wal/shm siblings and reset the counter and timer.
+
+File sink: each logged key opens the log file with O_APPEND, O_CREAT, O_WRONLY and mode 0o600, re-verifies the mode, writes the entry plus a newline, and closes. With timestamps on, the line is the naive-UTC ISO timestamp, a comma, then the entry.
+
+Full events: when enabled, every press and release writes (timestamp, key_to_str of the canonicalized key, DOWN or UP) to full_key_log, before the press logs the key and before the release removes it.
+
+Down/up state machine: down appends the key if not already down (duplicates ignored) and logs non-modifiers. Up removes the key; a release with no matching press first tries shift-equivalent reconciliation (removing the held swapcase or shifted-pair equivalent, with a debug line) and otherwise logs a warning; when the down set reaches LOCKED_IN_GARBAGE_COLLECTION_LIMIT (5) with no modifiers held, it is cleared entirely to recover from stuck keys. preprocess() canonicalizes each event (debug-logging remaps), drops IGNORED_KEYS, and forwards to the handler.
+
+Validation (in order, via parser.error): --bucket-minutes must be a positive integer; counts/raw-events/full-events require the SQLite master switch (message says to remove --no-sqlite); --trigrams requires counts; at least one sink (any DB sink, --file, or --stdout) must be enabled.
+
+run(): logs info banners (setup, effective config, output paths), sets up SQLite when used, then runs the listener with press and release routed through preprocess into key_down and key_up; Ctrl+C exits cleanly.
+
+## Constraints
+
+- Stdlib modules: argparse, atexit, dataclasses, datetime, os, select, sqlite3, stat, sys, time, typing. Third-party: loguru only, with the stderr sink specified above. Guarded import: termios and tty may be absent (set to None) on non-Unix platforms; the listener then refuses at join().
+- Keep the single-threaded select loop (no worker threads), the per-write open/append/close file strategy, WITHOUT ROWID aggregate tables, UPSERT-based counting, drop-and-recreate views, and the atexit close hook.
+- ; from __future__ import annotations; entry point raises SystemExit(main()) under the main guard.
+- Per-keystroke work stays O(1) in the down-set size and a bounded number of SQL statements per key.
+
+## Known Issues
+
+- bucket_label is annotated dt: str in the source but actually receives an aware datetime. The correct contract is a datetime (aware or naive, both treated as UTC); implement the working behavior and annotate the parameter as datetime.
+- The --stdout help text says keys are echoed to stdout, but the echo goes through loguru whose sink is sys.stderr (writing to stdout in raw mode is also unreliable). Keep the stderr sink; the help string may keep saying stdout.
+"""
+
 from __future__ import annotations
 import argparse
 import atexit

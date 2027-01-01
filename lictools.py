@@ -1,37 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-License manager CLI.
+"""PROMPT: Implement a license manager CLI with three subcommands: collect (concatenate license files into one output), clear (truncate discovered license files), and strip (remove license text patterns from non-binary files).
 
-Subcommands:
+## Goal
+All subcommands target a directory (-d, default current). collect gathers files whose name contains "license" case-insensitively into -o (default /sdcard/all2.txt), separated by three newlines; clear empties every file named with a license prefix and a whitelisted suffix or no suffix; strip deletes pattern blocks (read from -p, separated by -g blank lines) from every non-binary file, logging per-file byte savings.
 
-    collect:
-        concatenates the discovered license files into one file
+## Interface
+- _RGLIB_SKIP_DIRS standard skip set; rglob(root, pattern="*", skip_dirs=None) scandir-based recursive matcher (no symlink following, prune skip_dirs, swallow OSError, delegate slashed patterns).
+- dh contracts as used: atomic_write(path, data, encoding=...) crash-safe write; fsz(n) human-readable byte-size string; get_nobinary(directory) -> list[Path] of recursively collected text (non-binary) files.
+- cmd_collect(directory: Path, output_file: Path, exclude_dirs: set[str]) -> None: recursive generator with PermissionError swallowed, skipping excluded directories and the output file itself; prints "Found {n} files", per file "Added: {p}" or "Skipping unreadable file: {p}", writes contents with a three-newline separator between (never after the last) files, ends with "Finished: {out} created."; creates the output parent directory first.
+- cmd_clear(directory: Path, valid_exts: list[str]) -> None: rglob("*"), skip symlinks and non-files, keep names starting with "license" case-insensitively whose suffix is in valid_exts or absent; print each "name suffix" pair, then "Found {n} license files", then truncate each file to empty text via atomic_write.
+- cmd_strip(directory: Path, patterns_file: Path, gap: int) -> None: missing patterns file -> "Error: License file not found: {p}" and stop; patterns are the file text split on gap-or-more blank lines, stripped, empties dropped; none -> "No patterns found. Exiting."; print a blank line, then files from get_nobinary; none -> "No files to process."; per file read UTF-8 with errors ignored, regex-escape each pattern with embedded newlines replaced by flexible whitespace so block shapes still match, substitute case-insensitively across lines; when the text length changed rewrite atomically and print "{name} updated | {fsz(diff)}" with diff = old minus new size.
+- main() -> None.
 
-    clear:
-        empties them and
+Parser: description "Unified License Manager CLI"; required subparsers: collect (-d/--dir Path default Path(), -o/--output Path default Path("/sdcard/all2.txt"), -e/--exclude nargs + default [".git"], passed as a set), clear (-d, -E/--exts nargs + default [".md", ".txt", ".rst"]), strip (-d, -p/--patterns Path default Path("/sdcard/lic"), -g/--gap int default 3).
 
-    strip:
-        removes the license text patterns (read from -p) from every non-binary file, with
+## Behavior & Invariants
+- collect writes with a plain open handle, not atomically; unreadable files are skipped without aborting the run.
+- strip detects change by comparing text length, not content identity.
 
-    -g:
-        separating the patterns by blank lines.
-
-Usage:
-    lictools {collect,clear,strip} [-d DIR] [options]
-
-Subcommands:
-    collect Concatenate license files into one file clear Empty the contents of discovered license files strip Strip text patterns from non-binary files
-
-Options:
-    -d, --dir Target directory (default: current) -o, --output Output file path -e, --exclude Directories to exclude --exts Extensions to target -p, --patterns File containing license patterns -g, --gap Number of newlines separating patterns
-
-Examples:
-    $ lictools collect -o LICENSES.txt $ lictools strip -p patterns.txt
-
-Command-line script:
-    run python lictools.py or the lictools command.
-
+## Constraints
+Stdlib argparse, fnmatch, os, pathlib, re, typing. External dh (atomic_write, fsz, get_nobinary).  and from __future__ import annotations required. Entrypoint raises SystemExit(main()).
 """
 
 from __future__ import annotations

@@ -1,17 +1,37 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Generate requirements.txt files by inspecting Python source files for
-third-party imports.
+"""PROMPT: Implement a requirements.txt generator that walks a Python source tree, extracts third-party top-level imports with AST parsing under a multiprocessing pool, filters out stdlib, local and installed modules, and writes cleaned requirements files.
 
-This script scans Python files in the current directory or its
-subdirectories, identifies third-party imports, and generates
-requirements.txt files listing packages that need to be installed.
+## Goal
+From the current working directory (a Termux project tree), collect every top-level module imported by .py files, subtract stdlib modules, local packages and modules, and dot-relative or future imports, then write requirements.txt listing only modules that are not installed (the gap to fill). With -s, produce one requirements.txt per qualifying subdirectory plus a combined root file. Progress and timing print to stdout.
 
-Features: - Scans all .py files recursively - Identifies third-party
-imports (excludes stdlib and local packages) - Optionally generates
-separate requirements.txt for each subdirectory - Uses multiprocessing
-for faster processing - Provides progress feedback for large codebases
+## Interface
+- Module constants: _RGLIB_SKIP_DIRS (the standard heavy-directory set: VCS dirs, caches, venvs, env dirs, node_modules, site-packages, dist, build, target, IDE dirs, __pypackages__, .gradle); NUM_WORKERS = 8; SKIP_DIRS = {.git, __pycache__, tests, test, .pytest_cache, .mypy_cache, .ruff_cache, .tox, .eggs, *.dist-info}.
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive matcher; never follows symlinks; prunes directories by exact name match against skip_dirs; patterns containing a slash delegate to pathlib.rglob; entries whose name fnmatch-matches the pattern are collected.
+- get_local_packages(start_path: Path) -> set[str]: names of directories owning an __init__.py at any depth, excluding paths whose parts hit SKIP_DIRS.
+- ImportVisitor(ast.NodeVisitor): collects top-level module names from ast.Import (first segment of each alias) and level-0 ast.ImportFrom (first segment of the module).
+- _process_file(path) -> tuple of (path, imports set, success bool, error or None): read utf-8, ast.parse, visit; SyntaxError, UnicodeDecodeError and other exceptions become the error string prefixed with their type.
+- has_python_files(dir_path) -> bool: any .py outside SKIP_DIRS, False on PermissionError or OSError.
+- find_imports_for_directory(dir_path, start_path, std_libs, all_local_packages) -> sorted list of third-party names: files under dir_path excluding test-named files (prefixes test_ and tests_, suffixes _test.py and _tests.py) and SKIP_DIRS parts; parsed via a multiprocessing.Pool of NUM_WORKERS mapping _process_file; local names are the directory's top-level .py stems plus its local packages plus all_local_packages; drop stdlib, local, dotted and __future__ names.
+- save_requirements_file(modules, output_path, pkgz) -> bool: keep only modules whose resolved version string contains Not Installed and that do not start with an underscore; write name==version lines, then rewrite the file stripping the version markers (Not Installed, the NA and unknown variants, and the == separator), dropping empties, duplicates, underscore names and anything present in pkgz (installed distributions); when nothing remains, delete the output file if it exists and return False; otherwise write the newline-joined names and return True.
+- get_version(module_name) -> str: importlib.metadata.version first; on PackageNotFoundError use importlib.util.find_spec, where None means Not Installed; otherwise import the module and return the first attribute whose name mentions a version and holds a str or number; exceptions yield the unknown variant; a spec without a usable attribute yields the NA variant.
+- get_valid_subdirs(start_path) -> sorted list of immediate subdirectories that are not hidden, not dunder-prefixed, not in SKIP_DIRS and contain Python files.
+- main() -> None with argparse -s/--save-separate store_true; the __main__ guard exits with status 0.
 
+## Behavior & Invariants
+- Default mode: gather all .py files under cwd whose relative parts avoid SKIP_DIRS, bucketed by first path segment (or a dot marker for top-level files); with more than 50 buckets print per-directory progress lines with file counts and timings; one Pool per bucket; print a module and version table (columns 20 and 15 wide over a 40-dash rule) for every candidate not starting with an underscore; then save_requirements_file for cwd/requirements.txt. Whenever no uninstalled modules survive, an existing requirements.txt is deleted and a friendly message printed.
+- -s mode: iterate get_valid_subdirs, print indexed progress without a trailing newline per directory, write per-directory requirements via save_requirements_file, collect the created module lists, and finally build the root requirements.txt (or delete an existing one when nothing qualified). Status messages mark created, all-installed and no-imports outcomes.
+- Total elapsed time is printed when it exceeds one second.
+- Concurrency: multiprocessing.Pool with 8 processes, one pool per directory batch; failed parses are ignored silently (their error strings are dropped).
+- An empty tree prints a no-files message after cleanup and returns.
+
+## Constraints
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`.
+- Stdlib: argparse, ast, collections (defaultdict), fnmatch, importlib.metadata, importlib.util, numbers, os, pathlib, time, typing; multiprocessing.Pool imported lazily.
+- External dh: STDLIB, a collection of stdlib module names usable as a set, and get_installed_pkgs(), the names of installed distributions; both loaded once in main.
+- Keep the scandir rglob, the per-directory Pool pattern, and the two-pass write-then-clean requirements writer.
+
+## Known Issues
+- SKIP_DIRS contains the *.dist-info pattern but every consumer tests membership with exact part equality, so it never matches anything. Intended behavior: match SKIP_DIRS entries against each path part with fnmatch so .dist-info directories are actually skipped.
 """
 
 from __future__ import annotations

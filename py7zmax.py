@@ -1,14 +1,15 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Compress a single file into a .7z archive with maximum LZMA2 settings. Writes <name>.7z with the LZMA2 filter at preset 9 plus the extreme flag, replaces the file atomically and removes the original once the archive is complete. Existing archives are never overwritten.
+"""PROMPT: Implement py7zmax.py, a CLI that compresses one file into a .7z archive with maximum LZMA2 settings, replaces the file with the archive atomically, and removes the original once the archive is complete.
 
-Usage:
-    py7zmax FILE
+## Interface
+- def main() -> int: exit-code function; wrapped in raise SystemExit(main()).
 
-Examples:
-    $ py7zmax dump.sql Runs as a script (python py7zmax.py) in the directory it should act on; the module can also be imported.
+## Behavior and invariants
+CLI: exactly one argument. Wrong count: print "Usage: ARGV0 <file>" to stderr, return 2. Source not a regular file: print "Error: 'SRC' is not a regular file" to stderr, return 1. Target is the source name plus .7z, a sibling of the source; if it already exists, print "Error: 'DST' already exists" to stderr and return 1 — existing archives are never overwritten. Compression uses py7zr with the filter list {"id": py7zr.FILTER_LZMA2, "preset": 9 bitwise-or lzma.PRESET_EXTREME} into a temporary sibling DST.7z.tmp via py7zr.SevenZipFile(tmp, "w", filters=filters), storing the file under arcname equal to its own name. The finished temp archive's bytes are moved onto the final path with dh.atomic_write(dst, tmp.read_bytes(), format="bytes") (atomic temp-file-then-replace). On any exception, including BaseException: suppress FileNotFoundError and unlink the temp archive, then re-raise — the original file is never deleted in that case. On success unlink the source, print "OK: 'SRC' -> 'DST' (original removed)", return 0.
 
+## Constraints
+Shebang "#!/data/data/com.termux/files/usr/bin/env python"; from __future__ import annotations; stdlib contextlib, lzma, os, pathlib, sys; py7zr imported inside main; dh.atomic_write as the only dh helper.
 """
 
 from __future__ import annotations

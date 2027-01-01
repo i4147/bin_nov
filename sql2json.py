@@ -1,8 +1,35 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Convert SQL INSERT dump files to streaming newline-delimited JSON.
+"""PROMPT: Implement a CLI that converts SQL INSERT dump files into newline-delimited JSON files, scanning statements out of large inputs with a streaming character scanner and converting files in parallel worker processes.
 
+## Goal
+
+Termux CLI. Inputs: SQL files or directories (default: current directory, recursively, files with a .sql suffix case-insensitively). Output: one .jsonl file per input, written either beside each source or into --output-dir; each INSERT INTO statement becomes one JSON object per row tuple.
+
+## Interface
+
+Constants: READ_CHUNK_BYTES 1048576; DEFAULT_ENCODING "utf-8". Regex behavior: INSERT_START_RE (verbose, case-insensitive) matches INSERT (optionally IGNORE) INTO followed by a table name and optional parenthesized column list and then VALUES; table and column tokens may be backtick-quoted (with doubled backticks), double-quote-quoted (with doubled quotes), square-bracket-quoted, or bare word/dollar/dotted names. IDENTIFIER_RE recognizes one such quoted or plain identifier. INTEGER_RE matches optionally signed digit runs; FLOAT_RE matches optionally signed decimals and exponent forms.
+
+Dataclasses (frozen, slots): Job(source: Path, destination: Path, overwrite: bool); Result(source: Path, destination: Path, rows: int = 0, error: str | None = None).
+
+Functions (signatures per digest): rglob (scandir walker: no symlinks followed, heavy directories skipped, fnmatchcase on names); parse_args() -> argparse.Namespace; discover_sql_files(inputs) -> sorted list of unique resolved .sql paths (a file input lacking the .sql suffix, or a missing or inaccessible input, logs a warning and is skipped; OSError while inspecting logs a warning); output_path_for(source, output_dir) -> Path: stem plus .jsonl beside the source when output_dir is None, otherwise output_dir / stem + "_" + 8 lowercase hex digits derived from the parent directory path (built-in string hash masked to 32 bits) + .jsonl — because Python randomizes string hashing this suffix is stable within a run but may differ between interpreter runs; normalize_identifier(token) strips whitespace, unquotes backtick/double-quote/bracket forms (un-doubling embedded quotes), and returns the token unchanged when it matches nothing; split_top_level(text, separator=",") splits on separators that sit outside quotes and parentheses, treating a backslash inside a single-quoted span as escaping the next character and honoring doubled quotes, and strips each part; parse_columns(column_group) strips the outer parentheses, splits and normalizes, returning None for an absent or empty group; decode_sql_string(value) unquotes a single-quoted literal, un-doubles quotes, and replaces the MySQL backslash escape sequences for backslash, NUL, backspace, newline, carriage return, tab, ctrl-Z, quote and double-quote; parse_value(token) maps NULL to None, TRUE/FALSE to booleans, single-quoted tokens to decoded strings, integer and float matches to int and float (falling back to the raw token when conversion fails), else the stripped token; iter_insert_statements(path, encoding, chunk_bytes=READ_CHUNK_BYTES) yields candidate statements using a codecs incremental decoder with errors="replace", a per-character scanner tracking single/double/backtick quote state across chunk boundaries, treating a semicolon outside quotes as the statement end, and yielding a statement only when INSERT_START_RE matches (the decoded tail is flushed at end of input); extract_tuples(values_text) yields the inner text of each top-level parenthesized group, quote-aware and honoring backslash escapes inside single quotes; rows_from_statement(statement) yields one dict per tuple: table is the last dotted component of the matched table name, normalized; with no column list the row is {"_table": table, "_values": [values]}, otherwise {"_table": table} plus each column mapped to the value at its index (None when values run short) plus "_extra_values" (list) when values outnumber columns; convert_file(job, encoding, strict) -> Result; worker(payload) = convert_file applied to the tuple; main() -> int.
+
+CLI: positionals inputs nargs="*" type=Path; -o/--output-dir type=Path; -O/--overwrite store_true; -e/--encoding default utf-8; -s/--strict store_true. __main__ calls multiprocessing.freeze_support() then exits with main()'s code.
+
+## Behavior & Invariants
+
+- Rows are serialized with json.dumps(ensure_ascii=False, separators=(",", ":"), allow_nan=False) plus a newline; serialization failures (for example an infinity produced by float parsing) count as malformed INSERT data: in strict mode the exception propagates into the Result error, otherwise a "Skipping malformed INSERT in <file>" warning is logged and that statement is dropped.
+- An existing destination is skipped with Result error "output exists (use --overwrite)" unless --overwrite.
+- Each file's lines are accumulated and written in a single atomic_write(destination, text, trailing_newline=False) — there is never a partial output file. Any other exception becomes a Result error of the form "ExceptionType: message".
+- Execution: a Pool of MAX_WORKERS (from dh) processes consumes jobs through imap_unordered with chunksize = max(1, min(32, len(jobs) // (MAX_WORKERS * 4) or 1)); per-file errors are logged, successes print a progress line; a final summary counts files, rows and failures. Exit 1 when any file failed, 0 otherwise; no .sql files found logs an error and exits 2.
+
+## Known Issues
+
+main() passes printf-style templates to print() for the progress and summary lines, so the literal percent placeholders are printed next to the values; the intended output interpolates them, giving lines of the form "source -> destination (N rows)" and "Completed: X file(s), Y row(s), Z failure(s).". Also note the statement scanner closes its quote state on a backslash-escaped quote (unlike split_top_level and extract_tuples, which honor escapes); both behaviors are as specified.
+
+## Spec Gaps
+
+None beyond the above; the --encoding option is applied to the incremental decoder only.
 """
 
 from __future__ import annotations

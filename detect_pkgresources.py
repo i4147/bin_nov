@@ -1,4 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a multiprocessing scanner that detects deprecated pkg_resources usage in Python files and can autofix it by rewriting calls to importlib/packaging equivalents and inserting the required import lines.
+
+## Goal
+Sweep .py files (given paths, or the current directory recursively) and either report (default) or autofix (with -a) uses of pkg_resources. Report mode lists, per affected file, the matched call patterns with line numbers and the imports needed to migrate. Autofix mode rewrites each deprecated call to its modern replacement, strips the pkg_resources import lines, inserts the new import statements near the top of the file, and summarizes the fix count. Termux CLI using a process pool for speed.
+
+## Interface
+Constants:
+- _RGLIB_SKIP_DIRS: skip table for the walker (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle).
+- REPLACEMENTS: ordered mapping of call regex to replacement text, each pattern matching the literal pkg_resources, a dot, the method name, and an opening parenthesis (the dot and parenthesis are regex-escaped in the implementation): resource_filename and resource_string both become importlib.resources.files; require becomes packaging.requirements.Requirement; get_distribution becomes importlib.metadata.version; iter_entry_points becomes importlib.metadata.entry_points; parse_version becomes packaging.version.Version. Iteration order is the order just listed.
+
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir recursive fnmatch walk; never follows symlinks; skips skip-dir names; unreadable dirs silently ignored; slashed patterns delegate to pathlib rglob.
+- detect_pkg_resources(path: Path) -> dict: read the file as UTF-8; on OSError or UnicodeDecodeError return {"file": path, "error": str(e), "found": False}. When no line matches an import of pkg_resources (a line starting with "import pkg_resources" or "from pkg_resources"), return {"file": path, "found": False}. Otherwise return {"file": path, "found": bool(usages), "usages": [{"pattern": <regex source>, "line": <1-based line number>}, ...] and "imports_needed": sorted list} where line numbers are counted on the original content (newlines before the match start plus one) and imports_needed maps usages to modules: resource_filename/resource_string to importlib.resources; require to packaging.requirements; get_distribution and iter_entry_points to importlib.metadata; parse_version to packaging.version.
+- autofix_pkg_resources(path: Path) -> dict: read as UTF-8; on failure return {"file": path, "error": str(e), "fixed": False}. Steps: remove whole import lines beginning with "import pkg_resources" or "from pkg_resources"; apply every REPLACEMENTS substitution whose pattern is present, collecting the needed import modules from the replacement text (importlib.resources, packaging.requirements, importlib.metadata, packaging.version); if any are needed, insert lines "import <module>" (sorted, newline-separated, plus a trailing newline) immediately after an optional shebang line and an optional module docstring, or prepend them when that anchor does not match. If content changed, write the file back in place with a plain UTF-8 write (not atomic) and return {"file": path, "fixed": True, "imports_added": sorted list}; a write OSError returns {"file": path, "error": "Write failed: <e>", "fixed": False}; unchanged content returns {"file": path, "fixed": False, "reason": "No changes needed"}. Must be module-level (picklable) for the process pool.
+- collect_python_files(paths: list[str]) -> list[Path]: a given path that is a file with a .py suffix is included directly; a directory contributes its recursive *.py matches; everything else is ignored; results are deduplicated and sorted.
+- main() -> None; __main__ guard: raise SystemExit(main()).
+
+CLI (description "Detect and autofix deprecated pkg_resources usage.", RawDescriptionHelpFormatter with a five-line examples epilog): positional paths (nargs "*", default current directory recursively); -a/--autofix (store_true, replace with importlib/packaging); -j/--jobs (int, default 4, number of parallel processes).
+
+## Behavior & Invariants
+- File discovery happens before any pool work; with no files print "No .py files found." and exit 0. Otherwise print "Found <n> file(s) | Mode: AUTOFIX or REPORT" followed by a blank line.
+- Work runs in a multiprocessing.Pool with exactly jobs processes and pool.map, so results arrive in file order.
+- Report mode per found file: "⚠ <path>" (Unicode warning sign), then "   Line <n>: <pattern>" per usage, then "   Imports: <comma-space-joined modules>" and a blank line. Files that merely import pkg_resources without matching call patterns produce no output. Footer: blank line, "Found pkg_resources in <n>/<total> file(s)", and when n is positive "Run with -a to autofix.".
+- Autofix mode per file: error results print "❌ <path>: <error>" (Unicode cross mark); fixed files print "✓ <path> | Added: <imports>" (Unicode check mark) and are counted; unchanged files print "- <path>: <reason>" only when the reason is not "No changes needed" (i.e. files never touched by pkg_resources are silent). Footer: blank line and "Fixed <n>/<total> file(s)".
+- KeyboardInterrupt prints two newlines then "Interrupted by user."; any other exception prints "Error: <e>"; both leave the process exit status 0 (main returns None through SystemExit).
+- Autofix is line-based rewriting, not an AST transform: it does not verify the result still parses, and imports_needed insertion goes after shebang and docstring only.
+
+## Constraints
+- Shebang exactly: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations required.
+- Stdlib only: argparse, fnmatch, os, pathlib, re, and multiprocessing (Pool imported inside main). No third-party dependencies.
+- Keep the os.scandir walk with the skip table and no symlink following; keep the process pool with pool.map (ordered results); keep the ordered REPLACEMENTS iteration since the first matching substitution wins for shared prefixes.
+
+## Known Issues
+- Autofix writes results with a plain open-for-write instead of the corpus's usual atomic temp-and-rename; a crash mid-write can truncate the target. The specified behavior keeps the plain write (documented above), so implementers must not silently switch to atomic writes and change observable semantics; a temp-then-rename implementation is acceptable only if failure modes (error dict with "Write failed") are preserved.
+"""
+
 from __future__ import annotations
 import argparse
 from fnmatch import fnmatchcase

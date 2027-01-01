@@ -1,7 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Print rows of random 24-bit colour swatches using ANSI escape codes.
+"""PROMPT: Implement a terminal color swatch generator that prints rows of random 24-bit color blocks with optional value labels, reproducible seeding, and pipe-safe output.
 
-Stdlib only. Tuned for speed and low memory on Termux.
+## Goal
+colorblocks prints N rows (default: a random count) of width-W space swatches, one random RGB color per row, using ANSI 24-bit background colors. Stdlib only; tuned for speed and low memory on Termux; honors the NO_COLOR convention; survives closed pipes.
+
+## Interface
+- __version__ = "2.0.0"; RESET = the ANSI reset escape (ESC byte 0x1B followed by [0m); DEFAULT_WIDTH = 8; MAX_WIDTH = 200; CHUNK_PIXELS = 4096; BATCH_ROWS = 512; RANDOM_ROWS_BOUND = 1000; EPILOG: a multi-line examples-and-environment help text rendered with RawDescriptionHelpFormatter.
+- iter_secure(count: int) -> Iterator[tuple[int, int, int]]: colors from os.urandom, read in bulk chunks of CHUNK_PIXELS times 3 bytes.
+- iter_seeded(count: int, rng: random.Random) -> Iterator[tuple[int, int, int]]: rng.getrandbits(24) split into three bytes (reproducible, not secure).
+- make_formatter(width: int, color: bool, show_values: bool, hex_mode: bool) -> Callable[[int, int, int], str]: builds the row formatter once; the swatch is width spaces wrapped in the background escape ESC[48;2;R;G;Bm plus the reset when color is on, else plain spaces; when labels are shown append a space and either #rrggbb or the decimal triple.
+- write_rows(rows, fmt, out: TextIO) -> int: format the rows, join BATCH_ROWS at a time with newlines, flush at the end, return the row count.
+- bounded_int(lo: int, hi: int | None = None) -> Callable[[str], int]: argparse type rejecting non-integers ("invalid integer: {value!r}") and out-of-range values ("must be >= {lo}" or "must be between {lo} and {hi}, got {n}").
+- build_parser() -> argparse.ArgumentParser: prog colorblocks, description "Print random 24-bit colour swatches in the terminal."; -n/--count type bounded_int(0), default None; -w/--width type bounded_int(1, MAX_WIDTH), default 8; --hex store_true; -q/--quiet store_true (hide labels); --plain store_true (no ANSI colors); --seed int default None; --version action=version printing "{prog} {__version__}".
+- main(argv: list[str] | None = None) -> int; entry raises SystemExit(main()).
+
+## Behavior & Invariants
+- --plain together with --quiet is rejected via parser.error (exit 2) because it would print only blank lines.
+- Color is disabled by --plain or by a non-empty NO_COLOR environment variable.
+- Without -n the row count is max(0, X - 1) where X is secrets.randbelow(1000) unseeded or rng.randrange(1000) seeded; seeded mode uses iter_seeded with random.Random(seed), otherwise iter_secure.
+- BrokenPipeError redirects stdout to os.devnull via dup2 so the exit-time flush cannot raise again, and returns 0; KeyboardInterrupt returns 130; normal completion returns 0.
+
+## Constraints
+Shebang line: #!/data/data/com.termux/files/usr/bin/env python. Must include from __future__ import annotations. Stdlib only: argparse, os, random, sys, collections.abc, secrets, typing.
 """
 
 from __future__ import annotations

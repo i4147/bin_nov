@@ -1,17 +1,34 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Classify PyPI packages from a list file as pure-Python,
-native-extension, or not-found.
+"""PROMPT: Implement a PyPI classifier that sorts a newline-separated package list into pure-Python, native-extension, and not-found buckets using parallel JSON API queries.
 
-Regenerate this script: read newline-separated package names from a
-file, query https://pypi.org/pypi/<name>/json with requests, decide
-"native" when any release filename suggests compiled wheels
-(.so/.pyd/.dll/win_amd64/manylinux/macosx) else "pure" or "not_found",
-use a fixed 8-worker multiprocessing Pool selected by --pool-method
-(map, starmap, imap_unordered, apply_async), and write
-pure_python.txt, native_extensions.txt, and not_found.txt, logging
-with loguru.
+## Interface
+Constants:
+- POOL_WORKERS = 8; POOL_METHODS = ("map", "starmap", "imap_unordered", "apply_async").
+- PYPI_URL = "https://pypi.org/pypi/{name}/json" (formatted with the package name).
+- REQUEST_TIMEOUT = 10 (seconds).
+- NATIVE_MARKERS = (".so", ".pyd", ".dll", "win_amd64", "manylinux", "macosx") — substring tests against lowercased release filenames.
+- PURE_OUTPUT = Path("pure_python.txt"); NATIVE_OUTPUT = Path("native_extensions.txt"); MISSING_OUTPUT = Path("not_found.txt").
+- PackageResult type alias: a (name, verdict) tuple with verdict "pure", "native", or "not_found".
 
+Functions:
+- has_native_wheels(info: dict[str, Any]) -> bool: inspects the "urls" list; a non-list returns False; each dict entry's lowercased "filename" containing any marker means native.
+- check_package(name: str) -> PackageResult.
+- _check_package_tuple(item) -> PackageResult: applies check_package to item[0].
+- _run_pool(packages: Sequence[str], method: str) -> list[PackageResult].
+- load_packages(path: Path) -> list[str]: stripped non-empty lines read as UTF-8; on OSError it logs an error and returns an empty list.
+- write_lines(path: Path, lines: Sequence[str]) -> None: newline-joined with NO trailing newline; on OSError it logs an error.
+- parse_args() -> argparse.Namespace; main() -> int.
+
+CLI (description from the module docstring): positional package_list (path to a one-package-per-line file); --pool-method (choices POOL_METHODS, default "map"; multiprocessing Pool dispatch method).
+
+## Behavior & Invariants
+- check_package: GET with the 10-second timeout; any non-200 status or a non-dict JSON body means "not_found"; a native marker in any release filename means "native"; otherwise "pure". ANY exception is caught, logged at debug level together with the package name, and yields "not_found".
+- _run_pool builds a multiprocessing.pool.Pool with exactly 8 processes and supports all four dispatch methods with equivalent results; an unknown method raises ValueError.
+- main: a missing input file logs "Package list not found: <path>" (error level) and returns 1; an empty package list logs the warning "No packages to check." and returns 0. Results are bucketed into sets, each output file receives its sorted names, and the summary logs "Done!", "Pure Python: <n>", "Native-required: <n>", "Not found: <n>"; returns 0.
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Stdlib: argparse, collections.abc (Sequence), pathlib, typing (Any, Final, TypeAlias); multiprocessing.pool imported lazily. Third-party, imported lazily inside functions: requests (get with timeout; response attributes status_code and json()) and loguru (logger.debug, logger.error, logger.warning, logger.info).
 """
 
 from __future__ import annotations

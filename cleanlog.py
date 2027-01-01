@@ -1,14 +1,39 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Turn raw terminal log captures into plain text. Applies carriage-return overwrites and backspaces the way a terminal would, strips ANSI escape sequences and remaining control characters and collapses long runs of blank lines. Without arguments every .txt/.log file below the current directory is processed.
+"""PROMPT: Implement a script that turns raw terminal log captures into plain text in place, replaying carriage-return overwrites and backspaces, stripping ANSI escapes and control characters, and collapsing nothing else.
 
-Usage:
-    cleanlog [files ...]
+## Goal
 
-Examples:
-    $ cleanlog build.log Runs as a script (python cleanlog.py) in the directory it should act on; the module can also be imported.
+Convert captured terminal output files (typical .txt/.log recordings of interactive sessions) into the text a human actually saw: overlay effects from carriage returns, character erasure from backspaces, ANSI escape sequences, and stray control characters are all resolved or removed. Files are rewritten in place. Without arguments every .txt/.log file below the current directory is processed; explicit path arguments are processed as given. Runs as a Termux CLI script and as an importable module.
 
+## Interface
+
+- _RGLIB_SKIP_DIRS: module constant, a set of common heavy directory names to skip when scanning (version-control dirs, caches, venv names, node_modules, site-packages, build/dist/target, editor dirs, and similar).
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursive filename matcher built on os.scandir. Matches fnmatch syntax against entry names; never follows symlinks (symlinked files and dirs are skipped); prunes directories whose name is in skip_dirs; silently ignores unreadable directories (OSError) instead of failing. A pattern containing a slash delegates to pathlib's rglob with equivalent semantics. Returns paths for matching entries; the root itself is never included.
+- ANSI_ESCAPE_RE: compiled verbose regex matching complete ESC-initiated sequences: CSI sequences (ESC, bracket, parameters and intermediates, final byte), OSC strings terminated by BEL or ST, DCS/SOS/PM/APC strings up to ST, and single-character escape codes in the range @ through underscore.
+- CONTROL_CHARS_RE: compiled regex matching control characters except tab, newline, and carriage return (covers NUL through backspace, vertical tab, form feed, the shift-out/shift-in range through ESC unit separator, and DEL).
+- apply_carriage_returns(text: str) -> str: per physical line (split on newline), simulate terminal overwrite: split on carriage return and fold left to right so each later segment overwrites the same number of leading characters of the accumulated content, retaining whatever tail extends beyond the new segment. Lines without carriage returns pass through unchanged.
+- apply_backspaces(text: str) -> str: repeatedly remove each non-newline character immediately followed by a backspace (so a backspace never erases across a line boundary), then delete any leftover backspaces, iterating until a fixpoint.
+- clean(text: str) -> str: full pipeline in order: normalize CRLF to LF; remove ANSI escape sequences; apply carriage-return overwrites; apply backspaces; remove remaining control characters.
+- clean_file(path: Path) -> bool: read with UTF-8 and errors="replace"; unreadable file prints "error: cannot read {path}: {e}" to stderr and returns False. Clean the text and rewrite the file atomically via dh.atomic_write (UTF-8); write failure prints "error: cannot write {path}: {e}" and returns False. On success print "cleaned: {path}" and return True.
+- main() -> int: arguments come from sys.argv[1:]. With arguments, each is a Path to process verbatim. Without, paths are all files under the current directory (via rglob) whose lowercase suffix is .txt or .log. If the path list is empty print "no files to clean" to stderr and return 1. Each non-file argument prints "error: not a file: {p}" to stderr and counts as a failure; otherwise clean_file it and count its failures. Return 1 if any failures occurred, else 0. Entry point: raise SystemExit(main()) under the main guard.
+
+## Behavior & Invariants
+
+- Conversion is destructive: the source file content is replaced by the cleaned text (atomic write, not append).
+- Cleaning must be idempotent: cleaning already-clean text yields identical text.
+- CRLF normalization happens before control-character stripping so line splitting sees LF only.
+- Error paths never raise; they print to stderr and are reflected in the exit code.
+
+## Constraints
+
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Stdlib: fnmatch (fnmatchcase), os, pathlib, re, sys, typing. Third-party: dh (atomic_write(path, text, encoding=...) for atomic in-place replacement).
+- No argparse: manual sys.argv handling as specified.
+
+## Spec Gaps
+
+- The exact docstring text of the module is not specified; a short summary plus a "cleanlog [files ...]" usage line is sufficient.
 """
 
 from __future__ import annotations

@@ -1,14 +1,58 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Render a setup.py from pyproject.toml for the detected build backend. Reads the PEP 621 metadata plus the backend-specific tables (flit, hatchling, maturin, meson, pdm, poetry, scikit-build, setuptools), normalises the dependencies, authors, README and license and writes a setup.py that reproduces the project without pyproject.toml.
+"""PROMPT: Implement new2old, a script-less Termux utility that reads pyproject.toml in the current directory, detects the build backend, and renders an equivalent self-contained legacy setup.py (PEP 621 metadata plus backend-specific dynamic version/package extraction) written atomically to setup.py.
 
-Usage:
-    new2old
+## Goal
 
-Examples:
-    $ new2old Runs as a script (python new2old.py) in the directory it should act on; the module can also be imported.
+Run as `python new2old.py` in a project directory (no command-line arguments; the module is also importable). It reads pyproject.toml, normalizes project metadata (name, version, description, authors, readme, license, requires-python, dependencies, extras, classifiers) from PEP 621 [project] with fallbacks into [tool.poetry], picks a builder for the backend declared in [build-system].build-backend, and emits a setup.py that reproduces the project without pyproject.toml. Supported backend keys (substring-matched against the declared backend): flit_core, hatchling, maturin, mesonpy, setuptools, pdm.backend, poetry.core, scikit_build_core.
 
+## Interface
+
+Constants: PYPROJECT_PATH = Path("pyproject.toml"), SETUP_PATH = Path("setup.py"), and BACKENDS: dict[str, Callable[[ProjectInfo], str]] mapping the eight backend keys above to build_flit, build_hatch, build_maturin, build_meson, build_setuptools, build_pdm, build_poetry, build_skbuild.
+
+ProjectInfo: slotted dataclass with fields config: dict, project: dict, name: str, version_static: str, description: str, author: str, author_email: str, readme_path: str, license_str: str, python_requires: str, classifiers: list[str], install_requires: list[str], extras_require: dict[str, list[str]], dynamic_fields: list[str], module_name: str (name with hyphens replaced by underscores).
+
+Functions (signatures are the contract):
+- _split_authors(authors: list) -> tuple[str, str]: accepts dict entries with name/email keys and string entries of the form "Name <email>" (angle brackets stripped); returns comma-joined names and comma-joined emails.
+- _clean_poetry_deps(deps: dict) -> list[str]: see Behavior.
+- _resolve_readme(project: dict, fallback: str = "") -> str: project readme; dict form uses its file key; empty string when absent.
+- _resolve_license(project: dict, fallback: str = "") -> str: same shape, dict form uses its text key.
+- load_project_info() -> ProjectInfo: full metadata load; sys.exit(1) on missing pyproject.toml or missing project name.
+- _render_setup(info, *, version_init: str, extraction_body: str, prelude: str, setup_kwargs: str) -> str: the shared template (see Behavior).
+- build_flit / build_hatch / build_maturin / build_meson / build_setuptools / build_pdm / build_poetry / build_skbuild, each (info: ProjectInfo) -> str returning the generated setup.py source.
+- _detect_backend(config: dict) -> str: config.get("build-system", {}).get("build-backend", "").
+- _find_builder(backend: str) -> Callable | None: first BACKENDS entry whose key is a substring of the backend string, else None.
+- main() -> None.
+
+TOML loading uses tomllib on Python 3.11+ and tomli as a drop-in import below that.
+
+## Behavior & Invariants
+
+Metadata loading (load_project_info): missing pyproject.toml prints "Error: No pyproject.toml found in this directory." and exits 1; parse errors propagate as TOML decoder errors. Name resolution order: project.name, then tool.poetry.name; an empty name prints "Error: Project name is missing from pyproject.toml." and exits 1. Authors come from project.authors, then project.maintainers, then tool.poetry.authors, else empty. Version: project.version, then poetry version, defaulting to "0.1.0"; description similarly with default "". Readme accepts a string or a dict with a file key. License resolves via _resolve_license with the poetry license as fallback. python_requires is project.requires-python only. install_requires is project.dependencies (a list); extras_require is project.optional-dependencies. Poetry fallbacks apply only when the PEP 621 field is empty: poetry.dependencies converts to install_requires via _clean_poetry_deps, and its "python" key becomes python_requires; poetry.extras converts to extras_require (each group copied to a list). Classifiers: project.classifiers or poetry classifiers. dynamic_fields mirrors project.dynamic.
+
+Poetry dependency normalization (_clean_poetry_deps): skip the "python" package (case-insensitive) and dict constraints flagged optional=true; dict constraints use their version value, plain values are used as-is. A caret constraint starting with ^ is bounded: when the major part is 0, ">= ver, < 0.(next minor).0" (minor+1, defaulting to 1 when absent); otherwise ">= ver, < (major+1).0.0". A tilde constraint becomes ">= ver, < major.(minor+1).0". Each requirement is emitted as "name version" (stripped when the version is empty). Order follows dict order.
+
+Generated setup.py shape (all builders share _render_setup): a header importing ast, re, subprocess, sys, pathlib.Path, tomllib (with tomli fallback on Python below 3.11), and from setuptools import setup, find_packages; a read_readme(path) helper returning the file text or ""; module globals version = <static version> and description = <description>; def extract_metadata(): whose body is the backend-specific extraction_body (updates the globals and returns early on success, silently passing on any failure); an immediate extract_metadata() call; the backend prelude (typically computing packages via find_packages(where="src") when a src directory exists else find_packages(), and package_dir mapping the empty string to "src" in that case, or backend-specific package lists); then setup(name, version=version, author, author_email, description=description, long_description=read_readme(readme_path), long_description_content_type = "text/markdown" when the readme path ends with .md else "text/x-rst", license, python_requires, classifiers, install_requires, extras_require, the backend setup_kwargs, zip_safe=False). All metadata values are rendered as repr literals.
+
+Backend-specific extraction rules (each body starts by returning immediately unless "version" is in dynamic_fields, except flit which also extracts description):
+- flit: import name from tool.flit.module.name else project name; candidate files are "<import>.py" and "<import>/__init__.py"; dynamic description takes the first line of the module docstring; dynamic version scans for a __version__ assignment parsed with ast.literal_eval.
+- hatch: version search paths are tool.hatch.version.path, defaulting to <module>/__about__.py, <module>/__init__.py, src/<module>/__about__.py, src/<module>/__init__.py; scan __version__ lines. When any build-system requires entry contains hatch-vcs, first try git describe --tags --always for the version. Wheel packages from tool.hatch.build.targets.wheel.packages become a literal packages list; otherwise the src-aware default prelude. tool.hatch.build.include entries ending in .py become py_modules.
+- maturin: version read from the package.version of Cargo.toml (parsed with tomllib); python-source from tool.maturin drives find_packages/package_dir when set.
+- meson: version extracted from meson.build via a case-insensitive regex finding project(...) with a version: 'quoted' argument; when tool.meson-python.metadata.version.provider contains DiscoverVersion, git describe is tried first.
+- setuptools: tool.setuptools.dynamic.version.attr (when dynamic) imports the module attribute, inserting cwd and cwd/src on sys.path; otherwise scans <module>/__init__.py and src/<module>/__init__.py for __version__ lines. packages come from tool.setuptools.packages.find (where defaults to src when a src dir exists else dot; include defaults to the star pattern; exclude as configured) and package_dir is emitted when where is not the dot.
+- pdm: version source from tool.pdm.version (source defaults to file when dynamic else static); scm source uses git describe; file source scans version path or <module>/__init__.py, src/<module>/__init__.py for lines starting with __version__ or VERSION. package-dir from tool.pdm.build drives the prelude; .py includes become py_modules.
+- poetry: when tool.poetry-dynamic-versioning is configured or version is dynamic, extract via git describe; otherwise the body is just pass. Standard src-aware packages prelude.
+- skbuild: version metadata from tool.dynamic-metadata (a list of tables) or legacy tool.scikit-build.metadata.version; a regex provider reads its input file with its regex pattern (defaulting to a pattern that captures the quoted value of a __version__ assignment) and group 1; a setuptools_scm provider uses git describe.
+
+Backend detection and failure handling (main): missing build-backend prints "Error: No [build-system].build-backend found in pyproject.toml." and exits 1; an unsupported backend prints "Error: Unsupported build backend: '<backend>'." plus "Supported: <comma-joined keys>" and exits 1. Success writes the rendered source to setup.py via the atomic writer and prints "Successfully generated setup.py for project: '<name>' (backend: <backend>)". Exit 0.
+
+## Constraints
+
+Required stdlib: pathlib, sys, typing (TYPE_CHECKING, Any, Callable), dataclasses. Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations` at top. External: dh.atomic_write(path, text, encoding="utf-8") for the final write; tomllib (stdlib on 3.11+) with tomli as the pinned backport below 3.11. Design decisions to keep: single fixed setup.py template with per-backend extraction bodies injected as indented function text; substring backend matching; repr-literal metadata rendering; extraction failures inside the generated setup.py are always swallowed (the static version remains the fallback); no argparse surface. Script entry: `if __name__ == "__main__": raise SystemExit(main())`.
+
+## Known Issues
+
+None beyond design quirks worth preserving: the generated setup.py mutates module globals from extract_metadata and always claims markdown long-description content only for .md readmes; _find_builder matches substrings, so exotic backend strings map to the first containing key.
 """
 
 from __future__ import annotations

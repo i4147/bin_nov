@@ -1,14 +1,16 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Move the Python files that lack a module docstring out of the current directory. Checks whether each top-level .py file starts with a docstring (scripts with a shebang count as undocumented) and moves the undocumented ones to ~/tmp/notannotated.
+"""PROMPT: Move every top-level .py file that lacks a module docstring out of the current directory into ~/tmp/notannotated.
 
-Usage:
-    copy_pyfiles_without_moduledoc
+## Interface
+- def has_module_docstring(path: Path) -> bool: read the file as UTF-8; text starting with a shebang is undocumented by definition; otherwise the file is documented only when the stripped text starts with a triple-quote token (either quote style).
+- def main() -> None. Entry: raise SystemExit(main()).
 
-Examples:
-    $ copy_pyfiles_without_moduledoc Run from the directory to inspect; files are moved, not copied, despite the name.
+## Behavior
+Destination is Path.home() / "tmp" / "notannotated", created with parents. Despite the module name, files are moved (shutil.move), not copied. Iterate sorted(top-level *.py paths, reverse order); skip anything that is not a regular file. Undocumented files are moved under the same name and reported with "moved: {src} -> {dest}"; documented files stay put. A collision with an existing destination file is not special-cased (the shutil.move failure propagates). No CLI arguments; the source directory is always the current directory.
 
+## Constraints
+; from __future__ import annotations; stdlib pathlib, shutil, typing (the TYPE_CHECKING import is retained). The module keeps a docstring describing the behavior and usage, noting that files are moved rather than copied.
 """
 
 from __future__ import annotations

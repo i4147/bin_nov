@@ -1,4 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement an interactive CLI that finds files present in two directories, shows size comparisons, and after confirmation moves the common files from the first directory into a "common" folder in the current working directory.
+
+## Goal
+Compare the top-level files of a source and a target directory, list the files existing in both with their sizes, and on confirmation move each common file out of the source into ./common, renaming on collision. Termux/Android CLI with unicode status marks.
+
+## Interface
+- expand_path(path_str: str) -> Path: expand environment variables, then the user home, then resolve.
+- compare_and_move_common(source_dir: str, target_dir: str) -> None: the full workflow; a missing directory prints "Error: {kind} directory '{given}' (expanded to '{expanded}') does not exist." and returns without raising.
+- main() -> None: requires exactly two arguments; otherwise prints a usage block starting "Usage: python compare_dirs.py <source_directory> <target_directory>" with the explanation that it moves files existing in BOTH directories from the source into a "common" folder in the cwd, plus examples, then exits 1.
+
+## Behavior & Invariants
+- Prints "Source directory (first): {expanded}", "Target directory (second): {expanded}" and a 40-dash separator.
+- common_dir is cwd / "common", created with exist_ok, and its path is printed.
+- Candidates are the immediate file children of each directory (non-recursive). An empty intersection prints "No files found that exist in both directories." and returns.
+- Listing sorted by name: "  {mark} {name} (source: {n} bytes, target: {n} bytes)" with mark ✓ on equal sizes, ⚠ otherwise; then a 40-equals separator.
+- Prompt: "Move these {n} common file(s) from source to '{common_dir}'? (y/n): "; any answer other than "y" (case-insensitive) prints "Operation cancelled." and returns.
+- Move loop (sorted by name): size mismatches are recorded even when the file is moved; a collision in common_dir renames the destination to "{stem}_common{counter}{ext}" with the counter starting at 1 (a note prints the rename); shutil.move; success prints "  ✓ Moved: {name} -> {dest}" and counts it; failure prints "  ✗ Error moving {name}: {exc}" and records it.
+- Summary: a 40-equals separator; "Summary: Successfully moved {x} of {n} common file(s)"; a warning block listing size-mismatched files with the note that they were still moved and should be verified; a failed-files block when any; when something moved, the common_dir location and a note that the files still exist in the target directory.
+- Exit code 0 after the workflow; the usage error is the only nonzero exit.
+
+## Constraints
+ stdlib only: pathlib, shutil, sys. No argparse.
+- Entry: raise SystemExit(main()).
+"""
+
 from __future__ import annotations
 from pathlib import Path
 import shutil

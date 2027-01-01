@@ -1,4 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Textual TUI diff viewer that compares two files and renders their differences side by side with line numbers, colored line types and simple search highlighting.
+
+## Goal
+Terminal app that reads two text files, computes a line diff with difflib, and shows both sides in two half-width scrollable panels: left = file1, right = file2. The output is an interactive TUI, not stdout.
+
+## Interface
+- class DiffLine(Static): __init__(self, text: str, line_type: str, line_num: int | None = None). Stores raw_text, line_type, line_num. Display text is a 4-character right-aligned line number (4 spaces when None) followed by a marker column: context lines get two spaces, minus/plus/question types get " - ", " + ", " ? ", anything else three spaces; every "[" in the text is escaped to "[]" so Textual markup stays literal. Styling via textual Color: context dark grey background with light grey text; minus dark red background with pink text; plus dark green background with light green text; question olive background with yellow text.
+- class DiffPanel(ScrollableContainer): __init__(self, title: str, lines: list[tuple[str, str, int]]). compose yields a bold Label with the title (classes "panel-title") then one DiffLine per tuple; on_mount makes the panel and its children focusable.
+- class DiffViewerApp(App): __init__(self, file1: str, file2: str). CSS must style the Screen with $surface, the panel title bar with $primary, DiffPanel at 50 percent width and full height with a solid $primary border (double $secondary when focused), one-line DiffLine rows, a Horizontal of height 1fr, tinted Header and Footer. BINDINGS: q and ctrl+c quit, f1 toggles panel focus, / opens search, n goes to the next result.
+- read_file(path: Path) -> list[str]: utf-8 first, latin-1 fallback; any failure notifies with severity "error" and returns [].
+- compute_diff() -> None: strip trailing newlines, run difflib.Differ().compare; per output line record (content, type, number): context increments both counters; minus lines increment only the left counter and append an empty placeholder tuple to the right; plus lines the reverse; question lines appear on both sides without numbers.
+- compose(): Header, a Horizontal holding DiffPanel(str(file1), left_lines) and DiffPanel(str(file2), right_lines), Footer; compute_diff runs while composing, before the panels are built. on_mount focuses the first panel.
+- action_toggle_panel: cycles focus between the two panels (wrapping); focuses the first panel when nothing is focused.
+- action_search: pushes a screen registered under the name "input" whose callback stores a non-empty term and calls highlight_search_results, which clears previous highlights and paints every DiffLine whose raw_text contains the term case-insensitively with a blue-violet background.
+- action_next_search: notify "Next search result (feature not fully implemented)".
+- main() -> int: argparse, description "Compare two files and show their differences", RawDescriptionHelpFormatter, an examples epilog using %(prog)s; positionals file1 and file2 ("First file to compare" / "Second file to compare"). A missing file prints Error: File '<path>' does not exist and returns 1; otherwise run the app and return 0. Guard: raise SystemExit(main()).
+
+## Behavior & Invariants
+Unreadable files become empty sides rather than crashes (the error surfaces via notify). Rendering is deterministic for identical inputs.
+
+## Known Issues
+The original pushed a screen named "input" without ever registering one, so pressing / fails at runtime; an implementation must provide that screen (a modal with a text input, title "Search", instructions "Enter text to search for:") that invokes the callback with the submitted text.
+
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, difflib, pathlib, typing. Third-party: textual (App, ComposeResult, containers Horizontal and ScrollableContainer, widgets Footer, Header, Label, Static, color Color).
+"""
+
 from __future__ import annotations
 import argparse
 import difflib

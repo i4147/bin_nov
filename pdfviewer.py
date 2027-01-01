@@ -1,20 +1,36 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-tpv - a terminal PDF viewer.
+"""PROMPT: Implement tpv, a Termux terminal PDF viewer that rasterizes pages with PyMuPDF and paints them with 24-bit-color half-block characters, with keyboard scrolling, paging, and zooming in raw terminal mode.
 
-Each PDF page is rasterised with PyMuPDF and painted into the terminal
-using 24-bit-colour "half block" characters (U+2580), which packs two
-vertical pixels into every character cell.
+## Goal
+Open a PDF in the terminal, render the current page to the terminal width scaled by a zoom factor, and let the user scroll line-wise and screen-wise, jump between pages, and zoom, all inside the alternate screen buffer with a reverse-video status bar. Two vertical device pixels are packed into each character cell using the upper-half-block character U+2580, colored with truecolor SGR sequences (foreground from the top pixel, background from the pixel below).
 
-Usage:
-    python tpv.py document.pdf [-p PAGE] [-z ZOOM] Keys: q / Esc /
-    Ctrl-C quit j / Down scroll down one line k / Up scroll up one
-    line h / Left scroll left l / Right scroll right Space / PgDn / f
-    next screen (next page when already at the bottom) b / PgUp prev
-    screen (prev page when already at the top) n / N next / previous
-    page g / Home top of page G / End bottom of page + / - zoom in /
-    out 0 reset zoom and scroll Requires PyMuPDF: pip install pymupdf
+## Interface
+ANSI constants (part of the contract): RESET (attribute reset), HOME (cursor home), CLEAR (erase screen), HIDE_CURSOR and SHOW_CURSOR, ENTER_ALT and LEAVE_ALT (alternate screen buffer), REVERSE (reverse video), and HALF_BLOCK (the character U+2580). All are ESC-introduced control sequences; exact standard sequences are expected.
 
+- read_key(fd: int, timeout: float | None = None) -> str | None: select-based single-key reader. No input within timeout (None blocks forever) returns None; a read of zero bytes (EOF) returns "q" (treat EOF as quit); a byte other than the ESC character is returned decoded as UTF-8 with errors replaced; an ESC starts escape-sequence accumulation: keep reading one byte at a time with a 0.03 second inter-byte timeout, stopping after at most 8 bytes or when the last byte is an ASCII letter or a tilde, and return the sequence decoded as latin-1 (so arrow keys, PgUp/PgDn, Home/End arrive as distinguishable escape strings).
+- class Viewer with class constants MIN_ZOOM = 0.25, MAX_ZOOM = 8.0, ZOOM_STEP = 1.25, CACHE_LIMIT = 6:
+  - __init__(path: str, page: int = 1, zoom: float = 1.0) -> None: opens the document with fitz.open; a zero-page document raises ValueError("document contains no pages"); page index is page-1 clamped into [0, page_count-1]; zoom clamped to [MIN_ZOOM, MAX_ZOOM]; scroll offsets x/y start at 0; running flag True; an in-memory pixmap cache keyed by (page index, render width).
+  - term_size() -> (columns, lines) via shutil.get_terminal_size with fallback (80, 24); view_rows() is lines minus 1 (status bar), minimum 1; render_width() is round(columns times zoom), minimum 1.
+  - page_px_size(index: int | None = None) -> (width, height) in pixels: width is render_width, height is the page aspect-scaled height rounded up, minimum 1.
+  - pixmap(index: int, width: int) -> (w, h, sample bytes): renders with fitz.Matrix(scale, scale), RGB colorspace, no alpha, through the cache; when the cache reaches CACHE_LIMIT entries it is cleared wholesale before inserting (simple full-flush policy).
+  - _paint_row(data, w, h, top, x0, cols) -> str (staticmethod): builds one terminal row from pixel rows top and top+1; missing rows render black; columns beyond the image width emit plain spaces (with one attribute reset on transition); color SGR sequences are emitted only when fg or bg changes; the row ends with RESET.
+  - _status(cols) -> str: reverse-video status line; left part " {basename}  {page+1}/{total}  {pct:3d}%  {zoom:.2f}x " where pct is vertical scroll progress; right part " q quit  n/p page  j/k scroll  +/- zoom "; if both fit they are space-padded to exactly cols, otherwise only the left part; result is truncated/padded to cols.
+  - draw() -> None: fetch the page pixmap, clamp y to [0, height minus 2 times view_rows] and x to [0, width minus columns], then write HOME, one painted row per view row separated by CRLF, RESET, and the status bar; flush stdout.
+  - goto_page(index: int) -> None: only in-range pages change; scroll resets to origin. screen_down()/screen_up(): scroll by a full screen (2 pixels per view row); crossing the bottom advances to the next page (reset scroll) and crossing the top retreats to the previous page positioned at its bottom (x reset to 0 only when moving up a page). set_zoom(value: float) -> None: clamps to the zoom bounds and preserves the vertical position as a fraction of page height. handle(key: str) -> None implements the key table; run(fd: int) -> None is the event loop.
+  - Key table: q, Q, Ctrl-C (the ETX control character) and ESC quit; j, Down arrow, LF, CR scroll down 2 pixels; k or Up arrow scroll up 2; h or Left arrow left 4; l or Right arrow right 4; space, PgDn, f, J screen down; b, PgUp, K screen up; n next page; N or p previous page; g, Home-sequence variants move to top of page; G, End-sequence variants jump to bottom (a huge y value, clamped on draw); + or = zoom in by ZOOM_STEP; - or _ zoom out by ZOOM_STEP; 0 resets zoom to 1.0 and scroll to origin.
+  - run loop: tracks terminal size and clears the pixmap cache on any resize (forcing re-render); redraws only when dirty; polls keys with a 0.25 second timeout so resize is noticed promptly; any received key marks the next frame dirty.
+- main(argv: list[str] | None = None) -> int. CLI: argparse prog "tpv", description "View a PDF file in the terminal."; positional file ("path to the PDF file"); -p/--page int default 1 (1-based first page); -z/--zoom float default 1.0. A missing file is a parser.error "no such file: {file}"; non-tty stdin or stdout is a parser.error "must be run from an interactive terminal"; a Viewer construction failure exits with "tpv: could not open {file!r}: {exc}".
+
+## Behavior and Invariants
+- Startup: switch stdin to raw mode with tty.setraw after saving termios attributes; enter the alternate screen, hide the cursor, clear and home; on exit (including Ctrl+C, which is swallowed) always restore the saved terminal attributes with TCSADRAIN, show the cursor, and leave the alternate screen. Return code 0.
+- Rendering is bounded: at most one page pixmap per (page, width) pair, cache capped at CACHE_LIMIT entries with a full flush; clamping guarantees scroll offsets stay within the rendered page; the status row is never overwritten by page content (view_rows is one less than terminal lines).
+- Key handling never crashes on unknown keys (they are ignored) and never draws more than one frame per key.
+- Import strategy: try importing fitz, fall back to importing pymupdf as fitz; if both fail, exit with the message "PyMuPDF is required:  pip install pymupdf".
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python. Include from __future__ import annotations.
+- Stdlib: argparse, math, os, select, shutil, sys, termios, tty. Third-party: PyMuPDF (imported as fitz, with pymupdf as the fallback name). Nothing else.
+- Keep: the half-block two-pixels-per-cell rendering, the (page, width) pixmap cache, the dirty-flag redraw loop, and raw-mode terminal handling with guaranteed restoration in a finally block.
 """
 
 from __future__ import annotations

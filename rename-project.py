@@ -1,16 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Rename the current project: replace every occurrence of its directory
-name.
+"""PROMPT: Implement a project-renaming CLI that replaces the current directory's name across text file contents, file and folder names, and finally renames the project directory itself.
 
-Usage:
-    python script.py NEW_NAME Replaces the old name (the current
-    directory name) in: - text file contents (binary files are
-    skipped) - file and folder names - the project directory itself,
-    renamed last Matching is case-insensitive and preserves UPPER /
-    lower / Title casing.
+## Goal
+Run inside the project to rename. Given one argument NEW_NAME, replace every occurrence of the current directory name (case-insensitive) in all text files and in every file/folder name, then rename the root folder. Casing style is preserved: UPPER stays UPPER, lower stays lower, Title stays Title, other casings pass through unchanged.
 
+## Interface
+- build_replacer(old: str, new: str) -> tuple[re.Pattern, replacement function]: the pattern is re.escape(old) compiled with IGNORECASE; the replacement maps each matched token to new.upper(), new.lower(), new.title() or new according to the token's casing (isupper / islower / istitle checks in that order).
+- iter_paths(root: Path) -> Iterator[Path]: os.walk order with SKIP_DIRS pruned from dirnames; per directory each subdirectory then each file is yielded.
+- replace_in_file(path: Path, pattern, repl) -> bool: True only when the file's UTF-8 text changed and was rewritten.
+- validate_new_name(new: str, old: str, target: Path) -> str | None: an error message or None; rejects empty names, "." and "..", names containing "/" or the other path separator, new equal to old, and targets that already exist.
+- main(argv: list[str]) -> int: 0 on success, 1 on any failure. Entry: sys.exit(main(sys.argv)).
+
+## Behavior & Invariants
+- Exactly one argument is required; otherwise "Usage: {argv[0]} NEW_NAME" on stderr, return 1.
+- root is the resolved cwd; old is root.name; new is the stripped argument; target is root.with_name(new). Validation failures print "error: {message}" to stderr and return 1. Old names shorter than 3 characters warn about likely unrelated matches.
+- Content pass: every regular file that is not a symlink and reads as UTF-8 (UnicodeDecodeError and OSError skip it silently) is substituted and, when changed, written atomically; write failures print "warning: could not update '{path}': {exc}" to stderr.
+- Rename pass: paths sorted deepest-first (part count, descending) so children move before parents; only names matching the pattern are renamed; a conflicting destination prints "skipped: '{dst}' already exists, rename it manually" and counts as failed; OSError prints "warning: could not rename '{src}': {exc}" and counts as failed.
+- Finally root is renamed to target; failure prints "error: could not rename project directory: {exc}" and returns 1.
+- Success output: "Renamed project '{old}' -> '{new}'", the new path, counts of files updated and files/folders renamed, a skipped/failed count when nonzero, and one "  {before}  ->  {after}" line per rename.
+
+## Constraints
+ stdlib: os, pathlib, re, sys, typing (Callable, Iterator).
+- dh helpers as used: SKIP_DIRS (collection of directory names to prune: VCS, caches, venvs, node_modules); atomic_write(path, content, encoding="utf-8") writes text atomically. No argparse.
 """
 
 from __future__ import annotations

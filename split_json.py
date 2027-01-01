@@ -1,14 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Write every value of a JSON list of objects to its own text file. Reads the list, skips the entries that are not objects and writes each key/value pair to a .txt file named after the key, adding an index suffix when the name is already taken.
+"""PROMPT: Implement split_json.py, a CLI that writes every value of a JSON list of objects to its own .txt file named after the key.
 
-Usage:
-    split_json INPUT.json
+## Interface
+- def main() -> None; wrapped in raise SystemExit(main()). No other public functions.
 
-Examples:
-    $ split_json records.json Runs as a script (python split_json.py) in the directory it should act on; the module can also be imported.
+## Behavior and invariants
+CLI: at least one argument (the input JSON path); missing arguments raise SystemExit carrying the message "Usage: python SCRIPTNAME input.json". Load the JSON list from the file as UTF-8. Iterate records with a 1-based index: non-dict records print "Skipping record N: expected a JSON object" and are skipped. For each key/value pair of a record: the output base name is the final path component of the key (directory parts stripped); its suffix is replaced or extended to .txt (Path.with_suffix); when the target already exists, insert an underscore plus the record index before the suffix instead of overwriting. The content written is str(value), atomically via dh.atomic_write (temp file then replace) as UTF-8, printing "Saved PATH" per file. Files land in the current working directory.
 
+## Constraints
+Shebang "#!/data/data/com.termux/files/usr/bin/env python"; from __future__ import annotations; stdlib json, pathlib, sys; dh.atomic_write as the only dh helper.
+
+## Spec Gaps
+A non-list JSON root and an unopenable input fail with the natural exception (no friendly message). Keys containing dots lose everything after the last dot to the .txt replacement.
 """
 
 from __future__ import annotations

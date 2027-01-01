@@ -1,4 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement codepener.py, a CLI converter that wraps an HTML fragment file into a full standalone HTML document linking style.css and script.js (CodePen-style layout).
+
+## Interface
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`; stdlib pathlib/sys only.
+
+Functions:
+- `convert_codepen_html(html_content, title="Document", charset="UTF-8")` — returns a full document string with this exact shape: doctype html; html tag with lang en; head containing a meta charset line using the given charset, a viewport meta with width=device-width, initial-scale=1.0, the title element, and a stylesheet link to style.css; body containing the given html_content on its own line followed by an indented script tag sourcing script.js; the head/body inner lines are indented four spaces and the document ends with a newline.
+- `process_file(input_file, output_file=None, title=None)` — returns True on success, False otherwise. Read the input UTF-8: missing file prints `Error: File '<input>' not found.` and other read errors print `Error reading file: <e>`, both returning False without exiting. A None title becomes the input's stem with hyphens turned into spaces and title-cased. Build the document via convert_codepen_html; a None output_file defaults to overwriting the input. Write UTF-8; write errors print `Error writing file: <e>` and return False; on success print a check-mark line `Successfully converted: <input>` and check-mark `Saved to: <output>`, return True.
+- `main()`.
+
+## Behavior
+CLI: no arguments prints a usage block `Usage: python codepen_converter.py <input_file> [output_file] [--title 'Page Title']` plus an Example section with three sample invocations, then exits 1. Parse args manually: --title consumes the next argument as the title; every other extra argument sets the output file. Exit 0 when process_file succeeded, else 1. Entry: main guard `raise SystemExit(main())`.
+"""
+
 from __future__ import annotations
 from pathlib import Path
 import sys

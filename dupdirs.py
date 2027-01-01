@@ -1,14 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Find duplicate folders in the current directory tree.
+"""PROMPT: Implement a parallel duplicate-folder finder for the current directory tree that groups folders by content identity or, with -s, by tree structure alone.
 
-By default: two folders are duplicates if their files have the same
-relative paths AND the same contents.
+## Goal
+Compare every folder under the cwd (skipping .git, symlinks, anything deeper than 64 levels) and print groups of folders that share identical relative file paths AND identical file contents, or, with -s, identical structure (same subfolder paths and same relative file paths) regardless of content. Purely read-only tool.
 
-With -s / --structure: two folders are duplicates if their tree
-structure is the same (same subfolders, same relative file paths) even
-if file contents differ.
+## Interface
+- Constants: NUM_WORKERS = 8; SKIP_DIR_NAMES = {".git"}; HASH_CHUNK_SIZE = 1048576; MAX_DEPTH = 64.
+- _file_hash(path: Path) -> str: xxhash.xxh64 hexdigest over 1 MiB chunks.
+- _collect_files(root: Path) -> list of (rel_posix, Path): iterative os.scandir DFS; skips symlinks, SKIP_DIR_NAMES and depth beyond MAX_DEPTH; unreadable directories or entries silently skipped.
+- _collect_subdirs(root: Path) -> list of rel_posix: same traversal, relative directory paths only.
+- folder_signature(args) -> (struct_key, content_key, path) or None: args = (path_str, mode); None for folders with no files or with no direct (top-level, non-nested) files; struct_key = xxh64 over "D" + rel + NUL for each sorted subdir and "F" + rel + NUL for each sorted file path; content_key (content mode) = xxh64 over rel + NUL + per-file hexdigest + byte 0x01, files sorted by rel, unreadable files contributing the literal hash string "unreadable"; in structure mode content_key is the empty string; third element is the resolved folder path string.
+- find_all_folders(start: Path) -> list of Path: all qualifying folders under start (same skip rules).
+- parse_args(): -s/--structure store_true, help "Report folders with the same tree structure (same filenames and subfolders) even if contents differ."
+- main() -> None.
 
+## Behavior & Invariants
+- Header: "Scanning : {cwd}", "Mode     : {structure|content}", "Workers  : 8", "Found {n} folder(s) (pre-filter).".
+- Signatures computed in multiprocessing.Pool(8) via apply_async; worker exceptions print "[warn] worker error: {e}" to stderr and skip that folder; None results skipped.
+- Grouping key: content mode -> (struct_key, content_key); structure mode -> struct_key only. Single-member groups dropped.
+- No duplicates -> "No duplicate folders found." preceded by a blank line. Otherwise a blank line, "Found {n} set(s) of folders with {identical content|same structure}:", then per group (sorted by first path): "--- Group {i} ({m} folders) ---", each path indented two spaces, blank line after each group.
+- Hashing never modifies files; equal structure keys imply identical relative layouts.
+
+## Constraints
+Stdlib: argparse, collections.defaultdict, os, pathlib, sys; multiprocessing.Pool imported inside main. Third-party: xxhash (xxh64). Shebang only; no __future__ import in source.
 """
 
 import argparse

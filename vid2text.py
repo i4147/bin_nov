@@ -1,8 +1,38 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Extract on-screen text from a video using Tesseract OCR.
+"""PROMPT: Implement a video OCR CLI that extracts on-screen text with Tesseract frame by frame, either through a bounded producer/consumer thread pool or sequentially.
 
+## Interface
+argparse, prog "video_ocr", description about extracting on-screen text with Tesseract OCR:
+- positional input (type Path).
+- -o/--output (type Path, default None; derived default is the input path with a .txt suffix).
+- -m/--mode (choices "threaded", "sequential"; default "threaded").
+- -q/--queue-size (type int, default os.cpu_count() or 1; max frame queue size).
+- -f/--frame-start (type int, default None; resolved to 1 in threaded mode, 0 in sequential).
+- -s/--scale (type float, default 1.5; resize factor applied before OCR).
+- -l/--lang (default "eng"; Tesseract language).
+- -p/--psm (type int, default 6); -O/--oem (type int, default 3).
+- -M/--min-chars (type int, default 5; minimum stripped text length to record).
+- -n/--no-invert (dest "invert", store_false, default True; disables the gray inversion step).
+
+Functions:
+- cprint(message: str, color: str = "cyan") -> None: wraps the message in ANSI colors from a module map holding cyan and blue entries plus a reset code, writes to stdout with a newline and flushes.
+- ocr_frame(frame, scale: float, lang: str, psm: int, oem: int, invert: bool): cv2 resize with INTER_CUBIC by scale, BGR-to-gray conversion, optional inversion (255 minus each pixel), then pytesseract.image_to_string over a PIL Image of the gray array with the config string "--oem <oem> --psm <psm>".
+- emit(frame_num: int, text: str, out_path: Path, min_chars: int) -> None: stripped text longer than min_chars prints a cyan "frame <N>--><text>" line and appends the text plus a newline to out_path (append mode, UTF-8); otherwise a blue "frame <N>-->no text" line.
+- worker(in_q, done_q, out_path, opts) -> None: loops until the None sentinel; per item it OCRs, emits, then reports (frame_num, text) on done_q.
+- run_threaded(video: Path, out_path: Path, opts) -> None: cv2.VideoCapture; a bounded input Queue (maxsize = queue-size) whose blocking puts provide backpressure; dh.MAX_WORKERS non-daemon worker threads; frames numbered from frame-start; after end-of-video one None sentinel per worker; waits until every submitted frame is acknowledged on done_q, releases the capture, and joins the threads.
+- run_sequential(video: Path, out_path: Path, opts) -> None: plain frame loop, no threads.
+- build_parser() -> argparse.ArgumentParser; main(argv: Optional[list] = None) -> int.
+
+## Behavior & Invariants
+- The input must exist as a file, else parser.error("input video not found: <path>").
+- The output path defaults to the input path with its suffix replaced by .txt; the output file is appended to, never truncated.
+- main returns 0 on completion.
+- cv2, PIL.Image, and pytesseract are imported lazily inside the functions that use them.
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Stdlib: argparse, os, pathlib, queue, sys, threading, typing. Third-party: cv2 (VideoCapture, resize, color conversion, INTER_CUBIC), Pillow (Image.fromarray), pytesseract (image_to_string). External: dh.MAX_WORKERS (an int) sizing the worker thread pool.
 """
 
 from __future__ import annotations

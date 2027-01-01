@@ -1,20 +1,58 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Extract the functions, classes and constants of Python files and archives. Parses the sources with ast or tree-sitter, collects the module-level uppercase constants, writes each entity into a per-type output folder with the imports it needs and a global_imports module, and also reads the .py members of zip, wheel, tar and zstd archives in a worker pool.
+"""PROMPT: Implement cext.py, a Termux code-extraction tool that walks a directory tree, parses Python sources (plain files, sniffed extension-less files, and .py members inside zip, wheel, tar, and zstd-compressed tar archives) with ast plus a tree-sitter fallback, and writes every extracted function, class, and module-level constant into per-type output folders as standalone files with their needed imports.
 
-Usage:
-    cext [-d DIR] [-t]
+## Goal
 
-Options:
-    -t, --tmp Write output to ~/tmp/output/ instead of ./output/ -d, --dir Root directory to scan (default: current directory)
+Input: a root directory (default current directory). Output: an output directory (./output/ by default, ~/tmp/output/ with the tmp flag) containing one subfolder per entity type (function, class, const), each holding one file per extracted entity with the entity's source plus an import prelude, a global_imports.py aggregating every import statement seen, and a printed extraction summary. The tool must handle unreadable files, syntax errors, and corrupt archives gracefully (log and continue, never crash the batch). Processing of individual files and archives happens in a multiprocessing worker pool.
 
-Examples:
-    $ cext -d src/
+## Interface
 
-Command-line script:
-    run python cext.py or the cext command.
+CLI (argparse, description "Extract Python code entities from files and archives."): -t/--tmp store_true redirects output to the user's tmp output directory; -d/--dir accepts a Path with default Path.cwd(). No positional arguments. main(argv: list[str] | None = None) -> int returns 0 in all normal paths, including the nothing-to-process case. Entry point raises SystemExit(main()).
 
+Public API:
+
+- Entity: a NamedTuple with fields name (str), full_name (str), entity_type (str: "function", "class", or "const"), source (str), imports (list[str]), source_path (str).
+- CONST_RE: compiled pattern matching names made of an initial uppercase letter or underscore followed by uppercase letters, digits, and underscores.
+- IMPORT_HINTS: dict mapping a bare name to the import statement that provides it; it must cover typing names (List, Dict, Optional, Tuple, Set, Any, Union, Callable, Type, ClassVar, Final, Literal, Generator, Iterator, Iterable, Sequence, Mapping, TypeVar, overload, cast, TYPE_CHECKING, Protocol, runtime_checkable), dataclass and field, Path, datetime/date/timedelta, common stdlib modules (re, json, os, sys, math, time, copy, abc with ABC and abstractmethod, functools with partial/wraps/lru_cache/cached_property, itertools, collections with defaultdict/OrderedDict/Counter/deque/namedtuple, contextlib with contextmanager and asynccontextmanager, enum with Enum/auto/IntEnum, logging with getLogger, traceback, threading, asyncio, subprocess, tempfile, hashlib, base64, struct, io with StringIO/BytesIO, socket, uuid, warnings, weakref, inspect, textwrap, string, random, heapq, bisect, array, pickle, shelve, sqlite3, csv, configparser, argparse, shutil, glob, fnmatch, stat, platform, signal, atexit, pprint, unittest, pytest, dataclasses, typing_extensions). The exact table is part of the contract; entries map name to a full import or from-import statement.
+- detect_needed_imports(source: str) -> list[str]: returns the import statements of every hint name appearing as a whole word in source, in hint-table order, deduplicated.
+- EntityVisitor(source_lines: list[str], source_path: str), an ast.NodeVisitor: collects entities and unparsed import statements. Source slices are reconstructed from the pre-split line list: from the node's first line through its end line, with the definition line's column offset removed from every included line (uniform de-indentation), lines joined with their newlines preserved. Classes are recorded as class entities (full name equals the class name) with imports detected from the class body text; each direct method (sync or async) becomes a function entity with full name ClassName_methodname; nested classes recurse with the same rules. Module-level functions (sync and async) become function entities with full name equal to the function name. Module-level assignments (plain and annotated) whose single target name matches CONST_RE become const entities with an empty imports list. Import nodes are recorded as ast.unparse strings, deduplicated in appearance order.
+- extract_imports_tree_sitter(source: str) -> list[str]: when tree-sitter support is available, parses the source with the Python grammar (through the tspack bridge's get_language, falling back to tree_sitter_python, then constructing a Parser) and walks the whole tree collecting the text of import_statement and import_from_statement nodes decoded with replacement of bad bytes; any failure logs at debug level and returns an empty list.
+- parse_python_source(source: str, virtual_path: str) -> tuple[list[Entity], list[str]]: ast.parse with the virtual path as filename; a SyntaxError logs a warning and returns empty results; otherwise runs the visitor and combines imports, preferring the tree-sitter result when non-empty, else the ast-collected imports.
+- Constants: PYTHON_EXT = {".py"}; ARCHIVE_EXT = {".zip", ".whl", ".tar", ".gz", ".tgz", ".zst", ".xz"}; TYPE_SUBDIR mapping entity types to same-named output subfolders with a fallback of "other"; HAS_TREE_SITTER and HAS_ZSTD availability flags set at import time.
+- _looks_like_python(data: bytes) -> bool: True when the first 512 bytes contain a python shebang (either the env form or the direct usr-bin-python form) or any of the keywords: import with trailing space, def with trailing space, class with trailing space, or the main-guard idiom if __name__.
+- read_py_file(path) -> str | None: UTF-8 read with replacement of bad bytes; read errors log and return None.
+- process_python_file(path, virtual_path=None, source_override=None): uses the override source when given, else reads the file; an unreadable or blank (whitespace-only) source yields empty results; otherwise parse_python_source with the virtual path defaulting to the string path.
+- process_zip_archive(archive_path) -> list of (entities, imports) tuples: iterates zip members, skipping directory entries; .py members are read directly, other members are read and sniffed, and only python-looking content is parsed with virtual path archive-name::member-name; a bad zip or OS error logs and returns what was collected so far.
+- _open_tar(archive_path) -> TarFile | None: when the joined lowercased suffixes end in .zst or .tar.zst, the zstd module decompresses the whole file and a tar is opened over the bytes in memory (zstd unavailable logs a warning and returns None); otherwise the archive opens with tarfile in transparent read-any-compression mode; failures log and return None.
+- process_tar_archive: regular-file members only; extractfile bytes are sniffed when the name is not .py; python-looking members parse with virtual path archive-name::member-name.
+- process_archive: .whl and .zip names go to the zip handler, everything else to the tar handler.
+- _is_archive(path) -> bool: the lowercased file name ends with .whl, .zip, .tar.gz, .tgz, .tar.zst, .tar.xz, or .tar.
+- discover_files(root) -> tuple[list[Path], list[Path]]: os.walk pruning directories that are in the shared SKIP_DIRS table or are symlinks; symlinked files are skipped; a .py suffix collects the file; an archive name collects it as an archive; any other file under one million bytes is read and sniffed, and python-looking ones join the Python list. Returns (python files, archives).
+- _worker_py(path) -> (entities, imports, str(path)); _worker_archive(path) aggregates every member result of one archive into the same triple.
+- _safe_filename(base) -> str: every character that is not a word character, hyphen, or dot becomes an underscore.
+- _unique_path(directory, stem, suffix=".py") -> Path: stem plus suffix, then stem_1, stem_2, ... while the path exists.
+- write_entity(entity, output_dir) -> Path | None: creates the type subfolder, builds a safe unique filename from the full name, sorts the entity's imports so plain import and from statements come first (stable for anything else), joins them with newlines followed by a blank line, concatenates the source, ensures a trailing newline, validates the content by parsing it with ast (a generated syntax error logs a warning and writes nothing), and writes it with the shared atomic_write helper; write errors log and return None, success returns the output path.
+- write_global_imports(imports, output_dir) -> None: writes output_dir/global_imports.py via atomic_write containing a fixed header comment line about global imports collected from all processed files, a blank line, and the deduplicated sorted import statements one per line; write errors log.
+- report(entities, all_imports, saved_count) -> None: prints an EXTRACTION SUMMARY block between separator rules with per-type counts in sorted order, then total and saved counts, then the top fifteen imported modules by descending occurrence (module path parsed out of from/import statements) when any exist.
+
+## Behavior & Invariants
+
+- main flow: resolve the root, create the output directory (tmp flag switches its base), print the output directory and scanned root, discover files, and bail out with "Nothing to process." (exit 0) when both lists are empty. Build one task per Python file and per archive, then run them on a multiprocessing Pool sized by the shared MAX_WORKERS constant, submitting all tasks asynchronously and collecting results in submission order; each success prints a check line with the file label and entity count, and a worker exception logs the path and continues. All entities are written sequentially afterward with a running saved count, the global imports file is written, and the summary report prints. Missing output parents are created with parents allowed; existing files are never overwritten thanks to the unique-path logic.
+- Error containment rule: any single unreadable file, syntax error, bad archive member, or failed write must not abort the run; it is logged (loguru at the appropriate level) and the pipeline continues.
+- Virtual paths inside archives use the archive file name, two colons, and the member name, so the output provenance is visible in logs.
+
+## Constraints
+
+- ; module starts with from __future__ import annotations.
+- Stdlib modules: argparse, ast, collections (defaultdict), collections.abc (Callable), io, os, pathlib, re, tarfile, typing (TYPE_CHECKING, Any, NamedTuple); zipfile and multiprocessing imported locally by their consumers.
+- External dependencies as used: the dh helper library providing MAX_WORKERS (int worker-process count), SKIP_DIRS (set of directory names to prune during walks), and atomic_write(path, content, encoding="utf-8") which writes the file atomically; tspack, the tree-sitter bridge, providing get_language(name) which may raise ImportError or LookupError; the optional tree_sitter plus tree_sitter_python pair (Language built from the python language callable, Parser constructed with the Language, parse over encoded bytes, nodes exposing type, text, children); the optional zstd module exposing decompress(bytes) -> bytes; loguru for logging (debug, warning, error), imported locally at each use site.
+- Keep the two-parser design (ast for entities, tree-sitter preferred for import harvesting), the hint-table import inference, the archive virtual-path provenance, and the worker-pool batching.
+
+## Known Issues
+
+- Several summary and progress lines pass loguru-style placeholder braces to plain print, which does not interpolate them, so those lines would display literal brace pairs instead of the values. The correct intended behavior is ordinary formatted output with the described values; keep the message wording but format properly.
+- ARCHIVE_EXT advertises bare .gz, .zst, and .xz extensions, but the archive gate only accepts .tar.gz, .tgz, .tar.zst, .tar.xz, .tar, .zip, and .whl; bare .gz or .zst files are therefore never processed as archives. The intended behavior is the gate's list; keep ARCHIVE_EXT consistent with it.
 """
 
 from __future__ import annotations

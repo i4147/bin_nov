@@ -1,21 +1,39 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Strip comments from source files recursively.
+"""PROMPT: Implement a Termux CLI that recursively strips comments from source files of several languages using language-aware, string-safe lexers, rewriting files in place via a fixed pool of 8 worker processes and reporting per-file and total line and byte savings.
 
-Prompt: Write a Python CLI that recursively strips comments from Rust,
-TOML, JavaScript/TypeScript, Python, Shell, and Lua files.
-Use multiprocessing.Pool with a fixed pool of 8 workers via
-apply_async.
-Parse source with hand-written lexers that respect strings, raw
-strings, chars, and nested block comments for Rust; string-aware hash
-comments for TOML/Shell; template literals and block comments for
-JS/TS; tokenize-based preservation of shebangs, type/fmt/noqa pragmas,
-and module/nested docstrings for Python; long-bracket strings and
-comments for Lua.
-Collapse runs of blank lines to at most two.
-Report per-file results and a summary with line and byte savings using
-loguru and ANSI colors.
+## Goal
+A Termux/Android command-line tool that removes comments from Rust, TOML, JavaScript/TypeScript (also used for C/C++ headers and sources), Python, Shell, and Lua files. It is string-aware everywhere: it never cuts inside string literals, raw strings, template literals, chars, or long-bracket blocks, and for Python it preserves shebangs, tool pragmas, and docstrings. Files are matched by extension under one or more directory roots (default: current directory), selected by language flags. Output: per-file status lines and a summary with counts of files stripped/clean/error, lines removed, bytes saved (human-readable via dh.fsz), and elapsed seconds, printed through loguru with ANSI colors. Exit codes: 0 on success or when nothing matched, 1 when any file errored, 2 on argparse usage errors (including no language flag given).
 
+## Interface
+`from __future__ import annotations` required. Module-level API:
+- rglob(root, pattern="*", skip_dirs=None): recursive fnmatch glob built on os.scandir; skips symlinked entries and directory names in skip_dirs (default _RGLIB_SKIP_DIRS, the common heavy-directory set: .git, __pycache__, node_modules, venvs, caches, build, dist, target, IDE dirs); patterns containing "/" delegate to pathlib rglob; unreadable directories contribute nothing.
+- @dataclass FileResult with fields path: Path, rel: str, original_lines: int, stripped_lines: int, original_bytes: int, stripped_bytes: int, changed: bool, error: str = "", plus properties lines_removed -> int (original minus stripped lines) and bytes_saved -> int (original minus stripped bytes).
+- ANSI color constants RESET, BOLD, DIM, GREEN, YELLOW, CYAN, RED, BLUE, MAGENTA, WHITE (escape sequences), and _c(text: object, *codes: str) -> str which prepends the joined codes and appends the reset.
+- Strippers, each (source: str) -> str: strip_rust, strip_toml, strip_js, strip_python, strip_shell, strip_lua; helpers _strip_hash_comment_from_line(line: str) -> str and _strip_shell_comment(line: str) -> str; _collapse_blank_lines(text: str, max_consecutive: int = 1) -> str.
+- _PRESERVE_COMMENT: compiled regex matching pragma comments of the form hash, optional space, then one of type, fmt, noqa, pyright, pylint, mypy, ruff followed by a colon or whitespace.
+- _STRIPPER_MAP: Final dict extension -> stripper: .rs -> rust; .toml -> toml; .js, .ts, .jsx, .tsx, .mjs, .h, .hh, .hpp, .hxx, .cc, .cxx, .cpp, .c, .cjs -> js; .py -> python; .sh, .bash -> shell; .lua -> lua.
+- _EXT_ICON: Final dict of display icons per common extension with a default page icon; _FLAG_EXTS: Final dict flag -> extension list: rs -> [.rs], toml -> [.toml], js -> [.js, .ts, .jsx, .tsx, .mjs, .cjs], py -> [.py], sh -> [.sh, .bash], lua -> [.lua]; _POOL_SIZE: Final int = 8.
+- process_file(args: tuple[Path, Path, set[str]]) -> FileResult (picklable worker); print_header(active_exts: set[str]) -> None; print_file_result(r: FileResult) -> None; print_summary(results: list[FileResult], elapsed: float) -> None; build_parser() -> argparse.ArgumentParser; collect_files(dirs: list[str], active_exts: set[str]) -> list[Path]; main() -> int.
+CLI contract: prog default, description "Strip comments from source files recursively.", RawDescriptionHelpFormatter; positional dirs (nargs *, default ["."], "Directories to scan (default: current directory)"); one store_true flag per _FLAG_EXTS key (--rs, --toml, --js, --py, --sh, --lua) whose help lists the extensions it enables; --all (store_true) enables every language set. Entry: raise SystemExit(main()).
+
+## Behavior and Invariants
+Blank-line policy: after stripping, every stripper collapses runs of 3 or more consecutive newlines down to exactly 2 (at most one blank line between content lines) via _collapse_blank_lines.
+Rust: a character-level state machine that keeps verbatim raw strings r followed by N hashes through the matching quote-and-hashes terminator (an unterminated raw string keeps the remainder of the file verbatim), normal double-quoted strings with backslash escapes, and char literals with escapes; nested block comments are removed by depth counting while preserving their newline count; line comments are removed keeping the terminating newline.
+TOML: line by line, cut at the first hash outside single- and double-quoted spans (quote state does not carry across lines), preserving the line's trailing newline.
+JS/C family: keeps template literals verbatim (backslash-escaped backticks handled), quoted strings with escapes; block comments are replaced by exactly their newline count (an unterminated block comment consumes to end of file); line comments are replaced by a newline. The same routine serves C/C++ extensions via _STRIPPER_MAP.
+Python: tokenize-based reconstruction that re-emits the exact inter-token text (via line slicing) so spacing survives. Comments are dropped except shebang comments and _PRESERVE_COMMENT pragmas. Strings: the first string token of the module, if triple quoted (optionally r-prefixed), is kept as the module docstring; every later triple-quoted string that starts its physical line (line stripped begins with the token's first three characters) is treated as a docstring and removed along with its own trailing handling — all other strings are kept. NEWLINE, NL, INDENT, DEDENT, ENCODING, and ENDMARKER tokens are re-emitted. Any tokenize.TokenError returns the source unchanged.
+Shell: line-based; line 0 is kept verbatim when it is a shebang; otherwise quotes are tracked (single quote suspends double-quote state, backslash escapes honored outside single quotes so an escaped hash is not a comment) and the line is cut at the first unquoted hash, preserving the newline.
+Lua: long-bracket strings of any equal-sign level are kept verbatim (unterminated keeps the rest); quoted strings with escapes; long comments (-- plus long bracket) are removed preserving their newline count (unterminated consumes to EOF); plain -- line comments become a newline.
+File processing (process_file): compute rel as the path relative to the CWD, look up the stripper by lowercased suffix, stat for the original byte count, read as UTF-8 with errors="replace", count original lines as newline characters, strip, count the stripped byte length as the UTF-8 encoded size, and when the text changed write it back with a plain UTF-8 write (not atomic). Any exception produces a FileResult with the error text and zeroed counters, never a crash.
+Discovery (collect_files): each directory is resolved; non-directories log a yellow warning and are skipped; for every active extension, rglob collects files matching the starred extension, deduplicated, returned sorted.
+Parallelism: multiprocessing.Pool with exactly 8 processes, one apply_async per file, results consumed and printed in submission order. Display: header banner showing the sorted targeted extensions; per-file lines with icon, relative path, and a status badge — ERROR (red, with detail), stripped (green) with a "-N lines" badge (or a plus-minus-zero badge when no line changed) and a "-{fsz(bytes)}" badge, or clean (dim). Summary line with total, stripped, clean, and error counts (errors only when nonzero), total lines and bytes saved, and elapsed seconds at two decimals.
+Flag selection: --all activates every extension set in _FLAG_EXTS; otherwise the union of the given flags; an empty union is a usage error (parser.error, exit 2).
+
+## Constraints
+Stdlib: argparse, collections.abc, dataclasses, fnmatch, io, os, pathlib, re, time, token, tokenize, typing, multiprocessing (imported in main). External: dh.fsz(byte_count) -> human-readable size string; loguru logger with logger.opt(colors=True) (imported inside functions so pool workers stay lean). Required shebang `#!/data/data/com.termux/files/usr/bin/env python` and `from __future__ import annotations`. Keep the hand-written per-language lexers (no comment-stripping libraries), the tokenize-based Python path with exact gap reconstruction, the fixed pool of 8 with apply_async, and plain in-place writes for changed files.
+
+## Known Issues
+The stripper map registers the C/C++ family (.c, .cc, .cpp, .cxx, .h, .hh, .hpp, .hxx) but no flag and not even --all selects those extensions (the flag table omits them), so those entries are dormant. The specified contract keeps the dormancy: only the six documented language sets are user-selectable. Also note the module docstring says blank runs collapse "to at most two"; the implemented and specified guarantee is at most one blank line.
 """
 
 from __future__ import annotations

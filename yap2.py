@@ -1,8 +1,45 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Format Python files (black, yapf, autopep8, ruff and more).
+"""PROMPT: Implement pyfmt, a Termux CLI that formats Python source files by chaining pluggable formatter backends (black, yapf, autopep8, ruff, isort, autoflake) across discovered files, stdin, or git-selected files, with atomic writes and JSON or colored per-file progress output.
 
+## Goal
+Given files, directories (default cwd), or stdin: normalize line endings, run the selected backends in order, write results back atomically. Supports check mode (no writes, nonzero exit when changes needed), diffs, backups, size limits, gitignore and git-diff file selection, JSON output. Backends are optional; missing ones are reported, never fatal.
+
+## Interface
+Constants: BACKENDS = (black, yapf, autopep8, ruff, isort, autoflake); DEFAULT_LINE_LENGTH = 120; DEFAULT_TARGET = "3.11"; DEFAULT_EXTS = (.py, .pyi, .pyw). Type aliases: Result dict with keys path, old_size, new_size, changed, diff, error; Job tuple (path_str, backends, opts, do_diff, dry_run, do_backup, encoding, diff_context); Emit callable (index, Result) streaming progress.
+
+Functions:
+- _setup_logging(verbose: bool) -> None: loguru stderr sink, DEBUG when verbose else INFO.
+- parse_size(s: str | None) -> int | None: case-insensitive GB/MB/KB/B suffixes, float allowed; empty = None.
+- _color(text: str, code: str, enabled: bool) -> str: ANSI codes 31 red, 32 green.
+- _excluded(path: Path, patterns: list[str]) -> bool: fnmatch on full path string or file name.
+- is_python_file(path: Path, include_exts: tuple[str, ...]) -> bool: real file, not a symlink; lowercase suffix in include_exts; a suffixless file qualifies when its first 256-byte line is a hash-bang containing python.
+- _load_gitignore_spec() -> Any: pathspec PathSpec from cwd .gitignore (gitwildmatch); None when absent or unreadable.
+- _git_root() -> Path; _git_paths(args: list[str]) -> set[Path]; _select_git_files(args) -> set[Path] | None.
+- discover_files(roots: list[Path], *, recursive: bool, exclude_globs: list[str], include_exts: tuple[str, ...], skip_dirs: set[str] | frozenset[str], max_size: int | None, gitignore_spec: Any) -> list[Path].
+- _format_black/_format_yapf/_format_autopep8/_format_ruff/_format_isort/_format_autoflake (str, dict -> str); _FORMATTERS maps name to function; run_backends(src, backends, opts) -> str applies them sequentially.
+- process_file(job: Job) -> Result: module-level picklable worker.
+- _row(i, total, res, term_width, relative, color) -> str; _summarize(results) -> dict[str, int] (keys total, changed, unchanged, errors, delta_bytes).
+- _run_jobs(jobs: list[Job], workers: int, timeout: float | None, emit: Emit) -> list[Result | None].
+- _handle_stdin(args, backends, opts) -> int; _list_backends() -> None; _print_versions() -> None; _build_parser() -> argparse.ArgumentParser; main() -> int (parses sys.argv).
+
+Formatter contracts: black fast=False, target versions from opts target_versions (dotted strings mapped to black TargetVersion, invalid ignored, empty set = None) and line_length, NothingChanged returns the source; yapf FormatCode, pep8 base style, column_limit; autopep8 fix_code with max_line_length; ruff tries format_str(src, line_length=...) then format_code (TypeError fallback: single argument), RuntimeError when no Python formatting API exists; isort code with line_length plus optional profile; autoflake fix_code removing unused imports, remove_all_unused_imports from opts (default True). opts keys: line_length, target_versions, isort_profile, autoflake_remove_all, strip_bom.
+
+CLI (prog pyfmt): positional paths (nargs *). Backend: -b/--backend choices BACKENDS default black; -c/--chain comma-separated ordered backends overriding -b; -l/--line-length int 120; -t/--target-version default 3.11; -i/--isort-profile default None; -a/--autoflake-remove-all BooleanOptionalAction default True. Discovery: -r/--recursive; -e/--exclude comma-separated globs; -I/--include-ext comma-separated extensions default .py,.pyi,.pyw (leading dot added when missing); -m/--max-size size string; -R/--respect-gitignore; -n/--no-skip-dirs. Git: -s/--since REF (git diff --name-only REF); -S/--staged (diff --cached); -C/--changed (diff HEAD plus untracked via ls-files --others --exclude-standard). Behavior: -d/--diff; -D/--diff-context int 3; -y/--dry-run; -h/--check (replaces the argparse help shortcut); -B/--backup; -T/--strip-bom; -E/--encoding default utf-8; -N/--stdin; -M/--timeout float; -j/--json; -u/--summary; -q/--quiet; -v/--verbose; -o/--no-color; -L/--relative-paths. Meta: -V/--version, -A/--list-backends. -V prints pyfmt, python, and per-backend versions (not-installed noted); -A prints names padded to width 10, available or not installed. Exit codes: 0 success; 1 per-file error, check mode with changes, or stdin check mismatch; 2 invalid --chain names or worker count.
+
+## Behavior & Invariants
+- Per file: read bytes; strip a UTF-8 BOM for processing, re-prepend unless strip_bom; decode with the requested encoding (failure = error result, file untouched); detect CRLF, normalize to LF, run backends, restore CRLF when the source used it; re-encode, compare bytes for changed. On change and not dry-run/check: optionally write path.bak with the original bytes, then atomic write. Any exception becomes an error string of the form ExceptionType: message.
+- Discovery: iterative stack walk, sorted entries; exclude symlinks (roots and entries), missing roots and unreadable directories (warnings), skip-dir names, excluded globs, gitignore matches (relative posix path, trailing slash for directories), files over max_size (stat failure warns, skips); non-recursive mode considers only direct children.
+- Git selection: the flags union resolved-path sets and filter discovered files when set; git runs via dh.runcmd; missing git or nonzero rc warns, yields an empty set.
+- Parallelism: workers from dh.MAX_WORKERS — string auto = min(cpu_count or 4, file count), integer used with minimum 1, unparseable exits 2. Multiple workers use a ProcessPoolExecutor; each future waits up to timeout seconds; timeout or worker crash yields an error result without aborting; results keep submission order, each passed to emit exactly once.
+- Output: --json emits files (path, old_size, new_size, delta, changed, error, diff only when requested) plus, with --summary, a summary object; indented, trailing newline; --quiet prints rows only for errors or check-mode changes; default prints one row per file: index bracket, path (relative with -L, else bare name, left-truncated with an ellipsis to fit terminal width), right-aligned signed delta in green or ERROR in red; color requires stdout isatty, no -o, no NO_COLOR; -u prints counts and byte delta joined by vertical bars.
+- Empty result set: empty JSON when --json and --summary, else a log line; exit 0. Stdin (-N): same newline handling, formatted text or unified diff (labels stdin, context from --diff-context) to stdout; exit 1 on formatting failure or check mismatch.
+
+## Constraints
+- ; from __future__ import annotations at top.
+- Stdlib: argparse, difflib, fnmatch, json, os, pathlib, shutil, sys, typing, concurrent.futures, importlib.metadata.
+- dh (device helper lib, not in this repo): MAX_WORKERS (int or the string auto) worker count, SKIP_DIRS (default directory names to skip), atomic_write(path, data) writing str or bytes via temp plus rename, runcmd(cmd: list[str], show_output: bool = False) -> (rc, stdout, stderr).
+- black, yapf, autopep8, ruff, isort, autoflake, pathspec, loguru are lazily imported where needed; the CLI runs gracefully with any missing.
 """
 
 from __future__ import annotations

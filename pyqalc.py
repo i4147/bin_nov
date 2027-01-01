@@ -1,4 +1,45 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a stdlib-only Termux command-line calculator (prog name qalc) that evaluates math expressions with constants and functions, converts units written as value"from to, and offers an interactive REPL plus output formatting options.
+
+## Goal
+A quick calculator for shell use on Android/Termux: evaluate an expression given as one or more arguments, print the formatted result; optionally run an interactive loop. Supports arithmetic, comparison-free math with a fixed function/constant namespace, unit conversion inside expressions via the syntax value"from_unit to_unit (a quote character separating the value from the source unit), and alternative output formats (hex, oct, bin, scientific). Decimal arithmetic context precision is set to 28 at import time.
+
+## Interface
+- class UnitConverter: class-level conversion tables as part of the contract:
+  - LENGTH_TO_METERS: nm/nanometer 1e-9, um/micrometer 1e-6, mm/millimeter 0.001, cm/centimeter 0.01, dm/decimeter 0.1, m/meter 1, km/kilometer 1000, in/inch 0.0254, ft/foot 0.3048, yd/yard 0.9144, mi/mile 1609.34, au/ua 1.496e11, ly/lightyear 9.461e15.
+  - MASS_TO_KG: mg/milligram 1e-6, g/gram 0.001, kg/kilogram 1, t/tonne/ton 1000, oz/ounce 0.0283495, lb/pound 0.453592.
+  - VOLUME_TO_LITERS: ml/milliliter/cc 0.001, l/liter 1, cl/centiliter 0.01, dl/deciliter 0.1, "fl oz"/floz 0.0295735, pint 0.473176, quart 0.946353, gallon/gal 3.78541.
+  - TEMP_UNITS: c, f, k, celsius, fahrenheit, kelvin.
+  - convert(value: float, from_unit: str, to_unit: str) -> float (staticmethod): lowercases and strips both units; identical units return the value unchanged; both units in the same dimension table convert through the base unit (meters, kilograms, liters); temperature pairs use _convert_temperature; any other combination raises ValueError "Cannot convert between {from_unit} and {to_unit}".
+  - _convert_temperature(value: float, from_unit: str, to_unit: str) -> float (staticmethod): works on the first letter of each unit; to kelvin: Celsius value + 273.15, Fahrenheit (value + 459.67) times 5/9, Kelvin unchanged; from kelvin: Celsius kelvin - 273.15, Fahrenheit kelvin times 9/5 - 459.67, Kelvin unchanged.
+- class Calculator:
+  - __init__ builds self.constants: pi and the Greek pi character, e, phi and the Greek phi character (golden ratio (1 + sqrt(5)) / 2), tau and the Greek tau character (2 pi), inf, nan; and self.functions: sin, cos, tan, asin/arcsin, acos/arccos, atan/arctan, sinh, cosh, tanh, sqrt, cbrt (cube root via x ** (1/3)), abs, log and log10 (both math.log10), log2, ln (math.log), exp, deg (math.degrees), rad (math.radians), floor, ceil, round, factorial.
+  - _tokenize(self, expression: str) -> list: replaces every caret with the double-star power operator, then tokenizes with a verbose regex capturing numbers with optional exponent notation, identifiers, the single-character operators + - * / % and parentheses, the power operator, quote characters, and whitespace; whitespace tokens are dropped; all other tokens kept in order.
+  - _parse_unit_conversion(self, tokens: list) -> list: scans for a numeric token followed by a double-quote token (the unit-conversion syntax); parses the number, treats the next token as the from-unit and, if the token after that exists and is not one of the operators + - * / % ( ), the to-unit; on success UnitConverter.convert is called and the converted value appended as a string, consuming all involved tokens; any failure leaves tokens untouched.
+  - evaluate(self, expression: str) -> float | str: tokenize; an empty token list returns 0; run the unit-conversion pass; build a namespace of constants plus functions; evaluate the joined tokens with eval using an empty __builtins__ dict and that namespace; errors become strings: ZeroDivisionError "Error: Division by zero", ValueError "Error: {e}", NameError "Error: Unknown variable or function: {e}", SyntaxError "Error: Invalid expression syntax", any other exception "Error: {e}". Evaluation never raises to the caller.
+  - format_result(self, result: float | str) -> str: strings pass through; bools as str; NaN as "NaN"; infinities as "inf" or "-inf"; integral floats as plain integers; magnitudes below 1e-10 (nonzero) or above 1e10 in 10-decimal scientific notation; otherwise a 15-decimal fixed rendering with trailing zeros and a trailing dot stripped.
+- format_result_with_options(result: float | str, format_type: str = "auto") -> str: strings pass through unchanged; hex, oct, bin apply hex(), oct(), bin() to int(result) and fall back to str(result) when that fails; scientific renders floats as 10-decimal exponent notation; auto returns the input as-is.
+- create_parser() -> argparse.ArgumentParser: prog "qalc", description "Quick command-line calculator with unit conversion support". Positional expression nargs="*" ("Mathematical expression to evaluate"). Flags: -f/--format choices auto, hex, oct, bin, scientific, default auto; -p/--precision int default 15; -d/--degrees store_true ("Use degrees instead of radians for trig functions"); -i/--interactive store_true.
+- main() -> None. Entry raises SystemExit(main()).
+
+## Behavior and Invariants
+- One-shot mode: the positional words are joined with single spaces into one expression; evaluate, format_result, then format_result_with_options with the chosen format, and print the final string. With no expression and no -i, print help.
+- Interactive mode: banner of three lines ("qalc - Quick Calculator (type 'quit' to exit)"; "Supports: +, -, *, /, %, **, sin, cos, tan, sqrt, log, etc."; the units hint 'Units: value"from_unit to_unit (e.g., 1024"kb mb)') plus a blank line; then a ">>> " prompt loop. quit, exit, or q (case-insensitive) ends the loop; empty input is ignored; each expression is evaluated and printed through the same formatting pipeline; Ctrl+C prints a blank line and "Exiting..." then ends; EOF ends silently. Interactive errors are the evaluate() error strings printed as results, never tracebacks.
+- Evaluation safety: eval runs with an empty __builtins__ mapping, so only the constants/functions namespace is reachable; unknown names surface as the NameError message.
+- -p/--precision is validated as int but currently has no observable effect on output (the decimal context is fixed at 28 and formatting uses fixed widths); see Known Issues. -d/--degrees is accepted but trig functions are plain math functions; see Known Issues.
+- The unit-conversion syntax requires the quote token; conversions failing at runtime (unknown units, dimension mismatch) surface as the evaluate() ValueError string, and unconvertible token sequences are simply left in place for the evaluator to reject.
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python. Include from __future__ import annotations.
+- Stdlib only: argparse, decimal (getcontext, precision 28 set at module import), math, re. No third-party dependencies.
+- Keep: the eval-based engine with a locked namespace, the tokenizer's caret-to-power replacement, the quote-based inline unit conversion pass, and the formatting rules above.
+
+## Known Issues
+- -p/--precision is inert: the original forces any truthy precision value to 28 and never uses it for rendering. Intended behavior: the flag should be accepted (default 15) and ideally drive the decimal width in format_result; it must not crash.
+- -d/--degrees is documented as switching trig to degrees but the functions map to raw math.sin/cos/tan etc., so radians are always used. Intended behavior: when -d is set, trigonometric input is interpreted as degrees and inverse-trig results returned in degrees; without the flag, radians as now.
+- The interactive banner example 1024"kb mb advertises data-size units that do not exist in the conversion tables, so that example fails with a conversion error. Intended behavior: either add a data-size table (kb, mb, gb, ...) to UnitConverter or change the example to supported units such as 1024"mm cm.
+"""
+
 from __future__ import annotations
 import argparse
 from decimal import getcontext

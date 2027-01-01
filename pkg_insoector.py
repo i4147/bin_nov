@@ -1,42 +1,78 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-pkg_inspector.py — unified Python package analysis toolkit.
+"""PROMPT: Implement pkg_insoector.py (the filename keeps this historical typo; the argparse prog is the correctly spelled "pkg_inspector.py"), a stdlib-only Termux CLI that audits installed Python distributions across system and user site-packages and provides dpkg and node_modules housekeeping helpers through twelve subcommands.
 
-Merged from a collection of one-off scripts that all inspect Python
-site-packages / installed distributions on Linux / Termux.
+## Goal
 
-Usage ----- python pkg_inspector.py <subcommand> [options] python
-pkg_inspector.py --help python pkg_inspector.py <subcommand> --help
+Single-file toolkit merging a dozen one-off audit scripts (the original-to-merged mapping is documented in the module docstring, which doubles as the CLI epilog). It inspects dist-info and egg-info directories and importlib.metadata, prints human-readable reports to stdout, writes text and JSON exports, and sends errors to stderr. Targets Linux/Termux: site discovery uses the site module, and the bin search is Termux-first. Every subcommand returns an int exit code: 0 on success, 1 on the specific failures listed below, and 130 on Ctrl-C (main prints "Interrupted." to stderr).
 
-Subcommands ----------- duplicates Find packages installed in both
-system & user site-packages multi-version Find packages with more than
-one installed version missing-scripts Check that declared
-console-scripts actually exist in bin/ entrypoints Analyze
-entry_points.txt / console-script presence binary List packages
-containing compiled extensions (non-pure) orphans Detect files in
-site-packages not owned by any distribution small List packages whose
-total install size is under a threshold zpkg-list List pure,
-single-top-level, user-site packages git-urls Extract git repository
-URLs for every installed package save-deb Dump installed dpkg binary
-package names save-keys Extract "pkgname" keys from a JSON file
-rename-node Rename "@scope/foo/package" dirs to safe filesystem names
+## Interface
 
-Original → merged mapping -------------------------
-check_duplicate_packages.py -> duplicates --method dist-info
-check_pkgs_site.py -> duplicates --method metadata distinfo.py ->
-multi-version check_missing_scripts.py -> missing-scripts havebin.py
--> entrypoints --mode pip-show list_pkgs_with_script.py -> entrypoints
---mode list-with-script --user-only list_noscript_pkgs.py ->
-entrypoints --mode list-no-script --user-only no_entry_point.py ->
-entrypoints --mode classify --system-only pkgs_with_entry_points.py ->
-entrypoints --mode classify --write-files find_binary_pkgs.py ->
-binary list_nonpure.py -> binary --user-only purenotpure.py -> binary
---split savepkgspure_notpure.py -> binary --split
-detect_orphan_files.py -> orphans get_small_pkgs.py -> small
---threshold 1048576 list_pkgs_to_zpkg.py -> zpkg-list
-xpkgs_git_repo.py -> git-urls saveinstalledpkgs.py -> save-deb
-savekeys.py -> save-keys INPUT ren_node_pkgs.py -> rename-node
+Helpers (from __future__ import annotations):
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir recursive fnmatch glob; skips symlinked entries and _RGLIB_SKIP_DIRS; slashed patterns delegate to Path.rglob; unreadable directories silently skipped.
+- system_site_dirs() -> list[Path]: existing entries of site.getsitepackages().
+- user_site_dir() -> Path | None: site.getusersitepackages() when it exists, exceptions suppressed.
+- all_site_dirs(include_user: bool = True) -> list[Path]: system dirs then user, deduplicated by resolved path.
+- pick_scan_dirs(user_only: bool, system_only: bool) -> list[Path]: user only, system only, or all.
+- parse_dist_name(name: str) -> tuple[str | None, str | None]: matches name-version names ending in .dist-info or .egg-info with a digit-leading version; returns (lowercased name, version) or (None, None).
+- strip_dist_suffix(name: str) -> str: drops the dist-info/egg-info suffix, then removes trailing hyphenated version segments (three-part, then any digits-and-dots) and python-tag segments (-py3, -py3.9).
+- read_metadata_version(path: Path) -> str | None: first "Version:" line of METADATA or PKG-INFO inside path.
+- has_binary_ext(pkg_dir: Path, exts: Sequence[str] = BINARY_EXTS) -> bool: True when any rglob-discovered file has a lowercase suffix in exts; PermissionError or OSError means False.
+- parse_entry_points(path: Path) -> dict[str, list[str]]: keys console_scripts, gui_scripts, other (other entries prefixed "section:option"); configparser-based with a manual [section]/key=value line parser as fallback when configparser raises.
+- find_bin_dir() -> Path | None: first existing of sys.prefix/bin, /data/data/com.termux/files/usr/bin, /usr/bin, /usr/local/bin.
+- iter_dist_infos(dirs: Iterable[Path]) -> Iterator[Path]: direct children ending .dist-info or .egg-info; unreadable dirs skipped.
+- _is_within(needle: str, haystack: Sequence[str]) -> bool: True when needle starts with any haystack prefix.
+- _iter_metadata_in_dirs(dirs: Sequence[Path]): yields (dist, path) for importlib.metadata.distributions() whose private _path resolves inside the given dirs; per-item errors skipped.
+- _distinfo_packages(dirs: Sequence[Path]) -> dict[str, str]: name to version from dist/egg-info dirs; also records import packages (child dirs containing __init__.py) and top-level .py modules with version "?".
+- _metadata_packages(dirs: Sequence[Path]) -> dict[str, str]: name to version via importlib.metadata.
+- _find_entry_points_file(entry: Path, site_dir: Path, name: str) -> Path | None: entry/entry_points.txt if present, else glob patterns of name and its dash-to-underscore variant against name*.dist-info and name*.egg-info, returning the first candidate dir that contains entry_points.txt.
+- _is_ignorable(p: Path) -> bool: True for paths containing __pycache__, .dist-info, or .egg-info; suffixes .pyc, .pyo, .pyd, .egg-link, .pth; or names easy-install.pth and site.py.
+- Command handlers cmd_duplicates, cmd_multi_version, cmd_missing_scripts, _entrypoints_pip_show, cmd_entrypoints, cmd_binary, cmd_orphans, cmd_small, cmd_zpkg_list, cmd_git_urls, cmd_save_deb, cmd_save_keys, cmd_rename_node, each taking argparse.Namespace and returning int; build_parser() -> argparse.ArgumentParser; main(argv: Sequence[str] | None = None) -> int (KeyboardInterrupt caught around dispatch, returns 130).
 
+Constants: _RGLIB_SKIP_DIRS (the same 23-name prune set used by rglob); BINARY_EXTS = (".so", ".pyd", ".dll", ".dylib"); GIT_HOSTS = ("github.com", "gitlab.com", "bitbucket.org", "sourcehut.org", "codeberg.org"); _IGNORABLE_SUFFIXES = {".pyc", ".pyo", ".pyd", ".egg-link", ".pth"}.
+
+CLI: prog "pkg_inspector.py", RawDescriptionHelpFormatter, epilog equals the module docstring, subparsers dest "cmd" required:
+- duplicates: --method choices dist-info, metadata, default dist-info.
+- multi-version: no flags.
+- missing-scripts: --report FILE (optional report path).
+- entrypoints: --mode required with choices list-with-script, list-no-script, pip-show, classify; mutually exclusive --user-only / --system-only (store_true); --write-files (store_true).
+- binary: mutually exclusive --user-only / --system-only; --split; -o/--output FILE; --pure-output default pure.txt; --nonpure-output default notpure.txt.
+- orphans: -v/--verbose; -e/--export; -o/--output default orphan_files.json.
+- small: --threshold int default 1048576; -o/--output FILE.
+- zpkg-list: -o/--output, default ~/list.txt.
+- git-urls: -o/--output, default ~/pkg_git_urls.json.
+- save-deb: -o/--output default installed_packages_deb.txt.
+- save-keys: positional input; -o/--output default keys.txt.
+- rename-node: --root; --dry-run.
+
+## Behavior & Invariants
+
+- duplicates: no user site dir gives a notice and rc 0. Build system and user name-to-version maps (metadata method uses _metadata_packages, otherwise _distinfo_packages). Print system, user, and duplicate counts, then each shared name as "name: system=X, user=Y" with "  [version mismatch]" appended when both versions are known and differ. rc 0.
+- multi-version: collect name to set of versions from iter_dist_infos over all site dirs; print each name with more than one version and its sorted versions; otherwise print "No packages with multiple versions found." rc 0.
+- missing-scripts: bin dir and scan dir (user site, else the first system dir) must exist or an ERROR line and rc 1. For each *.dist-info of the scan dir (egg-info not scanned) that has entry_points.txt, take console_scripts; missing entries are script names with no matching file in the bin dir. Print counts of packages with console_scripts, packages with missing shims, and total missing, then per-package missing lists. --report writes a timestamped header line, a blank line, then "name: missing1, missing2" lines, creating parent dirs. rc 1 when any shim is missing, else 0.
+- entrypoints pip-show mode ignores the scan-dir flags: pip list --format=json via sys.executable -m pip, rc 1 on failure. For each package run pip show -f; mark it as having bin scripts when any listed file sits under bin/ or scripts/ with extension .py or none and is not __pycache__, .dist-info, .egg-info, or .pth. Progress "[i/total] name..." is rewritten on one line via carriage return. Print the hit names and a total; rc 0.
+- entrypoints other modes: iterate chosen site dirs; skip entries whose name starts with "_" or "."; consider import packages (child dir with __init__.py) and dist/egg-info dirs; dedupe by stripped name. Entry-point presence comes from _find_entry_points_file; purity from has_binary_ext on the package dir (dist entries probe site_dir/name, then the underscore variant, then the dist dir itself). list-with-script and list-no-script print sorted names. classify prints the four pure/non-pure by entry-point counts plus a grand total and, with --write-files, writes noep_pure.txt, noep_nopure.txt, ep_pure.txt, ep_nopure.txt in the cwd. rc 0.
+- binary: non-pure means any importlib.metadata file path ends with BINARY_EXTS. --split writes the pure and non-pure sorted lists to the configured filenames with count lines; otherwise print the count and sorted non-pure names, and -o writes the non-pure names to FILE. rc 0.
+- orphans: system dirs only; none gives a stderr error and rc 1. Owned set = every dist file resolved via locate_file plus RECORD csv first-column paths resolved against the dist-info parent, restricted to distributions whose _path resolves inside the system dirs. Walk each system dir with os.walk pruning __pycache__; every non-owned, non-ignorable file is an orphan. Print the sorted paths (with byte sizes under -v when the orphan is a file), then a warning to review before removing. -e writes JSON with keys site_directories, count, files to -o. rc 0.
+- small: for every distribution across all site dirs, sum dist-file sizes (missing files skipped); collect (name, total) pairs under the threshold; print name and byte size separated by a single tab, sorted case-insensitively; -o writes only the names (parent dirs created); final totals line. rc 0.
+- zpkg-list: consider distributions whose dist-info path string contains the resolved ~/.local/lib; skip names containing a dash or underscore, duplicates, and distributions with .so, .pyd, or .dylib files; keep only those whose top-level set (entries of top_level.txt, else top-level path components excluding .dist-info parts) has exactly one element. Write the sorted (case-insensitive) names one per line to -o or ~/list.txt and print the count. rc 0.
+- git-urls: pip list --format=json or rc 1. Per package run pip show and parse colon-separated key/value lines. Candidate URLs: Home-page (unless none or unknown), each Project-URLs entry as a label,url pair where labels containing source, repo, code, git, or homepage are prepended and others appended, then Download-URL. The first candidate containing any GIT_HOST wins with the trailing slash stripped; otherwise the value is None. Progress line per package, then write JSON {"summary": {"total", "with_git_url", "without_git_url"}, "packages": {name: url or null}} to -o or ~/pkg_git_urls.json and print a fraction line and the path. rc 0.
+- save-deb: dpkg-query -W emitting one binary package name per line; a missing dpkg-query prints a note about Debian-based systems and rc 1; a non-zero exit prints dpkg's stderr and rc 1. Write sorted names to -o and print the count. rc 0.
+- save-keys: read the JSON input (missing file or invalid JSON gives a message and rc 1). A root object is treated as a one-item list, a root list as-is, other roots give rc 1. Non-object items and items lacking a "pkgname" key produce stderr warnings with their index and are skipped; values are written one per line to -o with a count. rc 0.
+- rename-node: root is --root (expanduser, resolved) or cwd. For every package.json found by rglob: its parent must be a directory literally named "package"; JSON parse failures skip silently; the name comes from the "name" field. The safe name strips leading @ characters, replaces slashes with double underscores, and maps every character outside word characters, dot, and dash to an underscore. Target is parent.parent over the safe name. Skip silently when already correct; print "[SKIP]" when the target exists; --dry-run prints "[DRY]  old -> new"; otherwise print "[RENAME] old -> new" and rename. rc 0.
+
+General invariants: per-item failures never abort a scan loop; exports are plain writes without atomic rename; output paths are expanduser-resolved.
+
+## Constraints
+
+- Stdlib only: argparse, collections, configparser, contextlib, csv, datetime, fnmatch, json, os, pathlib, re, site, subprocess, sys, typing; importlib.metadata is imported lazily inside the commands that need it (startup cost matters on Termux). ; from __future__ import annotations; __main__ guard raises SystemExit(main()).
+- External tools via subprocess.run with capture_output and text: pip through sys.executable -m pip, dpkg through dpkg-query; no other third-party dependencies.
+- Keep importlib.metadata private _path-based filtering to scope distributions to the selected site dirs, and keep the manual entry_points fallback parser since configparser rejects some real-world files.
+- The printed report shapes and export file formats above are contractual because other corpus scripts consume them.
+
+## Known Issues
+
+- The module filename contains a typo (insoector) and must be preserved; only the argparse prog is the correctly spelled "pkg_inspector.py".
+- The duplicates dist-info method counts plain import packages and loose top-level .py modules as packages with version "?", so its totals can exceed the installed-distribution count; this is intended.
 """
 
 from __future__ import annotations

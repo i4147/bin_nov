@@ -1,4 +1,32 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a WAV-to-text transcriber that splits audio into fixed-length chunks, runs Google speech recognition on each, appends results incrementally, and preserves progress when interrupted.
+
+## Goal
+Transcribe a WAV file chunk by chunk (default 30-second chunks) using the speech_recognition Google web API, writing recognized text to the output file as chunks complete so a Ctrl+C interrupt keeps earlier progress. Prints per-chunk progress and a final preview.
+
+## Interface
+Module globals: interrupted = False, output_file_global = "out.txt".
+- signal_handler(sig, frame): prints a warning (preceded by two blank lines) that the interrupt was received and progress is being saved, and sets interrupted to True. Registered for SIGINT at the start of wav_to_text_chunked.
+- wav_to_text_chunked(input_file, output_file="out.txt", chunk_duration_ms=30000) -> None.
+
+## Behavior & Invariants
+- Missing input: "Error: Input file '{input}' not found." then sys.exit(1). A non-.wav extension (case-insensitive) prints a warning but continues.
+- Header prints the input path, the chunk duration in seconds, the output path, and "Press Ctrl+C to save progress and exit".
+- Load with pydub AudioSegment.from_file(input_file, format="wav"); duration in milliseconds comes from len(audio); the chunk count is the ceiling of total divided by chunk duration; the output file is truncated to empty before processing starts.
+- Per chunk: slice audio[start_ms:end_ms], export it to a NamedTemporaryFile with suffix .wav and delete=False, open with sr.AudioFile, record with a sr.Recognizer, then recognizer.recognize_google(audio_data). Non-empty text is appended to the full-text list and written to the output file followed by a single space; the progress line shows the text (first 100 characters plus an ellipsis when longer). Empty result prints "No speech detected"; sr.UnknownValueError prints "Could not understand audio"; sr.RequestError prints "API error - {e}"; any other chunk error prints "Error processing chunk {i}: {e}" with a cross mark. The temp wav file is always unlinked in a finally block.
+- Sleep one second between chunks (skipped after the last chunk and when interrupted). An interrupted run stops at the next chunk boundary and prints a warning that progress was saved plus "Completed: {i + 1}/{num_chunks} chunks"; a full run prints that the transcription was saved plus "Completed: {num_chunks}/{num_chunks} chunks". Both print a 40-equals-sign rule and, when any text was collected, a preview of the first 300 characters (plus an ellipsis when truncated).
+- Outer exceptions print "Error: {e}" and sys.exit(1).
+
+## CLI contract
+Manual sys.argv parsing, no argparse: 1 to 3 arguments, else a usage block ("python wav_to_text.py <input_file.wav> [output_file.txt] [chunk_duration_seconds]" with two examples) and exit 1. Defaults: output "out.txt"; the third argument is a chunk duration in seconds converted to milliseconds (see Known Issues).
+
+## Known Issues
+The third argument is multiplied by 400 instead of 1000, contradicting the documented "chunk_duration_seconds" (30 became 12 seconds). Fixed behavior: convert seconds to milliseconds (seconds times 1000), consistent with the usage text and the 30000 millisecond default.
+
+## Constraints
+; from __future__ import annotations. Stdlib: os, signal, sys, tempfile, time. Third-party exactly: pydub (AudioSegment.from_file, len in milliseconds, slicing to AudioSegment, export(path, format="wav")), speech_recognition as sr (Recognizer, AudioFile, record, recognize_google, UnknownValueError, RequestError).
+"""
+
 from __future__ import annotations
 import os
 import signal

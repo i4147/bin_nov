@@ -1,4 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Extract data-URI base64 assets embedded in HTML files into a local directory, deduplicated by content.
+
+## Goal
+Scan HTML text for data:mime;base64 payloads, decode them, and write each unique asset into extracted_base64/ named by a 15-character sha256 prefix and an extension inferred from the MIME type. Repeated identical content across the run is saved once.
+
+## Interface
+Constants: OUTPUT_DIR = Path("extracted_base64"); DATA_URL_RE matches case-insensitively on data: followed by a MIME type (letters, digits, hyphen, dot, plus, slash, underscore), then ";base64," and the base64 alphabet plus whitespace.
+- infer_extension(mime): looks up mime.lower() in dh.MIME2EXT and returns the first candidate of its value; unknown MIME falls back to the first character of the subtype after the last "/".
+- decode_base64(data): strips all whitespace characters, then base64.b64decode with validate=False.
+- content_hash(data): first 15 hex characters of sha256.
+- extract_from_html(html): generator yielding (mime, decoded bytes) per regex match; matches whose decode raises are silently skipped.
+- save_asset(mime, data) -> Path: creates OUTPUT_DIR (parents, exist_ok), writes {digest}.{ext} only when absent, returns the path.
+- main(): returns None; entry raise SystemExit(main()), exit code 0.
+
+## Behavior & Invariants
+- Input selection: argv paths (wrapped as Path) if any are given, otherwise dh.get_nobinary(cwd), the non-binary text files under the current directory.
+- A file whose read (utf-8, errors=ignore) raises is skipped entirely.
+- Dedup is global across all files via a seen-hash set; the count printed is unique assets actually written candidates.
+- Final line: "{n} elements extracted."
+
+## Constraints
+Stdlib: base64, collections.abc Iterable, hashlib, pathlib, re, sys. Third-party: dh (MIME2EXT mapping, get_nobinary). NO __future__ import in this module. Termux shebang.
+"""
+
 import base64
 from collections.abc import Iterable
 import hashlib

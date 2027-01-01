@@ -1,8 +1,44 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Merge a small Python package into one file (and split it back). Analysis / deduplication ------------------------ Three different mergers existed: - mergepy.py: naive concatenation + relative-import rewrite. - merge_pkg.py: AST surgery (hoist imports, reorder classes and functions, embed base64 assets, monkeypatch open) - clever but the reordering changes semantics for any nontrivial package. - prefactor.py: embed each module's source, execute modules in dependency (topological) order inside real sys.modules entries. This is the sound approach, so merge --mode bundle (default) keeps it (simplified, typed, # File: section per module). merge --mode concat reproduces mergepy for flat script piles and is exactly what split (ex-unmerger.py) can undo: files are separated by # File: <relpath> headers. Relative-import rewriting in concat mode uses AST source segments instead of regexes, so multi-line imports survive. Examples -------- python3 python_bundle_tool.py merge mypkg/ -o mypkg_single.py python3 python_bundle_tool.py merge scripts/ --mode concat -o all.py python3 python_bundle_tool.py split all.py -o restored/
+"""PROMPT: Implement a Termux CLI tool that merges a small Python package or script directory into one self-contained file, and reverses text-concatenation merges back into the original file tree.
 
+## Goal
+
+A command-line utility for Android/Termux with two subcommands. `merge` turns a directory of `.py` files into a single file using one of two strategies: `bundle` (default; a runnable single file that embeds every module's source and executes them in dependency order) or `concat` (plain concatenation with per-file headers). `split` undoes a concat merge, recreating the original relative paths under an output directory. Typical use: `merge mypkg/ -o mypkg_single.py`, `merge scripts/ -m concat -o all.py`, `split all.py -o restored/`.
+
+## Interface
+
+Constants: `DEFAULT_MAX_FILES = 10`; `FILE_HEADER`, a compiled MULTILINE regex matching any line of the exact form `# File: <relpath>`; `_RGLIB_SKIP_DIRS`, a frozenset-like set of heavy directory names (.git, __pycache__, venvs, node_modules, caches, build/dist, IDE dirs).
+
+Dataclass `ModuleInfo` (slots): fields `path: Path`, `fullname: str`, `source: str`, `deps: set[str]` defaulting to empty.
+
+Module-level functions (all under `from __future__ import annotations`):
+- `rglob(root, pattern="*", skip_dirs=None) -> list[Path]`: recursive fnmatch matcher built on os.scandir; never follows symlinks (files or dirs), prunes `skip_dirs` (default `_RGLIB_SKIP_DIRS`), swallows OSError on unreadable dirs, returns unsorted; patterns containing a slash delegate to `Path.rglob`.
+- `find_py_files(root: Path, exclude: Path | None = None) -> list[Path]`: sorted `*.py` files under root, dropping anything under `__pycache__` and any file equal to or inside `exclude`.
+- `fullname_for(root: Path, path: Path, package_mode: bool, package_name: str | None) -> str`: dotted module name of path relative to root; `__init__.py` maps to its package; in package_mode every name is prefixed with `package_name or root.name`; outside package_mode names are root-relative only.
+- `resolve_relative(current: str, module: str | None, level: int) -> str | None`: absolute dotted target of a relative import from module `current`; level 0 returns `module`; returns None when the level climbs above the top-level package or the result is empty.
+- `analyze(path, root, package_mode, package_name, known) -> ModuleInfo`: reads UTF-8 source, computes fullname, records dependencies: absolute imports of `package_name`-prefixed modules (package_mode) or any import whose top-level name is in `known` (flat mode), plus ImportFrom targets resolved via `resolve_relative`; unparseable files yield an info with no deps. The returned `deps` set is normalized so it only contains names present in `known`.
+- `topological_order(modules: dict[str, ModuleInfo]) -> tuple[list[str], bool]`: Kahn's algorithm, zero-indegree nodes released in alphabetical order, edges are deps restricted to `modules`; second element is True (and leftover modules are appended alphabetically) when an import cycle exists.
+- `bundle_source(modules, ordered, top_name) -> str`: emits the bundle file text (see Behavior).
+- `rewrite_relative_imports(source: str, root: Path, path: Path, package_name: str) -> str`: rewrites each relative ImportFrom into an absolute `from <pkg>.<module> import <names>` line, computing spans from AST end positions so multi-line imports are replaced correctly; keeps as-aliases; returns source unchanged on SyntaxError or unresolvable levels.
+- `concat_source(files: list[Path], root: Path, package_name: str) -> str`: joins per-file chunks `# File: <relpath>` newline `<source rstripped>` newline with blank-line separation, imports rewritten per file.
+- `unique_path(path: Path) -> Path`: returns path, or the first free `<stem>_<n><suffix>` (n from 1).
+- `parse_merged(text: str) -> dict[str, str]`: splits text on FILE_HEADER into mapping relpath to content; each content is stripped of leading newline(s) and trailing whitespace then guaranteed to end with exactly one newline.
+- `cmd_merge(args) -> int`, `cmd_split(args) -> int`, `build_parser() -> argparse.ArgumentParser`, `main(argv: Sequence[str] | None = None) -> int` (dispatches via `args.handler`; module guard raises SystemExit with its result).
+
+## Behavior and Invariants
+
+- CLI: prog uses the default (script name). Subcommands are required. `merge`: positional `input` (optional Path, default cwd), `-o/--output` Path default None, `-m/--mode` choices bundle/concat default bundle, `-p/--package-name` default None, `-M/--max-files` int default 10, `-f/--force` store_true. `split`: positional `input` (Path, required), `-o/--out-dir` Path default cwd, `-F/--force` store_true (overwrite).
+- Exit codes: 0 success; 2 for merge preconditions (input not a directory, no .py files found, file count exceeds max-files without --force) — each prints an explanatory line to stderr; 1 when split finds no `# File:` sections (message: only concat merges can be split).
+- merge resolves the input; package_mode is true iff `root/__init__.py` exists; effective package name is the explicit one, else root.name in package_mode, else None. Default output is `<root.name>_single.py` resolved against cwd; the output file is excluded from the scan. Split resolves nothing: out paths are `out_dir / relpath`.
+- Bundle output shape: a module docstring, a `# Modules:` comment listing the order, `import sys, types`, a `_orig_sources` dict mapping each module name to its repr'd source, a public `get_original_source(module_name)` helper returning the source or None, a loop creating real `types.ModuleType` entries in `sys.modules` with `__file__` of the form `<bundled:name>` and correct `__package__`, then execution of each module body (compile with the same `<bundled:name>` filename) in topological order. Finally, if the top-level package module exists, its non-underscore attributes are copied into the bundle's globals inside a try/except that swallows all exceptions; the file ends with an `# End of bundled package` comment.
+- concat output is deterministic given sorted file order; each chunk's source has relative imports rewritten; trailing source whitespace is stripped.
+- split: for each parsed file, create parent dirs; if the destination exists and --force is not given, use `unique_path` instead of failing; print `Created: <path>` per file. Writes use `dh.atomic_write(path, text, encoding="utf-8")` everywhere (atomic temp-then-replace, never a partial file).
+- Cycles in bundle mode do not abort: warn on stderr and continue with best-effort ordering.
+
+## Constraints
+
+Shebang `#!/data/data/com.termux/files/usr/bin/env python` and `from __future__ import annotations`. Stdlib only (argparse, ast, collections.deque, dataclasses, fnmatch.fnmatchcase, os, pathlib, re, sys, typing) plus the device helper `dh.atomic_write` as above. Keep the scandir-based rglob (no pathlib rglob on the hot path except slashed patterns), the dep-normalization clamp to known modules, and reverse-order span editing for import rewrites.
 """
 
 from __future__ import annotations

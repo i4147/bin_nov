@@ -1,23 +1,65 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Write module docstrings for Python files with the felo superagent. Sends a simplified view of each module to felo-sa.mjs, cleans the answer into a Google-style docstring and inserts it (with --force even over an existing one). Options cover the glob to walk, concurrency, delay between calls, a log file and a dry run; files that already fail noisily are skipped.
+"""PROMPT: Implement a Termux command-line tool that generates and inserts module-level docstrings into Python files by querying the felo superagent CLI (a Node script) and cleaning its answers into safe Python docstrings.
 
-Usage:
-    feloer [paths ...] [--dry-run] [--force] [--pattern '*.py'] [-j N]
+## Goal
+The module batch-writes module docstrings for Python source files under Termux/Android. For every candidate Python file it builds a simplified AST view of the source, sends it to the felo CLI as a requirements-writing prompt, cleans the raw reply into a Google-style paragraph, and prepends it as a module docstring (optionally overwriting an existing one). It supports a dry-run mode, a concurrency gate with an inter-task delay, an ignored-filename table, size and empty-file guards, loguru logging to stderr plus a rotating debug log file, and a final summary. Exit code: 0 on success or when nothing matched, 1 if any file errored, 2 on missing prerequisites.
 
-Positional arguments:
-    paths ... One or more files or directories. If omitted, current directory is processed recursively.
+## Interface
+Module constants (part of the contract):
+- FELO_CLI: Path taken from environment variable FELO_CLI, default /data/data/com.termux/files/home/bashbin/felo-sa.mjs
+- TIMEOUT: int from environment variable FELO_TIMEOUT, default 300 (seconds)
+- MAX_SIZE: 80 * 1024, the file-size skip threshold
+- MAX_ARG_BYTES: 120000, maximum prompt bytes for a single argv entry
+- DEFAULT_LOG: "felo-docstrings.log"
+- IGNORED_NAMES: frozenset of filenames never processed: __init__.py, __main__.py, setup.py, main.py, test.py, conf.py, const.p, constants.py, tests.py, conftest.py
+- PROMPT_HEAD / PROMPT_TAIL: fixed instruction wrapper; the code sits between a python_code open tag and its closing tag. PROMPT_HEAD demands a high-level prompt beginning with a phrase like "Write a Python script that...", forbids line-by-line description, code snippets, web or tool use, and complaints about truncation.
+- REFUSAL_MARKERS: tuple of strings treated as refusal evidence: "truncated", "cut off", "paste", "No content in stream", "mid-line", "can't produce", "cannot produce", "complete file".
 
-Options:
-    --dry-run -f, --force Force overwrite existing module docstrings. --pattern Glob pattern used when expanding directories (default: *.py). --delay -j, --concurrency Number of concurrent workers. -v, --verbose Show prompts and raw felo output on stderr. --log-file
+Dataclasses (frozen, slots):
+- Options(dry_run: bool, force: bool, delay: float, concurrency: int, verbose: bool)
+- FeloOutput(stdout: str, stderr: str, returncode: int, seconds: float)
 
-Examples:
-    $ feloer src/ --dry-run $ feloer notes/ --pattern '*.py' -j 2
+Functions:
+- configure_logging(verbose: bool, log_file: Path) -> None. Resets loguru; adds a stderr sink (DEBUG when verbose else INFO, colored HH:mm:ss format) and a DEBUG file sink (utf-8, rotation 5 MB, retention 3, backtrace enabled, diagnose disabled).
+- log_block(label: str, title: str, text: str) -> None. DEBUG log of "[label] title (N chars): text".
+- drop_docstring(body: list[ast.stmt]) -> list[ast.stmt]. Removes a leading string-literal expression statement if present.
+- class Simplifier(ast.NodeTransformer) with visit_Module, visit_FunctionDef, visit_AsyncFunctionDef, visit_ClassDef, visit_AnnAssign (see Behavior).
+- simplify_source(code: str, label: str) -> str. Parse, transform, ast.fix_missing_locations, ast.unparse. On any failure log a warning and return the original code unchanged.
+- build_prompt(code: str, label: str) -> str.
+- clean_response(raw: str) -> tuple[str, str]. Returns (cleaned_text, empty_reason_string) on success, (empty string, reason) on rejection.
+- to_docstring(text: str) -> str.
+- split_header(source: str) -> tuple[str, str].
+- has_docstring_prefix(body: str) -> bool. True when body starts (after leading whitespace) with a triple-single or triple-double quote.
+- remove_docstring_prefix(body: str) -> str. Strips a leading docstring through its closing delimiter plus following newlines; returns body unchanged when no well-formed leading docstring exists.
+- async run_felo(prompt: str, label: str) -> FeloOutput.
+- async process_one(path: Path, opts: Options, gate: asyncio.Semaphore, stats: Counter[str], abort: asyncio.Event) -> None.
+- async guarded(path, opts, gate, stats, abort) -> None. Same parameters as process_one.
+- collect_files(targets: Sequence[str], pattern: str) -> list[Path].
+- async run_all(paths: Sequence[Path], opts: Options) -> Counter[str].
+- print_summary(stats: Counter[str]) -> None.
+- build_parser() -> argparse.ArgumentParser.
+- main(argv: Sequence[str] | None = None) -> int.
 
-Command-line script:
-    run python feloer.py or the feloer command.
+CLI contract (prog name feloer): positional paths, nargs *, one or more files or directories, current directory processed recursively when omitted; -d/--dry-run store_true; -f/--force store_true, force overwrite of existing module docstrings; -p/--pattern default "*.py", glob used when expanding directories; -D/--delay float default 0.0, seconds between task creations; -j/--concurrency int default 4; -v/--verbose store_true, show prompts and raw felo output on stderr; -l/--log-file type Path default Path(DEFAULT_LOG).
 
+## Behavior & Invariants
+Simplifier rules: the module docstring and all __future__ imports are dropped; function and async-function bodies lose their docstring (a Pass statement is inserted if the body would become empty), return annotations, type_params and every argument annotation (positional-only, normal, keyword-only, vararg, kwarg); class bodies lose their docstring (or become Pass) and type_params; annotated assignments with a value become plain Assign statements, those without a value become Pass.
+
+Response cleaning, in order: strip ANSI escape sequences; normalize CRLF and CR to LF; when a line beginning with the Received marker exists, take everything after it, skipping the remainder of that line, and drop leading blank lines; delete lines beginning with SuperAgent, felo or feli tokens; delete fence lines (backtick fences with optional language); delete shell-prompt lines (a leading dollar, greater-than or triple-greater prompt followed by a command); delete a leading one-line preamble such as sure, certainly, here is, of course; delete LiveDoc lines; strip whitespace. An empty result rejects with the reason "empty after cleaning". A single-line result is split at sentence boundaries so each sentence occupies its own line. Runs of three or more newlines collapse to one blank line. Refusal check: when the text does not begin with a starter verb (write, generate, create, build, develop, implement, make, design; case-insensitive), the first 300 characters are lowercased and scanned for refusal markers; any hit rejects the response with that marker as the reason.
+
+Docstring insertion: to_docstring escapes backslash characters by doubling, neutralizes triple-double-quote sequences inside the text, and escapes a trailing double quote so the payload can never terminate the literal early; the result is the quoted literal followed by two newlines. split_header peels off an optional shebang line plus an optional coding-declaration line, returning the header (with trailing newline) and the remaining body; with neither present the header is empty and the body is the whole source.
+
+run_felo: raises ValueError when the prompt exceeds MAX_ARG_BYTES bytes; spawns node FELO_CLI with --query prompt, --accept-language en, --timeout TIMEOUT, --verbose, piping stdout and stderr; awaits completion under a TIMEOUT + 10 second guard and kills the process if it is still running afterwards; decodes both streams as utf-8 with replacement; a nonzero exit raises RuntimeError carrying the first 300 characters of stripped stderr. The prompt byte count, exit code and duration, and both raw streams are logged as DEBUG blocks.
+
+Per-file pipeline (process_one, inside the semaphore): if abort is already set, count an error and skip; an ignored filename counts skipped_ignored; stat size over MAX_SIZE counts skipped_size; a whitespace-only source counts skipped_empty; an existing module docstring counts skipped_docstring unless force is set, in which case the old docstring is stripped first; then felo is queried. FileNotFoundError from the subprocess logs a critical message, sets abort so later tasks skip, and counts an error. TimeoutError, RuntimeError and ValueError log an error and count as errors. A rejected cleaned response counts as an error with its reason. On success the new file content is header + docstring + body, written atomically via dh.atomic_write unless dry_run, counting success. guarded wraps process_one so any unexpected exception is logged with traceback and counts exactly one error.
+
+File collection: a target that is a file is taken as is; a directory is walked recursively pruning names listed in dh.SKIP_DIRS and keeping files matching the fnmatch pattern; missing paths log a warning. Results are deduplicated by resolved path, the running script's own path is excluded, and the list is sorted. run_all creates one task per path, sleeping opts.delay seconds between creations when positive, sharing one Semaphore(opts.concurrency) and one abort Event, then gathers all tasks.
+
+main: parses arguments; concurrency below 1 is a parser error; configures logging; returns 2 when FELO_CLI is not a file or node is not found on PATH; collects from args.paths or ["."]; prints "No matching files found (pattern=...)." and returns 0 when the list is empty; runs the batch and prints a fixed six-line summary (success, skipped by size, skipped docstring exists, skipped ignored name, skipped empty, errors); returns 1 when errors occurred else 0.
+
+## Constraints
+ and from __future__ import annotations are required. Stdlib only, plus dh (SKIP_DIRS: directory-name skip table; atomic_write(path, content, encoding=...) performing temp-file-then-rename writes) and loguru (logger imported inside functions). All concurrency is asyncio-based (Semaphore, Event, create_subprocess_exec, wait_for); no threads or processes. Prompts must stay under MAX_ARG_BYTES bytes; AST-based simplification keeps them small. The subprocess is the hot path; nothing else blocks the event loop.
 """
 
 from __future__ import annotations

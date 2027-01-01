@@ -1,4 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a site-packages hygiene tool that reports and optionally deletes C/C++ sources left beside compiled extensions.
+
+## Goal
+Scan a site-packages tree for .c and .cpp source files whose compiled counterpart (.so or .pyd) exists for the same module stem; report them with sizes and, with a flag, delete them, freeing space. Default target: the active environment's site-packages.
+
+## Interface
+- _RGLIB_SKIP_DIRS and rglob(root, pattern="*", skip_dirs=None): shared contract; recursive fnmatchcase name match via os.scandir, symlinks never followed or yielded, skip_dirs pruning (VCS, caches, virtualenvs, node_modules, build dirs), OSError swallowed, slash patterns delegate to Path.rglob.
+- find_site_packages() -> Path: the first sys.path entry naming a site-packages directory; fallback to the current working directory when none matches.
+- scan_and_clean(site_packages_dir: Path, remove: bool = False) -> None: print "Scanning directory: {dir}" followed by a blank line. Inventory every file from rglob whose lowercased suffix is .c, .cpp, .pyx, .so or .pyd, grouped by parent directory and by stem, where a stem containing ".cpython" is truncated at ".cpython" (so tagged extension binaries pair with plain source stems). For every stem holding both compiled (.so or .pyd) and source (.c or .cpp) files: print "📦 Package Subdirectory: {path relative to the scan root, else the absolute path}" once per directory, then one line per source file: "[FOUND] {name} (Compiled binary exists{, fsz(size)})" — with remove, a successful unlink gives "[REMOVED]" and adds the size to the freed total, a failure gives "[ERROR: Couldn't delete - {e}]". Unreadable files count size 0 (and then no size info is shown). Summary: a separator, "Scan complete.", "Total redundant source files found: {n}"; with remove also "Successfully removed: {n}" and "Space freed: {fsz} ({bytes} bytes)", otherwise "Run with the '-r' flag to delete these redundant files."
+- main() -> None: argparse, description "Detect and optionally remove redundant .c/.cpp files inside site-packages where compiled extensions exist."; -r/--remove store_true, help "Remove the redundant source files instead of just reporting them"; -d/--directory str default None, help "Specify a custom site-packages directory path (defaults to active environment)".
+
+## Behavior & Invariants
+- Target directory: the -d value when given, else find_site_packages(); a missing or non-directory target prints "Error: Target directory '{dir}' does not exist or is not a directory." to stderr and exits 1.
+- .pyx files are inventoried but never trigger removal or counting; only .c/.cpp beside .so/.pyd count as redundant.
+- Exit 0 after a completed scan.
+
+## Known Issues
+find_site_packages currently compares the last two sys.path components joined without a separator against "site-packages", which can never match a real nested path, so the cwd fallback triggers in practice. The corrected behavior matches the sys.path entry whose final path component is "site-packages".
+
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, collections, fnmatch, os, pathlib, sys, typing. External: dh.fsz, a human-readable byte-size formatter used for file and freed-space sizes.
+"""
+
 from __future__ import annotations
 import argparse
 from collections import defaultdict

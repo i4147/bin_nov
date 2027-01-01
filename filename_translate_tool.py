@@ -1,8 +1,39 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Rename non-English filenames to English (translate or transliterate). Analysis / deduplication ------------------------ - renm.py, renneng.py and translate_noneng_filenames.py are the same program three times (Google Translate via deep-translator, private fastwalk walking, unique-path disambiguation); later copies only dropped the cache/progress bar. They are one translate command that caches translations, renames deepest paths first (so parent dirs can be renamed too), and is dry-run by default - the originals renamed immediately. - finglish.py transliterates Persian filenames to Finglish (Latin) locally with no network -> finglish command. Translation needs the optional deep-translator package and network access; transliteration is fully local. Examples -------- python3 filename_translate_tool.py translate ~/Downloads python3 filename_translate_tool.py translate ~/Downloads --apply python3 filename_translate_tool.py finglish ~/Music --apply
+"""PROMPT: Implement a Termux CLI tool with two subcommands that rename non-English filenames to English: "translate" (Google Translate via deep-translator, network) and "finglish" (local Persian-to-Finglish transliteration), both dry-run by default and renaming deepest paths first.
 
+## Goal
+Walk a directory tree, find files (and optionally directories) whose names contain non-ASCII characters, compute an English replacement name (translation or transliteration), and rename them. Runs on Termux/Android over user media folders like ~/Downloads or ~/Music. Without --write it only prints the plan; with --write it renames immediately, disambiguating collisions. Exit code 0 in all normal cases.
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path] - os.scandir-based recursive matcher replacing Path.rglob.
+- is_ascii_text(text: str) -> bool - True when text is pure ASCII.
+- sanitize(name: str, space_replacement: str) -> str - filesystem-friendly translated stem.
+- unique_path(path: Path) -> Path - returns path, or name_1.suffix, name_2.suffix, ... first non-existing candidate.
+- gather_paths(root: Path, include_dirs: bool) -> list[Path] - all candidates deepest first.
+- execute_renames(plan: list[tuple[Path, Path]], apply: bool) -> int - print/apply pairs, returns applied/planned count.
+- class Translator: __init__(self, source: str, target: str) -> None; translate_stem(self, stem: str) -> str. GoogleTranslator wrapper with a per-instance dict cache keyed by stem.
+- persian_to_finglish(text: str) -> str - transliterate Persian text to Latin.
+- cmd_translate(args: argparse.Namespace) -> int; cmd_finglish(args: argparse.Namespace) -> int; build_parser() -> argparse.ArgumentParser; main(argv: Sequence[str] | None = None) -> int.
+Module constants that are contract: _RGLIB_SKIP_DIRS (frozenset-like set of .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle), NON_ASCII (compiled regex matching any byte outside the ASCII range), PERSIAN_MAP (dict mapping Persian letters to Latin digraphs/letters: a, b, p, t, s, j, ch, h, kh, d, z, r, z, zh, s, sh, s, z, t, z, a, gh, f, gh, k, g, l, m, n, h for the standard Persian alphabet minus و and ی which are handled positionally).
+CLI: parser description "Rename non-English filenames."; subparsers dest="command", required=True. Subcommand translate: positional root (nargs="?", type=Path, default Path.cwd()); -s/--source-lang (default "auto"); -t/--target-lang (default "en"); -S/--space (default " ", metavar CHAR, help "Replace spaces with CHAR (e.g. _)"); -i/--include-dirs (store_true, "Also rename directories"); -w/--write (store_true, "Actually rename (default: dry run)"). Subcommand finglish: positional root (nargs="?", type=Path, default Path.cwd()); -I/--include-dirs (store_true); -A/--write (store_true). Each subcommand sets handler to its cmd function; main returns int(handler(args)).
+
+## Behavior & Invariants
+- rglob: never follows symlinks (symlinked files and dirs are skipped entirely); skips directories named in skip_dirs; matches with fnmatchcase; on scandir OSError the branch is silently skipped; patterns containing a slash delegate to Path.rglob.
+- gather_paths: files always, directories only when include_dirs; result sorted by path-part count descending so children rename before parents (needed to also rename parent directories safely).
+- execute_renames: for each pair print "rename: <src.name> -> <dst.name>" when applying or "plan: <src.name> -> <dst.name>" in dry run. When applying, the destination goes through unique_path first; rename failures print "  error: <exc>" to stderr and continue. In dry run every planned pair counts toward the return value, and if anything was planned a final line "Dry run: <n> rename(s) planned. Re-run with --apply." is printed.
+- translate: candidates are gathered paths whose name is not pure ASCII. None found: print "No non-English filenames found." and return 0. Unique stems are collected, sorted, and translated concurrently with a ThreadPoolExecutor sized by dh.MAX_WORKERS; the mapping preserves order (zip strict). New name = sanitize(translated stem, space char) + original suffix; only pairs where the name actually changes enter the plan. sanitize strips the name, replaces spaces with the replacement char when it is not a plain space, substitutes each of the forbidden characters (slash, backslash, colon, asterisk, question mark, double quote, less-than sign, greater-than sign, pipe) with underscore, strips leading/trailing dots, spaces and underscores, and falls back to "renamed" if nothing remains.
+- Translator.translate_stem: ASCII stems pass through unchanged; results are cached; on any translation exception print "warning: translation failed for <stem!r>: <exc>" to stderr and cache the original stem (rename then no-ops for it).
+- finglish: stems are NFKD-normalized first, then transliterated word by word: و becomes v at word-initial position else o; ی becomes y at first or last position else i; all other characters map through PERSIAN_MAP or stay unchanged; words are joined with underscore, empty words dropped, and runs of underscores collapsed by rejoining the non-empty split pieces. Names that would become empty or are unchanged are skipped. No candidates: print "Nothing to transliterate." and return 0. No network access is used.
+- Both commands are dry-run unless the write flag is set; error paths never abort the whole run.
+
+## Constraints
+- ; `from __future__ import annotations` required.
+- Stdlib: argparse, collections.abc.Sequence, fnmatch.fnmatchcase, os, pathlib.Path, re, sys, typing (TYPE_CHECKING/Any), unicodedata. Third-party as used: dh.MAX_WORKERS (int worker count imported from the device-side dh helper, used as ThreadPoolExecutor max_workers); deep_translator.GoogleTranslator(source=..., target=...) with a .translate(text) -> str method, imported lazily inside Translator.__init__; concurrent.futures.ThreadPoolExecutor imported lazily inside cmd_translate. No other third-party imports.
+- Keep the scandir-based rglob, the deepest-first ordering, the stem-level cache, and the ThreadPoolExecutor batch translation as-is; hot path is one network call per unique stem, not per file.
+
+## Known Issues
+- In Translator.__init__ the deep_translator import must be wrapped so a missing package produces a clean SystemExit("Missing optional dependency: pip install deep-translator") instead of an uncaught ImportError traceback (the original placed the import before the try block, making the except ImportError dead code). Specify the corrected behavior.
 """
 
 from __future__ import annotations

@@ -1,45 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Small file utilities in one CLI.
+"""PROMPT: Implement a small file-utility CLI with five subcommands (clean-bak, extinfo, find-scripts, prefix, search) operating on the current working directory.
 
-Subcommands:
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list of Path: scandir walk matching fnmatchcase; never follows symlinks; skips _RGLIB_SKIP_DIRS (default skip set: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle); slash patterns delegate to Path.rglob; matching directories included.
+- is_extensionless_python(file_path: Path) -> bool: False when the path has a suffix, is not a file, or any path component starts with a dot or equals "__pycache__"; reads up to 1024 bytes: a NUL byte -> False; a header starting with "#!" and containing "python" case-insensitively -> True; otherwise False (read errors swallowed).
+- clean_bak_files(cwd: Path) -> None: for every rglob "*.bak" regular file, print its path relative to cwd, then unlink it.
+- get_extension_info(cwd: Path, extension: str) -> None: extension left-stripped of dots; rglob "*.{ext}"; none -> "No .{ext} files found in current directory"; otherwise "Total number of .{ext} files: {n}" and "Total size of .{ext} files: {dh.fsz(total bytes)}" (size summed over the matched entries' stat sizes).
+- find_extensionless_scripts(cwd: Path) -> None: rglob "*" filtered by is_extensionless_python; found -> "Found Python scripts without extension (relative paths):" then each relative path; else "No Python scripts without extension found in the current directory or its subdirectories.".
+- list_by_prefix(cwd: Path, prefix: str) -> None: direct children of cwd whose name starts with prefix and are not symlinks -> print the name.
+- search_by_substring(cwd: Path, substring: str, show_symlinks: bool) -> None: direct children via cwd.glob("*") where substring is contained in the name; symlinks skipped unless show_symlinks; sorted; symlinks print "- {name} -> {resolved}" others "- {name}".
+- main() -> None.
 
-    clean-bak:
-        deletes the
+## CLI contract
+parser description "Unified File Utilities CLI"; subparsers dest command REQUIRED: clean-bak ("Recursively delete .bak files"); extinfo with positional extension ("File extension to scan for (e.g., 'py' or '.py')"); find-scripts ("Find extensionless Python scripts recursively"); prefix with positional prefix ("Prefix string to match"); search with substring nargs "?" default "" ("Substring to match in filenames") and -s/--show-symlinks store_true ("Include symlinks in the output"). cwd = Path.cwd(); dispatch to the matching function.
 
-    .bak:
-        files recursively
+## Behavior & Invariants
+- clean-bak, extinfo and find-scripts act recursively below the cwd; prefix and search act only on direct children.
+- clean-bak deletions are unconditional; the relative path is printed before each unlink.
+- dh contract: fsz(number_of_bytes) -> human-readable size string.
 
-    extinfo:
-        counts the files and total size of an extension
-
-    find-scripts:
-        finds the Python scripts without an extension and
-
-    prefix/:
-
-    search:
-        list the entries of the current directory by prefix or substring.
-
-Usage:
-    ffbp {clean-bak,extinfo,find-scripts,prefix,search} [options]
-
-Positional arguments:
-    extension File extension to scan for (e.g., 'py' or '.py') prefix Prefix string to match substring Substring to match in filenames
-
-Subcommands:
-    clean-bak Recursively delete .bak files extinfo Get file count and total size for an extension find-scripts Find extensionless Python scripts recursively prefix List items in current directory starting with prefix search Search items in current directory containing substring
-
-Options:
-    -s, --show-symlinks Include symlinks in the output
-
-Examples:
-    $ ffbp extinfo py $ ffbp clean-bak
-
-Command-line script:
-    run python ffbp.py or the ffbp command.
-
+## Constraints
+Stdlib: argparse, fnmatch.fnmatchcase, os, pathlib. Third-party: dh (fsz only). Shebang + from __future__ import annotations.
 """
 
 from __future__ import annotations

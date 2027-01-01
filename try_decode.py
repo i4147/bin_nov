@@ -1,4 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement an encoding detective that tries a fixed battery of codecs on a binary file, previews each success, lets the user pick one when several decode, and writes a UTF-8 copy.
+
+## Goal
+Given a file of unknown encoding, decode it with every codec in COMMON_ENCODINGS followed by EXTRA_ENCODINGS (fixed order), show which succeed with previews, choose the best (the first success) or ask the user when several succeed, and save the decoded text as a sibling file named {stem}_utf8{suffix}. Failure paths print a message and return False; success returns True.
+
+## Interface
+- COMMON_ENCODINGS, ordered: utf-8, utf-8-sig, latin-1, cp1252, cp1251, cp1256, iso-8859-1, iso-8859-2, iso-8859-5, iso-8859-6, iso-8859-7, iso-8859-8, iso-8859-9, cp437, cp850, cp866, mac_roman, utf-16, utf-16-le, utf-16-be, utf-32, utf-32-le, utf-32-be, gbk, gb2312, big5, shift_jis, euc_jp, euc_kr.
+- EXTRA_ENCODINGS, ordered: ascii, cp775, cp852, cp855, cp857, cp860, cp861, cp862, cp863, cp865, cp869, cp874, cp949, cp950, koi8_r, koi8_u, mac_cyrillic, mac_greek, mac_iceland, mac_latin2.
+- try_decode(file_content: bytes, encoding: str) -> (True, text) on success, (False, None) on UnicodeDecodeError or LookupError.
+- get_first_chunk(text: str, chunk_size: int = 500) -> str: the text unchanged when it fits, otherwise the first chunk_size characters followed by an ellipsis, a newline, and the marker "[truncated...]".
+- decode_file(path: str, output_path: str | None = None, show_chunk: int = 500) -> bool; main() -> None.
+
+## Behavior & Invariants
+- Missing file prints "Error: File '{path}' not found." and returns False; read failure prints "Error reading file: {e}" and returns False. Header prints "Processing: {name}", "File size: N bytes", and a 40-dash rule.
+- Each successful codec prints a check-mark line formatted as the codec name in a 15-wide field plus " - Successfully decoded!", and when show_chunk > 0 a preview block: "  Preview:", the chunk with each newline followed by two extra spaces of indentation and carriage returns shown as the two-character sequence backslash-r, then a blank line.
+- No successes: a cross-mark line "No encoding could decode this file." and False. Otherwise list all successes as "  - {encoding}" and print "Best match: {first success}".
+- Multiple successes: an interactive menu "Multiple encodings found. Which one should be used for UTF-8 conversion?" with "0: Cancel" and numbered options; empty input selects 1; out-of-range or non-integer input prints "Invalid choice. Using best match." or "Invalid input. Using best match." and falls back. Choosing 0 must cancel the conversion and return False without writing anything (see Known Issues).
+- Re-decode with the chosen codec (failure prints an error and returns False); default output is a sibling of the input in the input's own directory named {stem}_utf8{suffix}; write UTF-8 and print "Saved UTF-8 version to: {path}", "   Original encoding: {chosen}", "   Characters decoded: {count}".
+- main(): manual sys.argv parsing, no argparse; fewer than 2 arguments prints a usage block ("python decode_file.py <path> [output_path]" with two examples) and sys.exit(1); argv[2] is the optional output path. Entry: raise SystemExit(main()).
+
+## Known Issues
+The menu advertises "0: Cancel", but 0 currently falls through the range check into the best-match fallback. The fixed behavior honors 0 as cancel: print nothing further and return False without writing a file.
+
+## Constraints
+; from __future__ import annotations; stdlib only: pathlib, sys.
+"""
+
 from __future__ import annotations
 from pathlib import Path
 import sys

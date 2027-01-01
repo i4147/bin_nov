@@ -1,8 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Report files added in every commit of a git repo as JSON.
-Uses dulwich (pure Python git implementation) - no subprocess.
+"""PROMPT: Implement gitreport.py, a script that reports which files were added in every commit of a git repository, as JSON, using pure-Python git access.
 
+## Goal
+Walk the full commit history of a repository, compute per-commit the set of file paths present in that commit's tree but not in its parents' trees, and dump a JSON object mapping short commit hash to a sorted list of added file base names.
+
+## Interface
+- get_added_files_per_commit(repo_path: str) -> dict: keys are the first 8 hex characters of each commit id (walker order, latest first), values are sorted lists of added file names.
+- main(): argv-driven; argv[1] is the repo path (default .), argv[2] the output file (default added_files.json).
+Script entry: run main() and exit with its return.
+
+## Behavior and Invariants
+- Use dulwich.repo.Repo (import inside the function); never shell out to git. Always close the repo, even on errors.
+- Enumerate commits with repo.get_walker(); for each commit expand its tree into a set of full slash-joined file paths via a memoized recursive tree walk keyed by tree hash: directory entries (mode's file-type bits equal directory) are descended with the directory prefixed, everything else counts as a file; entry paths are decoded from bytes when needed.
+- Added files = commit tree files minus the union of all parent trees' files; a root commit (no parents) counts every file as added. Report only base names (text after the last slash), deduplicated and sorted.
+- Write the result JSON with indent 2 to the output path and print Wrote <N> commits to <path>.
+
+## Constraints
+Shebang: Termux env python. No __future__ import. Stdlib: json, sys. Third-party pinned dependency: dulwich — used only for Repo, get_walker, tree iteration, and object lookup by hash as described. Keep the two-function split and the memoized tree walk.
+
+## Known Issues
+The original entry wrapped the exit value in a second SystemExit only indirectly is not present here; main exits via its return normally.
 """
 
 import json

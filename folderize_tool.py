@@ -1,8 +1,44 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Organize files into folders by rule, plus related directory checks. Analysis / deduplication ------------------------ - foext.py (top-level files -> <ext>/) and foldext.py (recursive, with stats) are one by-ext command; the originals moved immediately - the merged tool plans first and needs --apply (--recursive selects the foldext behaviour). - folderize.py (first letter / 0-9 folders, already had a --dry-run) -> by-initial. - folderize_by_sim_names.py (Lua files grouped by normalized name) -> by-name --glob '*.lua' (glob is now configurable). - foldimension.py (images grouped by pixel size, needs Pillow) -> by-image-size. - nosubdir.py does not folderize at all: it lists top-level dirs that have no subdirs but contain .py files -> leaf-dirs. - rename_by_parent.py (README.pdf -> <parent>.pdf with a hand-rolled walker) -> rename-by-parent. Every mutating command defaults to a dry-run plan; pass --apply. Examples -------- python3 folderize_tool.py by-ext ~/Downloads --apply python3 folderize_tool.py by-initial . --recursive python3 folderize_tool.py by-name . --glob '*.png' --apply python3 folderize_tool.py by-image-size photos/ --apply python3 folderize_tool.py leaf-dirs . --max-kb 100
+"""PROMPT: Implement a multi-command Termux CLI that organizes files into folders by several rules (extension, first letter, normalized name, image dimensions), plus a leaf-directory checker and a parent-based renamer, all defaulting to a dry-run plan until a write flag is given.
 
+## Goal
+Merges several older one-off scripts into one subcommand tool. Given a root directory, each mutating command builds a plan of moves/renames, prints it, and only performs real file operations when the write flag is passed. Typical use on Android/Termux: tidying download folders and photo collections. Non-mutating subcommands only print information.
+
+## Interface
+Constants: IMAGE_EXT is a frozenset of lowercase image extensions (.jpg .jpeg .png .gif .bmp .tiff .tif .webp .ico); UNITS is the tuple B KB MB GB TB. _RGLIB_SKIP_DIRS is the standard prune-set (VCS, caches, venvs, node_modules, build dirs). dh.fsz is used to render byte counts as human-readable sizes for the by-ext stats table.
+
+Functions (module-level, exact signatures):
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: scandir-based recursive matcher; skips symlinks and skip_dirs; fnmatchcase on names; patterns containing a slash delegate to Path.rglob; unreadable dirs silently ignored.
+- unique_destination(dest: Path) -> Path: dest if absent, else first free dest.stem_N.dest.suffix with N starting at 1.
+- gather(root: Path, recursive: bool) -> list[Path]: recursive uses rglob("*"), else root.iterdir(); keeps only real files whose path parts never include ".git"; result is sorted.
+- execute_plan(plan: list[tuple[Path, Path]], apply: bool, cleanup: bool, root: Path) -> int: prints "move: SRC -> DST" (apply) or "plan: SRC -> DST" (dry run) per pair; on apply, creates destination parents and uses shutil.move onto a unique destination; with cleanup it then tries to rmdir every directory under root (deepest first) that is not root itself, printing "removed empty dir: X" on success and ignoring failures; a non-empty dry-run plan prints "Dry run: N move(s) planned. Re-run with --apply."; returns the number of moves actually performed.
+- initial_folder(filename: str) -> str: lowercase first character if alphabetic, otherwise "0-9" (also for empty names).
+- ext_folder(path: Path) -> str: lowercase suffix without the leading dot, or "no_extension" when there is none.
+- normalize_name(path: Path, strip_suffixes: bool) -> str: group key built from stem (strip_suffixes) or full name; removes a trailing underscore-plus-digits run, lowercases, turns whitespace runs into dashes, replaces any character outside ASCII lowercase letters, digits, underscore, dot, dash with a dash, collapses dash runs, strips leading/trailing dash-dot-underscore characters, and yields "ungrouped" if empty.
+- cmd_by_ext / cmd_by_initial / cmd_by_name / cmd_by_image_size / cmd_leaf_dirs / cmd_rename_by_parent (each takes argparse.Namespace, returns int 0).
+- is_leaf_python_dir(path: Path, max_kb: float | None) -> bool: False on unreadable dirs or any child directory; requires at least one .py file; with max_kb, fails when total file bytes exceed max_kb kilobytes.
+- add_common(child: argparse.ArgumentParser, recursive_default: bool) -> None; build_parser() -> argparse.ArgumentParser; main(argv: Sequence[str] | None = None) -> int which dispatches to args.handler.
+
+CLI: top parser "Organize files into folders by rule." with required subparsers (dest command). Shared mover options (by-ext, by-initial): root positional (nargs="?", type=Path, default Path.cwd()); -w/--write store_true "Actually move (default: dry-run plan)"; -r/--recursive store_true with per-command default (False for by-ext, True for by-initial); -c/--cleanup store_true. by-name: root; -g/--glob default "*.lua"; -A/--write. by-image-size: root; -p/--write. leaf-dirs: root; -s/--max-kb (float, default None). rename-by-parent: root; -m/--match default "README.pdf"; -P/--write. Exit code is the handler's int (0 normally).
+
+## Behavior & Invariants
+- Root paths are resolved before planning; a planned move whose destination resolves to the source itself is dropped.
+- by-ext: destinations are root/ext/name; after executing, prints a stats table sorted by extension: left-aligned extension in 15 columns, colon, count right-aligned in 4 columns, "file(s)", and fsz(total bytes) right-aligned in 10 columns.
+- by-initial: destinations are root/initial/name.
+- by-name: scans recursively with the glob pattern against all names via rglob, always excluding this script's own path; files group by normalize_name; no matches prints "No files matching GLOB found."; destinations are root/group/name; no cleanup.
+- by-image-size: always recursive, only IMAGE_EXT files; opens each with PIL.Image inside a with-block to read width and height; unreadable images print "warning: skipping PATH: REASON" and are skipped; destinations are root/WxH/name; requires Pillow, imported lazily.
+- leaf-dirs: inspects only direct child directories of root (root not resolved); prints a header (with " (max XKB)" suffix when a limit is set), one "  - name" per hit, a blank line, then "Total: N"; otherwise "No matching directories found." Never modifies anything.
+- rename-by-parent: always recursive; matches files whose name endswith the match suffix; destination is parent-dir-name plus the file's own suffix in the same directory; skipped when destination equals source or exists; prints "rename: ..." or "plan: ..." and, on a non-empty dry run, "Dry run: N rename(s) planned. Re-run with --apply."; moves via Path.rename.
+- Empty-name handling in initial_folder yields the "0-9" bucket; all move commands are idempotent thanks to the self-move filter and unique_destination.
+
+## Constraints
+Stdlib: argparse, collections, collections.abc, fnmatch, os, pathlib, re, shutil, sys, typing. Third-party: dh (fsz only, as described); Pillow imported lazily inside the image-size command. from __future__ import annotations required. Shebang: #!/data/data/com.termux/files/usr/bin/env python. Keep the plan-then-execute structure, the scandir walker, and sorted deterministic ordering of plans and stats. Entry point under a __main__ guard returning SystemExit(main()).
+
+## Known Issues
+- UNITS is defined but unused in this module (fsz handles units internally).
+- The image-size command contains a try/pass/except ImportError that cannot fire because the PIL import sits outside it; the correct behavior is to wrap the PIL import itself so a missing Pillow prints "Error: needs Pillow (pip install Pillow)." to stderr and returns 1.
+- The dry-run hint strings mention "--apply", but the actual write flags are -w/--write (or -A/-p/-P per subcommand); keep the printed text verbatim.
 """
 
 from __future__ import annotations

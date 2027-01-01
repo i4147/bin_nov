@@ -1,4 +1,33 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Termux CLI that reports the device's IPv4 addresses from the Android ip binary, with priority-ordered interface selection and optional geolocation.
+
+## Goal
+Show the primary interface IP (default), every interface IP (--all), or one named interface's IP (positional argument), optionally adding geolocation for the displayed address (--location). IPv4 only, parsed from "ip addr show" output.
+
+## Interface
+- Constants: BLACKLIST_IFACES_PREFIX = "lo"; INTERFACE_PRIORITY = ["wlan", "eth", "rmnet", "tun", "ppp"]; DEBUG_LEVEL = "WARNING"; IP_BIN = Path("/system/bin/ip"); GEOIP_URL = "http://ip-api.com/json/{}". loguru at import: stderr sink, WARNING level, format "{level}: {message}".
+- @dataclass NetworkInterface: name: str, ip: str, is_up: bool = False.
+- @dataclass LocationInfo: country="", region="", city="", isp="", lat=0.0, lon=0.0; display() -> str returns "Location: Unknown" when country is empty, else "Location: " plus city, region, country joined with commas skipping empty parts.
+- IPAddressManager (attribute interfaces: dict[str, str]):
+  - parse_ip_addr_output(output: str) -> dict[str, str]: header lines shaped "N: iface@peer:" capture the interface name before any @; a header containing "UP" marks it up; within an up interface the first "inet a.b.c.d/prefix" line maps name to IPv4.
+  - get_interfaces(specific_iface: str | None = None) -> dict[str, str]: runs [IP_BIN, "addr", "show"] plus ["dev", iface] when given, captured output with check=True; CalledProcessError logs "Failed to get interfaces: {e}" and returns {}.
+  - get_primary_ip() -> str | None: drop interfaces whose name starts with "lo"; return the first IP whose interface name starts with a priority prefix (names sorted within each prefix); else the first remaining value; else None.
+  - get_all_ips() -> list[str]: priority-matched IPs first (sorted names per prefix), then any other filtered IPs not already included, order preserved.
+- GeoIPLookup.lookup(ip: str) -> LocationInfo (staticmethod): empty or private inputs (prefixes "10.", "192.168.", "172.") return an empty LocationInfo with no network access; otherwise open the formatted URL with a 5 second timeout, parse JSON, and on status "success" populate country, regionName, city, isp, lat, lon; any failure logs at debug "Geolocation failed for {ip}: {e}" and returns an empty LocationInfo.
+- MyIPApp:
+  - parse_args(args: list[str]) -> argparse.Namespace: description "Display IP and location information (Termux)", epilog with usage examples; --all store_true ("Show all IP addresses"); --location/-l store_true ("Show geolocation information"); --verbose/-v store_true ("Show verbose output"); positional interface, nargs="?" ("Show IP for specific interface").
+  - display_ip_info(ip: str, show_location: bool, interface: str = ""): prints "IP: {ip}" plus " [{interface}]" when given; with show_location prints location.display() and, when non-empty, "ISP: {isp}".
+  - run(): parses sys.argv[1:]; --verbose reconfigures loguru to DEBUG on stderr; interface mode prints the interface IP or "Error: Interface '{name}' not found or has no IP" and exits 1; --all prints each result separated by blank lines or "No IP addresses found" and exits 1; default prints the primary IP or "No active network interface found" and exits 1.
+- main(): MyIPApp().run(). Entry: raise SystemExit(main()).
+
+## Behavior & Invariants
+- Only the first IPv4 per interface is used; loopback is always excluded from selection.
+- Geolocation failures degrade silently to "Location: Unknown"; lookup errors never crash the CLI.
+
+## Constraints
+ Stdlib plus loguru; urllib.request imported lazily inside lookup, json at module level. Requires the Android ip binary at /system/bin/ip.
+"""
+
 from __future__ import annotations
 import argparse
 from dataclasses import dataclass

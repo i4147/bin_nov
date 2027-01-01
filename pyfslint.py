@@ -1,4 +1,43 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a filesystem lint CLI for Termux ("fslint") that runs eleven independent checks over given directories — duplicate files, name lint, non-UTF-8 names, bad symlinks, empty dirs, bad UID/GID ownership, non-stripped binaries, shadowed PATH executables, junk files, world-writable items, whitespace-in-names — with colored output, per-check counts and an optional summary table.
+
+## Goal
+
+Scan one or more directory trees (default: current directory) and report hygiene problems, printing each finding with an optional grey note and a per-check all-clear line. Each check returns its finding count; the CLI exit code is 1 when any check found something, 0 otherwise.
+
+## Interface
+
+ANSI constants: RESET, BOLD, RED, YELLOW, CYAN, GREEN, GREY. Helpers: `_c(color, text) -> str` applies the escape wrap only when stdout is a tty; `header(title) -> None` prints a blank line plus a 70-character horizontal rule, the centered-ish title, and another rule (bold cyan); `found(path, note="") -> None` prints two spaces, the path in yellow, then the note in grey; `ok(msg) -> None` prints a green check-prefixed line; `warn(msg) -> None` prints a red cross-prefixed line to stderr.
+
+`walk(roots: list[Path], *, follow_symlinks: bool = False, yield_dirs: bool = True, yield_files: bool = True) -> Generator[Path, None, None]`: os.walk over each root (resolving roots only when following symlinks), yielding the directory path then its file paths; walk errors are reported via `warn("walk error: ...")`. `CHUNK = 65536`; `_file_hash(path) -> str | None` streams sha256 in CHUNK reads, None on OSError.
+
+The eleven check functions, each `f(roots: list[Path]) -> int` (except `findsn(_roots=None) -> int`, which ignores roots), each printing its own header line "<flag> — <Title>": `findup` (Duplicate Files), `findnl` (Name Lint), `findu8` (Non-UTF-8 Filenames), `findbl` (Bad Symlinks), `findem` (Empty Directories), `findid` (Bad UID/GID Ownership), `findns` (Non-Stripped Binaries), `findsn` (Shadowed PATH Executables), `findtf` (Temporary / Junk Files), `findwd` (World-Writable Items), `findrs` (Redundant Whitespace in Filenames). `ALL_CHECKS: dict[str, tuple[str, callable]]` preserves this flag order with a human description per check. Also `build_parser() -> argparse.ArgumentParser`, `print_summary(results: dict[str, int]) -> None`, `main(argv: list[str] | None = None) -> int`.
+
+## Behavior and Invariants
+
+- findup: bucket files by size (skip symlinks, zero-size files, singleton sizes), then sha256-group; print each duplicate set as a bold "Hash:" line with the first 16 hex chars, byte size, and copy count, one path per line; return total redundant copies (group size minus one); "No duplicate files found." when zero.
+- findnl: flag names matching any rule — leading whitespace, trailing whitespace, consecutive spaces, control characters (0x00 to 0x1f and 0x7f), shell-special characters (brackets, semicolon, backtick, dollar, bang, ampersand, pipe, angle brackets, backslash), a lowercase-to-uppercase boundary (CamelCase), leading hyphen, trailing dot; note lists joined issue labels with " | ".
+- findu8: its own os.walk over dirnames plus filenames; a name that cannot UTF-8-encode (surrogates from undecodable bytes) is reported "not valid UTF-8".
+- findbl: for every symlink, resolve the raw target against the parent when relative; report cyclic (target resolution revisits a seen path) with note "cyclic -> <raw target>", else dangling when the target does not exist ("dangling -> <raw target>"). Cycle detection resolves with strict=False and tracks visited real paths recursively.
+- findem: collect all directories, sort deepest-first, report directories whose iterdir is empty; PermissionError on iterdir skips silently; nested empties are all reported.
+- findid: lstat each entry; compare st_uid against the set of uids from pwd.getpwall() and st_gid against grp.getgrall() gids; note "unknown uid=N" / "unknown gid=N".
+- findns: skip symlinks; files starting with the ELF magic byte 0x7f followed by "ELF" are inspected via `readelf --sections --wide` (10 second timeout, captured output) for ".symtab" or ".debug_info"; if readelf is missing or times out, fall back to searching the raw bytes; findings show size in KB and "has debug symbols".
+- findsn: scan each PATH directory that exists and is iterable, collecting executable files (os.access X_OK) grouped by basename; names with more than one occurrence print the first-in-PATH entry as "active" (green) and the rest as "shadowed" (red); PATH entries failing with PermissionError are skipped.
+- findtf: first-match-wins name patterns (in order): trailing tilde, emacs "#...#" backups, .bak .tmp .temp .swp .swo .orig .rej .log .pid .class .o .a suffixes (case-insensitive except .pyc/.pyo), .DS_Store, Thumbs.db, desktop.ini (case-insensitive), core plus core.NUMBER, and the substrings __pycache__ and node_modules; note quotes the matched pattern.
+- findwd: lstat; anything with the world-write bit set is reported as "dir" or "file" with its octal permission mode.
+- findrs: names containing two consecutive spaces, or leading/trailing whitespace, or a tab; note is the repr() of the name.
+
+CLI: prog "fslint"; parser description comes from the module docstring with RawDescriptionHelpFormatter; positional `paths` nargs "*" type Path default [cwd]; `--all`/`-a` (dest run_all) forces every check; `--summary`/`-s` prints the summary table; an argument group "checks" exposes one `--<flag>` store_true per ALL_CHECKS entry. main validates paths (missing or non-directory paths warn and are skipped, then resolved); with no valid roots: exit 1 with a warning unless --findsn was requested (findsn needs no roots and falls back to cwd). When no check flag is given, all checks run. Per-check exceptions (other than KeyboardInterrupt, which prints "Interrupted." and returns 130) warn as "<flag> failed: <exc>" and record a count of -1. Exit code 1 when any count is positive; otherwise 0. The summary box (42-wide border table, flag, description, right-justified count colored red when positive / green when zero) prints when --summary is given or more than one check ran.
+
+## Constraints
+
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`. Stdlib only: argparse, collections (defaultdict), contextlib, grp, hashlib, os, pathlib, pwd, re, stat, subprocess, sys, collections.abc. Keep the size-then-hash duplicate strategy, the deepest-first empty-dir ordering, the single subprocess call per binary with a byte-scan fallback, and tty-conditional coloring.
+
+## Known Issues
+
+The findup "redundant copies" summary line in the original ends with a stray character ("found.r"); the correct output text ends at "found."
+"""
+
 from __future__ import annotations
 import argparse
 from collections import defaultdict

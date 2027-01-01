@@ -1,4 +1,61 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement an unused-import detector and autofixer for Python source files, wheels, and tar.zst archives, with multiprocessing analysis, colored reporting, and safe in-place fixes.
+
+## Goal
+Scan .py files (directly or recursively under directories), the .py members inside .whl wheels, and the .py members inside .tar.zst archives; report imports whose bound names are never used; optionally rewrite files to drop them while guaranteeing the result still parses. Analysis runs in a multiprocessing pool; the exit status signals whether unused imports exist.
+
+## Interface
+rglob(root, pattern="*", skip_dirs=None) and _RGLIB_SKIP_DIRS: the standard recursive scandir walker skipping symlinks and the standard 23-entry heavy-directory set (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle).
+
+Optional dependency: import zstandard as zstd inside a try block, setting HAS_ZSTD True or False; absence must not prevent plain-tar handling.
+
+Colors class: ANSI constants BOLD, CYAN, YELLOW, RED, GREEN, RESET; the disable() classmethod blanks every public attribute except itself (used by --no-color).
+
+Dataclasses (fields must be annotated; see Known Issues):
+- UnusedImport(lineno: int, col_offset: int, statement: str, unused_names: list[str], module_path: str = "").
+- FileReport(path: str, unused_imports: list defaulting to empty, error: str | None = None, file_size: int = 0).
+
+ImportVisitor(ast.NodeVisitor) collects:
+- future_imports: names bound by __future__ imports.
+- type_checking_imports: names imported inside an if TYPE_CHECKING: block (detection requires walking the real module tree, not an empty one).
+- star_imports: modules of "from m import *" statements.
+- all_export: string constants listed in an __all__ = [...] assignment.
+- imports: mapping of bound name to (lineno, col_offset, statement text), where statement text comes from ast.unparse with a placeholder fallback; plain imports bind the first component of a dotted module unless aliased; from-imports bind asname or name.
+
+NameVisitor(ast.NodeVisitor) collects used_names from Name nodes, the root name of Attribute chains, and identifiers embedded inside string constants (word-boundary identifier extraction on str constants, deliberately suppressing dynamic-usage false positives).
+
+- analyze_imports(source, path="") -> (list[UnusedImport], error | None): SyntaxError yields ([], "Syntax error: ..."); any other parse failure yields ([], "Parse error: ..."). A name is unused when it is not a future import, not under TYPE_CHECKING, not in __all__, not a star-import module, and absent from used_names. The first unused name on a line creates the record; further unused names on the same line are appended to it (one record per line).
+- process_py_file(path) -> FileReport: read UTF-8 with errors "replace"; file_size is the encoded length; PermissionError -> error "Permission denied"; other read failures -> "Read error: ...".
+- extract_py_files_from_wheel(wheel_path) -> dict[str, str]: every .py zip member decoded UTF-8 errors "replace", keyed "<wheel file name>::<member path>"; all exceptions swallowed, returning whatever was collected.
+- extract_py_files_from_tar_zst(archive_path) -> dict[str, str]: with zstandard available, stream-decompress via ZstdDecompressor().stream_reader into a streaming tarfile (mode "r|"); otherwise attempt tarfile.open mode "r:*" so uncompressed tars still work; same member filtering, decoding, keying, and error swallowing.
+- process_archive_member(virtual_path, source) -> FileReport: analyze with the virtual path; file_size from the encoded source.
+- discover_files(paths, exclude_patterns) -> (py_files: list[str], archive_members: list[tuple[str, str]]): exclude patterns compile to regexes searched against the path string; missing paths warn to stderr and continue. Files: .py -> py_files; .whl -> wheel extraction; .zst or a name ending .tar.zst -> tar extraction. Directories: rglob "*.py", "*.whl", "*.tar.zst" with the same handling.
+- remove_unused_imports(source, unused) -> (new_source, success): group unused names per line number and rewrite lines in descending order. Each target line is parsed standalone; only Import and ImportFrom statements are edited. _reconstruct_import_line(node, unused_names, original_line) keeps aliases whose bound name is not unused, returns None when nothing remains (delete the line), and otherwise rebuilds "import a, b as c" or "from <dots><module> import a, b" preserving the relative-import level. Lines that fail to parse or are not imports stay untouched. The final text must ast.parse; on SyntaxError return the original source with success False.
+- autofix_file(path, unused, dry_run=False) -> (success, error | None): re-read with errors "replace"; a fix that fails to parse -> (False, "Result failed to parse"); dry run returns (True, None) without writing; write UTF-8; write failure -> (False, "Write error: ...").
+- print_report(reports, use_color=True, verbose=False, dry_run=False, autofix=False): disables colors on request. Per report: error -> red "✗ path — error"; clean -> green "✓ path"; otherwise per record a bold path, right-aligned width-5 cyan line number, yellow statement, then an "[unused: names]" line showing all names when verbose and more than one exist, else only the first. With autofix and no dry run, each record is fixed individually: success prints a green "fixed" line and counts, failure prints a red "SKIP autofix" line with the reason and counts. With autofix and dry run, print "[dry-run] would fix path". Summary: total unused, files with issues, and when autofixing the fixed and skipped counts.
+- main() -> int.
+
+CLI: ArgumentParser with RawDescriptionHelpFormatter, description "Detect and optionally remove unused imports from Python files.", epilog with examples. paths nargs "*" default ["."]; -a/--autofix store_true; --dry-run (sets autofix on); -v/--verbose; --workers int default 8; --exclude append default [] (regex); --no-color.
+
+Exit codes: 1 when nothing was found to analyze (stderr message "No Python files found to analyze.") or when any report contains unused imports; 0 otherwise. Verbose mode prints a scan banner with path count, worker count, and queued file and archive-member counts.
+
+## Behavior & Invariants
+- Analysis runs in a multiprocessing Pool of args.workers processes using top-level picklable worker wrappers (files and archive members processed through separate map calls).
+- Fixes are per import line and defensive: an unparseable original line, a non-import statement, or a failing whole-file re-parse leaves the file untouched and reported as skipped.
+- The tool never crashes on unreadable or foreign files; every failure mode surfaces through the report's error field or a logged skip.
+- String-constant identifier scanning is intentional (dynamic usage such as getattr strings counts as usage).
+
+## Constraints
+- Third-party optional: zstandard (only ZstdDecompressor().stream_reader is used).
+- Stdlib: argparse, ast, dataclasses, fnmatch, os, pathlib, re, sys; multiprocessing.Pool, zipfile, and tarfile imported lazily inside their using functions.
+-  required. The source has no from __future__ import annotations, so keep annotations runtime-compatible or omitted in the same style.
+- Keep multiprocessing-based parallel analysis and the archive virtual-path naming scheme.
+
+## Known Issues
+- The original declares UnusedImport and FileReport with unannotated attributes, which makes them zero-field dataclasses; constructing them with keyword fields raises TypeError on the first analyzed file. The fixed contract is the annotated field set listed under Interface.
+- The original TYPE_CHECKING detection walks an empty module, so it never matches and guarded imports can be misreported as unused. Implement real parent-statement detection so imports under if TYPE_CHECKING: stay exempt.
+"""
+
 from argparse import ArgumentParser, RawDescriptionHelpFormatter
 import ast
 from dataclasses import dataclass, field

@@ -1,24 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Generate a Python script that checks Python files for syntax errors
-and moves invalid ones into per-directory error folders.
+"""PROMPT: Implement a syntax-error triage tool that copies invalid Python files into per-directory error folders.
 
-The script should: - Accept file and directory paths as positional CLI
-arguments, defaulting to the current working directory when none are
-supplied. - Recursively discover .py files using a helper
-get_pyfiles imported from a module named dh. - Validate each
-file's syntax with ast.parse (reading as UTF-8). - On failure,
-copy the offending file into an error subdirectory next to it,
-disambiguating name collisions with a numeric suffix. - Support a
---dry-run/-n flag that reports intended actions without touching
-the filesystem. - Use loguru for all logging output. - Use
-pathlib.Path exclusively for filesystem operations. - Use
-multiprocessing.Pool.apply_async with a fixed pool of 8 workers to
-process files concurrently, with no CLI options controlling
-parallelism. - Include complete, strict type hints and docstrings on
-all functions. - Provide a main() entry point returning an integer
-exit code.
+## Goal
+Check Python files (explicit paths, directories searched recursively, default the current directory) with ast.parse; files that fail to parse or cannot be read are copied into an "error" subdirectory next to the original, with collision-avoiding names. A --dry-run flag reports intended actions without touching the filesystem. Fixed pool of 8 workers; loguru for logging; pathlib for all filesystem work; originals are never deleted.
 
+## Interface
+Constants: POOL_SIZE: Final[int] = 8 (fixed worker count, no CLI control); ERROR_DIR_NAME: Final[str] = "error".
+
+- process_file(args: tuple[Path, int, int, bool]) -> None: unpack (path, counter, total, dry_run); print "[{counter}/{total}] {path.name}", prefixed with "[DRY RUN] " when dry-running. Read as utf-8 and ast.parse; a valid file prints "  ✅ {path.name} - Valid Python syntax" in dry-run mode (nothing further otherwise) and returns. On SyntaxError, ValueError, UnicodeDecodeError or OSError: target is {parent}/error/{name}; dry-run prints "  🔍 Would move to: {target} | Error: {e}" and returns; otherwise create the error dir (exist_ok), and when the target exists pick {stem}_{i}{suffix} with increasing i; copy the raw bytes to the target and logger.warning "  ⚠️  copied to: {target} | Error: {e}"; a copy failure logs logger.error "  ❌ Failed to move {path}: {err}".
+- get_files_to_process(paths: list[str]) -> list[Path]: per argument, an existing .py file is included, a directory contributes get_pyfiles(dir), anything else logs logger.warning "⚠️  Skipping: {arg} (not a .py file or directory)". With no arguments, use get_pyfiles(cwd). Deduplicate by resolved path preserving first-occurrence order.
+- process_files(files: list[Path], dry_run: bool = False) -> None: no-op when empty; multiprocessing Pool of POOL_SIZE with apply_async per file (the tuple passed as a single argument); result.get() exceptions log logger.error "  ❌ Unexpected error in worker: {e}".
+- build_parser() -> argparse.ArgumentParser: description "Check Python files for syntax errors and move invalid ones to 'error' directories", epilog "Example: python script.py --dry-run /path/to/project"; positional paths nargs="*", help "Files or directories to process (default: current directory)"; --dry-run/-n store_true, help "Show what would be done without actually moving files".
+- main() -> int.
+
+## Behavior & Invariants
+- Collection failure: logger.error "❌ Error collecting files: {e}" and exit 1. No files: print "ℹ️  No Python files found to process." and exit 0. Otherwise print "📁 Found {n} Python file(s) to process"; dry-run also prints a mode banner "🔍 DRY RUN MODE - No files will be moved", dashes, and at the end dashes plus "🔍 DRY RUN COMPLETE - No files were moved".
+- KeyboardInterrupt during processing: logger.warning of an interrupted-by-user message and exit 1; unexpected processing errors log "❌ Error processing files: {e}" and exit 1; success exits 0.
+
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, ast, pathlib, typing, with multiprocessing and loguru imported lazily inside functions. Third-party as used: dh.get_pyfiles(directory: Path) -> iterable of .py file Paths below the directory (recursive discovery); loguru (logger.warning, logger.error).
 """
 
 from __future__ import annotations

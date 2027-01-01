@@ -1,4 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Classify each pinned requirement (name==version) in a requirements file by what distributions PyPI hosts for it.
+
+## Interface
+- Module constant PYPI = "https://pypi.org/pypi/{name}/{version}/json".
+- def fetch(line: str): classify one requirements line; return None for blank lines or lines without ==; otherwise return (name, status) with status one of PURE, COMPILED_OR_MIXED, SDIST_ONLY, NOT_FOUND, HTTP_<code>, NETWORK_ERROR.
+- def main(path: str) -> None: read the file, classify all lines concurrently with ThreadPoolExecutor(max_workers=16) (imported inside main), and print "{name:<40} {status}" for every classified line in submission order.
+Entry: main(sys.argv[1] if given else "requirements.txt").
+
+## Behavior
+- Split each stripped line on the first ==; trim name and version.
+- Query the PyPI JSON API with a 15 second timeout.
+- HTTPError 404 gives NOT_FOUND; any other HTTPError gives HTTP_<code>; other OS-level errors (DNS, refused, timeout) give NETWORK_ERROR.
+- From the release file list: any filename ending with none-any.whl gives PURE; otherwise any bdist_wheel entry gives COMPILED_OR_MIXED; otherwise SDIST_ONLY.
+- Unqualified lines are skipped silently.
+
+## Constraints
+; stdlib only: json, sys, urllib.error, urllib.request, concurrent.futures (inside main). This module has no __future__ import. Exit 0; a missing requirements file propagates the exception (non-zero exit).
+"""
+
 import json
 import sys
 import urllib.error

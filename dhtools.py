@@ -1,41 +1,37 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-dh_tools.py — unified CLI for working with the dh package.
+"""PROMPT: Implement dh_tools, a Termux CLI that de-duplicates local Python files against the dh helper package by rewriting matching function definitions into imports (reverse), pastes imported dh sources back into files (inline), and reports dh call usage across a script directory (usage).
 
-Subcommands ----------- reverse Replace locally-copied dh function
-definitions with imports (i.e.
-"de-duplicate" your file against the dh package). inline The opposite:
-take from dh import X and paste X's source back into the file,
-together with any local imports it needs. usage Scan a directory of
-Python scripts and report dh usage.
+## Goal
 
-Mapping from original scripts -----------------------------
-dh_reverse.py -> dh_tools.py reverse --match normalized fixdh.py ->
-dh_tools.py reverse --match raw --prune-imports --apply
-reverse_inline.py -> dh_tools.py reverse --match raw --import-style
-module inline_dh.py -> dh_tools.py inline --apply dh_usage.py ->
-dh_tools.py usage
+An AST-based code-synchronization toolbox for Termux. It compares top-level function definitions in user scripts with functions in a local dh package (matched by content hash), rewrites the scripts to import the dh versions instead of carrying local copies, performs the inverse operation, and produces a usage report of dh function calls. Requires Python 3.9+ (ast.unparse).
 
-Examples -------- # Dry-run: which functions in ./src could be
-replaced by dh imports? python dh_tools.py reverse src/
+## Interface
 
-# Actually rewrite the files (flat import style). python dh_tools.py
-reverse src/ --apply
+File name: dhtools.py exposing prog `dh_tools`. Shebang `#!/data/data/com.termux/files/usr/bin/env python`, then `from __future__ import annotations`.
 
-# fixdh.py-style run: raw matching + prune unused imports, writes in
-place. python dh_tools.py reverse ~/bin --match raw --prune-imports
---apply
+Top-level flags (before the subcommand): `-v/--verbose` store_true; `--workers INT` default 8 (worker processes). Subcommands (dest `command`, required):
 
-# reverse_inline.py-style: keep per-module import paths. python
-dh_tools.py reverse ~/bin --match raw --import-style module --apply
+- `reverse [paths...]` — positionals nargs *, type Path, default [cwd]; `-w/--write` store_true (default dry-run); `--match {normalized,raw}` default normalized; `--import-style {flat,module}` default flat; `--prune-imports` store_true; `--dh-path PATH` default ~/projects/py/dh/src/dh; `--skip-file` append, default list containing `dh_reverse.py`.
+- `inline [paths...]` — positionals same defaults; `-w/--write` store_true; `--dh-path PATH` same default.
+- `usage` — `--bin-dir PATH` default ~/bin; `--report-path PATH` default ~/dh_usage.txt; `--dh-name` default `dh`.
 
-# Inline dh imports back into the code. python dh_tools.py inline
-script.py --apply
+Module constants: `DEFAULT_DH_PATH`, `DEFAULT_BIN_DIR`, `DEFAULT_REPORT_PATH`, `DEFAULT_WORKERS = 8`, `DEFAULT_SKIP = frozenset({"dh_reverse.py"})`. `main(argv=None) -> int`; `build`/parser helper `_build_parser()`. Exit codes: 0 success or nothing to do; 1 when the dh package directory or bin dir is missing, the dh package lacks __init__.py, or no subcommand matched (print help, exit 1).
 
-# Usage report. python dh_tools.py usage --bin-dir ~/bin
+## Behavior & Invariants
 
-Requires Python 3.9+ (uses ast.unparse).
+- Logging: main configures loguru to stderr with format `level: message` at DEBUG when verbose else INFO. All third-party use is loguru only; stdlib modules used: argparse, ast, datetime, fnmatch, hashlib, os, pathlib, re, sys, typing, concurrent.futures (imported lazily in the command handlers).
+- File selection: a helper expands the positional list — a path is used only if it is a .py file (name not in the skip set), and directories are walked recursively with the scandir-based rglob for *.py (symlinks never followed; .git, __pycache__, venv/cache/build dirs skipped). Source reading parses with ast; files that raise SyntaxError, UnicodeDecodeError, or OSError yield a sentinel and are silently skipped (usage prints a skip warning instead).
+- reverse — map building: parse every **/*.py under the dh package; for each top-level-or-nested FunctionDef record name to (module stem, hash). Hash `normalized` = sha256 of ast.unparse of a clone with string-constant expression statements (docstrings) removed and every line stripped/blank-dropped; hash `raw` = sha256 of the exact source lines spanning the function. Duplicate names log a warning and last-wins. Then, per target file, match top-level FunctionDefs by name AND equal hash; remove their line ranges from the top-level body only; insert imports after the shebang (if present) and after any leading run of import statements. Style flat: if a top-level `from dh import ...` exists, merge the matched names into one sorted line replacing it; otherwise insert one sorted `from dh import X, Y` line. Style module: insert one `from dh.<module> import X` line per name, sorted. `--prune-imports` then deletes top-level import statements whose bound names are never loaded anywhere (Name loads plus root names of attribute chains). If nothing matched or the text is unchanged, the file is untouched. Dry-run reports `Would update <file>: remove [names]`; writing reports `Updated <file>: removed [names]`. Work is distributed over a ProcessPoolExecutor of `--workers` processes mapping a worker over per-file argument tuples; results print in file order. Final line: `Updated N files` or `Would update N files (use -a/--apply to apply)`.
+- inline — export map: parse the dh package's `__init__.py` (missing file is a logged error, exit 1; unparsable yields an empty map); each level-1 relative import `from .mod import name` maps name to `<dh>/mod.py`. Per target file (skip the tool itself; quick-reject files not containing the substring dh): delete every top-level `from dh import ...` and `import dh` statement; for each imported name sorted: if absent from the export map emit a comment line `# WARNING: Source code for '<name>' not found.`, otherwise pull its source from the owning module — collect the module's top-level functions, async functions, classes, and simple Name assignments plus its non-dh top-level imports, then transitively gather every defined name referenced (ast Name loads) starting from the wanted function; emit source blocks ordered by definition line number (deduplicated, sorted-by-lineno traversal of the discovered name set) and the unparsed import statements whose bound name occurs as a whole word in the collected code. Insertion is a blank-line-surrounded block placed after the shebang and leading imports of the rewritten source (re-parsed; unparsable keeps position 0/1). Dry-run reports `Would inline [names] in <file>`; writing reports `Inlined [names] in <file>`, then `Updated N files` (or Would update, plus a hint to use -a/--apply). Same ProcessPoolExecutor model as reverse.
+- usage — scans `*.py` directly in bin dir (non-recursive, sorted). Per file collect dh-referenced names: symbols imported via `from dh...` (asname or name) and attributes called on an `import dh` root (including dotted attribute chains like dh.sub.foo). Unparsable files print a warning and are skipped. Then count direct calls by bare name per file. If no references: print an all-clear message, write a one-line message to the report path, exit 0. Otherwise render a report: header with the package name, generation timestamp (YYYY-MM-DD HH:MM), scanned dir, files-with-imports count, unique-function count; a table (columns Function/Total Calls/Files Used In, widths 30/15/15) sorted by total calls descending; then a PER-FILE BREAKDOWN section sorted by per-file total descending listing only non-zero counts. The report is written to the report path and printed, followed by `Report saved to <path>`.
 
+## Constraints
+
+Keep the sha256 content-hash matching (both modes), the ast.unparse/import-block insertion strategy, the ProcessPoolExecutor batching with worker arg tuples, and the scandir rglob with its skip table. Shebang and future annotations import required. Entry guarded by `if __name__ == "__main__": raise SystemExit(main())`.
+
+## Known Issues
+
+The reverse summary tells users to `use -a/--apply to apply`, but the actual flag is `-w/--write`; the fixed message must reference `--write`. Also, inline's `-w/--write` summary hint should likewise say `--write`, not `--apply`.
 """
 
 from __future__ import annotations

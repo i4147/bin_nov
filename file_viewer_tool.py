@@ -1,8 +1,41 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Terminal file viewer: cat files with optional syntax highlighting. Analysis / deduplication ------------------------ - pbat.py is a 394-line bat clone (Pygments highlighting, line numbers, headers, ranges, paging, git change gutter). It is the view command below, simplified to its useful core: numbers, header, -r START:END, -H highlight lines, theme/language, paging and colour control. Pygments is optional: without it you get plain cat with the same decorations. - fv.py (page one file via pydoc) is view file (auto-paging). - qv.py (page every file in a dir) is browse. - pyhead.py (first KiB of a file) is head --bytes 1024. - quickview.py (curses browser, 20-line previews) is browse --interactive. - faprinter.py just passed lines through an external faprint package; that display nicety is dropped (view covers printing). Examples -------- python3 file_viewer_tool.py view script.py python3 file_viewer_tool.py view -r 10:40 -H 17 --paging never script.py python3 file_viewer_tool.py view --list-themes python3 file_viewer_tool.py head big.log -n 50 python3 file_viewer_tool.py browse src/ -r
+"""PROMPT: Implement a Termux terminal file viewer with three subcommands: a bat-like viewer with line numbers, headers, ranges, and optional Pygments highlighting; a head-like first-lines/bytes printer; and a directory browser that either pages every file or runs a curses navigator.
 
+## Goal
+Consolidates several one-off viewers. view prints one or more files (default stdin) decorated with a header line, right-aligned line numbers, tab expansion, a line range, and highlighted-line backgrounds, with syntax highlighting when Pygments is available. head prints the first N lines or bytes of one file. browse lists and displays all files of a directory tree, either through the pager (one block per file) or an interactive curses browser with j/k navigation and q/Escape quit.
+
+## Interface
+Constants: RESET (ESC [ 0 m), NUM_COLOR (grey 256-color foreground ESC [ 38;5;244 m), HEADER_COLOR (ESC [ 38;5;81 m), HIGHLIGHT_BG (256-color background ESC [ 48;5;236 m), DEFAULT_BYTES = 1024, PREVIEW_LINES = 20. _RGLIB_SKIP_DIRS is the standard prune-set.
+
+Functions:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: scandir-based recursive matcher (no symlink following, prune-set, fnmatchcase, slashed patterns delegate to Path.rglob).
+- parse_range(spec: str | None) -> tuple[int | None, int | None]: splits on the first colon; each side is an integer when it is all digits, else None; empty spec yields two Nones.
+- highlight_text(text: str, filename: str, language: str | None, theme: str) -> str: lazily imports Pygments; when unavailable returns the text unchanged; picks a lexer by name when language is given, else by filename; on ClassNotFound guesses from content, then falls back to the plain TextLexer; highlights with Terminal256Formatter(style=theme); any failure returns the original text.
+- render(name: str, text: str, args: argparse.Namespace, color: bool) -> str: splits lines, applies the 1-based inclusive range (start defaults to 1, end defaults to the last line, clamped), optionally highlights the body, prints a header "--- NAME (total lines)" in HEADER_COLOR when color and not plain, then per line: tabs expanded to args.tabs; plain mode emits bare expanded lines; otherwise a right-aligned line number gutter matching the width of the largest shown number, " | " separator, and HIGHLIGHT_BG around lines listed in args.highlight_line; result ends with a newline.
+- read_source(target: str) -> tuple[str, str]: a dash target reads stdin labeled "stdin"; otherwise the path is read UTF-8 with replacement of bad bytes; the display name is the path string.
+- emit(text: str, paging: str) -> None: pager via pydoc.pager when paging is "always" or ("auto" and stdout is a TTY), else a plain print with no added newline.
+- cmd_view / cmd_head / cmd_browse (each takes argparse.Namespace, returns int); collect(root: Path, recursive: bool) -> list[Path]: rglob when recursive else iterdir, files only, sorted case-insensitively by path string.
+- browse_interactive(files: list[Path], preview_lines: int) -> None: curses.wrapper browser.
+- build_parser() -> argparse.ArgumentParser; main(argv: Sequence[str] | None = None) -> int dispatching to args.handler.
+
+CLI: description "Terminal file viewer / pager."; required subparsers (dest command). view: files (nargs="*", dash means stdin); -l/--language (lexer override); -t/--theme (default monokai); -p/--plain (no numbers/header/highlighting); -r/--line-range ("e.g. '30:40', '30:', ':40'"); -H/--highlight-line (append, int, metavar N, repeatable); -P/--paging (choices auto, always, never; default auto); -C/--color (choices auto, always, never; default auto); -T/--tabs (int, default 4); -L/--list-themes; -I/--list-languages. head: file (Path positional); -n/--lines (int, default 10); -c/--bytes (int). browse: root (nargs="?", type=Path, default cwd); -r/--recursive; -i/--interactive ("Curses browser (j/k/q)"); -R/--preview-lines (int, default 20). Exit codes: 0 normally; 1 for view read errors, and 1 for the listing subcommands when Pygments is missing (install hint on stderr).
+
+## Behavior & Invariants
+- view color policy: color when --color always, or auto with a TTY and no NO_COLOR environment variable; never disables it.
+- view reads each target in order, printing "Error: cannot read TARGET: EXC" to stderr and continuing with exit status 1 on failures; all rendered chunks are joined with newlines and emitted once through the paging policy; with no file arguments stdin is read.
+- -L/--list-themes prints sorted Pygments style names; -I/--list-languages prints the sorted set of all lexer aliases; both return 0 on success.
+- head byte mode decodes the first N bytes with replacement and guarantees exactly one trailing newline; line mode joins the first N lines keeping their endings.
+- browse paging is forced to "always" on a TTY and "never" otherwise; each file renders as a blank line, a 40-equals bar, "FILE: relative-label" (relative to root when the file is inside it, else the full path), another bar, and the content; unreadable files render "[Could not read file: EXC]" in place of content; empty result prints "No files found.".
+- The curses browser lists files at the top (bounded by terminal height minus the preview area), a greater-than marker on the cursor row, a dashed divider (at most 60 columns), and up to preview_lines minus one lines of the selected file below; j or Down moves down, k or Up moves up, q or Escape exits; file contents are read with error replacement.
+
+## Constraints
+Stdlib: argparse, collections.abc, curses, fnmatch, os, pathlib, pydoc, sys, typing. Third-party: Pygments, imported lazily only inside highlight_text and the listing command; plain operation must not require it. from __future__ import annotations required. Shebang: #!/data/data/com.termux/files/usr/bin/env python. Keep the render pipeline (range slice, highlight, gutter assembly) and the scandir walker. Entry point under a __main__ guard calling SystemExit(main()).
+
+## Known Issues
+- The listing command imports get_all_lexers and get_all_styles at the top of cmd_view, outside the try/except that handles ImportError, so a missing Pygments crashes every view invocation even though plain viewing is supposed to work without it. Required behavior: perform those imports inside the guarded listing block so plain viewing needs no Pygments, while --list-themes and --list-languages print "Pygments not installed: pip install Pygments" to stderr and return 1 when it is absent.
+- highlight_text contains a try/pass/except ImportError around nothing (the real imports happen earlier), so an unguarded Pygments absence would raise there as well; the required contract is a guard that returns the input text unchanged when Pygments is unavailable.
+- DEFAULT_BYTES is defined but never used (head defaults to line counting); keep it only as a documented constant.
 """
 
 from __future__ import annotations

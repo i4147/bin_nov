@@ -1,26 +1,41 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-langtool.py — unified language-detection / filtering toolkit.
+"""PROMPT: Implement langtool.py, a unified Termux language-detection toolkit whose subcommands move files containing Chinese characters into a folder, filter non-English lines out of one file, and report non-English files or lines under a directory tree.
 
-Subcommands ----------- move-chinese Move files containing Chinese
-(CJK) characters into a folder. filter-lines Filter non-English lines
-out of a single file (gcld3, or gcld3+NLTK with --strict). find-files
-Recursively find non-English files (pycld2). find-lines Find
-non-English lines across many files, save to TSV.
+## Goal
+A read-mostly Termux CLI classifying text via pycld2 (file-level) and gcld3 (line-level), with NLTK vocabulary for strict line filtering. Four subcommands: move-chinese (relocate CJK-containing files), filter-lines (per-line English filter of one file), find-files (recursive non-English file report, simple or detailed style), find-lines (harvest non-English lines from many files into a TSV).
 
-Mapping of original scripts --------------------------- fchin.py ->
-python langtool.py move-chinese [DIR] filter_noneng.py -> python
-langtool.py filter-lines FILE -m strict_filter_noneng.py -> python
-langtool.py filter-lines FILE -m --strict find_non_eng.py -> python
-langtool.py find-files DIR find_nonenglish_files.py -> python
-langtool.py find-files DIR --detailed find_noneng.py -> python
-langtool.py find-lines
+## Interface
+Constants: CHINESE_RANGES (tuple of inclusive (lo, hi) codepoint pairs covering the CJK ideograph blocks from U+3400 through U+2EBEF); ENCODINGS = ("utf-8", "utf-8-sig", "gb18030", "gbk", "cp1252"); TXT_EXT (set of text/source suffixes: txt, md, rst, log, csv, tsv, json, xml, yml, yaml, ini, cfg, toml, py, pyi, js, ts, jsx, tsx, html, htm, css, scss, sh, bash, bat, ps1, c, h, cpp, hpp, cc, java, go, rs, rb, php, pl, lua, sql); DEFAULT_MOVE_TARGET = "chinese_files"; DEFAULT_NONENG_FILE = "noneng.txt"; PROGRESS = True (unused).
 
-Third-party dependencies (install only what you need)
------------------------------------------------------ pycld2 ->
-find-files, find-lines gcld3 -> filter-lines nltk -> filter-lines
---strict (also: python -m nltk.downloader words)
+Functions:
+- contains_chinese(text: str) -> bool — True if any character's codepoint falls in CHINESE_RANGES.
+- read_text_any_encoding(path: Path) -> str — try ENCODINGS with strict errors in order; final fallback utf-8 with errors="replace".
+- safe_text_from_bytes(data: bytes) -> str — try ENCODINGS then "latin-1".
+- unique_path(directory: Path, name: str) -> Path — directory/name if free, else stem__1.ext, stem__2.ext, ... (double underscore).
+- is_probably_text_bytes(data: bytes) -> bool — False when empty; inspect the first 4096 bytes: reject on any NUL byte; accept when the share of bytes in the control range 9..13, printable ASCII 32..126, or high-bit (>=128) exceeds 0.7.
+- read_file_bytes(path: Path, max_bytes: Optional[int] = None) -> bytes — binary read capped to max_bytes when nonzero.
+- iter_files(root: Path, *, recursive: bool = True, exts: Optional[set[str]] = None, skip_hidden: bool = True) -> Iterator[Path] — non-recursive mode iterates root.iterdir; recursive mode uses os.walk pruning hidden directories in place; hidden files skipped when skip_hidden; extension match compares the lowercased suffix without its leading dot; exts None or empty accepts everything.
+- detect_with_pycld2(text: str, min_bytes: int = 20) -> tuple — (None, None, 0) for short text or detection failure; else pycld2.detect's first details row as (language_name, language_code, confidence_percent).
+- _require_pycld2() / _require_gcld3() — print an install-hint error to stderr and sys.exit(1) when the module is None; else return it.
+- Handlers cmd_move_chinese, cmd_filter_lines, cmd_find_files, cmd_find_lines(args) -> int; helpers _write_extraction(src, kept, removed, out_name=DEFAULT_NONENG_FILE) -> None, _filter_simple(path, move, out_name) -> int, _filter_strict(path, move, threshold, out_name) -> int, _scan_simple(root, min_bytes, max_bytes, show_progress) -> dict, _report_simple(stats, only_non_english) -> None, _scan_detailed(root, min_bytes, max_bytes) -> dict, _report_detailed(stats, show_files) -> None, _matches_ext(p, exts) -> bool; build_parser() -> argparse.ArgumentParser; main(argv: Optional[list[str]] = None) -> int.
 
+CLI: prog "langtool.py", RawDescriptionHelpFormatter, subparsers dest "command" required. move-chinese: directory (nargs "?", default "."), --target (default DEFAULT_MOVE_TARGET). filter-lines: file; -m/--move, --strict store_true; -t/--threshold float 0.5; -o/--out default DEFAULT_NONENG_FILE. find-files: directory (default "."); --min-bytes int 100; --max-bytes int 10000; -a/--all, -np/--no-progress, --detailed, -v/--verbose, -l/--list-languages store_true; -o/--output (report destination). find-lines: -r/--root "."; -e/--ext ""; -m/--min float 0.6; -o/--out default DEFAULT_NONENG_FILE; --no-recursive store_true; --skip-hidden/--no-skip-hidden share dest skip_hidden (default True); --max-bytes int 2 MiB (2097152). Exit codes: 0 success; 1 missing file/dir/dependency; 130 on KeyboardInterrupt (stderr message).
+
+## Behavior and Invariants
+move-chinese: resolve the root, create root/target (exist_ok); only direct child files are considered and files already inside the target are skipped. Read each with read_text_any_encoding (read errors print "Skipped (read error): name (err)" and continue); Chinese-containing files move via shutil.move to unique_path destinations; print each move and a final count; return 0.
+
+filter-lines: missing file errors and returns 1; lines read as utf-8 (read failure -> error, 1); blank lines always kept. Simple mode uses gcld3.NNetLanguageIdentifier(min_num_bytes=0, max_num_bytes=1000): keep a line only when FindLanguage reports "en" with is_reliable True; removed lines print a "[LANG (Prob: p)]" tag or "[UNKNOWN]" when und. Strict mode also loads the NLTK words corpus (lowercased set), extracts ASCII letter word tokens, and keeps a line only when CLD3 says reliable English AND the token ratio meets --threshold; tokenless lines need reliable English only; removed lines print "[NLTK Ratio: r]" plus the CLD3 language when not "en". 40-dash rules bracket the per-line output; a summary counts removed lines. With -m, _write_extraction runs: nothing removed -> informational message and no writes; else write removed lines (newline-joined with trailing newline, utf-8) to the -o file, then rewrite the source in place with the kept lines. Return 0.
+
+find-files: requires pycld2; nonexistent root returns 1. Simple scan: walk recursively skipping hidden entries; per file read up to --max-bytes (read errors -> skipped_binary), reject non-text bytes, decode with safe_text_from_bytes, skip when decoded length < --min-bytes (skipped_small), detect with min_bytes=1; undetected -> skipped_error; else update the language Counter and, when code is not "en", record reliable = confidence >= 70. Progress prints each path with a running count unless -np. Report prints totals, language distribution (Counter.most_common), and non-English files grouped by language (sorted), max 10 paths per language plus an ellipsis line, each with a reliability/confidence mark. Detailed scan (--detailed): only TXT_EXT suffixes; files over 1 MiB counted as binary skips; per-directory totals keyed by relative directory; decode utf-8 with latin-1/cp1252/iso-8859-1 fallbacks (failures -> skipped_encoding); detect over the first 50 lines truncated to 5000 chars, requiring head length >= max(min_bytes, 20); English means code in (en, en_US, en_GB) with confidence >= 70. The report shows percentages, per-language breakdown, top-10 non-English directories, file lists capped at 20 per language when -v or -l, and a closing recommendation block. -o/--output routes the report text to that file instead of stdout.
+
+find-lines: requires pycld2. Opens the -o TSV (utf-8, newline="" to suppress platform translation), csv writer with tab delimiter and QUOTE_MINIMAL, header file, line_no, lang, confidence, text. Files via iter_files (recursion and hidden handling per flags; -e splits on commas into a lowercased, dot-stripped extension set, empty means all). Binary-rejected files are not counted; readable files increment the scanned count. Stripped lines under 3 chars are ignored; detection uses min_bytes=3; score = confidence / 100; a row is emitted when code is neither "en" nor "und" and score >= --min, with the raw line flattened (carriage returns, newlines, tabs become spaces) and confidence to three decimals. Ends with "Scanned files: N; non-English lines found: M; results saved to path". Return 0.
+
+## Constraints
+Shebang "#!/data/data/com.termux/files/usr/bin/env python"; "from __future__ import annotations". Stdlib only: argparse, collections (Counter, defaultdict), csv, os, pathlib, re, shutil, sys, typing. Third-party: pycld2 and gcld3 optional, imported in try/except ImportError with None sentinels; nltk lazy-imported only on the strict path (words corpus required).
+
+## Known Issues
+- find-files -o/--output was declared but never consulted (report always went to stdout). Implement the intended behavior: route the report to that file when given.
+- The strict-mode NLTK guard was dead code: the corpus import ran before the guard, so missing nltk raised uncaught. Implement: detect the missing dependency on entry, print the install hint (pip install nltk, python -m nltk.downloader words) to stderr, return 1.
 """
 
 from __future__ import annotations

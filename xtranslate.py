@@ -1,43 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-xtranslate.py — Unified translation CLI.
+"""PROMPT: Implement xtranslate.py, a unified Termux translation CLI with seven modes (inline, copy, json, pair, marked, segment, resume) that translates text files via deep-translator's GoogleTranslator with parallel workers, English detection, atomic writes, and resumable progress.
 
-Merges 15 scripts into one argparse-driven tool.
-Third-party requirements (matching what the originals already used):
+## Goal
+Translate trees or single files on Android/Termux: in-place line rewriting, translated copies, JSON chunk reports, side-by-side previews, marker-annotated files, regex-targeted segment replacement, and line-batched translation that survives interruption via periodic saves. Input is files or directories (default cwd); output is in-place edits, sibling files, or stdout. Networking: GoogleTranslator only.
 
-pip install deep-translator # required pip install langdetect #
-optional, only for `--detect langdetect`
+## Interface
+Constants: _RGLIB_SKIP_DIRS (heavy dir names for rglob); DEFAULT_EXTENSIONS = (.txt, .md, .py, .js, .html, .css, .json, .xml, .csv); EXCLUDE_DIRS = frozenset(lazy, .git, .hg, .svn, node_modules, __pycache__, .mypy_cache, .ruff_cache, .pytest_cache, .venv, venv); NON_ASCII (any non-ASCII char); CHINESE_RUN (runs of CJK unified/compatibility ideographs); DEFAULT_CHUNK_SIZE = 32768, DEFAULT_TARGET = "en", DEFAULT_WORKERS = 8, DEFAULT_RETRIES = 3, DEFAULT_DELAY = 0.5.
+Functions: rglob(root, pattern="*", skip_dirs=None) -> list[Path] (os.scandir recursion, never follows symlinks, skips skip_dirs names, slashed patterns delegate to Path.rglob); is_binary(path) -> bool (a NUL byte in the first 512 bytes; unreadable counts as binary); has_non_ascii(text) -> bool; looks_english(text, method: str = "ascii-ratio", threshold: float = 0.6) -> bool (empty is English; "none" never is; "non-ascii" requires pure ASCII; "chinese" requires no CJK run; "langdetect" detects "en" with failures as English; default: ASCII share of alphabetic characters above threshold; no letters is English); chunk_by_size(text, max_size) -> Iterator[str] (whole-line chunks; oversized lines form single chunks); chunk_with_lines(text, max_size) -> list[tuple[int, int, str]]: (first line index, last line index, chunk text; zero-based inclusive); atomic_write(path, content, encoding="utf-8") -> None (mkdir parents, named temp file in the target dir, move over the destination); iter_files(paths, extensions=None, exclude=(), skip_hidden=True) -> Iterator[Path] (expands and resolves each path, warning and skipping missing ones; single files yield unless excluded or binary; dirs recurse via rglob skipping EXCLUDE_DIRS components, hidden relative components when skip_hidden, wrong lowercase suffix, binaries).
+class Translator: __init__(self, source: str = "auto", target: str = DEFAULT_TARGET, retries: int = DEFAULT_RETRIES, delay: float = DEFAULT_DELAY) (retries clamped to at least 1); translate(self, text: str) -> str (blank input unchanged; a fresh GoogleTranslator per attempt, up to retries attempts, linear backoff delay times attempt number; None result or exception counts as failure; final failure logs at debug and returns the ORIGINAL text).
+Workers: _chunk_worker(task of (text, source, target, retries, delay)) -> str; _inline_file_worker / _marked_file_worker (path string, opts dict) -> status string; _run_workers(worker, tasks, workers) -> list (Pool map when workers > 1 and >1 task, else sequential); _common_opts(args) -> dict of source/target/retries/delay/detect/threshold/dry_run/force; _translate_one_line(line, translator, opts) -> str (skips blank/English lines, preserves indentation); _inline_process_one(path, opts) -> str; _marked_process_one(path, opts) -> str; mode_inline/mode_copy/mode_json/mode_pair/mode_marked/mode_segment/mode_resume(args) -> int; _resolve_output_path(path, args) -> Path; _segment_one(path, args, pattern); _handle_signal(signum, frame) (logs, sets the module flag _shutdown); _resume_translate_batch(task) -> (index, translation) pairs; _resume_one/_resume_flush; _add_common(p); build_parser() -> argparse.ArgumentParser; main(argv: Sequence[str] | None = None) -> int.
+CLI: prog "xtranslate", epilog is the module docstring; required mode (dest "mode"). Common to all modes: paths* (default "." applied by main), -s/--source (auto), -t/--target (en), -w/--workers int 8, --extensions nargs+ (DEFAULT_EXTENSIONS), --exclude nargs+, --retries int 3, --delay float 0.5, --detect (ascii-ratio|non-ascii|chinese|langdetect|none), --threshold float 0.6, --dry-run, --no-skip-hidden. Mode extras: inline --force, --use-file-api; copy --chunk-size int 32768, --output-suffix "_eng", --output-prefix "", --output-dir, --check-python-syntax, --force; json --chunk-size int 4500; pair -o/--output; marked --replace, --backup-suffix ".backup"; segment --segment-pattern (default the CJK-run pattern), --progress-suffix ".xlprogress"; resume -o/--output, --meta, --batch-size int 100, --save-interval float 10. Exit codes: 0 normally, 130 on Ctrl-C and on early shutdown in resume mode.
 
-Mapping of every original script to its merged equivalent:
+## Behavior & Invariants
+All writes go through atomic_write; dry-run never writes; status lines: tilde for skips, check mark for successes, x for failures, bracketed dry-run notes. inline: per file, pure-ASCII content skipped unless --force; lines translated individually preserving indentation; zero changes reports "nothing to translate"; --use-file-api switches to GoogleTranslator.translate_file per file (pure-ASCII files still skipped regardless of force; retries with backoff). copy: skip ASCII unless force; chunk by size, parallel chunk translation, join in order; with --check-python-syntax, .py results are validated with ast.parse, skipping the write on SyntaxError; output path is output-dir/name when set, else prefix + stem + suffix + extension beside the input. json: chunk with line tracking, parallel translation, sibling .json {"lines": [records]} with chunk_id "start_end", start_line, end_line, translated text, skipped flag (translation equals original), json.dumps ensure_ascii False indent 2. pair: every line (blank passes through) is translated and emitted as original, arrow line, blank separator; --output writes one file (last write wins) instead of stdout, which prints a per-file header when scanning multiple files; read errors logged and skipped. marked: backup copy (suffix appended after the existing suffix) first, backup failure aborts that file; non-English lines either replaced (translated plus newline) or annotated in place as original plus a bracketed TRANSLATION marker; trailing newlines preserved. segment: compile --segment-pattern; per file find matches as (line index, start, end, text); JSON progress cache beside the file (name plus progress suffix) keyed by line index then "start,end"; only uncached segments translated; dry-run reports without writing; otherwise lines are rebuilt by splicing cached translations into the stripped line (spans in start order, newline restored), file and cache atomically rewritten. resume: SIGINT/SIGTERM handlers log and set the shutdown flag (finish current work, never kill mid-write); per file, lines batched (batch size at least 1), each batch one task; with workers > 1 a Pool driven with blocking apply calls; every save_interval seconds and after the final batch the merged output (translations falling back to original lines, newline-joined plus trailing newline) and a meta JSON (input, output, total_lines, translated_lines, complete flag, updated_at timestamp) are atomically written; shutdown before completion marks the output "interrupted", prints a rerun hint, returns 130. main configures loguru (stderr, INFO, message-only format) before dispatch, coerces handler results to int, turns Ctrl-C into 130. Translation must never raise out of a worker: failures fall back to the original text as status lines or log messages.
 
-autotrans.py -> xtranslate copy --output-suffix _eng --chunk-size
-32768 -w 8 dtransline.py -> xtranslate inline --detect ascii-ratio
---threshold 0.6 -w N gtrans.py -> xtranslate pair --target fa
-[--output FILE] ptrans.py -> xtranslate inline --detect chinese -w N
-ptranslator.py -> xtranslate copy --chunk-size 5000
---check-python-syntax [--output-dir D] trans_file_linebyline.py ->
-xtranslate marked [--replace] trans_words.py -> xtranslate json
---chunk-size 4500 -w 8 transasis.py -> xtranslate copy --output-prefix
-translated_ --chunk-size 2000 translate2.py -> xtranslate resume
---batch-size 100 -w 4 --save-interval 10 translate_file.py ->
-xtranslate inline --extensions .txt .md .py .json .csv -w 8
-transline.py -> xtranslate segment --segment-pattern
-"[\\u4e00-\\u9fff...]+" transline2.py -> xtranslate inline --extensions
-.md .txt -w 8 ultratranslator.py -> xtranslate inline --use-file-api
---retries 2
+## Constraints
+Stdlib: argparse, ast, fnmatch, json, multiprocessing, os, pathlib, re, shutil, signal, sys, tempfile, time, typing. Third-party: deep_translator is REQUIRED, imported at module load with a stderr install hint before re-raising (GoogleTranslator(source, target).translate(text) and .translate_file(path) are the only calls); loguru for all logs via lazy imports; langdetect supplies detect(), imported only inside the langdetect branch. ; from __future__ import annotations; __main__ raises SystemExit(main()); parser epilog is the module docstring.
 
-Examples -------- # In-place line-by-line translation of a source tree
-python xtranslate.py inline ./src --extensions .py .md --workers 8
-
-# Chunked translation to new files python xtranslate.py copy ./docs
---output-suffix _eng --chunk-size 32768
-
-# Side-by-side preview of a single file python xtranslate.py pair
-notes.txt --target fa
-
-# Resumable batch translation with periodic saves python xtranslate.py
-resume big.txt --batch-size 100 --save-interval 10
-
+## Known Issues
+looks_english imports langdetect even for non-langdetect methods, contradicting its documented optional status; defer that import into the langdetect branch. The inline file-API path ignores --force and always skips pure-ASCII files; kept as specified behavior.
 """
 
 from __future__ import annotations

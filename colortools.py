@@ -1,50 +1,35 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Colour utilities: extract, convert, sort and display hex colours.
+"""PROMPT: Implement a subcommand-driven color utility that extracts hex and rgb() colors from text or file trees, renders ANSI swatch previews, writes an HTML swatch page, converts hex to RGB, prints random color blocks, and sorts hex color files by hue.
 
-Subcommands:
+## Goal
 
-    html:
-        writes a swatch page
+Termux CLI with six required subcommands: html, extract, extract-show, hex2rgb, showcolor, sorthue. It reuses dh helpers where available (atomic_write always; cprint, is_binary, should_skip with documented fallbacks) and includes the shared scandir-based rglob helper.
 
-    extract/:
+## Interface
 
-    extract-show:
-        gather the
+Color frozen dataclass (slots): r, g, b int, a float = 1.0; as_tuple() -> (r, g, b, a); to_hex() -> lowercase "#rrggbb" (alpha omitted). Regex behavior: HEX_RE matches a hash followed by 6 or 3 hex digits with a word boundary, capturing only the digits; FULL_HEX_RE matches a whole line of exactly # plus 6 hex digits; BARE_HEX_RE matches standalone runs of 3, 6 or 8 hex digits not adjacent to other hex characters; RGB_RE matches rgb() and rgba() calls with decimal components and an optional alpha, case-insensitive. RESET holds the ANSI reset escape.
 
-    #rrggbb/:
+Helpers: _walk_files(root) (the root itself when it is a file, else os.walk filtered by dh.should_skip); _clamp(x) (0 when below 0, else min(x, 1)); _luminance(r, g, b) (relative luminance with sRGB linearization and weights 0.2126, 0.7152, 0.0722); _bg and _fg build 24-bit ANSI background and foreground escapes from the components; _text_color(r, g, b) returns black when luminance exceeds 0.35 else white; _hex_to_color(hex_str) (3 digits doubled per nibble; 6 digits split into bytes; 8 digits set alpha from the last byte divided by 255; other lengths raise ValueError); _match_rgba(match) (components must be within 0..255 else None; alpha above 1 is divided by 255 and then clamped); _extract_colors(text) collects bare-hex matches then rgba matches, order preserved, invalid hex silently skipped; _decode_file(path, max_size) returns None for oversized or unreadable files, otherwise decodes strict utf-8, then utf-16, then latin-1, falling back to utf-8 with replacement; _display_colors(colors, max_colors=200) deduplicates by as_tuple, sorts by (luminance, r, g, b), caps the list, prints "Found N unique colors (showing M)", then for each color a hex swatch line and an rgba line (alpha with three decimals), each drawn as background plus contrasting foreground plus two spaces plus the text plus reset, with a blank line between colors. Handlers cmd_html, cmd_extract, cmd_extract_show, cmd_hex2rgb, cmd_showcolor, cmd_sorthue(args) -> int; main(argv=None) -> int.
 
-    rgb():
-        colours of a tree (with ANSI previews)
+CLI (subparsers required, dest "command"): html: input nargs="?" default "/sdcard/colors", output nargs="?" default "/sdcard/colors.html". extract: path nargs="?" default ".", -o/--output default "colors". extract-show: path nargs="?" default ".", -m/--max-colors int default 200, -M/--max-size int default 5000000, -e/--ext action append default [] ("File extension to include (repeatable)"). hex2rgb: positional hex, -f/--format choices tuple, dict default dict, -a/--allow-short store_true ("Allow 3-digit #abc form"). showcolor: -c/--count int default None ("Number of blocks (default: random 1-999)"). sorthue: positional file.
 
-    hex2rgb:
-        converts one value
+## Behavior & Invariants
 
-    showcolor:
-        prints random colour blocks and
+- html: reads the input text file line by line; every non-blank stripped line becomes a color, prefixed with a hash when it lacks one; the output is a minimal HTML document (head with title "Color Display", one div per color carrying background-color styling and the color text) written via dh.atomic_write; prints "<output> created"; exit 0.
+- extract: walks the path skipping binary files, reads text utf-8 with errors="ignore", collects HEX_RE digit groups into a set, doubles 3-digit groups, and writes the sorted unique 6-digit strings (no hash prefix) newline-joined via atomic_write; prints "<N> colors found" (N counted before expansion) through cprint; exit 0.
+- extract-show: rglob "*" over the path; a file is skipped when it is binary unless its lowercased suffix is listed in --ext; contents are decoded and scanned; "No colors found." plus exit 0 when nothing is found, otherwise the ANSI swatch display.
+- hex2rgb: strips a leading hash; a 3-digit value requires --allow-short (error to stderr, exit 1); any other length except 6 errors to stderr with exit 1; prints a tuple literal or a dict literal (keys r, g, b) per --format.
+- showcolor: n is the given count or random.randrange(1000); prints n swatch lines, each a random RGB 24-bit background, four spaces, reset, then the three component numbers separated by spaces.
+- sorthue: keeps only lines matching FULL_HEX_RE, sorts them by colorsys.rgb_to_hsv, and rewrites the file in place (utf-8, direct write) with lowercased lines each terminated by a newline; non-matching lines are dropped; exit 0.
 
-    sorthue:
-        sorts the hex lines by hue.
+## Known Issues
 
-Usage:
-    colortools {html,extract,extract-show,hex2rgb,showcolor,sorthue} [options]
+The bundled dh fallback for is_binary opens the file with an invalid keyword argument instead of binary-read mode, so the fallback path treats every file as binary; the fixed fallback opens in binary-read mode and tests for a NUL byte in the first 1024 bytes. The fallback cprint must tolerate the color keyword (ignore it and print plainly). showcolor loops range(1, n) and therefore prints n-1 blocks (none when n is 1 or less); the fixed behavior prints exactly n blocks.
 
-Positional arguments:
-    input output path hex file
+## Constraints
 
-Subcommands:
-    html Write an HTML color display page. extract Scan for hex colors and write them out. extract-show Scan and print ANSI color swatches. hex2rgb Convert a hex color to RGB. showcolor Print random ANSI color blocks. sorthue Sort #rrggbb lines by HSV hue.
-
-Options:
-    --output --max-colors --max-size --ext File extension to include (repeatable). --format --allow-short Allow 3-digit #abc form. --count Number of blocks (default: random 1-999).
-
-Examples:
-    $ colortools extract-show --path css/ $ colortools hex2rgb '#ff8800'
-
-Command-line script:
-    run python colortools.py or the colortools command.
-
+Stdlib: argparse, colorsys, contextlib, dataclasses, fnmatch, os, pathlib, random, re, sys, typing. Third-party: dh — atomic_write(path, text, encoding=...) and optionally cprint, is_binary, should_skip with the fallbacks above. Keep the shared rglob strategy and the exact ANSI escape forms.
 """
 
 from __future__ import annotations

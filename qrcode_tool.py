@@ -1,26 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Read and generate QR codes. The read subcommand decodes the codes of the given images or directories with pyzbar or OpenCV (--qr-only, --data-only, --json) and make renders a new code from the data with the qrcode package.
+"""PROMPT: Implement a QR tool whose read subcommand decodes QR codes and barcodes from images or directories (pyzbar with an OpenCV fallback) and whose make subcommand renders a QR code image from text.
 
-Usage:
-    qrcode_tool {read,make} [options]
+## Goal
+Termux CLI: read prints decoded payloads (optionally JSON or payloads-only, optionally QR-only, optionally with symbol positions) for image files or every image inside directories; make writes a QR PNG from a data string.
 
-Positional arguments:
-    images ... data
+## Interface
+- @dataclass(slots=True) DecodedCode: data: str, kind: str, position: str = "".
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: the shared scandir walk (symlinks skipped, skip dirs pruned, unreadable dirs ignored).
+- decode_with_pyzbar(image: object, qr_only: bool) -> list[DecodedCode] | None: None means pyzbar is unavailable. Maps each decoded symbol to DecodedCode with the payload decoded utf-8 with replacement, str(symbol.type) as kind, and position "x=<l> y=<t> w=<w> h=<h>"; qr_only drops non-QRCODE kinds.
+- decode_with_opencv(path: Path) -> list[DecodedCode] | None: None means OpenCV is unavailable. cv2.imread (a None image returns []); QRCodeDetector.detectAndDecode yields one DecodedCode (kind QRCODE, position from the points) when data is found; detectAndDecodeMulti is attempted best-effort (failure tolerated) and yields one entry per decoded payload.
+- decode_image(path: Path, qr_only: bool) -> list[DecodedCode]: opens with PIL.Image and converts to RGB for pyzbar; falls back to OpenCV when pyzbar is unavailable; raises SystemExit with a pip-install hint when Pillow is missing ("Missing optional dependency: pip install Pillow pyzbar (+ apt libzbar0)") or when no decoder is available ("No decoder available: pip install pyzbar (+ libzbar0) or opencv-python").
+- find_images(inputs: Sequence[Path]) -> list[Path]: files pass through; directories are walked via rglob keeping files whose lowercase suffix is one of .png .jpg .jpeg .webp .bmp .gif, sorted.
+- cmd_read(args: argparse.Namespace) -> int; cmd_make(args: argparse.Namespace) -> int; build_parser() -> argparse.ArgumentParser; main(argv: Sequence[str] | None = None) -> int (dispatches to the subcommand handler stored via set_defaults and returns its int). Guard: raise SystemExit(main()).
+- Parser: subparsers required (dest "command"). read: images (nargs "+", type Path), -q/--qr-only, -d/--data-only, -v/--verbose, -j/--json (all store_true). make: data positional, -o/--output (type Path, default qrcode.png), -s/--size (int, default None, "Force square pixel size").
 
-Subcommands:
-    read Decode codes in image file(s)/dir(s) make Generate a QR code image (needs qrcode pkg)
+## Behavior & Invariants
+read: no images found prints "No images found." on stderr and exits 1. A per-image OSError prints "Error: <path>: <exc>" and continues. JSON mode collects rows {"file": path, "codes": [asdict per code]} and prints one indented JSON dump with ensure_ascii False. Data-only mode prints just the payloads. Default mode prints "<path>: no code found" or "<path>: N code(s)" followed by "#i [kind] data" lines plus "position: ..." lines under -v. Exit 0 when any code was found anywhere, else 1. make: qrcode.make(data), optional resize to size by size, save to the output path, print "Wrote QR code to <path>", exit 0; a missing qrcode package prints a message on stderr and exits 1.
 
-Options:
-    --qr-only Ignore non-QR barcodes (qrcoder) --data-only Print payloads only --verbose Also print symbol positions --json JSON output -o, --output --size Force square pixel size
+## Known Issues
+The original guarded the optional imports with try/except blocks whose bodies were only pass (the imports sat outside the try), so missing pyzbar, Pillow or qrcode crashed with a traceback instead of engaging the documented OpenCV fallback or the friendly install messages; the fixed behavior performs each optional import inside its guarded block so the fallback chain and error messages actually work.
 
-Examples:
-    $ qrcode_tool read qr.png $ qrcode_tool make 'hello' -o hello.png
-
-Command-line script:
-    run python qrcode_tool.py or the qrcode_tool command.
-
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, collections.abc, contextlib, dataclasses, fnmatch, json, os, pathlib, sys, typing. Third-party (all optional, imported lazily): PIL (Image.open), pyzbar.pyzbar (decode(image) -> symbols with type, data, rect), cv2 (imread, QRCodeDetector), qrcode (make(str) -> PIL image).
 """
 
 from __future__ import annotations

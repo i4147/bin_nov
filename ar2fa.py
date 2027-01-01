@@ -1,4 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Persian text normalizer that rewrites Arabic-script variants to their Persian equivalents in place across given files or directory trees, parallelized across CPU cores.
+
+## Goal
+Normalize UTF-8 text files: map Arabic character variants to Persian forms, strip Arabic diacritics plus invisible and bidirectional control characters, and convert Arabic-Indic digits to Persian digits. Files are overwritten only when their content changed; changed paths are printed. CLI arguments are files or directories (default "."); Termux.
+
+## Interface
+- _RGLIB_SKIP_DIRS: the standard prune set: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle.
+- rglob(root, pattern="*", skip_dirs=None): scandir-based recursive fnmatch walker; never follows or returns symlinks; prunes skip dirs; silent on unreadable dirs; slashed patterns delegate to Path.rglob.
+- CHAR_MAP: str.maketrans table implementing: alef with hamza above, below and wasla folded to plain alef; standalone hamza removed; teh marbuta to heh; Arabic kaf to keheh; Arabic yeh, alef maksura and the Pashto/Uyghur yeh variants to Farsi yeh; heh variants (including heh with yeh above and heh doachashmee) to heh; waw with hamza to waw; tatweel removed; Arabic-Indic digits zero through nine mapped to Persian digits zero through nine.
+- INVISIBLE_AND_DIACRITICS_RE: compiled pattern removing tashkeel (U+064B through U+065F), superscript alef (U+0670), zero-width and directional marks (U+200B through U+200F), bidi overrides (U+202A through U+202E), bidi isolates (U+2066 through U+2069), the BOM (U+FEFF) and the soft hyphen (U+00AD).
+- normalize_text(text: str) -> str: translate through CHAR_MAP, then remove matched characters.
+- process_file(filepath: Path) -> str | None: read UTF-8 (UnicodeDecodeError, PermissionError and OSError return None); when normalization changed the text, write back UTF-8 and return "Updated: {filepath}"; otherwise None.
+- iter_files(targets: list[str]) -> Iterator[Path]: existing files yield directly; directories yield rglob results excluding any path with a dot-prefixed component relative to the root (hidden files and everything under hidden directories); missing targets print "Warning: '{path}' not found." to stderr.
+- main() -> None, exit 0; no files means a silent return.
+
+## Behavior & Invariants
+- Processing uses a ProcessPoolExecutor with executor.map(process_file, files, chunksize=16); every non-None result is printed.
+- Only files whose content actually changed are rewritten and reported.
+
+## Constraints
+- ; no __future__ import. stdlib: fnmatch, os, pathlib, re, sys, typing; concurrent.futures.ProcessPoolExecutor imported lazily in main. No third-party deps.
+- Entry: raise SystemExit(main()).
+"""
+
 from fnmatch import fnmatchcase
 import os
 from pathlib import Path

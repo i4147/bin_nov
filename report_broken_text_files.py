@@ -1,4 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement report_broken_text_files.py, a Termux script that finds files with text extensions whose content is actually binary and reports them as JSON.
+
+## Goal
+Check every .txt, .py, .md, .json, .csv, .xml, .html, .css, and .js file under the current directory (skipping symlinks and anything under .git); a file counts as broken when it contains binary data. Print the offenders and dump the list to binary_report.json.
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive fnmatch walk; never follows symlinks; skips the fixed set of VCS/cache/venv/node_modules/build dirs; slashed patterns delegate to Path.rglob.
+- is_binary(file_path: str) -> bool: a null byte within the first 1024 bytes means binary; otherwise the same chunk must decode as UTF-8, with UnicodeDecodeError meaning binary; any other exception means not binary.
+- check_file(file_path: str) -> str | None: the path relative to "." when binary, else None.
+- main() -> None; entry under the main guard via raise SystemExit(main()).
+
+## Behavior & Invariants
+- File collection skips symlinked paths, any path containing a ".git" part, non-files, and suffixes outside the text extension set (compared lowercased).
+- Checking runs in a multiprocessing Pool sized to cpu_count() via pool.map(check_file, files_to_check); None results are filtered out.
+- Console output: with hits, print "Files with text extensions containing binary content:" followed by one path per line; otherwise print "No binary files with text extensions found."
+- Always write the (possibly empty) list to binary_report.json with json.dump(indent=4), then print "Report saved to binary_report.json. Found <n> files."
+
+## Constraints
+Termux shebang; from __future__ import annotations; stdlib only (fnmatch, json, os, pathlib, multiprocessing imported inside main).
+"""
+
 from __future__ import annotations
 from fnmatch import fnmatchcase
 import json

@@ -1,19 +1,30 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Fix WHEEL files in .whl archives so pip accepts them.
+"""PROMPT: Implement a wheel-tag repair tool that scans a directory's .whl files and makes each filename tag and its .dist-info/WHEEL Tag lines agree on an acceptable Android tag, in place or in check mode.
 
-For a wheel to be accepted by pip, the tag encoded in its filename (the last three --separated components) must appear as one of the Tag: lines inside its .dist-info/WHEEL file, and that tag must be one of:
+## Goal
+pip accepts a wheel only when the tag (the last three dash-separated components of the filename) appears on a Tag line inside the WHEEL member and is acceptable: exactly "cp314-cp314-android_24_armeabi_v7a" or "cp3" with a 9 through 14 interpreter, the abi3 ABI, and "android_24_armeabi_v7a" platform. Consistent wheels are untouched. Fixes: when the filename tag is already acceptable, rewrite only the WHEEL content to declare it; otherwise rename the file to the target tag and replace the WHEEL content with the canonical target content. Check mode (-c/--check, aliases -d/--dry-run) prints "WOULD UPDATE ..." lines, writes nothing, and exits 1 when anything would change, 0 otherwise; fix mode prints "UPDATED ..." lines and always exits 0.
 
-cp314-cp314-android_24_armeabi_v7a cp3{9,10,11,12,13,14}-abi3-android_24_armeabi_v7a
+## Interface
+- TARGET_TAG "cp314-cp314-android_24_armeabi_v7a"; ACCEPTABLE_TAG_PATTERNS: two anchored regexes implementing the rule above; TARGET_CONTENT = make_target_content(TARGET_TAG).
+- make_target_content(tag: str) -> str: exactly four newline-terminated lines: "Wheel-Version: 1.0", "Generator: setuptools (84.0.0)", "Root-Is-Purelib: false", "Tag: {tag}".
+- parse_tags(text: str) -> list[str]: values of Tag lines.
+- is_acceptable_tag(tag: str) -> bool.
+- extract_tag_from_filename(filename: str) -> str: ValueError "not a .whl file: {f}" without the suffix, ValueError "malformed wheel filename: {f}" with fewer than five dash parts, else the last three parts joined.
+- replace_tag_in_filename(filename: str, new_tag: str) -> str: same validation; the stem parts minus the last three, plus the new tag.
+- find_wheel_members(zf: zipfile.ZipFile) -> list[str]: entries with exactly one slash ending in ".dist-info/WHEEL".
+- rewrite_wheel(src_path: Path, wheel_member: str, dst_path: Path, content: str) -> None: rebuild the archive member by member into a temp file in the source directory, preserving ZipInfo and compress_type, substituting the WHEEL member bytes; move into place via dh.atomic_write with format="bytes", mode_from=src_path (permissions copied), verify=True; delete the source when the destination differs; temp cleanup on any failure.
+- main(argv: list[str] | None = None) -> int.
 
-Wheels that already satisfy this are left untouched. Otherwise the wheel is fixed so both agree:
+CLI: -c/--check with -d/--dry-run aliases, dest check, store_true; positional directory (nargs "?", type Path, default current).
 
-* If the filename already carries an acceptable tag (e.g. an abi3 one), the WHEEL file is rewritten to match it, so the tag is preserved. * Otherwise the wheel is renamed to the target tag and the WHEEL file is replaced with TARGET_CONTENT.
+## Behavior & Invariants
+- Scan is a non-recursive sorted glob of "*.whl" kept to real files; none -> stderr "No .whl files found in {resolved}" and exit 0.
+- Per-wheel stderr notices: SKIP for an unparseable filename, SKIP "no .dist-info/WHEEL entry", WARN naming the first member when several WHEEL entries exist, ERROR for bad zip or OSError, ERROR when the rename target already exists; a failed rewrite decrements the changed count.
+- Success lines: "WOULD UPDATE {name} -> {new}" or "WOULD UPDATE {name}  (content only, tag {tag})", with UPDATED variants; final stderr counts "{n} wheel(s) updated.", "{n} wheel(s) would be updated.", or "All wheels are already correct.".
 
-Usage:
-    python fix_wheel.py # fix wheels in place python fix_wheel.py --check # only report what would change
-
+## Constraints
+Stdlib argparse, os, pathlib, re, sys, tempfile, typing, zipfile. External dh.atomic_write (bytes mode with permission copy and verification). Shebang and from __future__ import annotations required. Entrypoint raises SystemExit(main()).
 """
 
 from __future__ import annotations

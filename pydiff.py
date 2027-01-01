@@ -1,4 +1,41 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Termux CLI line-diff tool that compares two files line-by-line (stripping Python comments, docstrings, and annotations via LibCST before comparing) and reports which lines exist only in each file, in text, colored, JSON, or quiet summary form.
+
+## Goal
+Compare two text files and report the set-relationship of their lines: lines only in the first file, lines only in the second, and how many lines they share. Python files are normalized first (comments, docstrings, and type annotations removed) so that cosmetic differences do not count as diffs; other code files are compared with per-line indentation stripped. Runs on Termux; typical use is "did these two versions of a script really change?". Exit code 0 on success, 1 on usage/input errors.
+
+## Interface
+Module constants: POOL_SIZE = 6, LARGE_FILE_THRESHOLD = 1_000_000, MIN_CHUNK_SIZE = 1_000, CODE_EXT = frozenset of .py, .js, .ts, .c, .cpp, .h, .hpp, .cs, .java, .go, .rs, .rb, .sh, .lua; STRIPPER, a module-level code_utils.SourceStripper instance; type aliases FileLines = tuple[Path, list[str]] and DiffChunkArgs = tuple[list[str], frozenset[str], str].
+- count_lines(path: Path) -> int - newline byte count plus one.
+- strip_indentation(lines: Sequence[str]) -> list[str] - strip leading and trailing spaces/tabs per line.
+- read_file_task(path: Path) -> FileLines - read, normalize, split (pool worker function).
+- filter_diff_chunk(args: DiffChunkArgs) -> list[str] - pool worker: mode "only_in_first" keeps lines not in the exclude set, any other mode keeps lines in it.
+- _chunked(lines: list[str], size: int) -> list[list[str]] - consecutive slices.
+- find_two_files_in_current_dir() -> Optional[tuple[Path, Path]] - the two CWD files when exactly two exist, else None.
+- compare_files(path1: Path, path2: Path, ignore_case: bool = False, ignore_whitespace: bool = False) -> dict - keys: file1, file2 (strings), only_in_first (list[str]), only_in_second (list[str]), common_count (int), lines1_count, lines2_count.
+- build_text_report(result: dict) -> str - plain text, no ANSI.
+- print_colored_report(result: dict) -> None - colored terminal output via dh.cprint.
+- main(argv: Iterable[str] | None = None) -> int.
+CLI (argparse, RawDescriptionHelpFormatter, description "Compare lines between two files and report differences. Python files are compared with comments, docstrings, and type annotations stripped (LibCST).", epilog shows example invocations): positional files (nargs="*", help about two paths or auto-detect); --ignore-case (store_true); --ignore-whitespace (store_true, strip leading/trailing whitespace before comparing); --format (choices text/json, default text); --output (type=Path, write to file instead of stdout); -q/--quiet (store_true, only the summary line); -v/--verbose (store_true, debug logging). Exit codes: 0 success, 1 for wrong argument count, failed auto-detection, or nonexistent input files.
+
+## Behavior & Invariants
+- Line counting is raw byte counting of newline characters plus one (a trailing-newline file counts its last line).
+- read_file_task: read as UTF-8 with errors ignored; for .py files run the SourceStripper and on a LibCST ParserSyntaxError log a warning ("Could not parse <path> as Python; comparing raw source") and compare raw source instead; split into lines without endings; for suffixes in CODE_EXT additionally strip indentation. Order-sensitive duplicates are kept; comparison is multiset-agnostic (set membership plus ordered filtering).
+- Normalization precedence in compare_files: whitespace stripping (str.strip) is applied first, then case folding (lower), when the respective flags are set; the flags affect the line lists and therefore both only-in sets and the common count, but not the raw lines1/lines2 counts (those come from count_lines).
+- Parallel model: a multiprocessing.Pool of POOL_SIZE processes reads the two files via imap_unordered; when both files exceed LARGE_FILE_THRESHOLD lines, the first file's line list is chunked (chunk size max(MIN_CHUNK_SIZE, len // POOL_SIZE)) and only-in-first filtering runs in the pool against a frozenset of the second file's lines; otherwise all filtering is plain in-process set operations. Results are accumulated unordered (order within only_in_first is chunk order, not guaranteed file order).
+- only_in_second and common_count are always computed in-process with sets.
+- Logging: loguru is configured in main by removing the default handler and adding a colorized stderr handler at DEBUG (verbose), WARNING (quiet), or INFO otherwise.
+- Input resolution: exactly two positional paths are used as given; zero paths trigger auto-detection of exactly two regular files in the CWD (failure logs an error listing how many files were found and their names, exit 1); any other count logs "Please provide exactly 2 file paths, or omit arguments for auto-detection." and exits 1. Each path must be an existing regular file, else "Not a valid file: <path>" and exit 1.
+- Output rendering: JSON format takes precedence and is json.dumps(result, indent=2). Quiet mode yields one line "common=<n> only_in_<name1>=<n> only_in_<name2>=<n>" using file base names. Text mode emits, only when non-empty, a section "only in <name1>:" with each line indented two spaces and a dash, then the same for the second file, then a three-line summary (common lines, only-in counts). --output writes the chosen text (plus one trailing newline) as UTF-8 and logs "Results written to <path>"; on stdout, JSON is printed plainly, quiet is printed as three colored segments (cyan/green/yellow, space-separated), and text mode uses print_colored_report: cyan section headers and common-count line, green for first-file-only lines and its summary count, yellow for second-file-only lines and its count.
+
+## Constraints
+- ; `from __future__ import annotations` required.
+- Stdlib as used: argparse, collections.abc, json, pathlib.Path, sys, typing. Third-party as used: code_utils.SourceStripper with a .strip(text) -> str method (comment/docstring/annotation removal); dh.cprint(text, color=..., end=...) colored print helper; libcst (ParserSyntaxError only); loguru (logger.remove/add with level and colorize). multiprocessing.Pool is imported lazily inside compare_files; libcst and loguru are imported lazily inside worker/main functions. Keep the pool-based read and the large-file chunked filtering design.
+
+## Known Issues
+- DiffChunkArgs declares its second element with a string annotation ("frozenset[str]"); with `from __future__ import annotations` in place the tuple alias must simply be tuple[list[str], frozenset[str], str]. Specify the clean alias.
+"""
+
 from __future__ import annotations
 import argparse
 from collections.abc import Iterable, Sequence

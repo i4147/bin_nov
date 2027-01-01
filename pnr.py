@@ -1,4 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Termux CLI batch-renaming tool that removes or replaces a substring in file and directory names, or renames files by a numbered template, with dry-run and recursive modes.
+
+## Goal
+A renaming utility for Termux/Android operating on the current working directory by default. Three mutually exclusive operations selected by flag: remove a substring from names, replace one substring with another, or rename files using a template plus zero-padded sequence numbers. Supports --dry-run (print planned renames without touching anything) and --recursive (descend into subdirectories). Each rename prints "{old path} -> {new name}"; a final count line reports how many items were processed.
+
+## Interface
+CLI (prog defaults to the script name):
+- Exactly one of a required mutually exclusive group: -r/--remove STRING (metavar STRING), -s/--replace taking exactly two values (metavars STR1 STR2), -t/--template NAME (metavar NAME).
+- --dry-run (store_true), --recursive (store_true).
+- RawDescriptionHelpFormatter with a short examples epilog; description mentions pathlib.
+Functions (return the number of actual renames):
+- remove_string_from_names(string_to_remove: str, dry_run: bool = False, recursive: bool = False, current_path: Path = Path.cwd()) -> int
+- replace_string_in_names(str1: str, str2: str, dry_run: bool = False, recursive: bool = False, current_path: Path = Path.cwd()) -> int
+- rename_by_template(template: str, dry_run: bool = False, recursive: bool = False, current_path: Path = Path.cwd()) -> int
+- should_skip(path) -> bool
+Module constant: SKIP_DIRS = {".git"}.
+
+## Behavior & Invariants
+- should_skip: True for symlinks and for any path whose parts contain a SKIP_DIRS name.
+- Remove/replace: iterate current_path.iterdir(); on PermissionError print "Permission denied: {dir}" and return the count so far. For each non-skipped file or directory whose name contains the search string: compute the new name (substring removed or replaced); if the result would be blank or whitespace-only print a warning naming the item and skip it; if the target name already exists, obtain a non-clashing path via dh.unique_path instead of overwriting. Dry run prints "[DRY RUN] Would rename: {item} -> {new_name}"; otherwise rename, print "{item} -> {new_name}" and increment the count; OSError prints "Error renaming '{name}': {e}" and continues. When recursive, also recurse into each item that is still a directory at its original path after processing (a directory that was just renamed is not descended into). Dry runs are not counted.
+- Template mode: files only, never directories, excluding the running script's own file name. Sequence padding is 1/2/3/4 digits for fewer than 10/100/1000/other files. Files are processed in sorted order starting at 1; the new name is template + zero-padded number + original suffix; identical names are skipped; collisions resolved with unique_path; same dry-run/error handling. With --recursive, each non-skipped subdirectory is processed after the current one.
+- main prints "Working in directory: {cwd}", "Recursive mode enabled" and a "DRY RUN MODE - No actual changes will be made" banner as applicable, an operation banner per mode, then "Operation completed. {count} items processed.". KeyboardInterrupt and unexpected exceptions print a message and exit 1; normal exit is 0.
+
+## Constraints
+Shebang line exactly #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations; stdlib argparse, pathlib, sys only, plus dh.unique_path as the sole external helper (given a taken path, returns a derived Path that does not currently exist).
+"""
+
 from __future__ import annotations
 import argparse
 from pathlib import Path

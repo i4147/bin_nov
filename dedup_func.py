@@ -1,40 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-dedup_tool.py — Unified Python duplicate-object detector and
-refactorer.
+"""PROMPT: Implement dedup_tool.py, a unified Termux CLI that detects, reports, and refactors duplicate Python functions, classes, and constants in one file or across a directory tree, via four subcommands: single, scan, consolidate, prune.
 
-Merges the behavior of four standalone scripts into a single CLI:
+## Goal
+Termux scripts accumulate duplicated helpers. One entry point for four workflows: find and interactively remove duplicate functions inside ONE file; recursively scan a tree emitting JSON reports of exact duplicates (plus optional fuzzy pairs), optionally moving heavy duplicates into a shared module; consolidate exact duplicate top-level functions/classes/constants into a shared module, rewriting call sites as imports; prune functions whose signature+body hash matches one in a reference file. All modes parse Python with the stdlib ast module; no code is executed.
 
-* dedupfunc.py — intra-file duplicate-function finder *
-dup_detector.py — recursive exact + fuzzy duplicate scanner *
-find_dup_func_class_const.py — recursive exact duplicate consolidator
-* remove_duplicate_functions.py — reference-driven duplicate remover
+## Interface
+Module API:
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: recursive fnmatch walk on os.scandir, never follows symlinks, skips skip_dirs names; patterns containing "/" delegate to Path.rglob.
+- iter_python_files(root: Path, exclude_paths: Iterable[Path] = ()) -> list[Path]: single .py file, or os.walk (no dir-symlink recursion) collecting *.py minus resolved excludes.
+- parse_file(path) -> tuple[Optional[str], Optional[ast.AST]]: (source, tree), or (None, None) on SyntaxError/UnicodeDecodeError/OSError.
+- normalize_body(body) -> str: strips trailing comments per line, drops blank lines, strips lines, newline joins.
+- clean_source(lines) -> str: dedents by the smallest indent of non-empty lines.
+- function_line_range(node) -> tuple[int, int]: first decorator line or def line, and end_lineno.
+- class FunctionRecord(name: str, body: str, lineno: int, node: ast.AST): keeps original_body, normalized body, lineno, node; __slots__.
+- class FunctionCollector(ast.NodeVisitor)(source_lines: list[str]): a FunctionRecord per sync/async FunctionDef at any depth (body from first body-statement line to last body end line, decorators excluded); attribute functions: list.
+- find_duplicates_in_file(path) -> dict[str, list[FunctionRecord]] (normalized-body groups with >1 member); print_duplicate_groups(groups) -> bool; prompt_keep_choices(groups) -> dict[str, int]; remove_duplicates_in_file(path, groups, keep_choices) -> bool.
+- cmd_single/cmd_scan/cmd_consolidate/cmd_prune(args: argparse.Namespace) -> int.
+- extract_objects_from_file(path) -> list[dict[str, Any]]; _scan_worker(path_str); find_exact_duplicates(objects) -> dict[str, list] (groups >1 by content_hash); save_scan_reports(groups, output_dir); refactor_to_shared_module(groups, shared_module: Path, min_occurrences: int); find_fuzzy_duplicates(objects, output_path: Path, similarity_threshold: float).
+- extract_definitions(path) -> dict[tuple[str, str, str], tuple[str, dict[str, Any]]]; _consolidate_worker(path_str); strip_definition_from_source(source, name, kind, source_code, module_name) -> str.
+- _hash_function(node, lines) -> str; analyze_file_functions(path) -> Optional[dict[str, dict[str, Any]]]; _prune_worker(path_str, ref_hashes, apply) -> dict[str, Any]; _collect_prune_targets(inputs: list[str]) -> list[Path].
+- build_parser() -> argparse.ArgumentParser; main(argv: Optional[list[str]] = None) -> int.
+- Constant _RGLIB_SKIP_DIRS: heavy dir names (.git, __pycache__, node_modules, venv variants, caches, build/dist, IDE dirs), the default skip set.
 
-Subcommands ----------- single Find / interactively remove duplicate
-functions in ONE file. scan Recursively scan a tree; save exact (and
-optionally fuzzy) duplicate reports as JSON; optionally refactor heavy
-duplicates into a shared module. consolidate Recursively find exact
-duplicate funcs/classes/constants and move them into a shared module
-while adding imports. prune Remove functions from target files whose
-(signature + body) hash matches a function in a reference file.
+CLI: prog "dedup_tool.py"; required subcommand (dest "command"), each subparser sets func. single FILE; -r/--remove (store_true) interactive removal; --backup implies removal flow. scan [path="."]; -o/--output-dir="."; --refactor; --shared-module="utils.py"; --threshold int 5; --fuzzy; --similarity float 50.0; --workers int None (CPU count). consolidate [path="."]; -m/--move; --shared-module="dh.py"; --workers int None (CPU count). prune reference inputs*; -w/--write applies (default dry-run); --workers int 8. Entry: under __main__, multiprocessing.freeze_support() then exit with main()'s code.
 
-Equivalent invocations ---------------------- python dedupfunc.py FILE
-[-r] [--backup] -> python dedup_tool.py single FILE [-r] [--backup]
+## Behavior & Invariants
+single: missing file -> error rc 1; non-.py file -> warning plus y/N confirm (anything but y aborts rc 0). Groups print index, hash(body), names/lines, 150-char preview. Without -r/--backup print a hint, rc 0. --backup writes <file>.backup first. Per-group prompt keeps one index (invalid input re-prompts); default keep index 0. Final y/N confirm; y rewrites the file minus non-kept functions' full line ranges (decorators included); write failure rc 1, success rc 0; cancel rc 0.
+scan: root must exist (rc 1). Scans .py files excluding this tool file and, with --refactor, the resolved shared module. Extracts TOP-LEVEL objects only: sync/async functions, classes, single-Name Assign and AnnAssign constants; record fields object_type, object_name, source_code (ast.unparse), reference_file, content_hash (sha256 of source), start_line, end_line. Unparseable files yield nothing. multiprocessing.Pool when workers>1 and >1 file, else serial. Reports into output-dir (created): function_duplicates.json, class_duplicates.json, constant_duplicates.json, exact_duplicates.json (all records), indent 4, each record plus occurrence_count, sorted by descending count then type/name/file. --refactor: groups with count STRICTLY GREATER than threshold append the first occurrence's source to the shared module under a "Moved from <file>" comment; per involved file delete occurrences bottom-up by line range and insert "from <stem> import <name>" lines (name-sorted) after the last existing import/from line. --fuzzy: O(n^2) pairs, skip equal content_hash; ssdeep.compare must be positive and the rapidfuzz ratio must exceed the threshold; writes fuzzy_duplicates.json listing both objects (type/name/file/source_code), similarity_percentage rounded to 2 decimals, ssdeep_score. Missing ssdeep/rapidfuzz: log install hint, write nothing, rc 0.
+consolidate: shared module = root / --shared-module; excludes self and it. Keys are (kind, name, unparsed source); groups >1 reported per kind with file lists; rc 0 without -m. With -m: merged shared content (existing plus blank-line separated moved sources) is ast.parse validated BEFORE writing; failure aborts rc 1 untouched. Each involved file: strip matching top-level defs (name plus exact unparsed match), prepend "from <module> import <name>" to the module body, re-parse to verify, write; per-file failures logged and skipped; final count printed. Workers: ProcessPoolExecutor via as_completed, workers = --workers or cpu_count or 1.
+prune: reference must exist, be .py, parse, and define top-level functions, else rc 1. Function hash = md5 of (ast.dump of args, plus returns dump, plus dedented body text starting after the first non-decorator line containing a colon). Targets from inputs (.py files and dirs rglobbed for *.py; empty -> cwd), excluding the reference, sorted. Pool of --workers (default 8) apply_async tasks; per-file statuses skipped/ok/found/updated/error printed. Match = same hash regardless of name. Apply mode deletes each match bottom-up, extending upward over preceding decorator and blank lines; dry-run lists duplicate names and hints how to apply. rc 0 unless reference problems. Workers receive strings and rebuild Paths.
 
-python dup_detector.py [-r] [-f] -> python dedup_tool.py scan .
-[--refactor] [--fuzzy]
+## Constraints
+Stdlib: argparse, ast, collections (defaultdict), fnmatch (fnmatchcase), hashlib, json, multiprocessing, os, pathlib, re, sys, typing, concurrent.futures. Third-party, lazy and optional: loguru (prune/fuzzy logs), rapidfuzz (fuzz.ratio), ssdeep (hash, compare) -- needed only for --fuzzy. ; from __future__ import annotations; __main__ guard with multiprocessing.freeze_support(); top-level imports must never require the third-party libs.
 
-python find_dup_func_class_const.py [-m] -> python dedup_tool.py
-consolidate .
-[-m]
-
-python remove_duplicate_functions.py REF [TARGETS...] [-a] -> python
-dedup_tool.py prune REF [TARGETS...] [-a]
-
-Optional dependencies --------------------- * ssdeep, rapidfuzz —
-required only for `scan --fuzzy` * loguru — optional; nicer log output
-for `prune`
-
+## Known Issues
+Fuzzy mode's dependency check wrapped a pass statement instead of the imports, so ImportError escaped; instead, import ssdeep/rapidfuzz in a guarded block and on failure log the pip-install hint and return without output. The prune dry-run hint mentions an -a/--apply flag, but the parser defines -w/--write; the hint must reference the real flag.
 """
 
 from __future__ import annotations

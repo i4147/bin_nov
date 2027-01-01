@@ -1,8 +1,37 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Find/list files by name pattern, prefix, extension, or script-ness. Analysis / deduplication ------------------------ - lkk.py (name substring, top level, skip symlinks unless -s) and list_files_starting_with.py (prefix) -> find --name / find --prefix (add -r to recurse, off by default as before). - bkk.py listed *and unconditionally deleted* every *.bak: now find --name .bak --files-only [-r] lists them; deletion needs the explicit --delete flag (use --dry-run first). - extinfo.py (count+size of one extension) and extz.py (count of every extension) -> ext-stats [EXT] (always shows sizes too). - find_scripts.py (extension-less Python scripts via private dh helpers) -> scripts using a shebang/content sniff. Examples -------- python3 file_finder_tool.py find --name test -r python3 file_finder_tool.py find --prefix IMG_ ~/Pictures python3 file_finder_tool.py find --name .bak -r --delete --dry-run python3 file_finder_tool.py ext-stats python3 file_finder_tool.py scripts ~/bin
+"""PROMPT: Implement a three-command file finder that lists or deletes files by name criteria, reports per-extension counts and sizes, and sniffs out extension-less Python scripts.
 
+## Goal
+Provide find (list, or delete, entries matching a name substring, prefix, or glob), ext-stats (count and total size per extension, or for one extension), and scripts (locate Python scripts that lack the .py extension). Runs on Termux against a root directory that defaults to the current one; sizes are rendered through the dh helper fsz.
+
+## Interface
+- from dh import fsz: fsz(byte_count: int) -> str, human-readable size string. The module also declares UNITS = ("B", "KB", "MB", "GB", "TB", "PB") but does not use it.
+- walk(root: Path, recursive: bool, follow_symlinks: bool) -> Iterator[Path]
+- name_matches(path: Path, name: str | None, prefix: str | None, glob: str | None) -> bool
+- display(path: Path, root: Path, show_size: bool) -> str
+- cmd_find(args: argparse.Namespace) -> int; cmd_ext_stats(args: argparse.Namespace) -> int; looks_like_python_script(path: Path) -> bool; cmd_scripts(args: argparse.Namespace) -> int
+- build_parser() -> argparse.ArgumentParser; main(argv: Sequence[str] | None = None) -> int.
+- CLI (description "Find files by name/prefix/extension/script."; subcommands required):
+  - find: positional root (nargs "?", Path, default cwd); -n/--name (substring required in the filename); -p/--prefix (filename must start with this); -g/--glob (fnmatch pattern, e.g. *.bak); -r/--recursive (store_true, default off); -f/--files-only (store_true); -S/--size (store_true, show file sizes); -s/--follow-symlinks (store_true, include symlinks); -k/--skip-symlinks (store_true, default True, help suppressed); -d/--delete (store_true, delete matching FILES, dangerous); -D/--dry-run (store_true, with --delete only report).
+  - ext-stats: positional root (nargs "?", Path, default cwd); positional extension (nargs "?", optional, "Only this extension (e.g. py)").
+  - scripts: positional root (nargs "?", Path, default cwd); -r/--recursive (store_true, default True).
+
+## Behavior & Invariants
+- walk: recursive mode uses a stack of directories with sorted iterdir per directory, silently skipping directories that raise OSError; entries named .git are never yielded or descended; symlinks are yielded but not descended unless follow_symlinks is set (then symlinked directories are traversed). Non-recursive mode yields the sorted immediate children only.
+- cmd_find: with none of --name/--prefix/--glob, print "Error: give at least one of --name, --prefix, --glob." to stderr and return 2. Entries are filtered in order: symlinks are dropped unless --follow-symlinks was given (skip_symlinks defaults True); --files-only keeps regular files only; all provided criteria must match (substring in filename, startswith prefix, fnmatch on filename). Matches are sorted and printed via display: two spaces, a dash, the path relative to root when inside it (absolute otherwise), then parenthesized extras joined with commas (the resolved target after an arrow for symlinks, and the fsz size for files when -S). A "# {n} match(es) under {root}" footer goes to stderr. --delete removes regular files only: with --dry-run print "would delete: {path}", otherwise unlink and print "deleted: {path}". Return 0.
+- cmd_ext_stats: always recursive, never follows symlinks; the extension key is the lowercased suffix or ".no_ext"; a per-file stat failure skips the size only. With an extension argument, normalize it to a lowercased dot-prefixed suffix and print "Total number of {ext} files: {n}" and "Total size of {ext} files: {fsz}". Otherwise print "extensions found:" and one " {ext:<width}  {count:>6} files  {size:>10}" row per extension in most-common-first order (width is the longest extension); no files -> "No files found.".
+- looks_like_python_script: reads the first 2048 characters (utf-8, errors ignored); OSError -> False; a shebang first line counts when it contains "python" case-insensitively; otherwise the text must contain any of the tokens "if __name__ ==", "def ", "import ", "from ".
+- cmd_scripts: walks recursively (default on) without following symlinks, keeps regular files without a suffix that pass the sniff, and prints them sorted as paths relative to root under the header "Python scripts without extension (relative paths):", or "No Python scripts without extension found.".
+- main parses argv (default sys.argv) and returns the handler's int as exit status.
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations required.
+- Stdlib: argparse, collections (Counter), collections.abc (Iterator, Sequence), fnmatch, pathlib, sys, typing.
+- Third-party: dh, using only fsz as described.
+
+## Known Issues
+The -k/--skip-symlinks flag is store_true over a True default, so it cannot disable skipping; symlinked entries appear only when --follow-symlinks is given. Keep this behavior.
 """
 
 from __future__ import annotations

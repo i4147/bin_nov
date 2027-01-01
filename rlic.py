@@ -1,28 +1,57 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-repeated_blocks.py — find & remove repeated multiline blocks in text
-files.
+"""PROMPT: Implement repeated_blocks.py (rlic.py), a CLI that finds and optionally removes repeated multiline blocks across text files, with paragraph, comment, and segment slicing modes.
 
-Merges these originals into one CLI:
+## Goal
+Detect boilerplate repeated across a directory (license headers, comment banners, duplicated code segments), report each distinct repeated block with its occurrence locations, and optionally delete every occurrence line range in place. Python files are protected by a syntax-validation gate so removal can never produce an unparseable file.
 
-mlic.py -> scan --block-mode paragraph --min-lines 3 --min-chars 100
-remove --block-mode paragraph --min-lines 3 --min-chars 100 mlic2.py
--> scan --block-mode paragraph --min-lines 3 --min-chars 10 pylic.py
--> scan --block-mode comment --min-lines 2 -d . remove --block-mode
-comment --min-lines 2 tlic.py -> scan --block-mode segment --min-lines
-2 remove --block-mode segment --min-lines 2
+## Interface
+Constants: _RGLIB_SKIP_DIRS (the standard 23-entry heavy-directory set); DEFAULT_TEXT_EXTS (a broad set of roughly 42 text extensions covering docs, code, config, and shell formats); BINARY_EXTS (roughly 30 known binary extensions: compiled Python, native libraries, executables, images, audio and video, archives, and office or PDF documents); COMMENT_EXCEPTIONS = ("#!", "# type", "# fmt", "# pylint", "# ruff", "# mypy").
 
-Usage examples -------------- python repeated_blocks.py scan python
-repeated_blocks.py scan --block-mode comment python repeated_blocks.py
-scan --block-mode segment -d ./src -o report.txt python
-repeated_blocks.py scan --half --min-chars 100 python
-repeated_blocks.py remove --block-mode paragraph --min-lines 3 --yes
-python repeated_blocks.py remove --block-mode comment --no-validate
+rglob(root, pattern="*", skip_dirs=None): recursive scandir walk returning list[Path]; skips symlinks and skip_dirs names, matches names with fnmatchcase, silently ignores unreadable directories, delegates to Path.rglob for slashed patterns.
 
-Third-party packages: none.
-(Original tlic.py used joblib; replaced with stdlib
-ThreadPoolExecutor.)
+Logging: info prints "[INFO] ..." to stdout; warn prints "[WARN] ..." and err prints "[ERROR] ..." to stderr.
 
+Occurrence dataclass: path (Path), start (int), end (int), normalized (str), raw_lines (list of str, default empty). start and end are 0-based inclusive line indices.
+
+- _is_binary(path): a NUL byte within the first 1024 bytes marks binary; OSError counts as binary.
+- _is_probably_text(path): an empty file counts as text; otherwise text when more than 80 percent of the first 1024 bytes are printable (bytes 32 through 126 plus tab, newline, carriage return); OSError counts as not text.
+- collect_files(root, *, block_mode, extensions) -> list[Path]: extension defaults per mode (comment -> {".py"} unless overridden; segment -> no extension filter when None; paragraph -> DEFAULT_TEXT_EXTS unless overridden). Walks with rglob, keeping real non-symlink files that contain no ".git" path component and whose lowercased suffix is not in BINARY_EXTS. Segment mode additionally requires the file not be binary. Paragraph mode additionally admits extensionless files (no dot in the name) that are probably text. The result is sorted.
+- _normalize(lines) -> str: join right-stripped lines with newlines, then strip the whole result.
+- extract_paragraph_blocks(lines, min_lines, min_chars): maximal runs of non-blank lines; kept when the run has at least min_lines lines and the normalized text has at least min_chars characters.
+- _is_generic_comment(line): stripped line starts with "#" and with none of the COMMENT_EXCEPTIONS prefixes.
+- extract_comment_blocks(lines, min_lines): maximal runs of generic comment lines, normalized as the stripped lines joined with newlines, kept when the run has at least min_lines lines.
+- extract_segment_blocks(lines, min_lines): shebang-like lines (left-stripped line starting with "#!") act as boundaries and are never block content; each maximal run between boundaries with at least min_lines lines is a block.
+- extract_blocks(path, block_mode, min_lines, min_chars): reads the file with UTF-8 and errors "replace" via readlines; unreadable -> warn and return []; dispatches to the extractor, unknown mode raises ValueError; stamps each occurrence with the path.
+- _worker_scan(args: tuple) -> (path, occurrences): top-level picklable scan unit.
+- scan_directory(root, *, block_mode, min_lines, min_chars, extensions, workers) -> dict[str, list[Occurrence]]: collect files (none -> info "No text files found." and an empty dict); info banner with file count and parameters; sequential when workers <= 1 or a single file, otherwise a ThreadPoolExecutor of workers mapping _worker_scan; group occurrences by normalized text; return only groups with two or more occurrences.
+- _preview(text, limit=200) -> str: text truncated to limit with a "..." suffix when longer.
+- print_report(groups): empty -> "No repeated multiline blocks found."; otherwise a "Found N ..." header and, per block, a banner (occurrence count, distinct file count, line count computed as newlines in the key plus one), the normalized text indented two spaces, and "Found in:" lines of the form path:start-end with 1-based line numbers.
+- save_report(groups, path): UTF-8 report titled "Repeated Multiline Blocks Report"; per block a numbered header with the occurrence count, a divider, the block text, "Locations:", and per-occurrence 1-based location lines; write failures print an error; success logs the save location.
+- _remove_lines(path, line_indices, validate_python) -> (removed, ok): read with errors "replace"; nothing to remove -> (0, True); when validating and the suffix is ".py", ast.parse the joined replacement and on SyntaxError warn and return (0, False); write UTF-8 (write failure -> err and (0, False)); return the removed line count.
+- remove_blocks(groups, validate_python) -> (files_changed, lines_removed): union line-index sets per file across all groups, apply _remove_lines per file, print "Removed N line(s) from path" or "No changes to path".
+- _parse_extensions(raw) -> set[str] | None: None when empty; each entry prefixed with "." when missing.
+- _default_min_lines(block_mode): 3 for paragraph, else 2.
+- cmd_scan(args), cmd_remove(args), build_parser(), main(argv=None) -> int.
+
+CLI: prog "repeated_blocks.py", description "Find and remove repeated multiline blocks in text files.", epilog mapping the merged originals. Subcommand required (dest command). Shared options for both subcommands: -d/--directory default "."; --block-mode choices paragraph, comment, segment (default paragraph); --min-lines int default None; --min-chars int default 10; --half store_true; --extensions nargs "+" default None; --workers int default 4. scan adds -o/--report default "lic_report.txt" and --no-report; remove adds --no-validate and -y/--yes. The main guard raises SystemExit(main()).
+
+Exit codes: 0 on success including no blocks found; 1 for a missing directory or a cancelled removal prompt; argparse misuse exits 2.
+
+## Behavior & Invariants
+- The grouping key is the normalized block text; only keys with two or more occurrences anywhere are reported or removed.
+- min-chars applies to paragraph mode only; the comment and segment extractors ignore it.
+- --half keeps only groups whose distinct-file count is at least half the number of files collect_files returns for the same filters (float comparison, no rounding); scan logs the before and after group counts.
+- scan prints the report and writes the report file unless --no-report or no groups; return 0.
+- remove prints a found summary; without -y it prompts "Remove all occurrences? (yes/no)" and only yes or y (case-insensitive) proceeds, otherwise "Operation cancelled." with return 1. Removal unions overlapping ranges per file so nothing is double-deleted, prints per-file outcomes, then "Done. Removed N line(s) across M file(s)."
+- Parallel scans must produce identical grouping regardless of worker count; per-file .py syntax validation is the default removal guard (--no-validate bypasses it).
+
+## Constraints
+- stdlib only: argparse, ast, collections, dataclasses, fnmatch, os, pathlib, sys, typing; concurrent.futures imported lazily.
+-  and from __future__ import annotations are required.
+- Keep the thread-based parallel scan, the sorted collect_files output, and the ast validation gate for .py removal.
+
+## Known Issues
+- _preview exists but is never called by the report path (reports print the full block text); keep it as a documented utility with the stated contract.
 """
 
 from __future__ import annotations

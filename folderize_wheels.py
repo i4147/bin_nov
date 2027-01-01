@@ -1,8 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Sort .whl files in a directory into `installed/` and `not_installed/`. A wheel is considered "installed" if a package with the same (canonical) name is present in the current Python environment, regardless of version.
+"""PROMPT: Implement folderize_wheels.py, a CLI tool that sorts .whl files in a directory into installed/ and not_installed/ subdirectories based on whether an equivalently named package is importable-installed in the current environment, regardless of version.
 
+## Interface
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`, docstring stating the installed/installed rule; stdlib pathlib/re/shutil/sys/typing. packaging.utils is optional: import canonicalize_name and parse_wheel_filename, and on ImportError set both to None and fall back to manual parsing.
+
+Functions:
+- `canon(name: str) -> str` — PEP 503 canonical form via canonicalize_name when available, else lowercase the name after collapsing runs of hyphen, underscore, and dot into single hyphens.
+- `wheel_name(path: Path)` — return the canonical package name from a wheel filename: use parse_wheel_filename when available (falling through on any exception), otherwise split the stem on hyphens and require at least 5 parts (name-version-build-py-abi-plat shape), returning None when unparseable.
+- `is_installed(name: str) -> bool` — importlib.metadata; any version counts, PackageNotFoundError means False. Import metadata locally.
+- `main(directory: str = ".") -> None` — resolve the root, glob sorted *.whl directly in it. If none, print `No .whl files found.` and return. Create installed/ and not_installed/ with exist_ok. For each wheel: unparseable names print `[?] <file>: could not parse filename -> not_installed` and go to not_installed; installed print `[+] <file>: <name> is installed` to installed; else `[-] <file>: <name> is not installed` to not_installed; then shutil.move each wheel into the chosen directory keeping its filename.
+
+## Behavior
+Script entry: main guard calls main with the first CLI argument if given, else the default current directory.
 """
 
 from __future__ import annotations

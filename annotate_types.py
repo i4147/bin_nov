@@ -1,4 +1,33 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a LibCST-based CLI that adds type annotations to a Python source file by applying a .pyi stub, generating the stub with stubgen when absent, validating syntax, and updating the file in place.
+
+## Goal
+Given a .py file, produce a type-annotated version of it: take type information from a .pyi stub (an explicit one, or <file>.pyi beside the target; if the default stub is missing, generate it by running mypy's stubgen), apply the stub to the source with LibCST's ApplyTypeAnnotationsVisitor codemod, verify the result still parses, and rewrite the file atomically. Intended for Termux single-file workflows; requires the third-party packages libcst and mypy (stubgen).
+
+## Interface
+- class TypeshedSanitizer(cst.CSTTransformer): stub normalizer. In an ImportFrom whose module is _typeshed, replace the whole statement with an ImportFrom of typing importing only Any. In a plain Import, rewrite any _typeshed alias to typing. An Attribute _typeshed.Incomplete becomes typing.Any, and any bare Name "Incomplete" becomes "Any". All other nodes pass through unchanged.
+- sanitize_stub_cst(stub_cst: cst.Module) -> cst.Module: visit the stub with TypeshedSanitizer.
+- generate_stub(py_path: Path, output_stub_path: Path, verbose: bool = False) -> None: run "[sys.executable, -c, from mypy.stubgen import main; main(), --include-private, --include-docstrings, -o, <temp dir>, str(py_path)]" capturing output, check=False. Failure modes, all RuntimeError: subprocess could not start ("Failed to execute stubgen: {e}"); nonzero exit ("stubgen failed with exit code {rc}:" plus stripped stderr or stdout); no .pyi produced ("stubgen finished but no .pyi file was generated in output directory. Output: ..."). The stub whose stem equals the source stem is chosen, else the first found; output_stub_path's parent is created and the stub copied there with shutil.copyfile. The temp directory is removed afterwards. Verbose prints "[*] Generating stub for '{name}' using stubgen..." before and "[+] Created stub file at: {path}" after.
+- apply_type_annotations(source_code: str, stub_code: str, overwrite_existing: bool = True, use_future_annotations: bool = False) -> str: parse source and stub with cst.parse_module (unparseable input raises ValueError "Failed to parse source file with LibCST: {e}" or the stub equivalent); sanitize the stub; build a fresh CodemodContext and store the stub in it via ApplyTypeAnnotationsVisitor.store_stub_in_context with the two boolean options forwarded; transform the source module and return its code.
+- validate_python_code(code: str, filename: str) -> None: ast.parse; on SyntaxError raise SyntaxError("Resulting code has invalid Python syntax at line {lineno}, column {offset}: {msg}" plus a "Code snippet:" section containing the offending line).
+- compute_diff(original: str, modified: str, filename: str) -> str: difflib.unified_diff with fromfile "{filename} (original)" and tofile "{filename} (annotated)".
+- annotate_file(target_file: str | Path, stub_file: str | Path | None = None, overwrite_existing: bool = True, use_future_annotations: bool = False, dry_run: bool = False, show_diff: bool = False, verbose: bool = True) -> tuple[bool, str]: returns (changed, annotated code). Validation of inputs: missing target -> FileNotFoundError("Target file does not exist: {resolved}"); a directory -> IsADirectoryError("Target path is not a file: {resolved}"); extension other than .py -> ValueError("Target file must have a .py extension, got: {name}"); an explicitly given stub that is not a file -> FileNotFoundError("Specified stub file does not exist: {resolved}"). Default stub is target.with_suffix(".pyi"); if it does not exist it is generated first.
+- main() -> int.
+CLI: argparse with RawDescriptionHelpFormatter and a description explaining the workflow. Positional file ("Path to the .py source file to annotate"). Flags: -s/--stub-file default None; --no-overwrite store_true (do not overwrite existing annotations); --future-annotations store_true (enable from __future__ import annotations support); -d/--diff store_true; -n/--dry-run store_true; -q/--quiet store_true (suppress non-error output). main calls annotate_file with overwrite_existing = not --no-overwrite and verbose = not --quiet, returns 0 on success; any exception prints "Error: {e}" to stderr and returns 1. Entry raises SystemExit(main()).
+
+## Behavior and Invariants
+- The annotated result must parse both before (input sanity) and after (transformation sanity) via ast.parse; a post-transform SyntaxError aborts the update, never leaving corrupt output.
+- Update is atomic: write the annotated code to "<target>.py.tmp" (target with suffix replaced to .py.tmp), then os-style replace onto the target; if any step fails the temp file is deleted and OSError("Failed to write updated file: {e}") is raised. A changed file in normal mode prints "[+] Successfully updated '{path}' in-place with type annotations."; dry run prints "[*] [Dry Run] '{path}' would be updated in-place." and writes nothing; unchanged code prints "[*] No annotation changes needed for '{path}'."
+- Diff printing: the unified diff is computed when --diff is set or (verbose and the code changed), but it is only printed when --diff is set, framed by 60-character "="-separators and a "DIFF:" header.
+- All reads use UTF-8. The function never mutates the stub; annotation application is pure on the source text until the atomic write.
+- Exit codes: 0 success (including dry run and no-change), 1 on any error with the message on stderr; no tracebacks in CLI mode.
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python. Include from __future__ import annotations.
+- Stdlib: argparse, ast, difflib, fnmatch, os, pathlib, shutil, subprocess, sys, tempfile. Third-party: libcst imported at module top as cst; libcst.codemod (CodemodContext) and libcst.codemod.visitors (ApplyTypeAnnotationsVisitor) imported lazily inside apply_type_annotations; mypy is required at runtime only through stubgen invoked via subprocess.
+- Design decisions to keep: LibCST (formatting-preserving) over regex/text rewriting; stub sanitization for _typeshed/Incomplete before application; stubgen run in a TemporaryDirectory and the matching .pyi copied out; validate-parse-write-validate ordering; temp-file-plus-replace atomic update.
+"""
+
 from __future__ import annotations
 import argparse
 import ast

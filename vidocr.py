@@ -1,8 +1,44 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Extract burned-in subtitles from a video using OCR.
+"""PROMPT: Implement a Termux OCR pipeline that extracts burned-in subtitles from a video by sampling frames with OpenCV, recognizing the subtitle band with Tesseract in parallel worker processes, and writing a merged, deduplicated SRT file.
 
+## Goal
+Given a video file (any OpenCV-readable format, typically on Android storage), sample frames at a configurable rate, keep only visually distinct crops of the subtitle band, OCR them concurrently, and produce an SRT file (default extracted_subs.srt) with time ranges and recognized text. Supports a time window (start/end), resuming a previous run by appending after the last existing subtitle, and Persian default language (fas). Three progress stages are printed: frame extraction, OCR, and writing.
+
+## Interface
+Functions:
+- parse_hms(value: str) -> float: parse strict HH:MM:SS (exactly 3 colon-separated parts; seconds may be fractional) to seconds; raises ValueError("Invalid time format: <value>. Expected HH:MM:SS") otherwise.
+- parse_srt_time(value: str) -> float: parse SRT timestamps HH:MM:SS[.,]mmm to seconds (milliseconds divided by 1000).
+- format_srt_time(t: float) -> str: render seconds as HH:MM:SS,mmm with a comma decimal separator; rounded milliseconds clamp to 999 (never 1000).
+- _ocr_worker(payload: tuple[float, np.ndarray], config: str) -> tuple[float, str]: convert frame to grayscale, binarize with Otsu thresholding, run pytesseract.image_to_string with the config string, strip the result; returns (timestamp, text) or (timestamp, "") on any exception. Must be importable at top level of the module for multiprocessing pickling.
+- _frames_similar(a: np.ndarray, b: np.ndarray, threshold: float) -> bool: resize both frames to 64x32, compute mean-normalized difference score 1.0 - absdiff_sum / (size * 255); similar when score >= threshold.
+- extract_frames(video_path: str, sample_fps: float = 2.0, crop_bottom: float = 0.75, start: Optional[float] = None, end: Optional[float] = None, diff_threshold: float = 0.97, verbose: bool = False) -> list[tuple[float, np.ndarray]]
+- read_srt(path: Path) -> list[dict]: parse an SRT file into dicts with keys start (float), end (float), text (str, multiline joined with newlines); returns [] for a missing file; tolerates index lines and blank lines; matches timestamp lines with a regex accepting "." or "," milliseconds.
+- write_srt(path: Path, segments: list[dict]) -> None: standard SRT: sequence number, "HH:MM:SS,mmm --> HH:MM:SS,mmm", text, blank line; UTF-8.
+- merge_segments(segments: list[dict], gap: float = 1.0) -> list[dict]: fold consecutive segments whose text is identical and whose start is at most gap seconds after the current end into one extended segment; empty input yields [].
+- run(video: str, output: str, start=None, end=None, resume=False, sample_fps=2.0, workers=None, lang="fas", crop_bottom=0.75, diff_threshold=0.97, merge_gap=1.0, verbose=False) -> None
+- build_parser() -> argparse.ArgumentParser and main(argv: Optional[Sequence[str]] = None) -> int (returns 0; __main__ guard: raise SystemExit(main())).
+
+CLI (description "Extract burned-in subtitles from a video using OCR."):
+- positional video; positional output (nargs "?", default "extracted_subs.srt").
+- -s/--start (dest start_time, HH:MM:SS string), -e/--end (dest end_time), -r/--resume (store_true), -S/--sample-fps (float, 2.0), -l/--lang (default "fas"), -c/--crop-bottom (float, 0.75), -d/--diff-threshold (float, 0.97), -m/--merge-gap (float, 1.0), -v/--verbose (store_true, per-frame progress).
+
+## Behavior & Invariants
+- Frame pass: if the video cannot be opened raise OSError("Cannot open video: <path>"). Use the container FPS with a 25.0 fallback when the reported FPS is 0. Sample step is max(1, int(fps / sample_fps)); only every step-th decoded frame is considered. With start set, seek to frame int(start * fps) first. Each sampled frame is cropped to keep only rows from int(height * crop_bottom) to the bottom (the subtitle band); a crop is kept only when it is not similar to the previously kept crop per _frames_similar at diff_threshold. Timestamps are frame_index / fps; scanning stops once ts exceeds end. Verbose mode prints the frame index for every decoded frame. cap.release() always runs.
+- OCR pass: worker count = the supplied workers value, or max(1, cpu_count - 1) when None or < 1; use a multiprocessing.Pool of that size and pool.map over the frame list, so work is distributed in order and results come back ordered. Tesseract config is built as "--oem 3 --psm 6 -l <lang>". Each worker may print "[<SRT time>] <text>" as soon as it recognizes text, so these lines can interleave.
+- Segments: fresh segments span start = t, end = t + 1 / sample_fps; empty OCR results are dropped. On resume with an existing SRT: if no start was given, resume from the maximum existing end (print "Resuming from <formatted time>") and later keep only old segments ending at or before that start, prepending them to the fresh ones; if a start was given, keep old segments ending at or before start; without a start constraint append fresh after all existing. The combined list is sorted by start time, merged with merge_gap, and written.
+- Progress output: "[1/3] Extracting frames (<sample_fps> fps sample<span>)…" where span describes the window (" from X to Y", " from X to end", " from start to Y", or empty); then "      <n> unique frames queued for OCR"; "[2/3] Running OCR with <workers> worker(s)…"; "[3/3] Writing <n> subtitle(s) -> <output>"; final line "Done." (ellipsis character U+2026).
+- CLI convenience fix-up: if the output positional looks like an HH:MM:SS time and neither -s nor -e was given, treat it as the end time and fall back to the default output filename.
+- main passes the dh-exported MAX_WORKERS integer as the workers argument (this is the effective CLI worker count, overriding run's default logic).
+
+## Constraints
+- Shebang exactly: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations required.
+- Third-party pinned deps used exactly as follows: numpy (imported at module scope as np, frame arrays); cv2 (imported lazily: VideoCapture, CAP_PROP_FPS, CAP_PROP_POS_FRAMES, CAP_PROP_FRAME read, COLOR_BGR2GRAY, THRESH_BINARY + THRESH_OTSU, resize, absdiff); pytesseract (image_to_string with a config string); dh (device-side helper module exporting MAX_WORKERS, an int used as the OCR pool size).
+- multiprocessing is imported inside run; functools.partial binds the tesseract config for pool workers.
+- The worker function must remain a module-level picklable function; frames travel to workers as numpy arrays.
+
+## Spec Gaps
+- Exact behavior when the resume file exists but contains no valid entries, or when end is earlier than start, is unspecified; treat as natural fallout (empty kept list, normal scan) without extra errors.
 """
 
 from __future__ import annotations

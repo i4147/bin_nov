@@ -1,14 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Fetch a license text for an author and year and cache the answer. Looks the license kind up in the local cache (~/.license), validates the author and year, inserts them into the template fetched with gh api and prints the result. Driven by :mod:`click` options --author, --year (default: this year) and --kind.
+"""PROMPT: Implement a click-based license fetcher that fills a local license template with an author and year, caching both in a home dotfile for reuse.
 
-Usage:
-    get_lic [-a AUTHOR] [-y YEAR] [-k KIND]
+## Interface
+- LicenseError(Exception): __init__ prefixes the message with a red "<Error>: " string produced by ecstasy.beautify with Color.Red, stores it as .message, and passes it to the base constructor.
+- CACHE_PATH: a Path to ".license" under $HOME. HIT_MESSAGE: a green-beautified "Cache-<Hit> for {0}: '{1}'."; MISS_MESSAGE: a red-beautified "Cache-<Miss> for {0}." — both are ecstasy.beautify format strings.
+- get_license_kinds() -> set[str]: lists the "files" directory that is a sibling of this module's parent directory and returns each file name without its suffix. LICENSE_KINDS is that set, computed at import time.
+- Functions: read_cache() -> str; read_author(cache: str) -> str; read_kind(cache: str) -> str; read(author, kind) -> tuple[str, str]; write(author: str, kind: str) -> None; fetch(kind: str) -> str; insert(template: str, author: str, year: str) -> str; validate(author: str, year: str, kind: str) -> None; get(author, year, kind) -> str; li(...) (the click command); main() -> None (invokes the click command).
 
-Examples:
-    $ get_lic -a 'Jane Doe' -k mit Runs as a script (python get_lic.py) in the directory it should act on; the module can also be imported.
+click contract: command li with help "A license fetcher."; options -a/--author (nargs 1), -y/--year (nargs 1, default the current year as a string), -k/--kind (nargs 1, type click.Choice over LICENSE_KINDS). The body lowercases the kind, calls get(author, year, kind or None), echoes the result WITHOUT a trailing newline, and catches LicenseError to echo e.message on stdout.
 
+## Behavior & Invariants
+- Template files live at <script directory's parent>/files/<kind>.txt; fetch reads it in text mode (OSError propagates).
+- Cache format: exactly "author=<author>" then "kind=<kind>" on two lines, written without a trailing newline.
+- read(): a missing cache file raises LicenseError("No cache found. You must supply at least -a and -k."); a read_cache failure raises LicenseError("Could not read from cache."). read_author matches optional whitespace, the word author, an equals sign, then letters, spaces, and hyphens; absence raises LicenseError(MISS_MESSAGE.format("author") plus "You must supply an author with the -a switch. "); a hit prints HIT_MESSAGE to stderr. read_kind mirrors this with word-character values and the -k hint.
+- validate: the author must fully match letters, spaces, and hyphens only; the year must be exactly four digits; the kind must be in LICENSE_KINDS; violations raise LicenseError naming the bad value and the expected pattern or the allowed kinds.
+- get: assumes the year was defaulted by click (assert); when author or kind is missing both are read from the cache; then validate, fetch, insert (replaces the <author> and <year> placeholders), write the cache, and return the text.
+
+## Constraints
+- Shebang: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations.
+- Stdlib: datetime (date), os, pathlib, re, sys, typing (TYPE_CHECKING, Final). Third-party: click (command, option, echo, Choice) and ecstasy (beautify, Color).
+
+## Spec Gaps
+- The legal kind set is data, not code: it equals the file names in the sibling files directory, which an implementer cannot see. Ship a files/<kind>.txt directory (common SPDX-style names such as mit, apache, gpl-3.0) alongside the module; the code must adapt to whatever is present.
 """
 
 from __future__ import annotations

@@ -1,4 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a directory statistics tool that reports sizes by file extension and can chart them with Matplotlib.
+
+## Goal
+Scan a directory tree (Termux; output lands under /sdcard), produce a summary of total size, file and folder counts, distinct extensions and size per extension, and optionally render a bar chart PNG of that data.
+
+## Interface
+- _RGLIB_SKIP_DIRS and rglob(root, pattern="*", skip_dirs=None): shared contract; recursive fnmatchcase name match via os.scandir, symlinks never followed or yielded, skip_dirs traversal pruning with default set (VCS, caches, virtualenvs, node_modules, build dirs), OSError swallowed, slash patterns delegate to Path.rglob.
+- scan_directory(path: str = ".") -> tuple: walk with rglob; returns (total_size, file_count, folder_count, extensions_set, size_by_ext) where size_by_ext is a defaultdict int. Sizes come from stat().st_size with OSError treated as 0. Extension key is the lowercased suffix, or the literal "(no extension)". Directories encountered by the walk count toward folder_count.
+- write_summary(filename: Path | None = None) -> None: scans "." and builds lines in order: "Total size: {fsz(total)}"; "File extensions:" then "   - {ext}" per sorted extension; "Number of files: N"; "Number of folders: N"; "Size by extension:" then "  {ext}: {fsz(size)}" per extension sorted by size descending. When filename is None the size-by-extension lines are also echoed to stderr and the whole summary is printed to stdout. If the target file already exists: print "{filename} exists" and exit 1. With a real path: write the summary (utf-8) and print "Summary saved to {filename}"; OSError prints an error to stderr.
+- create_bar_chart(chart_type: str, output_filename: str = "/sdcard/dirinfo.png") -> None: lazily imports matplotlib.pyplot; uses size-per-extension data without zero-size entries, sorted descending; empty data prints "No data to plot." to stderr; otherwise a 12x7 figure titled "Size by File Extension", x tick labels rotated 45 degrees and right-aligned, skyblue bars, axis labels "File Extension" and "Size (bytes)", saved via savefig ("Bar chart saved to {path}") or an error message to stderr.
+- CLI (argparse, description "Analyze directory information."): -s/--save store_true, help "Save the report to a file named .dirinfo in the current directory."; -i/--image FILENAME (str, metavar FILENAME), help "Save a Matplotlib bar chart of file types and sizes to the specified image file (e.g., chart.png)."; -t/--type choices persian, english, default english, help "Specify the language/type of the Matplotlib chart title and labels (default: english)."; positional path PATH (str, nargs="?", default "."), help "The directory to scan (default: current directory).".
+
+## Behavior & Invariants
+- Dispatch: -s writes the summary to /sdcard/.dirinfo; -i builds the chart at the given image path; no flags writes the summary to /sdcard/dirinfo. Exit 0 except the exists-refusal path (exit 1).
+
+## Known Issues
+The positional path argument and chart_type are currently ignored: the summary always scans "." and the chart is always English-titled. Correct behavior: honor the given path for scanning, and localize the chart title and labels per -t ("persian" uses Persian strings; "english" keeps the English strings above). Also, the -s help text says the current directory while the actual target is /sdcard/.dirinfo; keep the /sdcard/.dirinfo behavior and fix the help text. write_summary must tolerate filename=None without crashing on the exists check.
+
+## Spec Gaps
+The exact Persian label strings are unspecified; choose sensible Persian translations for the chart title and axis labels.
+
+## Constraints
+; from __future__ import annotations. Stdlib: argparse, collections, fnmatch, operator, os, pathlib, sys. External: dh.fsz (human-readable size string); matplotlib imported lazily inside create_bar_chart and used for the figure/savefig calls above.
+"""
+
 from __future__ import annotations
 import argparse
 from collections import defaultdict

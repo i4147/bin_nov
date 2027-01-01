@@ -1,4 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement distinfo2.py, a Termux CLI tool that tidies the current directory after one or more wheels were extracted in place.
+
+## Goal
+Running the script in a directory containing extracted *.dist-info folders removes junk files that pip-created wheels carry (license copies, INSTALLER, REQUESTED, etc.), deletes each dist-info "licenses" subdirectory, and flags dist-info dirs left nearly empty. Output is human-readable prints to stdout.
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None): recursive fnmatch matcher below root using os.scandir; returns a list of Path objects, never follows or returns symlinks, silently ignores unreadable dirs (OSError), and skips the default heavy-directory set for recursion. If pattern contains a slash, delegate to pathlib's root.rglob(pattern). Skip-set default _RGLIB_SKIP_DIRS is a module constant containing .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle. A dir in skip_dirs is neither descended into nor matched... it is still appended if its name matches the pattern.
+- ALLOWED: list of dist-info filenames kept (METADATA, RECORD, WHEEL, top_level.txt) - informational constant. NOT_ALLOWED: list of filenames to delete (REQUESTED, INSTALLER, direct_url.json, pbr.json, toplevel.txt, many LICENSE/COPYING/NOTICE/AUTHORS variants).
+- process_lic(path: Path) -> None: path is a dist-info directory.
+- main() -> None; entry: if __name__ == "__main__": raise SystemExit(main()).
+
+## Behavior and Invariants
+process_lic: if path/licenses exists and the parent dir name contains "dist-info", rmtree it and print that it was removed. Then for each name in NOT_ALLOWED, if path/name exists, print its path and unlink it.
+main: from the current working directory, walk with rglob(cwd, "*"); for each result that is a directory whose name contains "dist-info": run process_lic on it; afterwards, if fewer than 2 entries remain inside it, print "{path.name} empty pkg" via dh.cprint with color "cyan".
+
+## Constraints
+; from __future__ import annotations. Stdlib only: fnmatch (fnmatchcase), os, pathlib, shutil, sys. External dh: cprint(text, color=...) prints colored text.
+"""
+
 from __future__ import annotations
 from fnmatch import fnmatchcase
 import os

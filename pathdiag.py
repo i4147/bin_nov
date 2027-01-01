@@ -1,20 +1,30 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Diagnose the shell setup: PATH entries, executables, aliases and functions. Lists the entries of PATH with duplicate detection, hashes the executables it finds, and extracts the aliases and functions defined by the shell rc file (~/.bashrc by default). --fix-dedup rewrites the rc file without the repeated entries.
+"""PROMPT: Implement a Termux shell diagnostic CLI that reports PATH duplicates, shadowed executables, and alias/function collisions with PATH binaries, and can rewrite the shell rc file with a deduplicated PATH export.
 
-Usage:
-    pathdiag [--fix-dedup] [--rc-file FILE] [--alias-file FILE] [--func-file FILE]
+## Goal
+The module audits the shell environment. With no arguments it prints a stdout report: total PATH entries, how many point to existing directories, duplicate PATH entries with repeat counts, the number of unique commands found, commands whose name exists in several PATH directories (first directory ACTIVE, later ones SHADOWED), and aliases/functions defined in shell config files that collide with a PATH binary. Exit code 1 when any executable, alias, or function conflict exists, else 0.
 
-Options:
-    --fix-dedup Deduplicate PATH and update shell rc --rc-file Path to shell rc file --alias-file Path to aliases file --func-file Path to functions file
+## Interface
+- get_path_entries() -> list[str]: PATH from os.environ split on colons, empty segments dropped, order preserved.
+- get_file_hash(path: Path) -> str: SHA-256 hex digest streamed in 1 MiB chunks; empty string for missing, zero-length, or unreadable files.
+- scan_executables(dirs: list[Path]) -> tuple[dict[str, list[tuple[Path, str]]], dict[str, list[str]]]: per directory (non-directories and unreadable ones skipped silently) map executable file names to lists of (path, hash) and to lists of containing directories; the second dict keeps only names found in more than one directory.
+- extract_aliases(alias_file: Path) -> set[str] and extract_functions(func_file: Path) -> set[str]: missing or unreadable files yield empty sets.
+- deduplicate_paths(entries: list[str]) -> list[str]: first-occurrence dedup dropping empty entries.
+- update_rc_file(rc_path: Path, new_path_str: str) -> bool: False when the rc file is missing or any error occurs.
+- main() -> int.
 
-Examples:
-    $ pathdiag --fix-dedup
+CLI flags: -f/--fix-dedup store_true (rewrite rc); -r/--rc-file str default "" (fallback ~/.zshrc); -a/--alias-file str default "" (fallback ~/.config/zsh.d/aliases.zsh); -F/--func-file str default "" (fallback ~/.config/zsh.d/functions.zsh).
 
-Command-line script:
-    run python pathdiag.py or the pathdiag command.
+## Behavior & Invariants
+- Only PATH entries whose directory exists are scanned for executables; all raw entries count for the duplicates report; fix mode joins deduplicated entries with colons.
+- Aliases: multiline regex matching lines like "alias NAME=" where NAME starts with a letter or underscore and continues with letters, digits, underscores, or hyphens.
+- Functions: three patterns over stripped, non-comment lines: NAME followed by empty parens and an opening brace, "function NAME" and brace, "function NAME" with parens and brace.
+- update_rc_file: back up the rc via copy2 to the path with ".backup" appended to its suffix; replace every line whose stripped form starts with "export PATH=" by export PATH="{new}" (appending such a line when none exists); write UTF-8 atomically via dh.atomic_write with a final newline.
+- Report wording: header "--- PATH DIAGNOSTIC TOOL ---"; duplicates as "- Duplicate entry: {e} (x{n})"; shadowed commands listed under a bullet per command as "  - {dir} (ACTIVE|SHADOWED)"; separate alias-conflict and function-conflict sections; success or failure line for the rc update in fix mode.
 
+## Constraints
+Stdlib argparse, collections, hashlib, os, pathlib, re, shutil, typing (TYPE_CHECKING). External dh.atomic_write (crash-safe text write).  and from __future__ import annotations required. Entrypoint under the main guard raises SystemExit(main()).
 """
 
 from __future__ import annotations

@@ -1,4 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement rename_svg_fonts.py, a Termux CLI that renames SVG font files to the id attribute of their font tag.
+
+## Goal
+For each target SVG, read the font id from the markup and rename the file to "<id>.svg" so file names match font ids. Skips, warnings, and errors are printed, never raised.
+
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: os.scandir-based recursive fnmatch walk; never follows symlinks; skips the fixed set of VCS/cache/venv/node_modules/build dirs; slashed patterns delegate to Path.rglob.
+- extract_font_id(svg_text) -> str | None: the id attribute of the font tag (case-insensitive match), stripped; None when absent.
+- rename_svg_font(path_obj: Path) -> None.
+No main() function: the main guard contains the CLI logic directly.
+
+## Behavior & Invariants
+- Non-file paths are skipped with "Skipping: Not a file".
+- Files are read as UTF-8 ignoring decode errors; read failures print an error and skip.
+- No font id prints 'Skipping <name>: Could not find <font id="..."> tag.' (with the tag shown in quoted form).
+- The id is sanitized for filesystem use: the characters angle brackets, colon, double quote, forward slash, backward slash, pipe, question mark, and asterisk are replaced with underscores; a change prints a warning naming the original and sanitized id.
+- When the target name equals the current name, print "No rename needed..."; otherwise rename and print "Renamed '<old>' to '<new>'". An existing target prints an "already exists" error; any other rename failure prints the error.
+- CLI: with a first argument, a directory processes every walked entry (non-SVGs simply skip themselves), a file with a lowercased .svg suffix is processed directly, anything else prints "Error: Invalid path provided..." and exits 1. Without an argument, process "*.svg" under the current directory after announcing it; if none were found print "No SVG files found in the current directory."
+
+## Constraints
+Termux shebang; from __future__ import annotations; stdlib only (fnmatch, os, pathlib, re, sys).
+"""
+
 from __future__ import annotations
 from fnmatch import fnmatchcase
 import os

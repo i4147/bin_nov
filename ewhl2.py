@@ -1,4 +1,47 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a Termux CLI audit tool that detects empty (code-free) .whl files in a directory, cross-checks them against the installed pip environment, and moves the safe ones into a subdirectory with explicit warnings about broken installs.
+
+## Goal
+Given a directory of wheel files, classify each wheel as EMPTY (no code content) or VALID, warn when an empty wheel corresponds to a package that is currently installed via pip, and interactively move uninstalled empty wheels into a destination subdirectory. Output includes per-wheel verdicts, a summary block, and remediation advice (pip uninstall/install commands) for installed-but-broken packages.
+
+## Interface
+Functions:
+- is_empty_wheel(wheel_path: Path) -> bool: True when the zip contains neither any name ending in .py nor any non-directory entry outside dist-info/__pycache__ namespaces (see Behavior). On any exception prints "  Error reading <wheel_path>: <e>" and returns False.
+- extract_package_info(wheel_path: Path) -> tuple[str, str] | tuple[None, None]: parse the wheel filename stem by splitting on "-"; with at least 2 parts return (first part with underscores replaced by hyphens, second part); otherwise (None, None).
+- get_installed_packages() -> dict[str, str]: run pip list --format=freeze with the current interpreter; map lowercase name to version for lines containing "=="; on failure print "Warning: Could not get installed packages: <e>" and return an empty dict.
+- check_pip_show(package_name) -> dict[str, str] | None: run pip show; on returncode 0 parse "Key: Value" lines (keys lowercased) into a dict; otherwise None. (Auxiliary; not invoked by the CLI flow.)
+- check_package_location(package_name: str) -> tuple[str | None, bool] | tuple[None, bool]: run pip show -f; extract the Location value and set has_files True when, within the 10 lines following a "Files:" header, any non-empty line does not mention ".dist-info"; failure yields (None, False).
+- analyze_wheels(source_dir, dest_dir_name: str = "empty_wheels", check_installed=True) -> None: main workflow.
+- main() -> None: argparse entry.
+
+CLI contract (argparse):
+- positional directory (nargs "?", default "."): directory containing .whl files.
+- -d/--dest (default "empty_wheels"): destination subdirectory name.
+- --no-install-check (store_true): skip the installed-package cross-check.
+- --auto-move-all (store_true): move all empty wheels without prompting (see Known Issues).
+Exit status 0 in all normal paths, including the missing-directory error; nonzero only for argparse errors.
+
+## Behavior & Invariants
+- Wheel discovery is non-recursive glob of *.whl directly in the source dir. No wheels: print "No .whl files found in <dir>" and return (before any pip call).
+- Empty-wheel test on the zip name list: empty if there is NO name ending in .py AND NO entry that simultaneously (a) does not start with "dist-info/" or "__pycache__/", (b) does not end with "/", and (c) does not end with ".dist-info/". A corrupt or unreadable zip counts as VALID (not empty).
+- Per wheel print "Checking <name>...", then "  ✓ EMPTY wheel" or "  ✓ VALID wheel (contains code)", then a blank line. For empty wheels with a parseable package name and install check enabled, look up the lowercase package name in the installed map: if installed print "  ⚠ WARNING: Package '<name>' is INSTALLED (version <v>)", then via check_package_location "  📍 Installed at: <location>" and "  ⚠ Installation appears incomplete!" when has_files is False; if not installed print "  ℹ Package '<name>' not found in installed packages". Record installed-empty cases as {wheel, package, version} dicts.
+- Summary block: a line of 40 dashes, "SUMMARY", 40 dashes, "Total wheels: N", "Valid wheels: N", "Empty wheels: N".
+- If any installed-empty wheels exist, print a CRITICAL block ("⚠ CRITICAL: N empty wheels correspond to INSTALLED packages!") listing "  - <wheel name> -> <package>==<version>" plus RECOMMENDATIONS lines suggesting reinstall, and a final "IMPORTANT ACTIONS TO TAKE" block (40-dash banners, per-package listing, "pip uninstall <pkg>"/"pip install <pkg>" lines, and a combined uninstall command).
+- Move phase only when at least one empty wheel exists: print "Found N empty wheel(s) total". If installed-empty wheels exist, prompt "Some empty wheels are INSTALLED. Move ONLY the uninstalled empty wheels? (y/n): " and the move set is the empty wheels EXCLUDING installed ones (the y/n answer does not change the set); otherwise prompt "Move all N empty wheels to '<dest>/'? (y/n): " and move only on answer starting with "y" (case-insensitive). With no installed-empty wheels and a non-y answer print "No wheels were moved."
+- Moves create the destination directory, resolve collisions inside it by appending _1, _2, ... to the stem, use shutil.move, and print "Moved: <name> -> <dest>/<final name>", finishing with "Moved N empty wheels to <dest>/".
+- main: a nonexistent directory prints "Error: Directory '<dir>' does not exist" and returns; otherwise it delegates to analyze_wheels with check_installed = not --no-install-check.
+
+## Constraints
+- Shebang exactly: #!/data/data/com.termux/files/usr/bin/env python; from __future__ import annotations required.
+- Stdlib only: argparse, pathlib, shutil, subprocess, sys, zipfile (zipfile may be imported lazily inside is_empty_wheel).
+- pip is always invoked via [sys.executable, "-m", "pip", ...] with capture_output and text=True, never shell interpolation.
+- Keep the exact Unicode markers (✓, ⚠, ℹ, 📍) and banner widths in output; they are part of the observable contract.
+
+## Known Issues
+- --auto-move-all was parsed but never used, so it had no effect. Fixed behavior: when set, skip every y/n prompt and move ALL detected empty wheels (including ones matching installed packages) into the destination.
+- In the installed-empty prompt branch the user's "n" answer is ignored and uninstalled empty wheels are moved anyway; the fixed behavior preserves the documented semantics (move only uninstalled empty wheels) with the prompt acting as confirmation for that action.
+"""
+
 from __future__ import annotations
 import argparse
 from pathlib import Path

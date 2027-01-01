@@ -1,4 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a working-directory scanner that detects deprecated pkg_resources usage in Python files and can auto-rewrite the two mechanical call patterns to importlib.metadata and packaging equivalents.
+
+## Goal
+Termux developer utility: recursively scan the current working directory for .py files referencing pkg_resources, print a per-file report, and with the autofix flag rewrite files in place: pkg_resources.get_distribution(ARGS).version becomes importlib.metadata.version(ARGS), and the call prefix pkg_resources.parse_version( becomes packaging.version.parse(. Files are mutated in place; the run always ends with exit code 0.
+
+## Interface
+- CLI: prog is the script name, description "Detect and fix pkg_resources usage.", single flag -a/--autofix (store_true, help "Attempt to automatically replace simple patterns."), no positionals. All output on stdout.
+- Module constants: _RGLIB_SKIP_DIRS, the set of directory names never descended into: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle. PATTERNS: insertion-ordered dict of compiled regexes keyed import_stmt (line-anchored "import pkg_resources" or "from pkg_resources import " plus anything), get_dist (pkg_resources.get_distribution(ARG).version with ARG captured non-greedily), parse_version (literal prefix "pkg_resources.parse_version("), resource_filename (literal prefix "pkg_resources.resource_filename("), requirement (literal prefix "pkg_resources.Requirement.parse(").
+- Functions: rglob(root, pattern="*", skip_dirs=None) -> list[Path]; fix_content(content) -> str; process_files(autofix=False) -> None.
+
+## Behavior & Invariants
+- rglob: recursive glob built on os.scandir; never follows symlinks (symlinked files and directories are skipped entirely); directories named in skip_dirs (default _RGLIB_SKIP_DIRS) are not descended into but may themselves match; matches use fnmatchcase on entry names and may include directories; a pattern containing "/" delegates to pathlib's root.rglob(pattern); an OSError while listing a directory silently drops that subtree; results keep walk order, unsorted.
+- process_files: scan rglob(Path("."), "*.py"); skip any file whose basename equals this script's own filename. Read each file as UTF-8; on failure print "Could not read {path}: {e}" and continue. A file is a hit when any PATTERNS regex matches: print "[FOUND] {path}" (or "[FIXING] {path}" when autofixing) then "  - Detected: {key}" per match in PATTERNS order. With -a: apply fix_content, write the result back UTF-8 in place, print "  - Applied basic fixes to {path}". Footer: one blank line then "Summary: Found {n} files containing pkg_resources usage."; when not autofixing and n > 0 add "Run with -a to attempt automatic replacement."
+- fix_content: if "pkg_resources.get_distribution" occurs, rewrite every get_distribution(ARG).version occurrence to importlib.metadata.version(ARG) and, when "import importlib.metadata" is absent, prepend that import line plus a newline at the top of the text; if "pkg_resources.parse_version" occurs, rewrite the call prefix to "packaging.version.parse(" and, when "from packaging import version" is absent, prepend that import line the same way; finally delete every line consisting exactly of "import pkg_resources" together with its trailing newline. resource_filename and Requirement.parse are detection-only, never rewritten; "from pkg_resources import ..." lines are detected but intentionally left in place.
+
+## Constraints
+- stdlib only: argparse, fnmatch.fnmatchcase, os, pathlib.Path, re. No third-party dependencies. ; from __future__ import annotations; entry guard parses args then calls process_files(autofix=args.autofix).
+"""
+
 from __future__ import annotations
 import argparse
 from fnmatch import fnmatchcase

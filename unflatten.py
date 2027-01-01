@@ -1,23 +1,37 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Rebuild a readable shell script from its flattened Python form. Tokenizes the flattened input, splits it back into statements, restores the indentation of the blocks and rewrites the heredocs that had been flattened, optionally formatting the result with black and extracting the heredoc bodies to files.
+"""PROMPT: Implement a Termux CLI that converts a flattened one-statement-per-line Python script back into indented Python, re-embeds it into a restored shell script with heredocs, optionally black-formats the result, and can extract embedded script bodies to files.
 
-Usage:
-    unflatten [flattened.py] [-o script.sh] [--extract] [--no-black]
+## Goal
+Input is a flattened shell script: a bash script whose Python heredoc bodies were flattened to one statement per line with no indentation. The tool tokenizes the flattened Python, re-splits it into statements, reconstructs block indentation, and regenerates the shell script with heredoc bodies restored, writing it to stdout or a file; embedded Python bodies may also be written to disk. Typical use: recovering readable sources of flattened Termux scripts.
 
-Positional arguments:
-    input Flattened file (default: stdin)
+## Interface
+CLI (help text from the module docstring with RawDescriptionHelpFormatter):
+- positional input, nargs "?": flattened file; stdin when omitted.
+- -o/--output: write the restored shell script here (default stdout).
+- -e/--extract DIR: also write each heredoc body as a file under DIR, creating parent directories and logging each written path to stderr.
+- -n/--no-black: skip black formatting.
+Public functions:
+- lex(src: str) -> list[Tok]; Tok is a slots dataclass (kind, s, start, end); kinds are nl, comment, string, number, name, op, other (whitespace tokens are dropped by lex).
+- split_statements(toks: list[Tok]) -> list[Stmt]; Stmt is a slots dataclass (toks, header=False) with a derived kind (hash sign for comments; the leading keyword for name tokens, unwrapping a leading async; an at-sign for decorators; the marker for leading strings; empty otherwise) and text(src) returning the source slice of its tokens.
+- rebuild_python(source: str) -> str; polish(code: str, use_black: bool) -> str; clean_cmd(cmd: str) -> str.
+- convert(text: str, use_black: bool = True) -> tuple[str, list[tuple[str, str]]]: returns the shell script text and a list of (target path, body) pairs.
+- main() -> None; the __main__ guard exits 0.
 
-Options:
-    -o, --output Restored shell script (default: stdout) --extract Also write each heredoc body as a file --no-black Skip black formatting
+## Behavior & Invariants
+- Statement splitting operates on a normalized copy where every line is stripped and lines are joined with newline. It tracks bracket depth plus lambda and ternary counts: newlines and comments end a statement only at depth 0; a statement may start mid-line only when the previous token can end an operand and the heuristics pass. Keyword rules: from starts a new statement unless the current one begins with raise; import starts one unless the current statement is a from-import that has not seen import yet; else starts one only at ternary depth 0; if starts one unless it is a ternary condition (a same-line else appears before any top-level colon or closing bracket); all other non-continuer keywords start statements; numbers and strings start statements (a string never follows another string); an opening paren or bracket starts one only when not directly adjacent to the previous token (adjacency means a call or subscript); an at-sign always starts one. A colon at depth 0 either closes a lambda count or, when the statement begins with a compound keyword (def, class, if, elif, else, for, while, try, except, finally, with, async), flushes the statement marked as a header.
+- Indentation reconstruction keeps a frame stack. Header statements push a frame holding the names bound by the header (for targets, with and except as-names, def parameters). Continuation keywords pop frames until a matching family is found (elif matches if and elif; else matches if, elif, for, while, try, except; except matches try and except; finally matches try, except, else), then pop that frame. A def whose stack top is a class stays nested; other defs (tracked as an internal ndef kind), classes and decorator statements reset the stack. Scoped frames (for, with, ndef) are popped once they have a body and a later statement neither references nor assigns their names. return, raise, continue and break, or calls to pytest.skip, sys.exit or exit, close the enclosing if-family frame so following statements dedent. A top-level return inside a plain function likewise forces the next def or class to start fresh. Blank-line policy: two empty lines before a top-level def, class or decorator, one after an import run, one after a module docstring; comments are indented to the current depth.
+- polish first ast-parses the rebuilt code; on SyntaxError print a warning to stderr naming the line number and message and return the code unchanged. With formatting enabled, run black.format_str with a default Mode, returning the unformatted code on any failure.
+- clean_cmd strips a leading dollar-space prompt and turns remaining dollar-space separators into newlines.
+- convert: scan for heredoc openers (a double left-angle operator, optional dash, optional quote, tag of letters, digits and underscore). For each: the preceding command is cleaned; the heredoc ends at the tag standing alone; the body is the text between. When the command invokes python (the bare word python with optional digits and dots) or redirects into a name ending .py, rebuild the body with rebuild_python plus polish. Collect (target, body) when the command redirects or tees into a file; python bodies without a target become script_1.py, script_2.py and so on. Emit, per heredoc: the command with its original opener, the body, the closing tag. Output always starts with the bash shebang line and ends with exactly one trailing newline.
+- Extraction sanitizes each target by dropping root, parent and current-dir path components, joins under DIR, creates parents, and writes with dh.atomic_write.
+- Missing closing tag means the heredoc runs to end of input.
 
-Examples:
-    $ unflatten flat.py -o restore.sh --extract
-
-Command-line script:
-    run python unflatten.py or the unflatten command.
-
+## Constraints
+- Shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`.
+- Stdlib: argparse, ast, dataclasses, keyword, pathlib, re, sys.
+- External: dh.atomic_write(Path, text, encoding="utf-8") for atomic file writes; black.format_str imported lazily inside polish.
+- Keep the single compiled regex lexer (alternation over whitespace, newline, comment, string with prefix letters, number, name, operator, catch-all, DOTALL) instead of the tokenize module, and the frame-stack indentation algorithm as described.
 """
 
 from __future__ import annotations

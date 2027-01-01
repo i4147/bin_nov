@@ -1,14 +1,41 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Scaffold a new Python project with linting, tests and CI. Creates the package layout, pyproject.toml, .gitignore, a pre-commit configuration (ruff, black, isort, mypy, the standard hooks), a pytest test and a GitHub Actions workflow, then installs the development requirements and initialises the virtual environment. The project directory can be passed as the first argument, otherwise the prompts ask for it.
+"""PROMPT: Implement a Python project scaffolder that creates a src-layout package with pyproject.toml, gitignore, pre-commit config, pytest test, GitHub Actions CI, requirements files and a Neovim setup guide, then installs pre-commit hooks.
 
-Usage:
-    py_dev [PROJECT_NAME]
+## Goal
+Turn an empty (or existing) directory into a ready-to-develop Python project on Termux/Linux: package layout, lint/format/type/test tooling config, CI workflow, and pre-commit hooks installed. Usage: `py_dev [PROJECT_NAME]` — with a first argument that directory is used (created if missing), otherwise an interactive prompt asks for a name (empty answer means current working directory). Runs as a script via `main()` returning None; on setup failure prints "Setup failed..." and exits with status 1. Importable as a module (class usable without CLI).
 
-Examples:
-    $ py_dev mylib Runs as a script (python py_dev.py) in the directory it should act on; the module can also be imported.
+## Interface
+Class `PythonDevSetup`:
+- Class attributes: DEV_PACKAGES = ["pre-commit"]; PYTHON_VERSION = "3.12.12"; PRE_COMMIT_CONFIG (YAML string); GITIGNORE_TEMPLATE (string); plus three template methods returning strings.
+- `__init__(self, project_path: Path | None = None) -> None` — defaults to Path.cwd(); sets self.project_path, self.venv_path = project_path / ".venv", self.is_windows = (sys.platform == "win32").
+- `check_python_version() -> bool` — run the current interpreter with --version, capture output, print "Found Python: ..."; parse the last whitespace token as the version. If major is 3 and minor is at least 11 return True; otherwise print a warning that 3.11+ is recommended and still return True (never blocks). On any exception print "Error checking Python version: ..." and return False.
+- `create_project_structure() -> None` — create directories src, tests, docs, scripts, .github/workflows under the project (parents=True, exist_ok=True). tests gets __init__.py and conftest.py touched; every other directory also gets an __init__.py touched. Then, only if absent, create src/main.py, tests/test_main.py and .github/workflows/ci.yml via atomic_write, printing "Created: <relative path>" for each. Printing of created dir entries mirrors what was made.
+- `_get_main_template() -> str` — the generated main module: a docstring "Main module for the project.", a `main() -> None` that prints "Hello, Python!", and the standard `if __name__ == "__main__":` guard raising SystemExit(main()).
+- `_get_test_template() -> str` — pytest test module: docstring "Tests for the main module.", imports pytest and from src.main import main, and a `test_main(capsys: pytest.CaptureFixture[str]) -> None` that calls main(), reads capsys output and asserts the captured stdout equals "Hello, Python!" (see Known Issues).
+- `_get_ci_template() -> str` — GitHub Actions workflow "Python CI": triggers on push to main/develop and pull_request to main; job test on ubuntu-latest with a Python matrix of "3.11" and "3.12"; steps: checkout (v4), setup-python (v5), pip upgrade plus install of ruff black isort mypy pytest pytest-cov, `ruff check .`, `black --check .`, `isort --check-only .`, `mypy src/`, `pip install -e .` then `pytest --cov=src --cov-report=xml tests/`, and upload of coverage.xml via codecov action v3.
+- `_get_python_path() -> str` — the .venv interpreter path (Scripts/python on Windows, bin/python elsewhere) if the venv exists, else sys.executable.
+- `setup_pre_commit() -> bool` — atomically write .pre-commit-config.yaml (PRE_COMMIT_CONFIG) and .python-version (PYTHON_VERSION, no trailing newline handling beyond the constant); write .gitignore only if absent; run `pre-commit install` in the project with check=True, then `pre-commit run --all-files` (result ignored); return True. Any exception prints an error line and returns False. PRE_COMMIT_CONFIG pins: pre-commit-hooks v4.5.0 with trailing-whitespace, end-of-file-fixer, check-yaml, check-added-large-files, check-merge-conflict, debug-statements, check-ast; ruff-pre-commit v0.3.7 with args fix and exit-non-zero-on-fix; black-pre-commit 24.2.0; isort 5.13.2 with profile black; mirrors-mypy v1.8.0 with additional deps types-requests and types-python-dateutil, args ignore-missing-imports and disallow-untyped-defs, excluding tests.
+- `create_pyproject_toml() -> bool` — if pyproject.toml exists, report and return True (no overwrite). Otherwise atomically write a TOML document: setuptools>=61.0 + wheel build backend; project name from the project directory name, version "1.4.7", description "Python project", readme README.md, requires-python ">=3.11", MIT license, placeholder author; dev extras pyright, black, isort, mypy, debugpy, pytest, pytest-cov, pre-commit, pynvim; setuptools package discovery where src; ruff (line-length 120, target py312, select E F I N W UP, ignore E501, isort profile black); black (120, py312); isort (black profile, 120); mypy (python_version 3.12, warn_return_any, warn_unused_configs, disallow_untyped_defs, ignore_missing_imports); pytest (testpaths tests, test_*.py, test_* functions, addopts -v with short traceback); coverage run source src and standard exclude_lines. Print "Created: pyproject.toml"; return True.
+- `create_requirements_files() -> bool` — create requirements.txt (a comment placeholder) and requirements-dev.txt (header comment plus DEV_PACKAGES, one per line) only if absent; always return True.
+- `generate_neovim_config_info() -> bool` — if absent, write NEOVIM.md: a guide for LazyVim-based Python setup (Neovim install commands per OS, LazyVim starter clone, python.lua plugin file, pip install of pyright black isort debugpy pynvim), a keybinding table (leader-prefixed run/repl/debug/test/venv keys), notes on automatic venv detection, LSP/format/lint/debug/test tool list, and troubleshooting pointers (LspInfo, Mason, ConformInfo, DapInfo). Return True.
+- `run() -> bool` — print a 40-char banner, check_python_version (abort False on False), create_project_structure, create_pyproject_toml (abort False on False), create_requirements_files (abort False on False), setup_pre_commit and generate_neovim_config_info with warnings-but-continue on failure, then a closing banner with the project path, interpreter path from _get_python_path, venv path, and next-step hints including the platform-appropriate venv activate command (backslash-path style on Windows, source venv/bin/activate otherwise); return True.
 
+`main() -> None` — optional sys.argv[1] as project name; missing directory is created with parents; interactive fallback prompts "Enter project name (or press Enter for current directory)"; construct PythonDevSetup and call run(); on False print failure message and sys.exit(1).
+
+## Behavior and Invariants
+- Never overwrite user files: pyproject.toml, requirements, gitignore, NEOVIM.md, main/test/CI templates and pre-commit config are all written only when missing, except .pre-commit-config.yaml and .python-version which are refreshed every run.
+- All file writes go through the dh helper atomic_write (temp file plus rename, never a partial file).
+- All subprocess calls run with cwd set to the project directory; a failed pre-commit install aborts setup_pre_commit (check=True), a failed all-files run does not.
+- Errors are printed, not raised, wherever recovery is possible; the module is safe to import (no side effects at import).
+
+## Constraints
+- Stdlib: pathlib, subprocess, sys, typing (TYPE_CHECKING allowed).
+- External: `dh.atomic_write(path, text)` — device-side helper that writes text content atomically; import at module top. No other third-party dependencies (generated artifacts reference tools but never import them).
+- Style: shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`; module docstring describing scaffold purpose and usage.
+
+## Known Issues
+- The original generated test template contained a stray `raise SystemExit(main())` inside test_main before the assertion, which would terminate the test run instead of verifying output; the fixed template calls main() and asserts the captured stdout, as specified above.
 """
 
 from __future__ import annotations

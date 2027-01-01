@@ -1,4 +1,47 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a chunked file-translation CLI that splits an input text file into space-respecting chunks, translates them concurrently through pluggable translator backends with retries and process-wide rate limiting, and persists incremental results atomically so interrupted runs can resume.
+
+## Goal
+Input: a UTF-8 text file. Output: a JSON object mapping chunk index (as a string) to translated text, plus a failed-indices file (one index per line) for chunks that failed after all retries. Resume: an existing output JSON is loaded and its chunks are skipped unless --no-continue is given.
+
+## Interface
+CLI (argparse, description "Translate a text file in independently processed chunks."):
+- -i/--input: default "input.txt". -o/--output: default "chunks.json". --failed: default "failed.txt".
+- -s/--source: default "en". -t/--target: default "fr".
+- -b/--backend: choices sorted(FACTORIES), default None (auto-fallback).
+- -w/--workers: int, default 2. -d/--delay: float, default 0.5 (minimum seconds between requests).
+- --chunk-size: int, default 2500 (characters). --save-every: int, default 10. --no-continue: store_true (ignore an existing output file).
+main() -> int: 0 on success, 130 on KeyboardInterrupt, 1 on any other error (logged via loguru.exception "Fatal error: ...").
+
+Public API: parse_args() -> argparse.Namespace; validate_args(args) -> None; run(args) -> int; configure_logging() -> None; normalize_language(language: str) -> str; language_aliases(language: str) -> list[str]; backend_language(language: str, backend: str) -> str; import_optional(module_name: str) -> Any; wait_for_request_slot(delay: float) -> None; select_backend(requested: str | None, source: str, target: str) -> tuple[str, Translator]; split_chunks(text: str, chunk_size: int) -> list[str]; load_results(path: Path, continue_mode: bool) -> dict[str, str]; atomic_save(path: Path, results: dict[str, str]) -> None; append_failed(path: Path, index: int) -> None; translate_with_retry(index: int, text: str, translator: Translator, delay: float, attempts: int = 3) -> tuple[int, str]; and the eleven backend factories _make_deep_translator, _make_deepl, _make_translate, _make_translators_bing, _make_googletrans, _make_pygoogletranslation, _make_boto3, _make_baidu, _make_alibaba, _make_watson, _make_azure, each (source: str, target: str) -> Translator.
+
+Types/constants: Translator = Callable[[str], str]. Module-level threading.Locks REQUEST_LOCK, GOOGLETRANS_LOCK, PYGOOGLETRANSLATION_LOCK and a global LAST_REQUEST_TIME float. FACTORIES maps exactly these keys to factories: "deep_translator", "deepl", "translate", "translators_bing", "googletrans", "pygoogletranslation", "boto3", "baidu", "alibaba", "watson", "azure". FALLBACK_ORDER: deepl, deep_translator, translate, translators_bing, googletrans, pygoogletranslation.
+
+## Behavior & Invariants
+Logging: configure_logging clears loguru sinks, adds the file "translate_chunks.log" (level DEBUG, UTF-8, rotation at 10 MB, retention 3) and a stderr sink at ERROR only.
+
+Languages: normalize_language strips, converts underscores to hyphens, and lowercases. language_aliases returns the normalized code then its base, extended for zh (plus zh-cn, zh-CN), he (plus iw), id (plus in), pt (plus pt-br, pt-BR), en (plus en-us, en-US), fr (plus fr-fr, fr-FR), deduplicated preserving order. backend_language maps codes per backend: deepl uses uppercase codes (pt becomes PT-PT, pt-br PT-BR, no NB, plus the standard European language set); translate maps zh->zh and no->no; translators_bing maps zh->zh-Hans, zh-cn->zh-Hans, zh-tw->zh-Hant, no->nb; googletrans and pygoogletranslation map zh->zh-cn, zh-tw->zh-tw, no->no. Unmapped codes fall back to the normalized form, then the base code.
+
+Backends: each factory returns a closure that lazily imports its package at call time via importlib. deep_translator: GoogleTranslator(source=..., target=...).translate. deepl: requires DEEPL_API_KEY in the environment (RuntimeError "DEEPL_API_KEY is not set" otherwise); uses deepl.Translator(api_key).translate_text(text, source_lang=..., target_lang=...). translate: Translator(from_lang=..., to_lang=...).translate. translators_bing: translators.translate_text(text, translator="bing", from_language=..., to_language=...). googletrans: Translator().translate(text, src=..., dest=...), serialized under GOOGLETRANS_LOCK. pygoogletranslation: the same shape under PYGOOGLETRANSLATION_LOCK, accepting a result with a .text attribute or a plain string, and raising RuntimeError when the module lacks Translator. boto3: client("translate").translate_text(Text=..., SourceLanguageCode=..., TargetLanguageCode=...) reading "TranslatedText". baidu and alibaba: call module.translate(text, source, target), raising RuntimeError "Unsupported {name} package API" when absent. watson: always raises RuntimeError("Unsupported watson package API: ibm_watson"). azure: requires AZURE_TRANSLATOR_ENDPOINT and AZURE_TRANSLATOR_KEY (region optional header) or RuntimeError; POSTs "{endpoint}/translate" with api-version 3.0, subscription key and region headers, JSON body [{"Text": text}], timeout 60, raises for HTTP errors, and returns payload[0]["translations"][0]["text"]; requests is imported when the factory runs.
+
+Selection: a requested name is stripped and lowercased; unknown names record the failure "{name}: unsupported backend". With no request, factories run in FALLBACK_ORDER; the first success (after a redundant DEEPL_API_KEY check for deepl) logs "Using translator backend: {name}" and wins. With an explicit request, one failure aborts the loop. Exhaustion raises RuntimeError("No usable translation backend found: {details}").
+
+Rate limiting: wait_for_request_slot holds REQUEST_LOCK, sleeps the remaining delay since the last request, and stamps LAST_REQUEST_TIME using the monotonic clock, giving a process-wide minimum interval between translation calls across threads.
+
+Chunking: split_chunks raises ValueError("chunk size must be greater than zero") for non-positive sizes; it greedily takes chunk_size characters, backing off to the last space within the window when one exists after the start; chunks are stripped and empty ones skipped.
+
+Resume: load_results returns {} unless continuing and the file exists; the payload must be a JSON object (ValueError "output JSON must contain an object" otherwise) with string values (non-strings filtered, keys and values str-coerced); any load error logs and returns {}. Pending chunks are those whose stringified index is absent from results.
+
+Retry: translate_with_retry makes up to attempts calls: rate-limited invocation, result stripped; empty output raises "translator returned empty text"; a case-insensitive identity with the source raises "translator returned identity output"; failures sleep 1 then 2 seconds between attempts; exhaustion raises RuntimeError("chunk {index} failed after {attempts} attempts: {last_error}") chained from the last error.
+
+Persistence: atomic_save creates the parent directory, writes JSON (ensure_ascii False, indent 2, trailing newline) through tempfile.mkstemp in the target directory, flushes and fsyncs, then os.replace; the temp file is removed on failure and the error re-raised. append_failed appends one index per line.
+
+Run flow: validate_args raises ValueError unless workers is between 1 and 2, delay is non-negative, chunk_size is positive, and save_every is positive; a missing input raises FileNotFoundError. run logs "Backend=..., chunks=..., already translated=..., pending=..."; with nothing pending it saves and returns 0. Otherwise a ThreadPoolExecutor (workers threads, thread_name_prefix "translator") submits translate_with_retry for every pending chunk; as futures complete, results are stored and "Completed chunk {i+1}/{n}" logged, with an atomic save every save_every completions; failures log "Chunk {i} failed: ..." and append to the failed file. On KeyboardInterrupt, pending futures are cancelled, the executor shuts down without waiting, results are saved, and 130 is returned. A final atomic_save precedes returning 0.
+
+## Constraints
+Required stdlib: argparse, importlib, json, os, pathlib, sys, tempfile, threading, time, typing, concurrent.futures. Third-party: loguru (logging) and requests (azure backend only); translator packages are imported lazily at call time and only need to be installed for the chosen backend. Keep the closure-per-backend factory design, the three locks, monotonic-clock rate limiting, atomic temp-plus-rename persistence, and thread-pool concurrency (never process pools). Shebang "#!/data/data/com.termux/files/usr/bin/env python"; "from __future__ import annotations"; full type hints.
+"""
+
 from __future__ import annotations
 import argparse
 import importlib

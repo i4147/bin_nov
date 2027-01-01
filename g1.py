@@ -1,9 +1,45 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Clone a GitHub repository with a selectable backend: subprocess,
-dulwich, pygit2, gitpython, pygithub Warns if repo size is bigger than
-a threshold (default 10MB).
+"""PROMPT: Implement a GitHub clone CLI with five selectable backends (subprocess git, dulwich, pygit2, GitPython, PyGitHub tarball), repository-size warnings, branch fallback, and submodule initialization.
 
+## Goal
+Clone a GitHub repository given a full URL or an owner/name shorthand, using the requested backend, with a pre-clone size check against the GitHub API, an overwrite prompt for an existing destination, automatic retry on the "master" branch when "main" is not found, and optional recursive submodule update. Designed for Termux where the git binary and Python git libraries may or may not be present.
+
+## Interface
+Functions:
+- normalize_repo(repo: str, ssh: bool = False) -> str: URLs already starting with http://, https://, or git@ pass through unchanged; otherwise owner/name becomes "git@github.com:<owner/name>.git" when ssh else "https://github.com/<owner/name>".
+- api_url_for(repo: str) -> str: convert any repo reference to the API form: strip a leading "git@github.com:" to "https://github.com/", strip a trailing ".git", then replace the first "github.com" occurrence with "api.github.com/repos".
+- get_repo_size(repo_url: str, token: str | None = None) -> float: GET the API URL with optional "Authorization: token <t>" header and a 10-second timeout, return the JSON "size" field (kilobytes) divided by 1024 (MB); on any error print "[WARN] Could not fetch repo size: <e>" and return 0.0.
+- default_branch(repo_url: str, token: str | None = None) -> str | None: same request returning the JSON "default_branch" value, or None on any error (silent).
+- stream_progress(process) -> None: read the subprocess stderr line by line; lines containing "Receiving objects" or "Resolving deltas" drive a tqdm bar (total 100, unit "%", desc "Cloning", ncols 80) fed by a regex extracting percent and (current/total) counts; every other non-empty line is echoed through tqdm.write prefixed "[GIT] "; the bar is closed at EOF.
+- Backend clone functions, each with signature (repo, branch, dest, depth, extra) where depth is None for full clones and extra is a list of extra git arguments:
+  - clone_subprocess: runs ["git", "clone", "--progress", (depth: "--depth N"), (branch: "--branch B --single-branch"), *extra, repo, dest] with stderr piped and parsed by stream_progress; nonzero exit raises RuntimeError("git clone failed").
+  - clone_dulwich: dulwich.porcelain.clone(repo, dest, depth=depth, branch=branch encoded to bytes or None).
+  - clone_pygit2: pygit2.clone_repository(repo, dest, checkout_branch=branch, callbacks=...) where callbacks attach UserPass("x-access-token", GITHUB_TOKEN) only when the GITHUB_TOKEN env var is set (depth is not supported by this backend).
+  - clone_gitpython: git.Repo.clone_from(repo, dest, multi_options=["--progress"], depth=depth when set, branch=branch when set).
+  - clone_pygithub: cannot clone; downloads a tarball. Authenticated Github(token) when GITHUB_TOKEN is set, else anonymous; get_repo on the owner/name portion of the API URL; print "[INFO] PyGitHub backend downloads a tarball (not a git clone)."; fetch get_archive("tarball", ref=branch or "main"), create dest, extract the gz tarball bytes into it.
+- BACKENDS: dict mapping "subprocess", "dulwich", "pygit2", "gitpython", "pygithub" to those functions; it is the source of the -b choices.
+- parse_args() and main(); __main__ guard: raise SystemExit(main()).
+
+CLI (description "Clone GitHub repos with a selectable backend."):
+- positional repo; -b/--backend (choices from BACKENDS, default "subprocess"); -B/--branch (default None); -d/--dest (default None); --depth (int, default 1); --full (store_true); --ssh (store_true); --size-limit (float, default 10.0, 0 disables); --token (default from GITHUB_TOKEN env); --submodules (store_true); -y/--yes (store_true); -v/--verbose (store_true).
+
+## Behavior & Invariants
+- Backend availability: for any non-subprocess backend, probe the backend entry first; on ImportError print "[ERROR] Backend '<name>' not installed: <e>" plus "Install with: pip install <package>" using the mapping dulwich to dulwich, pygit2 to pygit2, gitpython to GitPython, pygithub to PyGithub, and exit 1. For the subprocess backend require the git binary on PATH, else print "[ERROR] git not found in PATH." and exit 1.
+- Informational sequence: "[INFO] Repo: <url>", "[INFO] Backend: <name>", "[INFO] Size: X.XX MB" (only when size is nonzero). If --size-limit is nonzero and the size exceeds it, prompt "[WARN] Repo is X.XX MB (> LIMIT MB). Continue? (y/n) " unless -y; any non-y answer prints "[INFO] Aborted." and exits 0.
+- Branch resolution: an explicit -B wins; otherwise the subprocess backend omits the branch (git uses the repo default); other backends fall back to the API default branch or "main".
+- Destination: args.dest, or the last path segment of the API URL (repo name). If it exists, prompt "[WARN] '<dest>' exists. Overwrite? (y/n) " unless -y; non-y exits 0; otherwise rmtree it first.
+- Clone attempts run over the branch list [branch] (or [None] when branch is None) plus "master" when the resolved branch is "main". Success prints "[OK] Cloned into '<dest>'" and stops. A failure whose message contains "not found" while attempting "main" prints "[WARN] 'main' not found, trying 'master' ..." and retries; any other failure prints "[ERROR] <message>" and exits 1.
+- Submodules: when <dest>/.gitmodules exists and (--submodules given or interactive y to "[INFO] Submodules found. Init/update? (y/n) "), run git -C <dest> submodule update --init --recursive with check=True and print "[OK] Submodules updated".
+- Exit codes: 0 success/abort, 1 on errors; the __main__ guard propagates main's return through SystemExit.
+
+## Constraints
+- Shebang exactly: #!/data/data/com.termux/files/usr/bin/env python. No from __future__ import.
+- Third-party pinned deps: dulwich (porcelain.clone), GitPython (imported as git, Repo.clone_from), pygit2 (clone_repository, RemoteCallbacks, UserPass) — these three are imported at module scope, so importing the module requires them; requests (used lazily for the two API helpers), tqdm (lazily, in stream_progress), PyGithub (lazily, from github import Github), tarfile and io from stdlib for the tarball path. Stdlib also: argparse, os, re, shutil, subprocess, sys.
+- Keep the backend dispatch through the BACKENDS dict and the lazy-import probe pattern for PyGitHub; keep API timeouts at 10 seconds.
+
+## Known Issues
+- -v/--verbose is parsed but has no effect anywhere; accept it as a no-op flag.
+- The pygit2 backend contains an unreachable `if False` wrapper around clone_repository; the required behavior is simply the clone_repository call shown above.
 """
 
 import argparse

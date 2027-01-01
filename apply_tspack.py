@@ -1,11 +1,65 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Apply tspack-first fallback refactors to i4147/bin_nov scripts.
+"""PROMPT: Implement apply_tspack.py as a stdlib-only, argument-less migration script that applies a fixed table of exact old-to-new text replacements to named Python scripts in the user's home bin directory, converting their tree-sitter language and parser setup to prefer the tspack bridge with fallback to the per-language grammar packages.
 
-Each edit is an exact old->new replacement; the script asserts the old
-text occurs exactly once, so a mismatch is reported and skipped
-instead of corrupting a file.
+## Goal
+The user keeps a corpus of CLI scripts directly under Path.home() / "bin" (constant ROOT). Historically each script imported a tree_sitter_<lang> binding and built its Parser from Language(<binding>.language()). This one-shot tool rewrites those scripts in place so parser construction first tries the tspack bridge (tspack.get_language(name) for language objects, tspack.get_parser(name) for ready parsers) and falls back to the original binding only on ImportError or LookupError; a few sites additionally catch NameError where the fallback import may be unbound. Input: none, the edit table is embedded module data. Output: rewritten files (full-content overwrite via Path.write_text, default platform encoding) plus a stdout report. Exit 0 when every edit's search text occurred exactly once; exit 1 otherwise.
 
+## Interface
+- No argparse and no CLI arguments. . Imports only pathlib (Path) and sys. No __future__ import.
+- ROOT: Path equal to the home bin directory.
+- EX_FAMILY_OLD / EX_FAMILY_NEW: the shared replacement pair used for the ex-family scripts (a module-level parser-construction block).
+- EDITS: dict built at import time mapping a relative script filename to an ordered list of (old, new) exact-string pairs; iteration follows definition order.
+- main() -> int; entry point sys.exit(main()) guarded by if __name__ == "__main__".
+
+## Behavior & Invariants
+Core loop: for each file in EDITS order, read the file text once; for each numbered (old, new) pair, count occurrences of old in the working text; when the count is not exactly 1, record the failure line "relpath edit#i: old text found N times" (N is the actual count, 0 included) and leave that edit unapplied without aborting the file or the run; when it is exactly 1, splice in new. After all pairs for a file, re-read the file from disk and write back the transformed text only when it differs from the fresh read (a run applying zero edits writes nothing). Failure isolation is absolute: a count mismatch never corrupts a file, later edits in the same file still apply, and the file is still written when any other edit succeeded.
+Report: print "changed: N files", then "  ok  {relpath}" per changed file in EDITS order; when failures exist, print "FAILED:" followed by "  !!  {failure line}" per failure; return 1 when any failure exists, else 0.
+Idempotence: the old blocks contain the pre-migration direct-binding code, so on an already-migrated tree every count becomes 0, every edit is reported failed, and no file is modified.
+Strictly sequential; no threads, subprocesses, or atomic staging (plain write_text overwrite). Comparison and replacement are exact-string only; never regex.
+Edit table: 34 target files, 52 edits. Uniform replacement shape at every grammar site: try import tspack; language = tspack.get_language(NAME) (or parser = tspack.get_parser(NAME)); except (ImportError, LookupError) - optionally plus NameError - fall back to the original binding import and Language(<binding>.language()) construction. Per file:
+- ex_comments.py, ex_ex.py, ex_func.py, eximports2.py: one edit each, the shared EX_FAMILY pair (module-level tree_sitter_python import plus Parser construction replaced by the tspack-first block).
+- ex_imports.py: one edit rewriting the import block (drop the tree_sitter_python import, keep the dh import, keep the OUTPUT_DIR constant after the imports) and the parser init.
+- eximports.py: two edits; drop the tree_sitter_python import from the import block; rewrite _make_parser to return tspack.get_parser("python") with the binding fallback.
+- armc.py: two edits; the import block, and the PY_LANGUAGE constant becomes a tspack get_language("python") try/except.
+- cext.py: two edits; the HAS_TREE_SITTER try/except gains an inner tspack branch before giving up; the parser-construction block tries tspack.get_language("python") first.
+- cleanbash.py: one edit; BASH_LANGUAGE via tspack "bash".
+- cleanjsts.py: two edits; the javascript/typescript binding imports are replaced by importlib; the three module-level language constants become helper functions _tspack_language(name), _binding_language(module_name, factory_name) and _resolve_language(tspack_name, module_name, factory_name), with the constants resolved through _resolve_language for javascript, typescript (factory language_typescript) and tsx (factory language_tsx).
+- cleanlua.py: one edit; LUA_LANGUAGE via tspack "lua".
+- cleanrs.py: two edits; the import guard tries tspack first and the install hint becomes tree-sitter plus tspack; RustCommentStripper's init uses tspack.get_language("rust") catching (ImportError, LookupError, NameError).
+- cleantoml.py: one edit; the lazy _get_parser builds via tspack.get_language("toml") before trying tree_sitter_toml.
+- cleants2.py: one edit; _load_language tries tspack.get_language of the module name with the tree_sitter_ prefix removed and caches the result before the importlib fallback.
+- cleanvim.py: two edits; the import block; VimCommentRemover init via tspack "vim".
+- deduper.py: two edits; TREE_SITTER_AVAILABLE gains an inner tspack branch; extract_with_tree_sitter builds its parser via tspack.get_parser("python").
+- deduplicate_python.py: two edits; the same availability pattern; extract_with_tree_sitter tries tspack.get_parser("python") with a fallback that imports Language locally.
+- deduptools.py: three edits; the requirements hint text; _ts_make_parser via tspack.get_parser("python"); the missing-dependency error message text.
+- drmc.py: two edits; backend_tree_sitter tries tspack.get_parser("python") while keeping the old Parser(lang) with TypeError fallback to set_language; the backend-selection import guard accepts tspack and its message becomes tree-sitter plus tspack or tree-sitter-python.
+- fmt_toml.py: one edit; init_tree_sitter tries tspack.get_language("toml") first, then the shared-library Language path, then tree_sitter_toml, with the error hint mentioning tspack.
+- format_svg.py: one edit; build_parser tries tspack.get_language("xml") before tree_sitter_xml.
+- grmc.py: two edits; the HAS_TREESITTER guard tries tspack first (the failure branch also binds a tspack placeholder name); the parser line uses tspack.get_language("python") catching (ImportError, LookupError, NameError).
+- htmlformat.py: two edits; the import guard tries tspack first with the install hint updated; the class init resolves HTML_LANGUAGE via tspack "html" catching NameError as well.
+- importtools.py: two edits; the requirements comment; cmd_find_py2's import block builds the parser via tspack.get_parser("python") and its error message lists tspack or tree-sitter plus tree-sitter-python.
+- luaeval.py: one edit; make_parser via tspack.get_parser("lua").
+- pyextract.py: two edits; the HAS_TS guard gains an inner tspack branch; the cached _get_ts_parser returns tspack.get_parser("python") before the binding path.
+- pyfmt.py: one edit; the class init resolves the html language via tspack with the tree_sitter_html fallback (the RuntimeError-on-missing-imports branch is restructured accordingly).
+- rename_html_by_title.py: two edits; TREE_SITTER_AVAILABLE now imports tree_sitter explicitly; _init_parser builds the parser from tspack.get_language("html") or the tree_sitter_html binding inside the existing try/except.
+- rmc-ts.py: one edit; the cached ts_parser factory returns tspack.get_parser("python").
+- rmc3.py: three edits; the error-hint table entry; the cached tree_sitter_parser factory via tspack; the backend availability check becomes true when either the (tree_sitter, tspack) or the (tree_sitter, tree_sitter_python) module pair is importable via find_spec.
+- rmcomdocs.py: one edit; the import guard tries tspack first and exits with status 2 and the updated hint only when both paths fail; _LANGUAGE comes from tspack.get_language("python") catching (ImportError, LookupError, NameError).
+- rmcts.py: two edits; the import block drops the tree_sitter_python import; the lazy get_parser uses tspack.get_parser("python").
+- syntax_triage_tool.py: one edit; parser setup via tspack.get_parser("lua") with the missing-dependency message updated.
+- unnotate.py: one edit; PY_LANGUAGE prefers tspack.get_language("python"), then tree_sitter_languages.get_language, with both failure messages updated to mention tspack.
+- annotate.py: one edit; the remove mode's parser-import guard message and the _PY_LANGUAGE resolution (tspack first, then tree_sitter_languages) with updated messages.
+- webclean.py: one edit; the language loader first maps html, css, js, and ts (typescript or tsx) to tspack names and only falls back to the per-binding branches when tspack yields nothing (unknown languages still raise ValueError).
+- zshfmt.py: two edits; the import guard tries tspack first with the hint updated; ZSH_LANGUAGE via tspack "zsh" catching NameError.
+
+## Constraints
+Stdlib-only (pathlib, sys). Deterministic and offline. Exact-match editing only. Keep plain full-content write_text (no temp-plus-rename). read_text and write_text use the default encoding with no explicit encoding argument.
+
+## Known Issues
+A missing or unreadable target file raises an unhandled exception and aborts the entire run with a traceback, contradicting the report-and-skip intent for mismatched edits. Specified behavior: treat it like a failed edit (record a failure naming the file) and continue with the remaining files.
+
+## Spec Gaps
+The exact old/new payload strings are embedded data and this spec characterizes rather than enumerates them; a faithful re-implementation must derive each search block from the pre-migration tree-sitter setup of the corresponding target script and the replacement shape described above, including the exact catch tuples, helper names, and updated message texts. Per-site syntax details (indentation, untouched surrounding lines) cannot be pinned without that corpus.
 """
 
 from pathlib import Path

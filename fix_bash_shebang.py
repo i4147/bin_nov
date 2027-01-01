@@ -1,4 +1,22 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement fix_bash_shebang.py, a Termux CLI script that rewrites the first line of every shell script under the current directory to a fixed Termux bash shebang.
+
+## Interface
+Shebang `#!/data/data/com.termux/files/usr/bin/env python`, `from __future__ import annotations`, stdlib fnmatch/os/pathlib only.
+
+Provide the shared rglob helper (used across sibling scripts):
+- Constant `_RGLIB_SKIP_DIRS`: set of skipped directory names: .git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle.
+- `rglob(root, pattern="*", skip_dirs=None)` — recursive file matcher built on os.scandir, replacing Path.rglob: matches fnmatch-case of entry names against pattern; skips symlinked entries entirely; recurses into real directories whose names are not in skip_dirs (default _RGLIB_SKIP_DIRS); unreadable dirs are silently ignored; patterns containing a slash fall back to Path.rglob; returns a list of Paths.
+
+Constants: `TARGET_SHEBANG` = "#!/data/data/com.termux/files/usr/bin/bash"; module-level `cwd` = Path.cwd().
+
+Function:
+- `process_file(path: Path) -> None` — rewrite the file in place (open r+, UTF-8): if the first line starts with a hash-bang, replace it with TARGET_SHEBANG plus newline; otherwise insert that line at the top. In both cases, if the following line is non-blank, insert a blank line after the shebang. Seek to start, write, truncate; the file must remain non-empty-safe (an empty file is left untouched). Print `processing <name>` before and `<name> updated` after. If the literal string bin appears in the path parts, chmod the file to 0o755.
+
+## Behavior
+Under the main guard only (no function wrapper): for each path from rglob(cwd, "*.sh") call process_file. Missing/unreadable files surface as exceptions; that is acceptable.
+"""
+
 from __future__ import annotations
 from fnmatch import fnmatchcase
 import os

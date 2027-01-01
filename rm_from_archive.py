@@ -1,4 +1,20 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement rm_from_archive.py, a Termux CLI tool that deletes one member from a zstd-compressed tar archive by building a new archive rather than modifying the original.
+
+## Goal
+Given an archive path and a member name, decompress the archive, rebuild the tar without that member, recompress, and write the result next to the original as "{base}_modified.tar.zst" (for a .zst archive) or "{archive}_modified" otherwise. The original archive is never altered.
+
+## Interface
+- delete_from_tar_zst(archive_path, file_to_delete): performs the whole operation; missing archives and unmatched members are handled with stderr messages and sys.exit(1).
+- main(): requires exactly two arguments, else prints two usage lines ("Usage: python script.py <archive.tar.zst> <file-to-delete>" and an example line using archive.tar.zst 0/document.pdf) and exits 1; otherwise calls delete_from_tar_zst(argv[1], argv[2]). Entry: raise SystemExit(main()) under the main guard.
+
+## Behavior and Invariants
+Missing archive: print "Error: Archive '{path}' not found" to stderr and exit 1. Announce "Reading archive: {path}" and "Deleting: {member}". Read the whole compressed file and decompress it in memory with zstandard's ZstdDecompressor; spill the tar bytes into a NamedTemporaryFile (delete False, .tar suffix). Open with tarfile in uncompressed read mode, get all members, and search for one whose name exactly equals the requested member. Not found: print "Warning: '{member}' not found in archive" to stderr, copy the original archive to the output path with copy2, print "Original archive copied to: {output}", and return. Found: build a fresh tar in a second temp file, copying every member except the deleted one in original order; regular members are written from their extracted file object, members without file content (directories, links) are added with metadata only. Then remove that temp file, recompress the new tar bytes with ZstdCompressor(level=3), and write the output file. Print a success line with the new archive path and a size line in bytes. The first temporary tar file is always removed in a finally block.
+
+## Constraints
+; from __future__ import annotations. Stdlib: os, shutil, sys, tempfile, tarfile (imported lazily inside the function). Third-party: zstandard imported as zstd inside the function - ZstdDecompressor().decompress(bytes) and ZstdCompressor(level=3).compress(bytes).
+"""
+
 from __future__ import annotations
 import os
 import shutil

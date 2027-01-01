@@ -1,4 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a sanity checker for installed Python distributions that reports packages with missing recorded files and unmet core dependencies, and writes a requirements.txt of the missing top-level requirements.
+
+## Goal
+Iterate all importlib.metadata distributions in the environment (Termux site-packages), verify each RECORD-listed file exists after ignore filtering and each non-extra requirement resolves to an installed package, print a per-package report, and save the unique missing requirements. Termux CLI.
+
+## Interface
+- Logging configured at import time: loguru default handlers removed; a stdout handler at level INFO with format "[{level}] {message}".
+- parse_arguments(): description "Sanity check installed Termux Python packages."; -i/--ignore (append, default []): glob pattern or filename to ignore when checking package files (e.g. "*.md"), repeatable.
+- should_ignore_file(path: Path, ignore_patterns: list[str]) -> bool: True for a .pyc suffix or when the file name fnmatches any pattern.
+- check_package_files(dist, ignore_patterns) -> list[str]: the recorded path strings (as written in the metadata, not absolute) of files missing on disk; empty when dist.files is None.
+- check_package_dependencies(dist, installed_map: dict[str, str]) -> tuple[list[str], list[str]]: broken deps and the same strings as clean requirements; when dist.requires is None both are empty. Per requirement string: skip ones containing an extra marker ("extra =" or "extra =="); strip environment markers after the semicolon; cut the name at the first version-specifier character among <, >, =, ! and ~ applied iteratively; skip empty names; when the lowercased name is not in installed_map, the base requirement goes into both lists.
+- main() -> None, exit 0.
+
+## Behavior & Invariants
+- installed_map maps lowercased distribution name to version.
+- Per problematic package: "📦 PACKAGE: {name} ({version})", "   Location Target: {dist._path or 'Unknown Environment Space'}"; missing files block "   ❌ Missing Files ({n}):" showing at most the first 5 entries as "      - {f}" plus "      - ... and {x} more files missing." when truncated; missing deps block "   ⚠️  Unresolved Core Dependencies:" with "      - Missing requirement: {dep}" lines; a 40-dash separator closes each package. Missing files increment the corrupted count; missing deps increment the broken-deps count and feed the unique set.
+- After the scan, unique missing deps are written to requirements.txt (sorted, one per line, each newline-terminated) and a log records the saved count and the resolved path; nothing is written when the set is empty.
+- Summary logs: "=== SCAN SUMMARY ===", "Total packages evaluated: {n}", "Packages with missing files: {n}", "Packages with missing dependencies: {n}".
+
+## Constraints
+ stdlib: argparse, fnmatch.fnmatch, pathlib, sys; importlib.metadata imported lazily in main. Third-party: loguru as configured above.
+- Entry: raise SystemExit(main()).
+"""
+
 from __future__ import annotations
 import argparse
 from fnmatch import fnmatch

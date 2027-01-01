@@ -1,4 +1,33 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""PROMPT: Implement a reversible duplicate-file deduplicator that hashes files with xxHash64, replaces duplicates with symlinks to the shortest-named copy, records an undo journal, and can reverse the operation.
+
+## Goal
+Scan a directory tree for duplicate files (same size first, then same xxh64 digest), keep one per group, replace the rest with absolute symlinks to the keeper, save a JSON backup journal that enables --reverse to restore real files, and report space saved. --dry-run previews without changes.
+
+## Interface
+Constants: BACKUP_FILE = ".symlink_backup.json"; MIN_FILE_SIZE = 1. rglob plus _RGLIB_SKIP_DIRS: standard scandir-based recursive fnmatch walk (symlinks skipped, standard prune set, OSError silent).
+Functions:
+- calculate_file_hash(path, chunk_size=32768) -> str | None — xxh64 over 32 KiB chunks; non-files give None; OSError prints "[ERROR] Reading {path}: {e}" and returns None.
+- find_duplicates(directory: str = ".") — returns a dict mapping hash to the list of paths sharing it, only for groups with more than one entry.
+- choose_keeper(files) — min by (length of the stringified path, path).
+- create_symlinks(duplicates, dry_run: bool = False) -> int
+- reverse_symlinks(backup_file: str = BACKUP_FILE) -> bool
+- main() -> None
+CLI: positional directory (nargs "?", default "."); --dry-run (store_true); --reverse (store_true); --backup-file default BACKUP_FILE.
+
+## Behavior & Invariants
+- find_duplicates prints "[INFO] Scanning directory: {resolved}"; collects regular non-symlink files, skipping anything with .git in its parts and sizes below MIN_FILE_SIZE (the latter counted as skipped); groups by size; hashes only size-groups holding more than one file; returns hash groups larger than one.
+- create_symlinks: per group pick the keeper and print "  Symlinking: {dup} -> {keeper_abs}" for every non-keeper. Dry run prints "  [DRY RUN] Would replace {dup} with symlink to {keeper}" and still counts the symlink and its size; otherwise append {"symlink", "target", "original_existed": True, "size"} to the journal, unlink the duplicate, create a symlink to the resolved keeper, count it and accumulate saved bytes; OSError prints "  [ERROR] {e}". When not a dry run and at least one symlink was made, write the journal {"timestamp": UTC ISO timestamp, "operations": [...]} with indent 2 to BACKUP_FILE and print "[INFO] Backup data saved to {file}". Always print "  Space saved: {mb:.2f} MB" (bytes divided by 1048576); dry run adds "[DRY RUN] No changes were made". Returns the symlink count (dry runs included).
+- reverse_symlinks: missing backup prints "[ERROR] Backup file {f} not found!" and returns False. For each operation skip entries that are no longer symlinks or whose target has vanished; otherwise unlink the symlink and shutil.copy2 the target back over that path (OSError reported with "[ERROR] Restoring {path}: {e}"). Afterwards rename the journal to "{file}.restored.{YYYYmmdd_HHMMSS UTC}" and print "[INFO] Backup file renamed to: {name}"; return True.
+- main: with --reverse call reverse_symlinks(args.backup_file); otherwise find_duplicates; no duplicates prints a "[INFO] No duplicates found!" line; otherwise print the group count, the total number of duplicate files, a dry-run banner when applicable, then create_symlinks.
+
+## Constraints
+Shebang; from __future__ import annotations; stdlib argparse, collections, datetime, fnmatch, json, os, pathlib, shutil; third-party xxhash (xxh64, imported lazily in calculate_file_hash).
+
+## Known Issues
+find_duplicates ignores its directory argument when walking and scans the process CWD instead. The intended behavior is to walk the directory given on the command line (or "." by default); the reimplemented version must do that.
+"""
+
 from __future__ import annotations
 import argparse
 from collections import defaultdict

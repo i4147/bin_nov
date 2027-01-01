@@ -1,14 +1,42 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Extract .ttf, .woff, and .woff2 fonts from APK files recursively.
+"""PROMPT: Implement an APK font extractor for Termux that scans APK files (or directories of them), pulls out every embedded .ttf/.woff/.woff2 font, renames it from its fontTools metadata to a canonical Family-Style file name, deduplicates, and writes everything to an output directory using a multiprocessing pool of 8 workers.
 
-This script scans APK files (or directories of APK files) for embedded
-TrueType (.ttf), WOFF (.woff), and WOFF2 (.woff2) font files.
-It reads each font's metadata using fontTools, renames the font to a
-canonical Family-Style.ext filename, and writes the fonts to an
-output directory.
-Use a multiprocessing pool of 8 workers to process APKs in parallel.
+## Goal
+Recover font files buried inside Android APK archives: `apk_font_extractor.py [inputs...] [-o OUT] [-v]`. Default input is the current directory (recursive), default output directory /sdcard/_static/fonts. `main() -> int` returns 0 normally, 1 when the output directory cannot be created or a fatal error occurs, 130 on KeyboardInterrupt (printing "Interrupted by user"); entry `raise SystemExit(main())`.
 
+## Interface
+Constants: WORKERS = 8; DEFAULT_OUTPUT_DIR = Path("/sdcard/_static/fonts"); FONT_EXTENSIONS = frozenset({".ttf", ".woff", ".woff2"}); APK_TIMEOUT_SECONDS = 600. `_RGLIB_SKIP_DIRS` is the standard heavy-dir skip set (.git, .hg, .svn, __pycache__, .mypy_cache, .pytest_cache, .ruff_cache, .tox, .nox, .venv, venv, env, .env, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle).
+
+Dataclass `FontInfo` with fields family_name: str, style_name: str, weight: int, is_italic: bool, extension: str, original_path: Path (default empty Path).
+
+Class `APKFontExtractor` (class attribute FONT_EXTENSIONS = the module constant):
+- `__init__(self, output_dir: Path = DEFAULT_OUTPUT_DIR) -> None` — wraps output_dir in Path, mkdir parents, initializes processed_fonts dict (key to saved-path), prints an initialization line naming the output dir and worker count.
+- `_find_apk_files(paths: list[Path]) -> list[Path]` — file inputs count when their lowercase suffix is .apk; directory inputs are walked with rglob(path, "*.apk"); returns the list, logging each find at debug and printing the total count.
+- `_extract_fonts_from_apk(apk_path: Path) -> list[tuple[Path, bytes, str]]` — opens the APK as a zip; for every entry whose internal path suffix (lowercased) is in FONT_EXTENSIONS, reads its bytes (read failures log a WARNING and skip the entry); returns (internal path, font bytes, lowercase suffix) tuples. BadZipFile logs "Invalid APK file"; any other zip error logs and returns what was gathered so far.
+- `_get_font_metadata(font_data: bytes) -> FontInfo | None` — loads the font with fontTools.ttLib.TTFont from the in-memory bytes. Defaults: family "Unknown", style "Regular", weight 400, not italic. From the "name" table: best family name via getBestFamilyName(); style via getName(2, 3, 1, 1033) (name ID 2, Windows platform, English); italic when "italic" appears in the lowercased style. From the "OS/2" table weight = usWeightClass; without OS/2 the weight is inferred from lowercase style substrings: thin 100, extralight/ultralight 200, light 300, medium 500, semibold/demibold 600, bold 700, extrabold/ultrabold 800, black/heavy 900. Extension derived from the leading four bytes: OTTO gives .otf, wOFF gives .woff, wOF2 gives .woff2, otherwise .ttf. Any parse failure logs a WARNING and returns None; the font object is always closed.
+- `_generate_font_filename(font_info: FontInfo) -> str` — sanitize family and style separately: strip characters other than word characters, whitespace, and hyphens, then collapse whitespace runs to single hyphens. If the sanitized style (lowercased) is regular, normal, medium, or empty, replace it from the weight: at most 300 gives Light, at least 700 gives Bold, otherwise Regular. Append "-Italic" when the font is italic and the style does not already contain italic (case-insensitive). Result: family hyphen style hyphen extension.
+- `_handle_duplicate_filename(filename, source_apk, font_data) -> str` — if the target path does not exist return the filename unchanged; if an existing file is the same font (see next) report "Font already exists" and reuse the name; otherwise try base-N.ext (N = 2, 3, ...) until free.
+- `_is_same_font(existing_path: Path, source_apk: Path, font_data: bytes) -> bool` — same only when the existing file's size equals len(font_data) and the key "APKname-size" is present in processed_fonts; stat failures make it not-same.
+- `_save_font(font_data: bytes, filename: str, source_apk: Path) -> Path | None` — resolve duplicates, write bytes to output_dir/final name, print "Saved font: <name>", record processed_fonts key, return the path; write failure logs ERROR and returns None.
+- `_process_apk(apk_path: Path) -> int` — print "Processing APK: <name>"; extract candidates; per font get metadata: when metadata succeeds, override font_info.original_path with the internal path and force font_info.extension to the zip-entry suffix (the archive's suffix wins over the magic-byte guess), then generate the canonical filename; when metadata fails, fall back to the original entry file name. Save; count successes; print "Extracted <n> font(s) from <name>"; return the count.
+- `process(input_paths: list[Path] | None = None) -> int` — None defaults to [current working directory]; string inputs are converted to Path. Find APKs; none found logs a WARNING and returns 0. Run a multiprocessing.Pool(processes=WORKERS), submitting _process_apk per APK via apply_async, then collect with result.get(timeout=APK_TIMEOUT_SECONDS): TimeoutError logs "Timeout processing <name>", other per-APK exceptions log and continue; pool-level failure logs "Error in parallel processing". Prints "Total fonts extracted: <total>" and returns the total.
+- `parse_arguments() -> argparse.Namespace` — description "Extract .ttf, .woff, and .woff2 fonts from APK files using a fixed pool of 8 workers.", RawDescriptionHelpFormatter, epilog with the four usage examples (recursive cwd scan, explicit APK list, directory list, custom output). Flags: positional `inputs` nargs="*" (APK files or directories); `-o/--output` type Path default DEFAULT_OUTPUT_DIR; `-v/--verbose` store_true.
+- `main() -> int` — configure loguru: remove handlers, add sys.stderr sink at DEBUG when verbose else INFO. Create the output directory (failure logs ERROR and returns 1). Construct APKFontExtractor and process the inputs; a positive total prints "Successfully extracted <n> font(s)", zero logs a WARNING "No fonts were extracted"; return 0; KeyboardInterrupt -> print and return 130; fatal exception logs and returns 1.
+
+## Behavior and Invariants
+- Never modifies the APKs; all output goes to the output directory; fonts with metadata get canonical names, damaged fonts still get extracted under their original entry names.
+- Duplicate handling never overwrites: new variants get -2, -3 suffixes; identical re-extractions are detected via the size-plus-source key.
+- The pool is fixed at WORKERS processes; per-APK work is isolated so one corrupt APK cannot abort the run; every APK gets a per-result timeout of APK_TIMEOUT_SECONDS.
+- Progress is printed per APK and totaled at the end; loguru handles debug/warning/error messages.
+
+## Constraints
+- Stdlib: argparse, dataclasses (dataclass, field), fnmatch (fnmatchcase), os, pathlib, re, sys, zipfile and multiprocessing imported inside methods, io for wrapping in-memory bytes.
+- Third-party: loguru (logger.debug/warning/error; main() rebuilds the stderr sink at DEBUG or INFO level); fontTools (fontTools.ttLib.TTFont used only to read name and OS/2 tables and close afterwards). Both pinned deps.
+- Style: shebang `#!/data/data/com.termux/files/usr/bin/env python`; `from __future__ import annotations`; module docstring describing purpose, canonical renaming, and the 8-worker pool.
+
+## Known Issues
+- The original constructed TTFont with unsupported keyword arguments (io=None and fontData=...), which raises TypeError on stock fontTools, silently degrading every font to the fallback original-entry-name path. The intended behavior — required here — is to load TTFont from the in-memory bytes by wrapping them in an io.BytesIO stream so metadata-based renaming actually works.
+- Several progress prints passed brace-style placeholders plus values to print (which does not interpolate); all such messages must be fully formatted strings with the actual values.
 """
 
 from __future__ import annotations

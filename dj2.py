@@ -1,14 +1,20 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Remove .github folders and .gitignore files from a directory that is not a git repository. Aborts when the current directory is a repository, otherwise it walks the tree and deletes leftover git metadata files and folders, reporting every removal.
+"""PROMPT: Delete .github folders and .gitignore files from a directory tree that is not a git repository.
 
-Usage:
-    dj2
+## Goal
+Working on the current directory: abort when that directory is a git repository (a .git subdirectory beside the resolved path), otherwise walk the whole tree and remove every .github directory and .gitignore file, printing each removal; individual failures are reported and never fatal.
 
-Examples:
-    $ cd archived_project && dj2 Runs as a script (python dj2.py) in the directory it should act on; the module can also be imported.
+## Interface
+- rglob(root, pattern="*", skip_dirs=None) -> list[Path]: the common scandir-based matcher (symlinks skipped; _RGLIB_SKIP_DIRS pruned: .git, .hg, .svn, __pycache__, caches, .tox, .nox, venvs, node_modules, site-packages, dist, build, target, .idea, .vscode, .cache, __pypackages__, .gradle; unreadable dirs silent; slashed patterns delegate to Path.rglob).
+- is_git_repo_simple(folder_path: str | Path) -> bool: the expanduser-resolved path is a directory containing a .git directory; PermissionError/OSError prints "Error accessing path: {e}" and returns False.
+- clean_non_git_dir() -> None: the entry point, called directly under the __main__ guard (no SystemExit).
 
+## Behavior and messages
+Repository → "Abort: '{dir}' is a Git repository. No files were deleted." and stop. Otherwise "Cleaning non-git directory: {dir}", then per rglob "*" entry: .github directories shutil.rmtree'd → "Removed directory: {relative path}" or "Failed to remove directory {path}: {e}"; .gitignore files unlinked → "Removed file:      {relative}" or "Failed to remove file {path}: {e}". Outer handling prints "Permission error scanning directory: {e}" for PermissionError and "An unexpected error occurred during cleanup: {e}" for anything else. All messages go to stdout.
+
+## Constraints
+ with the annotations future import; stdlib only: fnmatch, os, pathlib, shutil, typing.
 """
 
 from __future__ import annotations

@@ -1,14 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-List the installed packages by size in a table. Queries dpkg for the installed packages, caches the result in installed.json (-r refreshes it) and prints a width-adaptive table with human-readable sizes, optionally filtered to the biggest ones.
+"""PROMPT: Implement sorted_pkgs.py, a Termux CLI tool that lists installed dpkg packages by installed size in a terminal-width-adaptive table and caches the data as JSON.
 
-Usage:
-    sorted_pkgs [-r] [N]
+## Goal
+Query dpkg-query for installed packages and their sizes, sort largest first, write the result as a JSON file (installed.json by default), and print a name-plus-human-size table fitted to the terminal width.
 
-Examples:
-    $ sorted_pkgs 20 Runs as a script (python sorted_pkgs.py) in the directory it should act on; the module can also be imported.
+## Interface
+- DEFAULT_JSON: Path = Path("installed.json").
+- human_size(kib: int) -> str: input is kibibytes; 1024*1024 or more renders as "gb", 1024 or more as "mb", otherwise "kb"; whole values print as an integer with the unit suffix, otherwise one decimal (for example "12mb", "3.5kb").
+- get_installed() -> list[tuple[str, int]]: runs dpkg-query -W with a format of Status-Status, Package, and Installed-Size separated by tabs, one package per line, capture text, check enabled. Parse: lines without exactly three tab-separated fields are skipped; only status "installed" is kept; non-integer sizes are skipped; only positive sizes are kept. Returns (name, kib) pairs sorted by size descending. dpkg failures propagate (CalledProcessError).
+- term_width() -> int: shutil.get_terminal_size with fallback (80, 24), the columns value.
+- render(packages: list[tuple[str, int]], width: int) -> str: empty list renders as the empty string. Name column width is the longest name plus 2; when name width plus longest size string exceeds width the name width shrinks to max(6, width minus size width). Names longer than the column are truncated with two dots appended (or hard-truncated when the column is narrower than 3). Each line is the name left-padded to the name width followed by the size string, joined by newlines.
+- main(argv: list[str]) -> int. Entry: sys.exit(main(sys.argv)) under the main guard.
 
+## Behavior and Invariants
+With no argument the JSON goes to installed.json; with one argument argv[1] is used as the JSON output path. The JSON payload is a list of objects with keys package, installed_kib, and installed_human, dumped with indent 2 and written via dh.atomic_write (which accepts an encoding keyword). The rendered table is printed to stdout. The function always returns 0.
+
+## Constraints
+; from __future__ import annotations. Stdlib: json, pathlib, shutil, subprocess, sys. External dh: atomic_write(path, text, encoding=...).
+
+## Spec Gaps
+The module docstring advertises a "-r refresh" flag and an N-filter for the biggest packages, but neither is implemented; the only accepted argument is the JSON output path. Implement the behavior above, not the stale docstring.
 """
 
 from __future__ import annotations

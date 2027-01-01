@@ -1,23 +1,46 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Strip the comments and docstrings of Python files with LibCST. Removes the comments and the docstrings (preserving the shebangs, the encoding declarations and the # type: comments), validates the result, writes it atomically and supports --dry-run, --diff, --backup, --stats and every pool dispatch method. Requires Python 3.12+.
+"""PROMPT: Implement a LibCST-based CLI that strips comments and docstrings from Python files in place, preserving shebangs, encoding declarations and type/fmt comments, with round-trip validation, atomic writes and selectable multiprocessing dispatch.
 
-Usage:
-    crmc [--diff|--dry-run|--backup] [--pool-method MAP] [paths ...]
+## Goal
+A Termux CLI (requires Python 3.12+; the launcher exits with "strip_comments requires Python 3.12 or newer" on older interpreters) that removes comments and docstrings from .py, .pyw and .pyi files and from extension-less shebang scripts under the given paths (default: the current directory), rewriting each file in place. Preserved: the shebang line, declared source encodings compatible with UTF-8, and every comment matching the "# type:"/"# fmt:" style. Safety: output is re-parsed before writing, writes are atomic via dh.atomic_write, backups never overwrite, dry-run writes nothing. Exit codes: 0 when nothing failed or went missing, 1 when any file failed or a target path was missing, 130 after Ctrl-C.
 
-Positional arguments:
-    paths ... Files or directories to process recursively (default: current directory)
+## External dependencies
+- libcst: parse_module(source, config=cst.PartialParserConfig(python_version="3.12")), CSTTransformer with leave_* methods, RemoveFromParent, SimpleWhitespace, ParserSyntaxError.
+- dh: MAX_WORKERS (int worker count), SKIP_DIRS (collection of always-skipped directory names), atomic_write(path, data) accepting bytes.
+- loguru: all non-stdout logging, imported lazily where used.
 
-Options:
-    --pool-method Multiprocessing.Pool dispatch method (default: %(default)s) -n, --stats Report the number of comments and docstrings removed per file -d, --dry-run Show what would change without writing anything --diff Print a unified diff of every change --backup Copy each file to '<name>.bak' before modifying it (never overwrites a .bak) --fallback-encoding Decode files that are not valid UTF-8 with ENCODING (e.g. cp1252) and write them back in that encoding; by default such files are skipped --exclude Extra directory name to skip while walking (repeatable) -v, --verbose Debug logging -q, --quiet Only log errors
+## Interface
+- Constants: CHUNKSIZE = 8; MAX_IN_FLIGHT = MAX_WORKERS * 8; TARGET_PYTHON = "3.12"; TARGET_VERSION = (3, 12); PY_SUFFIXES = frozenset({".py", ".pyw", ".pyi"}); PoolMethod = Literal["map", "imap", "imap_unordered", "apply", "apply_async", "starmap"]; POOL_METHODS = get_args(PoolMethod); the preserved-comment pattern is a comment whose text is a hash sign, optional whitespace, "type" or "fmt", then a colon; _UTF8_COMPATIBLE = frozenset({"utf-8", "utf-8-sig", "ascii", "us-ascii"}).
+- class Status(enum.StrEnum): CHANGED, UNCHANGED, SKIPPED, FAILED with lowercase values.
+- @dataclass(frozen=True, slots=True) Options: dry_run: bool = False; backup: bool = False; want_diff: bool = False; fallback_encoding: str | None = None.
+- @dataclass(frozen=True, slots=True) FileResult: path: Path; status: Status; bytes_before: int = 0; bytes_after: int = 0; comments_removed: int = 0; docstrings_removed: int = 0; diff: str = ""; message: str = ""; property bytes_saved = bytes_before - bytes_after.
+- @dataclass(slots=True) Summary with counters scanned, changed, unchanged, skipped, failed, missing, bytes_processed, bytes_saved, comments, docstrings and add(result: FileResult) -> None: CHANGED adds bytes_saved, both removed counts and counts bytes_before into bytes_processed; UNCHANGED counts bytes_before into bytes_processed; SKIPPED and FAILED increment only themselves.
+- class SkipFile(Exception).
+- _is_preserved(comment: str) -> bool; _is_plain_string(expr) and _is_docstring_statement(stmt): a docstring is an Expr whose value is a string literal without a bytes prefix, allowing concatenated string parts.
+- strip_source(source: str) -> tuple[str, int, int]: parse at TARGET_PYTHON, run StripCommentsAndDocstrings(has_shebang=source.startswith("#!")), return (new code, comments removed, docstrings removed).
+- _decode_source(raw: bytes, fallback: str | None) -> tuple[str, str, bytes]: NUL byte raises SkipFile "binary or non-text content (NUL bytes)"; a declared encoding (tokenize.detect_encoding, detection errors tolerated) outside _UTF8_COMPATIBLE raises SkipFile naming it; a UTF-8 BOM is stripped and returned for re-prepending; invalid UTF-8 without a fallback raises SkipFile with the byte position and a hint to use --fallback-encoding; with a fallback, decode in that encoding; a second failure raises SkipFile naming both encodings.
+- _make_diff(path: Path, old: str, new: str) -> str: difflib.unified_diff with "a/<path>" and "b/<path>" labels, guaranteed to end with a newline.
+- _make_backup(path: Path) -> None: shutil.copy2 to <name>.bak; FileExistsError when the backup already exists (never overwrites).
+- _process_file(path: Path, options: Options) -> FileResult pipeline: unreadable returns FAILED "cannot read file: <exc>"; decode SkipFile returns SKIPPED with the message; LibCST parse failure returns SKIPPED "not valid Python 3.12 source"; identical output returns UNCHANGED with unchanged sizes; validation via ast.parse(new_source, feature_version=TARGET_VERSION) failing (SyntaxError, ValueError, RecursionError) returns FAILED "transformed code failed validation, file untouched"; re-encode with the original encoding and BOM; a diff is generated only when requested; dry-run returns the CHANGED result without writing; a non-writable file (os.access W_OK) returns FAILED "file is not writable (permission denied)"; backup when requested, then atomic_write; OSError returns FAILED "cannot write file: <exc>". Public process_file(path, options) wraps it so any unexpected exception becomes FAILED "unexpected <type name>: <exc>".
+- _init_worker() -> None: ignore SIGINT in pool workers so the parent handles Ctrl-C.
+- _looks_like_python_script(path: Path) -> bool: first 256 bytes start with a shebang and contain "python".
+- iter_python_files(targets: Iterable[Path], excludes: frozenset[str]) -> Iterator[Path]: resolve each target; single files yielded once; directories walked with Path.walk, logging untraversable dirs as warnings, pruning excluded names and any name ending with ".egg-info" (both sorted), filenames sorted, symlinks skipped, keeping PY_SUFFIXES files and extension-less files that look like Python scripts; a seen-set deduplicates across targets.
+- iter_results(pool: Pool, method: PoolMethod, paths: Iterable[Path], options: Options) -> Iterator[FileResult]: worker = functools.partial(process_file, options=options); map/imap/imap_unordered with chunksize CHUNKSIZE; starmap receives (path, options) tuples with the same chunksize; apply runs one blocking call per path; apply_async keeps a bounded deque of at most MAX_IN_FLIGHT pending results, draining the oldest when full and flushing the rest at the end.
+- report_result(result: FileResult, *, stats: bool, options: Options) -> None: CHANGED prints a "[dry-run] " prefix when dry-running, then either "<n> comments, <m> docstrings removed" (stats) or "<saved> bytes reduced (<before> -> <after>)"; any diff goes to stdout verbatim; UNCHANGED, SKIPPED and FAILED log at debug, warning and error respectively with the message.
+- print_summary(summary: Summary, *, options: Options, interrupted: bool = False) -> None: a blank line, an optional "Interrupted - partial results:" line, then the Files line (scanned, changed, unchanged, skipped, failed, missing), the Removed line (comments and docstrings), and the space line ("would be saved" when dry-running) with the percentage of bytes_processed.
+- _codec_name(value: str) -> str: validates via codecs.lookup, raising argparse.ArgumentTypeError("unknown encoding: <value>") on failure.
+- build_parser() -> argparse.ArgumentParser: prog "strip_comments", description "Strip comments and docstrings from Python files in place (libcst).", epilog noting kept constructs. Positional paths (nargs="*", type=Path). -p/--pool-method choices POOL_METHODS default "imap_unordered". -n/--stats store_true. -d/--dry-run store_true. -D/--diff store_true. -b/--backup store_true (never overwrites a .bak). -f/--fallback-encoding metavar ENCODING, type _codec_name. -e/--exclude action append, default [], metavar DIRNAME. Mutually exclusive -v/--verbose and -q/--quiet.
+- configure_logging(*, verbose: bool, quiet: bool) -> None: loguru remove plus a stderr sink at DEBUG (verbose), ERROR (quiet) or INFO, format "<level>{level: <8}</level> | {message}".
+- main(argv: Sequence[str] | None = None) -> int.
 
-Examples:
-    $ crmc --diff --stats src/
+## Behavior and invariants
+- Startup: nonexistent targets are logged as errors and counted in summary.missing; excludes = SKIP_DIRS from dh unioned with the repeatable --exclude values; an info line reports target count, MAX_WORKERS, the pool method and dry-run state.
+- Execution runs multiprocessing.Pool(processes=MAX_WORKERS, initializer=_init_worker); every result is added to the summary and reported as it arrives; pool.close() then pool.join() at the end. Ctrl-C sets the interrupted flag with a warning that atomic writes mean no corrupted files, and the summary is still printed. A zero scan (and not interrupted) logs "No Python files found". Return 130 when interrupted, else 1 when failed or missing counts are nonzero, else 0.
+- The transformer StripCommentsAndDocstrings(*, has_shebang: bool): leave_EmptyLine keeps a comment line only when it is the shebang on the first line (tracked via a pending flag seeded from the source's shebang) or matches the preserved pattern, otherwise removes the line counting a removed comment; leave_TrailingWhitespace strips non-preserved trailing comments and clears their whitespace; leave_FunctionDef and leave_ClassDef delegate to _strip_docstring, which removes a leading docstring from simple or indented suites, retaining any remaining statements on the same line, dropping the emptied line, substituting Pass when the body would become empty, and counting docstrings removed.
 
-Command-line script:
-    run python crmc.py or the crmc command.
-
+## Constraints
+; from __future__ import annotations; stdlib plus libcst, dh and loguru. Keep: LibCST (not regex or tokenize) as the rewriting engine, the ast.parse round-trip validation before any write, the bounded apply_async in-flight queue, the per-method dispatch table, and the atomic-write guarantee.
 """
 
 from __future__ import annotations
